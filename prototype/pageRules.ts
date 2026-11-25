@@ -25,3 +25,14 @@ export function checkPage(content: OrgPageContent, { forPublish }: { forPublish:
 export function cleanPage(content: OrgPageContent): OrgPageContent {
   return { ...content, name: content.name.trim(), slug: slugify(content.slug), headline: content.headline.trim() }
 }
+
+// RG-17, CL-4 : blocs playlist d’une page dont la playlist n’est plus publiée (dépubliée ou supprimée).
+// Parcourt les sections et les colonnes, quelle que soit leur profondeur.
+export function playlistBlocsWithoutPublishedPlaylist(blocs: Array<unknown>, isPublished: (playlistId: string) => boolean): number {
+  let count = 0
+  for (const bloc of blocs as Array<{ class?: string, playlist?: { id: string } | null, blocs?: Array<unknown> }>) {
+    if (bloc.class === 'PlaylistBloc' && bloc.playlist && !isPublished(bloc.playlist.id)) count++
+    if (Array.isArray(bloc.blocs)) count += playlistBlocsWithoutPublishedPlaylist(bloc.blocs, isPublished)
+  }
+  return count
+}

@@ -460,3 +460,51 @@ test('12 éléments indisponibles, vue membre : signaler, retirer, réapparaîtr
   await page.goto(publicUrl)
   await expect(page.getByText('10 éléments', { exact: true })).toBeVisible()
 })
+
+test('13 playlist dépubliée intégrée dans une page (RG-17, CL-4)', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept())
+  const pageUrl = '/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire'
+
+  // L’Intérieur dépublie sa playlist « Élections »
+  await page.goto('/prototype/organizations/534fff91a3a7292c64a77f53/playlists/proto-playlist-elections')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Dépublier' }).click()
+  await expect(page.getByText('Brouillon', { exact: true })).toBeVisible()
+
+  // Visiteur de la page de Grand Poitiers : le bloc a disparu, le reste de la page est intact
+  await page.goto(pageUrl)
+  await expect(page.getByRole('heading', { name: 'Les élections municipales sur notre territoire', level: 2 })).toBeVisible()
+  await expect(page.getByText(/Les élections municipales désignent les conseillers municipaux/)).toBeVisible()
+  await expect(page.getByText('Playlist · Ministère de l’Intérieur')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Voir la playlist' })).toHaveCount(0)
+  await capture(page, '13-playlist-depubliee-vue-visiteur')
+
+  // RG-17 : plus de lien « Présent dans… » sur la fiche
+  await page.goto('/datasets/caracteristiques-du-corps-electoral/informations')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await expect(page.locator('dt', { hasText: 'Présent dans' })).toHaveCount(0)
+
+  // Membre de Grand Poitiers : signalement en haut de l’éditeur et dans le bloc
+  await becomeMemberOf(page, 'Grand Poitiers Open Data')
+  await page.goto('/prototype/organizations/54da1f52c751df59f7467389/pages/proto-page-municipales-poitiers')
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByTestId('hidden-playlist-blocs').getByText('1 bloc playlist masqué aux visiteurs')).toBeVisible()
+  const bloc = page.getByTestId('bloc-PlaylistBloc')
+  await expect(bloc.getByText('La playlist de ce bloc n’est plus publiée', { exact: false })).toBeVisible()
+  // Le bloc ne propose plus la playlist dépubliée
+  await expect(bloc.getByLabel('Playlist', { exact: true }).locator('option', { hasText: /^Élections$/ })).toHaveCount(0)
+  await page.setViewportSize({ width: 1280, height: 1300 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${CAPTURES}/13-playlist-depubliee-vue-membre.png` })
+  await page.setViewportSize({ width: 1280, height: 900 })
+
+  // L’Intérieur republie : le bloc réapparaît sans action de Grand Poitiers
+  await becomeMemberOf(page, 'Ministère de l’Intérieur')
+  await page.goto('/prototype/organizations/534fff91a3a7292c64a77f53/playlists/proto-playlist-elections')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Publier', exact: true }).click()
+  await page.goto(pageUrl)
+  await expect(page.getByText('Playlist · Ministère de l’Intérieur')).toBeVisible()
+})

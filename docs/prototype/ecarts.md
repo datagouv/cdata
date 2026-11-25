@@ -17,6 +17,7 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | RG-19 Limites | Aucune. |
 | CL-5 Tous les éléments indisponibles | Playlist affichée avec le message « Aucun élément disponible ». |
 | P6.3 Signalement aux membres | Dans l’éditeur de la playlist : un bandeau avec le nombre d’éléments indisponibles et ce que voient les visiteurs, et chaque élément marqué « Indisponible » à sa place, avec son bouton « Retirer ». Rien dans la liste des playlists. |
+| RG-17, CL-4 Playlist dépubliée intégrée dans une page | Bloc masqué aux visiteurs, sans trace ; le reste de la page est inchangé. Signalé aux membres de la page par un bandeau en haut de l’éditeur et dans le bloc lui-même. Le bloc garde sa référence : il réapparaît si la playlist est republiée. |
 | RG-16 Ce que voit le visiteur | Rien : ni mention, ni emplacement vide. Le nombre d’éléments affiché ne compte que les éléments visibles, sur la playlist, dans le bloc d’une page et sur la carte de l’onglet. |
 | CL-6 Publication sans bloc ou sans élément | Autorisée. |
 | CL-7 URL déjà prise dans l’organisation | Refus avec un message explicite. |
