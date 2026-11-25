@@ -20,7 +20,8 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | CL-7 URL déjà prise dans l’organisation | Refus avec un message explicite. |
 | CL-8 Objet ajouté deux fois | Refusé : le sélecteur ne propose pas un objet déjà présent. |
 | Question design : affichage du bloc playlist | Tous les éléments disponibles, puis un lien « Voir la playlist ». |
-| Question design : onglets | Un onglet « Playlists » à l’étape 1, renommé « Pages et playlists » à l’étape 2. |
+| Question design : onglets | Un onglet « Playlists » à l’étape 1, renommé « Pages et playlists » à l’étape 2. L’onglet n’apparaît que si l’organisation a au moins une playlist publiée, comme l’onglet « Présentation ». |
+| Question design : carte de playlist | Carte `TopicCard` existante, avec les compteurs de la vue visiteur (sans les éléments indisponibles). |
 | Question ouverte : brouillon et `Topic.private` | État porté par un champ `published` (date ou `null`), comme `Post` ; `private` n’est pas utilisé. |
 
 Non tranchés, sans effet sur le prototype : indicateurs, CL-11, CL-12.

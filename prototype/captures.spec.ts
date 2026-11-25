@@ -4,6 +4,9 @@ import { test, expect, type Page } from '@playwright/test'
 const CAPTURES = 'docs/prototype/captures'
 
 async function capture(page: Page, name: string) {
+  // Une capture pleine page prise après un défilement laisse un blanc en haut.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
   await page.screenshot({ path: `${CAPTURES}/${name}.png`, fullPage: true })
 }
 
@@ -35,4 +38,18 @@ test('02 bis aucune playlist en brouillon dans le lien inverse (RG-5)', async ({
   // Attendre l’hydratation : le bloc est rendu côté client seulement.
   await page.waitForLoadState('networkidle')
   await expect(page.locator('dt', { hasText: 'Présent dans' })).toHaveCount(0)
+})
+
+test('03 onglet Playlists de la page d’organisation', async ({ page }) => {
+  await page.goto('/organizations/ministere-de-linterieur/playlists')
+  await expect(page.getByRole('link', { name: /^Playlists/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Élections' })).toBeVisible()
+  await capture(page, '03-onglet-playlists')
+})
+
+test('03 bis pas d’onglet sans playlist publiée (RG-5)', async ({ page }) => {
+  // Grand Poitiers n’a qu’une playlist en brouillon.
+  await page.goto('/organizations/grand-poitiers-open-data/datasets')
+  await expect(page.getByRole('link', { name: /^Jeux de données/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Playlists/ })).toHaveCount(0)
 })

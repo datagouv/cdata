@@ -26,25 +26,28 @@ export function usePrototypeStore() {
   const state = useState<ProtoState>('proto-pages-playlists', initialState)
   const restored = useState('proto-pages-playlists-restored', () => false)
 
-  // Côté client seulement : relire les modifications de démo, puis les enregistrer à chaque changement.
+  // Côté client seulement, après l’hydratation (le rendu serveur part des fixtures) :
+  // relire les modifications de démo, puis les enregistrer à chaque changement.
   if (import.meta.client && !restored.value) {
     restored.value = true
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY)
-      if (saved) state.value = JSON.parse(saved)
-    }
-    catch {
-      // stockage indisponible : on garde les fixtures
-    }
-    // Portée détachée : la sauvegarde survit au démontage du composant qui a ouvert le store.
-    effectScope(true).run(() => watch(state, (value) => {
+    onNuxtReady(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+        const saved = localStorage.getItem(STORAGE_KEY)
+        if (saved) state.value = JSON.parse(saved)
       }
       catch {
-        // stockage indisponible : les modifications restent en mémoire
+        // stockage indisponible : on garde les fixtures
       }
-    }, { deep: true }))
+      // Portée détachée : la sauvegarde survit au démontage du composant qui a ouvert le store.
+      effectScope(true).run(() => watch(state, (value) => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+        }
+        catch {
+          // stockage indisponible : les modifications restent en mémoire
+        }
+      }, { deep: true }))
+    })
   }
 
   // Vue visiteur : publiées seulement (RG-3, RG-5)
