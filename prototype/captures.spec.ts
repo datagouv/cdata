@@ -225,3 +225,57 @@ test('07 bloc playlist dans l’éditeur de pages (P2.3, RG-12)', async ({ page 
   await existing.scrollIntoViewIfNeeded()
   await capture(page, '07-bloc-playlist-editeur')
 })
+
+test('08 création d’une page : titre, URL, description (P2.1-4, RG-10, CL-7)', async ({ page }) => {
+  await becomeMemberOf(page, 'Grand Poitiers Open Data')
+  // Entrée « Pages » du menu d’administration de l’organisation
+  const pagesLink = page.locator('a[href="/prototype/organizations/54da1f52c751df59f7467389/pages"]').first()
+  await pagesLink.click()
+  await expect(page.getByRole('heading', { name: 'Pages', level: 1 })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Les élections municipales sur notre territoire.*Publiée/ })).toBeVisible()
+  await capture(page, '08-liste-pages')
+
+  await page.getByRole('link', { name: 'Créer une page' }).click()
+  await expect(page.getByRole('heading', { name: 'Nouvelle page' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+
+  // Titre obligatoire, même en brouillon
+  await page.getByRole('button', { name: 'Créer la page' }).click()
+  await expect(page.getByText('Le titre est obligatoire.')).toBeVisible()
+
+  // L’URL est proposée d’après le titre
+  const slug = page.getByRole('textbox', { name: /^URL/ })
+  await page.getByRole('textbox', { name: 'Titre *', exact: true }).fill('Les élections municipales sur notre territoire')
+  await page.keyboard.press('Tab')
+  await expect(slug).toHaveValue('les-elections-municipales-sur-notre-territoire')
+
+  // CL-7 : une URL déjà prise dans l’organisation est refusée
+  await slug.fill('elections-municipales-sur-notre-territoire')
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Créer la page' }).click()
+  await expect(page.getByText(/utilise déjà l’adresse « elections-municipales-sur-notre-territoire »/)).toBeVisible()
+  await capture(page, '08-creation-page')
+
+  await slug.fill('elections-municipales-2026')
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Créer la page' }).click()
+  await expect(page).toHaveURL(/\/prototype\/organizations\/54da1f52c751df59f7467389\/pages\/proto-page-/)
+  await expect(page.getByText('Brouillon', { exact: true })).toBeVisible()
+
+  // RG-10 : la publication est refusée sans description
+  await page.getByRole('switch', { name: 'Publier la page' }).click()
+  await page.getByRole('button', { name: 'Sauvegarder' }).click()
+  await expect(page.getByText('La description est obligatoire pour publier la page.')).toBeVisible()
+  // Fenêtre haute : la barre de sauvegarde, fixe, reste en bas de la capture au lieu de couvrir le formulaire
+  await page.setViewportSize({ width: 1280, height: 1400 })
+  await capture(page, '08-editeur-page')
+  await page.setViewportSize({ width: 1280, height: 900 })
+
+  await page.getByRole('textbox', { name: /^Description/ }).fill('Résultats et candidatures des municipales 2026 dans les communes de Grand Poitiers.')
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Sauvegarder' }).click()
+  await expect(page.getByText('Publiée', { exact: true })).toBeVisible()
+
+  await pagesLink.click()
+  await expect(page.getByRole('row', { name: /Les élections municipales sur notre territoire.*Publiée/ })).toHaveCount(2)
+})

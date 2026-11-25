@@ -225,6 +225,41 @@ export function usePrototypeStore() {
     updatePage(id, p => p.published ? { draft: content } : { ...content })
   }
 
+  // Vue visiteur : publiées seulement (RG-3, RG-5) ; vue membre : brouillons compris
+  function listPages(org: string, { includeDrafts = false } = {}) {
+    return state.value.pages
+      .filter(p => (p.organization.id === org || p.organization.slug === org) && (includeDrafts || p.published))
+      .sort((a, b) => b.last_modified.localeCompare(a.last_modified))
+  }
+
+  // RG-13, CL-7 : l’URL d’une page est unique parmi les pages de l’organisation
+  function isPageSlugTaken(orgId: string, slug: string, exceptId?: string) {
+    return state.value.pages.some(p => p.organization.id === orgId && p.slug === slug && p.id !== exceptId)
+  }
+
+  // P2.1-2 : une page naît en brouillon (RG-3) ; ses blocs se composent ensuite dans l’éditeur
+  function createPage(organization: ProtoOrganizationRef, content: OrgPageContent): OrgPage {
+    const now = new Date().toISOString()
+    const page: OrgPage = {
+      id: `proto-page-${uuidv4()}`,
+      kind: 'page',
+      body_type: 'blocs',
+      organization,
+      created_at: now,
+      last_modified: now,
+      published: null,
+      draft: null,
+      ...content,
+    }
+    state.value.pages = [...state.value.pages, page]
+    return page
+  }
+
+  // P2.4 : publication d’un brouillon, ou du brouillon de version qui remplace la version en ligne
+  function publishPage(id: string, content: OrgPageContent) {
+    updatePage(id, () => ({ ...content, draft: null, published: new Date().toISOString() }))
+  }
+
   // RG-2 : seuls les membres de l’organisation gèrent ses playlists
   function isMemberOf(org: string) {
     const current = state.value.memberOf
@@ -239,5 +274,5 @@ export function usePrototypeStore() {
     state.value = initialState()
   }
 
-  return { state, ready, isMemberOf, setMemberOf, getPublishedPlaylistById, listAllPublishedPlaylists, getPageById, pageContent, savePage, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
+  return { state, ready, isMemberOf, setMemberOf, getPublishedPlaylistById, listAllPublishedPlaylists, getPageById, pageContent, savePage, listPages, isPageSlugTaken, createPage, publishPage, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
 }

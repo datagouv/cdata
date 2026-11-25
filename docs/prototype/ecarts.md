@@ -26,6 +26,9 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | Question design : lien « Présent dans… » | Dans le panneau « Informations » de la fiche, à côté du DOI, et non dans les métadonnées latérales. |
 | Question design : administration | Le vrai menu d’administration de l’organisation (`AdminSidebarMenu`), avec une entrée « Playlists » ; les autres entrées mènent à la vraie administration, qui demande une connexion. |
 | Hors cadrage : sections d’une playlist | Ajoutées à la demande d’Antonin : sections facultatives avec titre (obligatoire) et description, dans l’ordre choisi ; éléments sans section affichés en premier. Rangées dans `extras.sections` de la playlist, chaque élément pointant vers la sienne par `extras.section` (même principe que `extras.ecospheres.group` sur ecologie.data.gouv.fr, qui ne porte qu’un libellé). Une section dont tous les éléments sont indisponibles est masquée aux visiteurs. |
+| RG-10 Description d’une page | Obligatoire pour publier, pas pour enregistrer un brouillon (le titre et l’URL le sont toujours). |
+| RG-13 Saisie de l’URL d’une page | Proposée d’après le titre tant que l’organisation ne la modifie pas ; ne suit plus le titre une fois la page publiée. Unique parmi les pages de l’organisation (les playlists ont leur propre chemin). |
+| Question design : création et publication d’une page | La page naît en brouillon avec son titre, son URL et sa description, puis ses blocs se composent dans l’éditeur. La publication passe par l’interrupteur de la barre de sauvegarde, comme la présentation d’organisation. Entrée « Pages » du menu d’administration avec l’icône des articles (`RiArticleLine`), dont les pages reprennent la forme. |
 | Question ouverte : brouillon et `Topic.private` | État porté par un champ `published` (date ou `null`), comme `Post` ; `private` n’est pas utilisé. |
 
 Non tranchés, sans effet sur le prototype : indicateurs, CL-11, CL-12.
