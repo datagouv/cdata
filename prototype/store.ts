@@ -265,6 +265,21 @@ export function usePrototypeStore() {
     updatePage(id, () => ({ ...content, draft: null, published: new Date().toISOString() }))
   }
 
+  // P5.2 : abandon du brouillon de version d’une page, la version en ligne reste intacte
+  function discardPageDraft(id: string) {
+    updatePage(id, () => ({ draft: null }))
+  }
+
+  // P5.3 : dépublication ; les modifications en cours deviennent le contenu du brouillon
+  function unpublishPage(id: string) {
+    updatePage(id, p => ({ ...(p.draft ?? {}), draft: null, published: null }))
+  }
+
+  // P5.4, écart RG-18 : suppression définitive
+  function removePage(id: string) {
+    state.value.pages = state.value.pages.filter(p => p.id !== id)
+  }
+
   // RG-2 : seuls les membres de l’organisation gèrent ses playlists
   function isMemberOf(org: string) {
     const current = state.value.memberOf
@@ -279,5 +294,5 @@ export function usePrototypeStore() {
     state.value = initialState()
   }
 
-  return { state, ready, isMemberOf, setMemberOf, getPublishedPlaylistById, listAllPublishedPlaylists, getPageById, pageContent, savePage, listPages, getPublishedPage, isPageSlugTaken, createPage, publishPage, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
+  return { state, ready, isMemberOf, setMemberOf, getPublishedPlaylistById, listAllPublishedPlaylists, getPageById, pageContent, savePage, listPages, getPublishedPage, isPageSlugTaken, createPage, publishPage, discardPageDraft, unpublishPage, removePage, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
 }

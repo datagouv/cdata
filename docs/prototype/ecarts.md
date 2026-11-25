@@ -30,6 +30,8 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | RG-10 Description d’une page | Obligatoire pour publier, pas pour enregistrer un brouillon (le titre et l’URL le sont toujours). |
 | RG-13 Saisie de l’URL d’une page | Proposée d’après le titre tant que l’organisation ne la modifie pas ; ne suit plus le titre une fois la page publiée. Unique parmi les pages de l’organisation (les playlists ont leur propre chemin). |
 | Question design : création et publication d’une page | La page naît en brouillon avec son titre, son URL et sa description, puis ses blocs se composent dans l’éditeur. La publication passe par l’interrupteur de la barre de sauvegarde, comme la présentation d’organisation. Entrée « Pages » du menu d’administration avec l’icône des articles (`RiArticleLine`), dont les pages reprennent la forme. |
+| Question design : aperçu d’une page | Bascule « Modifier / Prévisualiser » comme la présentation d’organisation. L’aperçu montre la dernière version enregistrée (le brouillon de version s’il existe), dans l’affichage public ; passer à l’aperçu abandonne les changements non sauvegardés, comme pour la présentation. |
+| P5.3 Dépublier un contenu avec un brouillon de version | Le brouillon de version devient le contenu du brouillon : rien n’est perdu. Même règle pour les pages et les playlists. |
 | Question ouverte : brouillon et `Topic.private` | État porté par un champ `published` (date ou `null`), comme `Post` ; `private` n’est pas utilisé. |
 
 Non tranchés, sans effet sur le prototype : indicateurs, CL-11, CL-12.

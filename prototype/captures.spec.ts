@@ -319,3 +319,74 @@ test('09 bis une page en brouillon n’est pas publique (RG-3)', async ({ page }
   await expect(page.getByText('1 page', { exact: true })).toBeVisible()
   await expect(page.getByText('Bureaux de vote')).toHaveCount(0)
 })
+
+test('10 états d’une page : brouillon de version, aperçu, dépublier, supprimer (P5, RG-3, RG-4)', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept())
+  const publicUrl = '/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire'
+  const editorUrl = '/prototype/organizations/54da1f52c751df59f7467389/pages/proto-page-municipales-poitiers'
+  const newHeadline = 'Résultats, candidatures et chiffres clés des municipales 2026, commune par commune.'
+  await becomeMemberOf(page, 'Grand Poitiers Open Data')
+  await page.goto(editorUrl)
+  await page.waitForLoadState('networkidle')
+
+  // RG-4 : modifier une page publiée crée un brouillon de version
+  await page.getByRole('textbox', { name: /^Description/ }).fill(newHeadline)
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Sauvegarder' }).click()
+  await expect(page.getByText('Modifications non publiées', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Abandonner les modifications' })).toBeVisible()
+  // Haut de l’éditeur seulement, une fois le message de confirmation parti : la page est trop longue pour une capture pleine page lisible
+  await page.getByRole('button', { name: 'Close toast' }).click()
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+  await page.setViewportSize({ width: 1280, height: 1300 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${CAPTURES}/10-brouillon-de-version-page.png` })
+  await page.setViewportSize({ width: 1280, height: 900 })
+
+  // La version en ligne ne change pas
+  await page.goto(publicUrl)
+  await expect(page.getByText(/^Résultats, candidatures et chiffres clés des élections municipales à Poitiers/)).toBeVisible()
+  await expect(page.getByText(newHeadline)).toHaveCount(0)
+
+  // Aperçu des modifications enregistrées
+  await page.goto(editorUrl)
+  await page.getByRole('button', { name: 'Prévisualiser' }).click()
+  const preview = page.getByTestId('page-preview')
+  await expect(preview.getByText(newHeadline)).toBeVisible()
+  await expect(preview.getByRole('heading', { name: 'Pour analyser les résultats', level: 3 })).toBeVisible()
+  await capture(page, '10-apercu-page')
+
+  // Liste : publiée avec modifications, et un nouveau brouillon
+  await page.goto('/prototype/organizations/54da1f52c751df59f7467389/pages/new')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('textbox', { name: 'Titre *', exact: true }).fill('Bureaux de vote')
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Créer la page' }).click()
+  await expect(page).toHaveURL(/\/pages\/proto-page-/)
+  await page.goto('/prototype/organizations/54da1f52c751df59f7467389/pages')
+  await expect(page.getByRole('row', { name: /Les élections municipales sur notre territoire.*Publiée.*Modifications non publiées/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Bureaux de vote.*Brouillon/ })).toBeVisible()
+  await capture(page, '10-etats-pages-liste')
+
+  // P5.2 : abandonner les modifications
+  await page.goto(editorUrl)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Abandonner les modifications' }).click()
+  await expect(page.getByText('Modifications non publiées', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: /^Description/ })).toHaveValue(/^Résultats, candidatures et chiffres clés des élections municipales/)
+
+  // P5.3 : dépublier, la page disparaît pour les visiteurs
+  await page.getByRole('button', { name: 'Dépublier' }).click()
+  await expect(page.getByText('Brouillon', { exact: true })).toBeVisible()
+  await page.goto(publicUrl)
+  await expect(page.getByText('Cette page n’existe pas ou n’est pas publiée.')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Pages et playlists/ })).toHaveCount(0)
+
+  // P5.4 : supprimer
+  await page.goto(editorUrl)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click()
+  await expect(page).toHaveURL(/\/pages$/)
+  await expect(page.getByRole('row', { name: /Les élections municipales sur notre territoire/ })).toHaveCount(0)
+})
