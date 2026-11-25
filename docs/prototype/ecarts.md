@@ -16,6 +16,7 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | RG-18 Suppression | Définitive, après confirmation. |
 | RG-19 Limites | Aucune. |
 | CL-5 Tous les éléments indisponibles | Playlist affichée avec le message « Aucun élément disponible ». |
+| RG-16 Ce que voit le visiteur | Rien : ni mention, ni emplacement vide. Le nombre d’éléments affiché ne compte que les éléments visibles, sur la playlist, dans le bloc d’une page et sur la carte de l’onglet. |
 | CL-6 Publication sans bloc ou sans élément | Autorisée. |
 | CL-7 URL déjà prise dans l’organisation | Refus avec un message explicite. |
 | CL-8 Objet ajouté deux fois | Refusé : le sélecteur ne propose pas un objet déjà présent. |

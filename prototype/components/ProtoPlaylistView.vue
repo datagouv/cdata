@@ -5,7 +5,7 @@
       :to="`/organizations/${playlist.organization.slug}/playlists`"
       class="fr-link fr-icon-arrow-left-line fr-link--icon-left text-sm"
     >
-      {{ $t('Toutes les playlists') }}
+      {{ $t('Pages et playlists') }}
     </NuxtLink>
 
     <header class="mt-4 mb-6">

@@ -23,14 +23,14 @@
           <span class="text-gray-medium"> · P4</span>
         </li>
         <li>
-          <NuxtLink to="/datasets/caracteristiques-du-corps-electoral">
-            {{ $t('Fiche Insee « Caractéristiques du corps électoral » et son lien « Présent dans… »') }}
+          <NuxtLink to="/datasets/caracteristiques-du-corps-electoral/informations">
+            {{ $t('Fiche Insee « Caractéristiques du corps électoral » et son lien « Présent dans… » (panneau « Informations »)') }}
           </NuxtLink>
           <span class="text-gray-medium"> · P4, RG-14</span>
         </li>
         <li>
           <NuxtLink to="/organizations/ministere-de-linterieur/playlists">
-            {{ $t('Onglet « Playlists » de la page d’organisation') }}
+            {{ $t('Onglet « Pages et playlists » de la page d’organisation') }}
           </NuxtLink>
           <span class="text-gray-medium"> · P3</span>
         </li>
@@ -39,6 +39,18 @@
             {{ $t('Gérer les playlists du ministère de l’Intérieur') }}
           </NuxtLink>
           <span class="text-gray-medium"> · P1, P5</span>
+        </li>
+        <li>
+          <NuxtLink to="/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire">
+            {{ $t('Page « Les élections municipales sur notre territoire » de Grand Poitiers, avec la playlist de l’Intérieur') }}
+          </NuxtLink>
+          <span class="text-gray-medium"> · P2.5, RG-12</span>
+        </li>
+        <li>
+          <NuxtLink to="/prototype/organizations/54da1f52c751df59f7467389/pages">
+            {{ $t('Gérer les pages de Grand Poitiers') }}
+          </NuxtLink>
+          <span class="text-gray-medium"> · P2, P5 · {{ $t('choisir Grand Poitiers dans « Je suis membre de… »') }}</span>
         </li>
       </ul>
     </section>

@@ -390,3 +390,34 @@ test('10 états d’une page : brouillon de version, aperçu, dépublier, suppri
   await expect(page).toHaveURL(/\/pages$/)
   await expect(page.getByRole('row', { name: /Les élections municipales sur notre territoire/ })).toHaveCount(0)
 })
+
+test('11 éléments indisponibles, vue visiteur (P6.1-2, RG-16, CL-1, CL-3)', async ({ page }) => {
+  // Scénario : municipales 2020 T1 « supprimé », candidatures 2020 « privé », municipales 2008 « archivé »
+  await page.goto('/organizations/ministere-de-linterieur/playlists/elections')
+  await expect(page.getByRole('heading', { name: 'Élections', level: 2 })).toBeVisible()
+  await expect(page.getByText('9 éléments', { exact: true })).toBeVisible()
+  // RG-16, CL-1 : supprimé et privé masqués, sans trace pour le visiteur
+  await expect(page.getByText('Elections municipales 2020 - résultats 1er tour')).toHaveCount(0)
+  await expect(page.getByText('Elections municipales 2020 - Candidatures au 1er tour')).toHaveCount(0)
+  // CL-3 : archivé affiché avec son badge
+  const archived = page.getByRole('listitem').filter({ hasText: 'Elections municipales 2008 – Résultats' })
+  await expect(archived.getByText('Archivé')).toBeVisible()
+  await archived.scrollIntoViewIfNeeded()
+  await capture(page, '11-indisponibles-vue-visiteur')
+
+  // Même règle dans le bloc playlist d’une page
+  await page.goto('/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire')
+  const bloc = page.getByTestId('bloc-PlaylistBloc')
+  await expect(bloc.getByText('9 éléments', { exact: true })).toBeVisible()
+  await expect(bloc.getByText('Elections municipales 2020 - résultats 1er tour')).toHaveCount(0)
+  await expect(bloc.getByText('Archivé')).toBeVisible()
+
+  // Le seul élément encore visible de « Candidatures » devient indisponible : la section disparaît pour les visiteurs
+  await page.goto('/prototype')
+  await page.getByLabel('État simulé de Elections municipales 2026 - Listes candidates au premier tour').selectOption({ label: 'Supprimé' })
+  await capture(page, '11-etats-simules')
+  await page.goto('/organizations/ministere-de-linterieur/playlists/elections')
+  await expect(page.getByText('8 éléments', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Résultats', level: 3, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Candidatures', level: 3 })).toHaveCount(0)
+})
