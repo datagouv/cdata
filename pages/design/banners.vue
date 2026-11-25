@@ -165,21 +165,17 @@
             <SimpleBanner
               type="primary"
               class="mb-4"
+              title="Vous ne pouvez pas modifier ce jeu de données"
             >
-              <p class="font-bold mb-1">
-                Vous ne pouvez pas modifier ce jeu de données
-              </p>
-              <p class="m-0 text-xs/5">
-                Demandez à un administrateur de Observatoire des territoires de vous donner accès à ce jeu de données.
-              </p>
+              Demandez à un administrateur de Observatoire des territoires de vous donner accès à ce jeu de données.
             </SimpleBanner>
             <p class="example-source">
-              components/Datasets/AdminUpdateDatasetPage.vue (et pages API, réutilisation) · titre en gras + précision
+              components/Datasets/AdminUpdateDatasetPage.vue (et pages API, réutilisation) · prop <code>title</code> + précision
             </p>
           </div>
           <div>
             <BannerAction type="primary">
-              Vous consultez une resource spécifique.
+              Vous consultez une ressource spécifique.
               <template #button>
                 <BrandedButton
                   color="tertiary"
@@ -187,7 +183,7 @@
                   :icon="RiCloseCircleLine"
                   href="#primary"
                 >
-                  Voir toutes les resources
+                  Voir toutes les ressources
                 </BrandedButton>
               </template>
             </BannerAction>
@@ -198,49 +194,24 @@
           <div>
             <SimpleBanner
               type="primary"
-              class="mb-4 flex items-center space-x-5"
+              class="mb-4"
+              title="Qu’est-ce qu’un jeu de données ?"
             >
-              <img
-                src="/illustrations/edit.svg"
-                loading="lazy"
-                class="size-14 shrink-0"
-                alt=""
-              >
-              <div class="w-full">
-                <p class="font-bold mb-1">
-                  Qu’est-ce qu’un jeu de données ?
-                </p>
-                <p class="m-0 text-xs/5">
-                  Sur data.gouv.fr un jeu de données est un ensemble de fichiers.
-                </p>
-              </div>
+              Sur data.gouv.fr un jeu de données est un ensemble de fichiers.
             </SimpleBanner>
             <p class="example-source">
-              components/Datasets/DescribeDataset.vue (et 10 autres étapes de publication) · bannière pédagogique avec illustration
+              components/Datasets/DescribeDataset.vue (et 10 autres étapes de publication) · bannière pédagogique : l’illustration laisse place à une bannière d’information avec titre
             </p>
           </div>
           <div>
-            <SimpleBanner type="primary">
-              <div class="fr-grid-row">
-                <div class="fr-col-auto fr-mr-3v">
-                  <img
-                    src="/illustrations/success.svg"
-                    loading="lazy"
-                    alt=""
-                  >
-                </div>
-                <div class="fr-col">
-                  <p class="fr-m-0 fr-text--bold">
-                    Votre jeu de données est maintenant créé !
-                  </p>
-                  <p class="fr-m-0 fr-text--xs">
-                    Vous pouvez maintenant le publier ou le sauvegarder en brouillon.
-                  </p>
-                </div>
-              </div>
+            <SimpleBanner
+              type="success"
+              title="Votre jeu de données est maintenant créé !"
+            >
+              Vous pouvez maintenant le publier ou le sauvegarder en brouillon.
             </SimpleBanner>
             <p class="example-source">
-              components/Datasets/New/Step4CompletePublication.vue (et fins de parcours API, réutilisation, moissonneur) · confirmation de création
+              components/Datasets/New/Step4CompletePublication.vue (et fins de parcours API, réutilisation, moissonneur) · confirmation de création : passe en <code>success</code>
             </p>
           </div>
           <div>
@@ -457,9 +428,9 @@
           </div>
           <div class="max-w-xl">
             <SimpleBanner type="warning">
-              <div class="font-bold mb-1">
+              <template #title>
                 Copiez ce token maintenant, il ne sera plus affiché.
-              </div>
+              </template>
               <div class="flex items-center gap-2">
                 <code class="text-sm break-all">dgv_7c1e94a2b3f04d5e8a6b9c0d1e2f3a4b</code>
                 <CopyButton
@@ -475,33 +446,42 @@
           </div>
           <div class="max-w-xl">
             <SimpleBanner
-              class="p-4 mt-3 text-warning-dark"
+              class="mt-2"
               type="warning"
+              title="Une organisation avec ce SIRET existe déjà sur data.gouv.fr"
             >
-              <div class="flex items-center gap-1">
-                <RiAlertLine class="size-4" /> <span>Une organisation avec ce SIRET existe déjà sur data.gouv.fr</span>
-              </div>
-              <ul class="text-sm list-none p-0">
+              <ul class="list-none !p-0">
                 <li>
                   <a
                     href="#warning"
-                    class="link text-gray-plain"
                   >Observatoire des territoires</a>
                 </li>
               </ul>
             </SimpleBanner>
             <p class="example-source">
-              components/Organization/New/Step2DescribeOrganization.vue · titre + liste : structure et icône d’origine gardées
+              components/Organization/New/Step2DescribeOrganization.vue · prop <code>title</code> + liste
             </p>
           </div>
           <div>
-            <SimpleBanner type="warning">
-              <div class="fr-container">
-                Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.
-              </div>
+            <SimpleBanner
+              type="warning"
+              variant="bar"
+            >
+              Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.
+            </SimpleBanner>
+            <SimpleBanner
+              type="primary"
+              variant="bar"
+              class="mt-4"
+              title="Prévisualisation"
+            >
+              Dernière mise à jour le 12 novembre 2026.
             </SimpleBanner>
             <p class="example-source">
-              components/BannerReadOnly.vue · bannière du site en lecture seule
+              datagouv-components/…/TabularPreviewDateBanner.vue · haut de l’aperçu d’un fichier : variante <code>bar</code>
+            </p>
+            <p class="example-source">
+              components/BannerReadOnly.vue · bannière du site en lecture seule : variante <code>bar</code>
             </p>
           </div>
         </div>
@@ -580,18 +560,17 @@
           <div>
             <SimpleBanner
               type="danger"
+              role="alert"
               class="mb-4"
+              title="Des erreurs sont survenues"
             >
-              <p class="font-bold mb-1">
-                Des erreurs sont survenues
-              </p>
               <ul>
                 <li>La colonne « date » contient des valeurs qui ne sont pas des dates.</li>
                 <li>La colonne « code_insee » est obligatoire.</li>
               </ul>
             </SimpleBanner>
             <p class="example-source">
-              components/Datasets/TabularEditor.client.vue (et Structured/Step2LoadData) · liste d’erreurs : structure gardée, pas d’icône
+              components/Datasets/TabularEditor.client.vue (et Structured/Step2LoadData) · liste d’erreurs : titre et icône ; remplace aussi l’alerte DSFR des étapes de publication
             </p>
           </div>
         </div>
@@ -612,7 +591,6 @@
           <div class="max-w-2xl">
             <SimpleBanner
               type="neutral"
-              class="p-8"
             >
               <h4 class="font-extrabold mb-3 text-lg">
                 Explication
@@ -634,7 +612,7 @@
           <div>
             <SimpleBanner
               type="neutral"
-              class="p-4 flex flex-wrap justify-between items-center gap-4"
+              class="flex flex-wrap justify-between items-center gap-4"
             >
               <div class="space-y-3.5">
                 <div>
@@ -875,7 +853,7 @@
 
 <script setup lang="ts">
 import { AccessTypeBadge, AnimatedLoader, AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiAlertLine, RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiSendPlaneLine } from '@remixicon/vue'
+import { RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiSendPlaneLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
