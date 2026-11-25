@@ -138,12 +138,19 @@ const withIcon = computed(() => textOnly.value || withTitle.value)
   --simple-banner-accent: var(--color-new-error);
   --simple-banner-surface: var(--color-new-error-light);
 }
+.simple-banner[data-type="warning"] .simple-banner__icon {
+  --simple-banner-icon-offset: 0;
+}
 .simple-banner__icon {
   flex: 0 0 calc(var(--spacing) * 4);
   width: calc(var(--spacing) * 4);
   height: calc(var(--spacing) * 4);
-  /* Centre the 16px icon on the first line of text. */
+  /* Centre the 16px icon on the first line of text, then align it optically: the
+     line box centre sits above the visual centre of mostly lowercase text, so round
+     icons go down by 0.09em. The warning triangle, whose weight is at the bottom,
+     already looks centred and keeps no offset. */
   margin-top: calc((1lh - var(--spacing) * 4) / 2);
+  translate: 0 var(--simple-banner-icon-offset, 0.09em);
 }
 .simple-banner__content {
   flex: 1;
