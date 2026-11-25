@@ -1,14 +1,10 @@
 <template>
-  <!-- Preview date banner — mirrors TabularPreviewDateBanner: icon, title and message -->
-  <div class="animate-pulse-placeholder flex shrink-0 gap-2 border-b border-gray-default px-3 py-2.5">
-    <div class="size-5 shrink-0 rounded bg-gray-200" />
-    <div class="flex-1">
-      <div class="flex h-5 items-center">
-        <div class="h-3 w-28 rounded bg-gray-200" />
-      </div>
-      <div class="flex h-5 items-center">
-        <div class="h-3 w-3/4 rounded bg-gray-200" />
-      </div>
+  <!-- Preview date banner — mirrors TabularPreviewDateBanner, a SimpleBanner bar:
+       one centred line with its icon -->
+  <div class="animate-pulse-placeholder flex shrink-0 items-center justify-center gap-3 border-b border-gray-default px-4 py-2.5">
+    <div class="size-4 shrink-0 rounded bg-gray-200" />
+    <div class="flex h-[21px] w-1/2 items-center">
+      <div class="h-3 w-full rounded bg-gray-200" />
     </div>
   </div>
 

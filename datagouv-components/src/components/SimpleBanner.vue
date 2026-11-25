@@ -1,10 +1,10 @@
 <template>
   <div
     class="simple-banner"
-    :class="{ 'simple-banner--text': textOnly }"
+    :class="{ 'simple-banner--text': withIcon, 'simple-banner--bar': variant === 'bar' }"
     :data-type="tone"
   >
-    <template v-if="textOnly">
+    <template v-if="withIcon">
       <component
         :is="icon"
         v-if="icon"
@@ -13,7 +13,20 @@
         focusable="false"
       />
       <div class="simple-banner__content">
-        <slot />
+        <template v-if="withTitle">
+          <div class="simple-banner__title">
+            <slot name="title">
+              {{ title }}
+            </slot>
+          </div>
+          <div
+            v-if="$slots.default"
+            class="simple-banner__description"
+          >
+            <slot />
+          </div>
+        </template>
+        <slot v-else />
       </div>
     </template>
     <slot v-else />
@@ -31,9 +44,17 @@ type SimpleBannerTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
 // Former names, still accepted: `primary-frame` is now `primary`, `gray` and `pink` are now `neutral`.
 type DeprecatedSimpleBannerType = 'primary-frame' | 'gray' | 'pink'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   type: SimpleBannerTone | DeprecatedSimpleBannerType
-}>()
+  // Bold first line, like the title of `BannerAction`.
+  title?: string
+  // `card` sits in the content; `bar` spans its container (top of the site, top of a
+  // preview), with its content centred and no rounded corners.
+  variant?: 'card' | 'bar'
+}>(), {
+  title: undefined,
+  variant: 'card',
+})
 
 const slots = useSlots()
 
@@ -74,6 +95,10 @@ function isTextOnly(nodes: Array<VNode>): boolean {
 }
 
 const textOnly = computed(() => isTextOnly(slots.default?.() || []))
+const withTitle = computed(() => !!props.title || !!slots.title)
+// With a title, the text block is the banner's own: whatever the description holds
+// (a list, a button…) sits under the title, next to the icon.
+const withIcon = computed(() => textOnly.value || withTitle.value)
 </script>
 
 <style scoped>
@@ -124,6 +149,39 @@ const textOnly = computed(() => isTextOnly(slots.default?.() || []))
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.simple-banner__title {
+  font-weight: var(--font-weight-bold);
+}
+.simple-banner__description {
+  margin-top: var(--spacing);
+}
+.simple-banner :deep(ul) {
+  margin: 0;
+  padding-left: calc(var(--spacing) * 5);
+}
+.simple-banner :deep(li) {
+  padding: 0;
+}
+/* Bar: spans its container, content centred, a bottom border only. */
+.simple-banner--bar {
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+.simple-banner--bar.simple-banner--text {
+  justify-content: center;
+}
+.simple-banner--bar .simple-banner__content {
+  flex: 0 1 auto;
+}
+.simple-banner--bar .simple-banner__title,
+.simple-banner--bar .simple-banner__description {
+  display: inline;
+  margin: 0;
+}
+.simple-banner--bar .simple-banner__description {
+  margin-inline-start: var(--spacing);
 }
 /* DSFR gives paragraphs their own size and margin: keep the banner's text size
    and only space consecutive paragraphs. Utility classes still win. */
