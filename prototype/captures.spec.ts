@@ -49,18 +49,18 @@ test('02 bis aucune playlist en brouillon dans le lien inverse (RG-5)', async ({
   await expect(page.locator('dt', { hasText: 'Présent dans' })).toHaveCount(0)
 })
 
-test('03 onglet Playlists de la page d’organisation', async ({ page }) => {
+test('03 onglet Pages et playlists de la page d’organisation', async ({ page }) => {
   await page.goto('/organizations/ministere-de-linterieur/playlists')
-  await expect(page.getByRole('link', { name: /^Playlists/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Pages et playlists/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Élections' })).toBeVisible()
   await capture(page, '03-onglet-playlists')
 })
 
-test('03 bis pas d’onglet sans playlist publiée (RG-5)', async ({ page }) => {
-  // Grand Poitiers n’a qu’une playlist en brouillon.
-  await page.goto('/organizations/grand-poitiers-open-data/datasets')
+test('03 bis pas d’onglet sans page ni playlist publiée (RG-5)', async ({ page }) => {
+  // L’Insee n’a ni page ni playlist.
+  await page.goto('/organizations/institut-national-de-la-statistique-et-des-etudes-economiques-insee/datasets')
   await expect(page.getByRole('link', { name: /^Jeux de données/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: /^Playlists/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /^Pages et playlists/ })).toHaveCount(0)
 })
 
 test('04 accueil du prototype', async ({ page }) => {
@@ -278,4 +278,44 @@ test('08 création d’une page : titre, URL, description (P2.1-4, RG-10, CL-7)'
 
   await pagesLink.click()
   await expect(page.getByRole('row', { name: /Les élections municipales sur notre territoire.*Publiée/ })).toHaveCount(2)
+})
+
+test('09 page publique d’une collectivité (P2.5, P3.1, RG-12)', async ({ page }) => {
+  // Onglet « Pages et playlists » : la page publiée, sans la playlist en brouillon (RG-5)
+  await page.goto('/organizations/grand-poitiers-open-data/playlists')
+  await expect(page.getByRole('link', { name: /^Pages et playlists/ })).toBeVisible()
+  await expect(page.getByText('1 page', { exact: true })).toBeVisible()
+  await expect(page.getByText('Élections à Poitiers')).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
+  await capture(page, '09-onglet-pages-et-playlists')
+  await page.getByRole('link', { name: 'Les élections municipales sur notre territoire' }).click()
+
+  await expect(page).toHaveURL(/\/organizations\/grand-poitiers-open-data\/pages\/elections-municipales-sur-notre-territoire$/)
+  await expect(page.getByRole('heading', { name: 'Les élections municipales sur notre territoire', level: 2 })).toBeVisible()
+  await expect(page.getByText(/Les élections municipales désignent les conseillers municipaux/)).toBeVisible()
+  // RG-12, CL-14 : la playlist de l’Intérieur, dans sa version publiée en cours
+  const bloc = page.getByTestId('bloc-PlaylistBloc')
+  await expect(bloc.getByText('Playlist · Ministère de l’Intérieur')).toBeVisible()
+  await expect(bloc.getByRole('heading', { name: 'Pour analyser les résultats', level: 3 })).toBeVisible()
+  await expect(bloc.getByText('Résultats des élections municipales 2026').first()).toBeVisible()
+  await expect(page.locator('[data-blocs-save-bar]')).toHaveCount(0)
+  await capture(page, '09-page-publique')
+
+  await bloc.getByRole('link', { name: 'Voir la playlist' }).click()
+  await expect(page).toHaveURL(/\/organizations\/ministere-de-linterieur\/playlists\/elections$/)
+})
+
+test('09 bis une page en brouillon n’est pas publique (RG-3)', async ({ page }) => {
+  await becomeMemberOf(page, 'Grand Poitiers Open Data')
+  await page.goto('/prototype/organizations/54da1f52c751df59f7467389/pages/new')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('textbox', { name: 'Titre *', exact: true }).fill('Bureaux de vote')
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Créer la page' }).click()
+  await expect(page).toHaveURL(/\/pages\/proto-page-/)
+  await page.goto('/organizations/grand-poitiers-open-data/pages/bureaux-de-vote')
+  await expect(page.getByText('Cette page n’existe pas ou n’est pas publiée.')).toBeVisible()
+  await page.goto('/organizations/grand-poitiers-open-data/playlists')
+  await expect(page.getByText('1 page', { exact: true })).toBeVisible()
+  await expect(page.getByText('Bureaux de vote')).toHaveCount(0)
 })

@@ -20,7 +20,8 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | CL-7 URL déjà prise dans l’organisation | Refus avec un message explicite. |
 | CL-8 Objet ajouté deux fois | Refusé : le sélecteur ne propose pas un objet déjà présent. |
 | Question design : affichage du bloc playlist | Tous les éléments disponibles, par section, puis un lien « Voir la playlist ». Le bloc prend toute la largeur d’une section (pas dans une colonne ni un accordéon). |
-| Question design : onglets | Un onglet « Playlists » à l’étape 1, renommé « Pages et playlists » à l’étape 2. L’onglet n’apparaît que si l’organisation a au moins une playlist publiée, comme l’onglet « Présentation ». |
+| Question design : onglets | Un onglet « Playlists » à l’étape 1, renommé « Pages et playlists » à l’étape 2 : les pages d’abord (cartes d’articles `PostCard`), puis les playlists (`TopicCard`). L’onglet n’apparaît que si l’organisation a au moins une page ou une playlist publiée, comme l’onglet « Présentation ». Son adresse reste `/organizations/<organisation>/playlists`. |
+| Question design : page publique | Sous l’en-tête et les onglets de l’organisation, sur toute la largeur comme la présentation : titre, organisation, date et description, puis les blocs en lecture. L’onglet n’est pas mis en évidence sur une page ou une playlist (il ne l’est que sur sa propre adresse, comme pour les autres onglets). |
 | Question design : carte de playlist | Carte `TopicCard` existante, avec les compteurs de la vue visiteur (sans les éléments indisponibles). |
 | Question design : icône | `RiBookShelfLine`, celle des thématiques (`TopicCard`, menu d’administration du site), partout : menu, lien inverse, cartes. |
 | Question design : lien « Présent dans… » | Dans le panneau « Informations » de la fiche, à côté du DOI, et non dans les métadonnées latérales. |

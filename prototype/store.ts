@@ -232,6 +232,11 @@ export function usePrototypeStore() {
       .sort((a, b) => b.last_modified.localeCompare(a.last_modified))
   }
 
+  // P2.5 : page publiée, trouvée par son URL dans l’organisation
+  function getPublishedPage(org: string, slug: string) {
+    return listPages(org).find(p => p.slug === slug) ?? null
+  }
+
   // RG-13, CL-7 : l’URL d’une page est unique parmi les pages de l’organisation
   function isPageSlugTaken(orgId: string, slug: string, exceptId?: string) {
     return state.value.pages.some(p => p.organization.id === orgId && p.slug === slug && p.id !== exceptId)
@@ -274,5 +279,5 @@ export function usePrototypeStore() {
     state.value = initialState()
   }
 
-  return { state, ready, isMemberOf, setMemberOf, getPublishedPlaylistById, listAllPublishedPlaylists, getPageById, pageContent, savePage, listPages, isPageSlugTaken, createPage, publishPage, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
+  return { state, ready, isMemberOf, setMemberOf, getPublishedPlaylistById, listAllPublishedPlaylists, getPageById, pageContent, savePage, listPages, getPublishedPage, isPageSlugTaken, createPage, publishPage, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
 }
