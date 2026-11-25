@@ -251,13 +251,11 @@
           <div class="max-w-sm space-y-4">
             <SimpleBanner
               type="primary"
-              class="text-sm"
             >
               La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
             </SimpleBanner>
             <SimpleBanner
               type="primary"
-              class="text-sm"
             >
               Ce jeu de données provient d'un portail externe.
               <a
@@ -356,7 +354,6 @@
           <div class="max-w-sm">
             <SimpleBanner
               type="warning"
-              class="text-sm"
             >
               Ce jeu de données a été publié à l'initiative et sous la responsabilité de Camille Dupont.
             </SimpleBanner>
