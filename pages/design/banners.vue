@@ -69,14 +69,13 @@
             class="text-sm"
           >
             Ce jeu de données provient d'un portail externe.
-            <CdataLink
-              to="https://example.org"
+            <a
+              href="https://example.org"
               rel="ugc nofollow noopener"
               target="_blank"
-              external
             >
               Voir la source originale.
-            </CdataLink>
+            </a>
           </SimpleBanner>
           <SimpleBanner type="primary-frame">
             <TranslationT
