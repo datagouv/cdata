@@ -8,10 +8,6 @@
       type="primary"
       class="mb-6"
     >
-      <span
-        class="fr-icon-info-line mr-2"
-        aria-hidden="true"
-      />
       <TranslationT
         keypath="Si vous souhaitez faire des tests, utilisez plutôt {demo_server}."
       >

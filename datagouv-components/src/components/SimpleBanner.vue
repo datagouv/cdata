@@ -48,14 +48,14 @@ const icon = computed(() => icons[props.type])
 // Structured slots (illustrations, grids, buttons…) already compose their own
 // layout, and some parents add `flex` to the banner: keep their direct children
 // untouched and only add the icon and the text container to plain text slots
-// (text, inline elements and translated sentences).
+// (text, paragraphs, inline elements and translated sentences).
 function isTextOnly(nodes: Array<VNode>): boolean {
   return nodes.every((node) => {
     if (node.type === Text || node.type === Comment) return true
     if (node.type === Fragment && Array.isArray(node.children)) return isTextOnly(node.children as Array<VNode>)
     // A translated sentence, possibly with a link in it, is still plain text.
     if (node.type === TranslationT) return true
-    if (typeof node.type === 'string' && ['a', 'span', 'strong', 'em'].includes(node.type)) {
+    if (typeof node.type === 'string' && ['p', 'a', 'span', 'strong', 'em'].includes(node.type)) {
       return typeof node.children === 'string' || (Array.isArray(node.children) && isTextOnly(node.children as Array<VNode>))
     }
     return false
@@ -129,6 +129,16 @@ const textOnly = computed(() => isTextOnly(slots.default?.() || []))
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* DSFR gives paragraphs their own size and margin: keep the banner's text size
+   and only space consecutive paragraphs. Utility classes still win. */
+.simple-banner :deep(p) {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.simple-banner :deep(p + p) {
+  margin-top: calc(var(--spacing) * 2);
 }
 .simple-banner :deep(a),
 .simple-banner :deep(a:visited) {

@@ -32,9 +32,8 @@
     <div v-else>
       <SimpleBanner
         type="primary"
-        class="flex items-center gap-1 mb-5"
+        class="mb-5"
       >
-        <RiInformationLine class="size-4" />
         <TranslationT
           keypath="Votre question porte sur autre chose que {type} ? {link}"
           tag="span"
@@ -163,7 +162,7 @@
 
 <script setup lang="ts">
 import { BrandedButton, LoadingBlock, Pagination, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiAddLine, RiCloseCircleLine, RiInformationLine, RiSearchLine } from '@remixicon/vue'
+import { RiAddLine, RiCloseCircleLine, RiSearchLine } from '@remixicon/vue'
 import { refDebounced } from '@vueuse/core'
 import NewDiscussionForm from './NewDiscussionForm.vue'
 import DiscussionCard from './DiscussionCard.vue'

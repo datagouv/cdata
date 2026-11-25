@@ -66,10 +66,6 @@
             {{ t("Idéalement, proposez un lien OpenAPI (Swagger) qui permet aux développeurs d'explorer les endpoints, voir les méthodes disponibles, et tester des requêtes directement depuis la documentation. Dans le cas de services géographiques, vous pouvez renseigner un lien vers le service avec une requête GetCapabilities pour obtenir les métadonnées du service.") }}
           </p>
           <SimpleBanner type="primary">
-            <span
-              class="fr-icon-info-line mr-2"
-              aria-hidden="true"
-            />
             <TranslationT
               keypath="Vous êtes une administration et vous n'avez pas de solution pour héberger ce fichier ? Déposez-le sur {files}, le service de partage de fichiers de La Suite numérique, puis renseignez ici son lien de partage."
             >
