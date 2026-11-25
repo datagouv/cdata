@@ -16,6 +16,7 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | RG-18 Suppression | Définitive, après confirmation. |
 | RG-19 Limites | Aucune. |
 | CL-5 Tous les éléments indisponibles | Playlist affichée avec le message « Aucun élément disponible ». |
+| P6.3 Signalement aux membres | Dans l’éditeur de la playlist : un bandeau avec le nombre d’éléments indisponibles et ce que voient les visiteurs, et chaque élément marqué « Indisponible » à sa place, avec son bouton « Retirer ». Rien dans la liste des playlists. |
 | RG-16 Ce que voit le visiteur | Rien : ni mention, ni emplacement vide. Le nombre d’éléments affiché ne compte que les éléments visibles, sur la playlist, dans le bloc d’une page et sur la carte de l’onglet. |
 | CL-6 Publication sans bloc ou sans élément | Autorisée. |
 | CL-7 URL déjà prise dans l’organisation | Refus avec un message explicite. |
@@ -42,5 +43,6 @@ Non tranchés, sans effet sur le prototype : indicateurs, CL-11, CL-12.
 - Données réelles lues sur www.data.gouv.fr (proxy local `/__prod`), car les objets du scénario n’existent pas sur demo.
 - États « supprimé », « privé » et « archivé » du scénario P6 forcés sur des objets réels par `prototype/fixtures/availability.json`.
 - Vu de l’API publique, un objet supprimé et un objet privé répondent tous deux 404 : l’édition affiche « Indisponible (supprimé ou privé) » sans les distinguer.
+- Pour la même raison, un objet réellement supprimé n’a plus de titre lisible : l’édition n’afficherait que son type et son identifiant. Dans le prototype, les objets « supprimés » existent encore et gardent leur titre. Piste : garder le titre de l’objet dans l’élément de playlist au moment de l’ajout (champ `title` de `TopicElement`).
 - Le bloc playlist est déclaré dans le registre commun des blocs : il apparaît aussi dans l’éditeur de la présentation d’organisation et des articles. Il pourrait servir à la mise en avant (P3.2), non testée car la présentation s’enregistre sur l’API réelle.
 - Hors prototype : mise en avant dans la présentation d’organisation (P3.2, elle écrit sur l’API réelle), historique (RG-6), lien inverse sur les fiches d’API et de réutilisations.

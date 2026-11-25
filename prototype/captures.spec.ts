@@ -421,3 +421,42 @@ test('11 éléments indisponibles, vue visiteur (P6.1-2, RG-16, CL-1, CL-3)', as
   await expect(page.getByRole('heading', { name: 'Résultats', level: 3, exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Candidatures', level: 3 })).toHaveCount(0)
 })
+
+test('12 éléments indisponibles, vue membre : signaler, retirer, réapparaître (P6.3-4, RG-16, CL-2)', async ({ page }) => {
+  const editorUrl = '/prototype/organizations/534fff91a3a7292c64a77f53/playlists/proto-playlist-elections'
+  const publicUrl = '/organizations/ministere-de-linterieur/playlists/elections'
+  await page.goto(editorUrl)
+  await page.waitForLoadState('networkidle')
+
+  // P6.3 : signalés aux membres, avec leur nom et ce qu’en voient les visiteurs
+  const summary = page.getByTestId('unavailable-summary')
+  await expect(summary.getByText('2 éléments indisponibles')).toBeVisible()
+  await expect(summary.getByText('Les visiteurs voient 9 éléments sur 11.', { exact: false })).toBeVisible()
+  const unavailable = page.getByTestId('unavailable-element')
+  await expect(unavailable).toHaveCount(2)
+  await expect(unavailable.filter({ hasText: 'Elections municipales 2020 - résultats 1er tour' })).toBeVisible()
+  await expect(unavailable.filter({ hasText: 'Elections municipales 2020 - Candidatures au 1er tour' })).toBeVisible()
+  await unavailable.first().scrollIntoViewIfNeeded()
+  await capture(page, '12-indisponibles-vue-membre')
+
+  // P6.4, CL-2 : l’objet privé redevient public, il réapparaît sans action des membres
+  await page.goto('/prototype')
+  await page.getByLabel('État simulé de Elections municipales 2020 - Candidatures au 1er tour').selectOption({ label: 'Comme sur data.gouv.fr' })
+  await page.goto(publicUrl)
+  await expect(page.getByText('10 éléments', { exact: true })).toBeVisible()
+  await expect(page.getByText('Elections municipales 2020 - Candidatures au 1er tour')).toBeVisible()
+  await page.goto(editorUrl)
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByTestId('unavailable-summary').getByText('1 élément indisponible')).toBeVisible()
+
+  // P6.3 : le membre retire l’élément supprimé, puis publie
+  const deleted = page.locator('div.flex.items-center.gap-2', { has: page.getByTestId('unavailable-element') })
+  await deleted.getByRole('button', { name: 'Retirer cet élément' }).click()
+  await expect(page.getByTestId('unavailable-summary')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Publier les modifications' }).click()
+  await expect(page.getByText('Modifications publiées', { exact: false })).toBeVisible()
+  await page.goto('/prototype')
+  await expect(page.getByLabel('État simulé de Elections municipales 2020 - résultats 1er tour')).toHaveCount(0)
+  await page.goto(publicUrl)
+  await expect(page.getByText('10 éléments', { exact: true })).toBeVisible()
+})

@@ -27,6 +27,21 @@
         {{ $t('Jeux de données, API et réutilisations publics, de n’importe quel producteur. Faites glisser les éléments pour choisir leur ordre, et regroupez-les en sections si besoin.') }}
       </p>
 
+      <!-- P6.3 : signalement aux membres, avec le nombre d’éléments que les visiteurs ne voient pas -->
+      <SimpleBanner
+        v-if="unavailableCount"
+        type="warning"
+        class="mb-6"
+        data-testid="unavailable-summary"
+      >
+        <p class="font-bold mb-1">
+          {{ $t('{n} éléments indisponibles | {n} élément indisponible | {n} éléments indisponibles', unavailableCount) }}
+        </p>
+        <p class="mb-0 text-sm">
+          {{ $t('Les visiteurs voient {shown} éléments sur {total}. Un objet supprimé ou passé en privé par son producteur réapparaît de lui-même s’il redevient public ; vous pouvez aussi le retirer.', { shown: content.elements.length - unavailableCount, total: content.elements.length }) }}
+        </p>
+      </SimpleBanner>
+
       <div class="space-y-6">
         <template
           v-for="(group, index) in groups"
@@ -137,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton } from '@datagouv/components-next'
+import { BrandedButton, SimpleBanner } from '@datagouv/components-next'
 import { RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine, RiFolderAddLine } from '@remixicon/vue'
 import { v4 as uuidv4 } from 'uuid'
 import { toast } from 'vue-sonner'
@@ -158,6 +173,7 @@ const { t } = useTranslation()
 
 const resolved = useResolvedElements(() => content.value.elements)
 const groups = computed(() => groupBySection(resolved.value, content.value.sections, item => item.element))
+const unavailableCount = computed(() => resolved.value.filter(item => item.state === 'unavailable').length)
 
 function sectionNumber(groupIndex: number) {
   return groups.value[0]?.section ? groupIndex + 1 : groupIndex

@@ -28,15 +28,22 @@
           <div
             v-else-if="item.state === 'unavailable'"
             class="p-4 border border-dashed border-gray-default text-sm"
+            data-testid="unavailable-element"
           >
-            <Badge
-              tone="danger"
-              size="xs"
-              medium
-            >
-              {{ $t('Indisponible') }}
-            </Badge>
-            <span class="ml-2">{{ $t('Cet objet a été supprimé ou est devenu privé : il est masqué aux visiteurs.') }}</span>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <Badge
+                tone="danger"
+                size="xs"
+                medium
+              >
+                {{ $t('Indisponible') }}
+              </Badge>
+              <!-- Titre connu si l’objet est encore lisible (privé) ; sinon type et identifiant, seuls restes d’un objet supprimé -->
+              <span class="font-bold">{{ unavailableLabel(item) }}</span>
+            </div>
+            <p class="m-0 text-gray-medium">
+              {{ $t('Supprimé ou passé en privé : masqué aux visiteurs. Il réapparaîtra de lui-même s’il redevient public, ou vous pouvez le retirer.') }}
+            </p>
           </div>
           <template v-else-if="item.resolved">
             <DatasetCard
@@ -110,7 +117,7 @@ import { Badge, BrandedButton, DataserviceCard, DatasetCard, ReuseCard } from '@
 import { RiAddLine, RiDeleteBinLine, RiDraggable } from '@remixicon/vue'
 import { moveArrayElement, useSortable } from '@vueuse/integrations/useSortable'
 import type { SortableEvent } from 'sortablejs'
-import type { PlaylistSection, ResolvedElement } from '~/prototype/types'
+import type { PlaylistElementClass, PlaylistSection, ResolvedElement } from '~/prototype/types'
 import type { ObjectBloc } from '~/types/pages'
 
 const props = defineProps<{
@@ -127,6 +134,18 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useTranslation()
+
+const CLASS_LABELS: Record<PlaylistElementClass, string> = {
+  Dataset: t('Jeu de données'),
+  Dataservice: t('API'),
+  Reuse: t('Réutilisation'),
+}
+
+function unavailableLabel(item: ResolvedElement) {
+  if (item.resolved) return `${CLASS_LABELS[item.resolved.class]} « ${item.resolved.object.title} »`
+  if (item.element.element) return `${CLASS_LABELS[item.element.element.class]} ${item.element.element.id}`
+  return t('Objet supprimé')
+}
 
 const ADD_CHOICES: Array<{ type: ObjectBloc['class'], label: string }> = [
   { type: 'DatasetBloc', label: t('Ajouter des jeux de données') },
