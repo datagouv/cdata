@@ -1,0 +1,33 @@
+# Écarts et choix du prototype
+
+Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, l’option la plus simple a été retenue ; elle ne vaut pas décision produit.
+
+| Point du cadrage | Choix du prototype |
+|---|---|
+| P1.4 Note par élément | Pas de note. Les champs `title` et `description` de l’élément (forme `TopicElement`) restent disponibles. |
+| RG-1 Utilisateurs sans organisation | Non : seules les organisations publient pages et playlists. |
+| RG-4, CL-13 Édition simultanée d’un brouillon de version | Non traitée : un seul brouillon de version, le dernier enregistrement l’emporte. |
+| RG-6 Historique | Non affiché dans le prototype. |
+| RG-7 Description d’une playlist | Facultative. |
+| RG-9 Ordre des éléments | Choisi par l’organisation (glisser-déposer), ordre d’ajout par défaut. |
+| RG-11 Blocs exclus | Mêmes exclusions que la présentation d’organisation : pas de sections colorées. |
+| RG-13 Forme de l’URL | `/organizations/<organisation>/playlists/<slug>` et `/organizations/<organisation>/pages/<slug>`. Un changement d’URL casse l’ancienne, sans redirection. |
+| RG-14 Ordre et nombre dans « Présent dans… » | Toutes les playlists publiées, de la plus récente à la plus ancienne ; « Voir plus » au-delà de 3. |
+| RG-18 Suppression | Définitive, après confirmation. |
+| RG-19 Limites | Aucune. |
+| CL-5 Tous les éléments indisponibles | Playlist affichée avec le message « Aucun élément disponible ». |
+| CL-6 Publication sans bloc ou sans élément | Autorisée. |
+| CL-7 URL déjà prise dans l’organisation | Refus avec un message explicite. |
+| CL-8 Objet ajouté deux fois | Refusé : le sélecteur ne propose pas un objet déjà présent. |
+| Question design : affichage du bloc playlist | Tous les éléments disponibles, puis un lien « Voir la playlist ». |
+| Question design : onglets | Un onglet « Playlists » à l’étape 1, renommé « Pages et playlists » à l’étape 2. |
+| Question ouverte : brouillon et `Topic.private` | État porté par un champ `published` (date ou `null`), comme `Post` ; `private` n’est pas utilisé. |
+
+Non tranchés, sans effet sur le prototype : indicateurs, CL-11, CL-12.
+
+## Écarts techniques
+
+- Données réelles lues sur www.data.gouv.fr (proxy local `/__prod`), car les objets du scénario n’existent pas sur demo.
+- États « supprimé », « privé » et « archivé » du scénario P6 forcés sur des objets réels par `prototype/fixtures/availability.json`.
+- Vu de l’API publique, un objet supprimé et un objet privé répondent tous deux 404 : l’édition affiche « Indisponible (supprimé ou privé) » sans les distinguer.
+- Hors prototype : mise en avant dans la présentation d’organisation (P3.2, elle écrit sur l’API réelle), historique (RG-6), lien inverse sur les fiches d’API et de réutilisations.
