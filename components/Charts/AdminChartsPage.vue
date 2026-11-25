@@ -1,11 +1,11 @@
 <template>
   <div>
     <AdminBreadcrumb>
-      <BreadcrumbItem>{{ t('Graphiques') }}</BreadcrumbItem>
+      <BreadcrumbItem>{{ t('Visualisations') }}</BreadcrumbItem>
     </AdminBreadcrumb>
 
     <h1 class="font-extrabold text-2xl text-gray-title mb-5">
-      {{ t('Graphiques') }}
+      {{ t('Visualisations') }}
     </h1>
 
     <div
@@ -14,29 +14,36 @@
     >
       <div class="w-full flex-none md:flex-1">
         <h2 class="text-sm font-bold uppercase m-0">
-          {{ t('{n} graphiques | {n} graphique | {n} graphiques', pageData.total) }}
+          {{ t('{n} visualisations | {n} visualisation | {n} visualisations', pageData.total) }}
         </h2>
       </div>
     </div>
 
     <LoadingBlock
-      v-slot="{ data: chartsPage }"
+      v-slot="{ data: visualizationsPage }"
       :status
       :data="pageData"
     >
-      <div v-if="chartsPage && chartsPage.total > 0">
+      <div v-if="visualizationsPage && visualizationsPage.total > 0">
         <div class="not-prose grid gap-4">
           <ChartCard
-            v-for="chart in chartsPage.data"
-            :key="chart.id"
-            :chart
-            :chart-url="`/admin/beta/charts/${chart.id}`"
-          />
+            v-for="visualization in visualizationsPage.data"
+            :key="visualization.id"
+            :chart="visualization"
+            :chart-url="`/admin/beta/charts/${visualization.id}`"
+          >
+            <p
+              data-testid="visualization-type-label"
+              class="mt-1 mb-0 text-xs text-gray-medium"
+            >
+              {{ visualizationTypeLabel(visualization, t) }}
+            </p>
+          </ChartCard>
         </div>
         <Pagination
           :page="page"
           :page-size="pageSize"
-          :total-results="chartsPage.total"
+          :total-results="visualizationsPage.total"
           @change="(changedPage: number) => page = changedPage"
         />
       </div>
@@ -52,14 +59,14 @@
         alt=""
       >
       <p class="fr-text--bold fr-my-3v">
-        {{ t(`Il n'y a pas encore de graphique sur le site`) }}
+        {{ t(`Il n'y a pas encore de visualisation sur le site`) }}
       </p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ChartCard, LoadingBlock, Pagination, type Chart } from '@datagouv/components-next'
+import { ChartCard, LoadingBlock, Pagination, visualizationTypeLabel, type Visualization } from '@datagouv/components-next'
 import { ref } from 'vue'
 import AdminBreadcrumb from '../Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '../Breadcrumbs/BreadcrumbItem.vue'
@@ -77,5 +84,5 @@ const params = computed(() => {
   }
 })
 
-const { data: pageData, status } = await useAPI<PaginatedArray<Chart>>('/api/1/visualizations/', { lazy: true, query: params })
+const { data: pageData, status } = await useAPI<PaginatedArray<Visualization>>('/api/1/visualizations/', { lazy: true, query: params })
 </script>

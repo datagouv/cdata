@@ -61,7 +61,7 @@ test.describe('with charts', () => {
   })
 
   test('lists chart cards with the total count', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: /\d+ graphiques/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /\d+ visualisations/ })).toBeVisible()
     for (const chart of [histogramChart, lineChart, privateChart, deletedChart]) {
       await expect(page.getByRole('link', { name: chart.title })).toBeVisible()
     }
@@ -72,6 +72,11 @@ test.describe('with charts', () => {
     for (const chart of [histogramChart, lineChart, privateChart, deletedChart]) {
       await expect(page.getByRole('link', { name: chart.title })).toHaveAttribute('href', `/admin/beta/charts/${chart.id}`)
     }
+  })
+
+  test('chart cards display their type', async ({ page }) => {
+    const card = page.locator('article').filter({ hasText: histogramChart.title })
+    await expect(card.getByTestId('visualization-type-label')).toHaveText('Graphique')
   })
 
   test('private chart card displays a draft badge', async ({ page }) => {
