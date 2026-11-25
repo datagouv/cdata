@@ -2,19 +2,33 @@
 // Initialisé par les fixtures, les modifications de démo sont gardées dans le localStorage.
 import availabilityFixture from './fixtures/availability.json'
 import playlistsFixture from './fixtures/playlists.json'
-import type { ForcedAvailability, Playlist, PlaylistElementClass } from './types'
+import type { ForcedAvailability, Playlist, PlaylistElementClass, ProtoOrganizationRef } from './types'
 
-const STORAGE_KEY = 'proto-pages-playlists-v1'
+const STORAGE_KEY = 'proto-pages-playlists-v2'
+
+// Organisations du scénario, proposées dans « Je suis membre de… »
+export const PROTO_ORGANIZATIONS: Array<ProtoOrganizationRef> = [
+  { id: '534fff91a3a7292c64a77f53', slug: 'ministere-de-linterieur', name: 'Ministère de l’Intérieur' },
+  { id: '54da1f52c751df59f7467389', slug: 'grand-poitiers-open-data', name: 'Grand Poitiers Open Data' },
+  { id: '534fff81a3a7292c64a77e5c', slug: 'institut-national-de-la-statistique-et-des-etudes-economiques-insee', name: 'Insee' },
+]
+
+export function findProtoOrganization(org: string) {
+  return PROTO_ORGANIZATIONS.find(o => o.id === org || o.slug === org) ?? null
+}
 
 type ProtoState = {
   playlists: Array<Playlist>
   availability: Record<string, ForcedAvailability>
+  // « Je suis membre de… » : identifiant de l’organisation simulée, ou null (visiteur)
+  memberOf: string | null
 }
 
 function initialState(): ProtoState {
   return structuredClone({
     playlists: playlistsFixture as Array<Playlist>,
     availability: availabilityFixture as Record<string, ForcedAvailability>,
+    memberOf: PROTO_ORGANIZATIONS[0]!.id,
   })
 }
 
@@ -78,9 +92,19 @@ export function usePrototypeStore() {
     state.value.availability = value ? { ...others, [key]: value } : others
   }
 
+  // RG-2 : seuls les membres de l’organisation gèrent ses playlists
+  function isMemberOf(org: string) {
+    const current = state.value.memberOf
+    return current !== null && findProtoOrganization(org)?.id === current
+  }
+
+  function setMemberOf(orgId: string | null) {
+    state.value.memberOf = orgId
+  }
+
   function reset() {
     state.value = initialState()
   }
 
-  return { state, listPlaylists, getPlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
+  return { state, isMemberOf, setMemberOf, listPlaylists, getPlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
 }

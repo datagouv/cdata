@@ -12,7 +12,7 @@ async function capture(page: Page, name: string) {
 
 test.beforeEach(async ({ page }) => {
   // Chaque capture part des fixtures, sans les modifications de démo.
-  await page.addInitScript(() => localStorage.removeItem('proto-pages-playlists-v1'))
+  await page.addInitScript(() => localStorage.removeItem('proto-pages-playlists-v2'))
 })
 
 test('01 page publique d’une playlist', async ({ page }) => {
@@ -52,4 +52,29 @@ test('03 bis pas d’onglet sans playlist publiée (RG-5)', async ({ page }) => 
   await page.goto('/organizations/grand-poitiers-open-data/datasets')
   await expect(page.getByRole('link', { name: /^Jeux de données/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /^Playlists/ })).toHaveCount(0)
+})
+
+test('04 accueil du prototype', async ({ page }) => {
+  const errors: Array<string> = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/prototype')
+  await expect(page.getByRole('heading', { name: 'Pages et playlists des organisations' })).toBeVisible()
+  await expect(page.getByLabel('État simulé de Elections municipales 2008 – Résultats')).toHaveValue('archived')
+  expect(errors).toEqual([])
+  await capture(page, '04-accueil-prototype')
+})
+
+test('04 bis liste des playlists de l’organisation, côté membre', async ({ page }) => {
+  await page.goto('/prototype')
+  await page.getByLabel('Je suis membre de…').selectOption({ label: 'Grand Poitiers Open Data' })
+  await expect(page).toHaveURL(/\/prototype\/organizations\/grand-poitiers-open-data\/playlists$/)
+  await expect(page.getByText('Brouillon', { exact: true })).toBeVisible()
+  await capture(page, '04-liste-playlists-admin')
+})
+
+test('04 ter un non-membre ne gère pas les playlists (RG-2)', async ({ page }) => {
+  await page.goto('/prototype/organizations/grand-poitiers-open-data/playlists')
+  // Par défaut, on est membre du ministère de l’Intérieur.
+  await expect(page.getByText(/Vous n’êtes pas membre de Grand Poitiers Open Data/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Créer une playlist' })).toHaveCount(0)
 })

@@ -32,5 +32,6 @@ export function playlistAsTopic(playlist: Playlist, organization: Organization, 
     nb_datasets: count('Dataset'),
     nb_dataservices: count('Dataservice'),
     nb_reuses: count('Reuse'),
-  } as PlaylistAsTopic
+    // L’organisation complète est passée là où TopicV2 attend une référence : TopicCard s’en accommode.
+  } as unknown as PlaylistAsTopic
 }
