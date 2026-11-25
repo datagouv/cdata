@@ -177,9 +177,9 @@
               </div>
               <div v-else>
                 <ClientOnly>
-                  <ChartViewerWrapper
-                    ref="chartViewerWrapperRef"
-                    :chart="chartForViewer"
+                  <VisualizationViewer
+                    ref="visualizationViewerRef"
+                    :visualization="chartForViewer"
                   />
                 </ClientOnly>
               </div>
@@ -815,7 +815,7 @@ const $chartsApi = $fetch.create({
 const typeConfig = buildTypeConfig(t)
 // Loaded on demand: it brings the AI SDK and zod, whose eval probe a strict CSP reports.
 const ChatPanel = defineAsyncComponent(() => import('../Assistant/ChatPanel.vue'))
-const ChartViewerWrapper = defineAsyncComponent(() => import('@datagouv/components-next/chart').then(m => m.ChartViewerWrapper))
+const VisualizationViewer = defineAsyncComponent(() => import('@datagouv/components-next/chart').then(m => m.VisualizationViewer))
 
 const form = defineModel<ChartForm>({
   required: true,
@@ -835,7 +835,7 @@ const producer = ref<Owned | null>(null)
 const dataset = ref<DatasetSuggest | null>(null)
 const savedResources = reactive<Record<string, Resource>>({})
 const selectedResource = ref<string>('')
-const chartViewerWrapperRef = ref<InstanceType<typeof ChartViewerWrapper> | null>(null)
+const visualizationViewerRef = ref<InstanceType<typeof VisualizationViewer> | null>(null)
 const datasetLoading = ref(false)
 const selectedProfile = computed(() => selectedResource.value ? profiles.value[selectedResource.value] : undefined)
 const columnsLoading = computed(() => !!selectedResource.value && (selectedProfile.value?.status ?? 'pending') === 'pending')
@@ -1181,7 +1181,7 @@ function focusFirstMissingField() {
 /** The image of the preview, or null when it cannot be captured (failed or slow preview). */
 async function captureChartImage(): Promise<Blob | null> {
   try {
-    const imageUrl = await chartViewerWrapperRef.value?.capture()
+    const imageUrl = await visualizationViewerRef.value?.capture()
     return imageUrl ? await (await fetch(imageUrl)).blob() : null
   }
   catch (error) {
