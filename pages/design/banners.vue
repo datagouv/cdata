@@ -72,7 +72,7 @@
           Liens
         </h2>
         <p class="text-sm max-w-3xl">
-          Inspirés des bannières de projet de Geist : le lien prend une nuance plus foncée du ton, une graisse medium et un soulignement plus clair, qui fonce au survol.
+          Le lien garde la couleur du texte et se distingue par sa graisse medium et un soulignement plus clair, qui fonce au survol (d’après les bannières de projet de Geist).
           Les boutons gardent leur propre style.
         </p>
         <div class="space-y-4">

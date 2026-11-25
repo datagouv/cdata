@@ -140,7 +140,7 @@ const icon = computed(() => ({
 .banner-action :deep(a:not(.branded-button):visited) {
   --underline-img: none;
   background-image: none;
-  color: color-mix(in oklab, var(--banner-action-accent), black 30%) !important;
+  color: inherit !important;
   font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);

@@ -135,14 +135,14 @@ const textOnly = computed(() => isTextOnly(slots.default?.() || []))
 .simple-banner :deep(p + p) {
   margin-top: calc(var(--spacing) * 2);
 }
-/* Links stand out from the message the way Geist project banners do it: a darker
-   shade of the tone, medium weight, and a lighter underline that darkens on hover.
+/* Links keep the colour of the text and stand out by their weight, with a lighter
+   underline that darkens on hover (after Geist project banners).
    Buttons rendered as links keep their own style. */
 .simple-banner :deep(a:not(.branded-button)),
 .simple-banner :deep(a:not(.branded-button):visited) {
   --underline-img: none;
   background-image: none;
-  color: color-mix(in oklab, var(--simple-banner-accent), black 30%) !important;
+  color: inherit !important;
   font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
