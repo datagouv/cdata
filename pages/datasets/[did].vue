@@ -304,14 +304,13 @@
                 class="text-sm"
               >
                 {{ $t("Ce jeu de données provient d'un portail externe.") }}
-                <CdataLink
-                  :to="dataset.harvest.remote_url as string"
+                <a
+                  :href="dataset.harvest.remote_url as string"
                   rel="ugc nofollow noopener"
                   target="_blank"
-                  external
                 >
                   {{ $t("Voir la source originale.") }}
-                </CdataLink>
+                </a>
               </SimpleBanner>
               <SimpleBanner
                 v-if="

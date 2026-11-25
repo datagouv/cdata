@@ -23,6 +23,7 @@
 <script setup lang="ts">
 import { computed, Comment, Fragment, Text, useSlots, type Component, type VNode } from 'vue'
 import { RiAlertLine, RiCheckboxCircleLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/vue'
+import TranslationT from './TranslationT.vue'
 
 type SimpleBannerType = 'primary' | 'primary-frame' | 'warning' | 'gray' | 'danger' | 'success' | 'pink'
 
@@ -46,11 +47,14 @@ const icon = computed(() => icons[props.type])
 
 // Structured slots (illustrations, grids, buttons…) already compose their own
 // layout, and some parents add `flex` to the banner: keep their direct children
-// untouched and only add the icon and the text container to plain text slots.
+// untouched and only add the icon and the text container to plain text slots
+// (text, inline elements and translated sentences).
 function isTextOnly(nodes: Array<VNode>): boolean {
   return nodes.every((node) => {
     if (node.type === Text || node.type === Comment) return true
     if (node.type === Fragment && Array.isArray(node.children)) return isTextOnly(node.children as Array<VNode>)
+    // A translated sentence, possibly with a link in it, is still plain text.
+    if (node.type === TranslationT) return true
     if (typeof node.type === 'string' && ['a', 'span', 'strong', 'em'].includes(node.type)) {
       return typeof node.children === 'string' || (Array.isArray(node.children) && isTextOnly(node.children as Array<VNode>))
     }
