@@ -252,7 +252,7 @@ const statusMessage = computed(() => {
 // Only read when no action is offered, which means no error to report: the failing
 // states are carried by `statusActionType` below
 const statusBannerType = computed(() => {
-  if (validating.value || !validationReport.value) return 'gray'
+  if (validating.value || !validationReport.value) return 'neutral'
   return 'success'
 })
 

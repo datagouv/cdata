@@ -73,7 +73,7 @@
     </template>
     <template v-else-if="'answer' in question">
       <SimpleBanner
-        type="gray"
+        type="neutral"
         class="p-8"
       >
         <h4 class="font-extrabold mb-3 text-lg">

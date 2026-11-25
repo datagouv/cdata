@@ -112,7 +112,7 @@
       </h2>
 
       <SimpleBanner
-        v-for="type in ['primary', 'primary-frame', 'warning', 'gray', 'danger', 'success', 'pink']"
+        v-for="type in ['neutral', 'primary', 'success', 'warning', 'danger']"
         :key="type"
         :type="(type as 'primary' | 'warning')"
       >

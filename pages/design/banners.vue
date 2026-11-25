@@ -37,16 +37,72 @@
         data-testid="simple-banner-types"
       >
         <h2 class="!mb-3">
-          Aperçu : les sept types de SimpleBanner
+          Aperçu : les cinq types de SimpleBanner
         </h2>
+        <p class="text-sm">
+          Les tons de statut de <code>Badge</code>, avec les mêmes couleurs. Les anciens noms restent acceptés :
+          <code>primary-frame</code> devient <code>primary</code>, <code>gray</code> et <code>pink</code> deviennent <code>neutral</code>.
+        </p>
         <div class="space-y-4">
-          <SimpleBanner
+          <div
             v-for="type in simpleTypes"
             :key="type"
-            :type
+            class="flex items-start gap-4"
           >
-            {{ type }} : Ce jeu de données a été publié à l'initiative et sous la responsabilité de son auteur.
+            <Badge
+              :tone="type"
+              class="mt-4 w-20 justify-center"
+            >
+              {{ type }}
+            </Badge>
+            <SimpleBanner :type>
+              Ce jeu de données a été publié à l'initiative et sous la responsabilité de son auteur.
+              <a href="#apercu">En savoir plus</a>
+            </SimpleBanner>
+          </div>
+        </div>
+      </section>
+
+      <!-- Liens -->
+      <section
+        id="liens"
+        data-testid="banner-links"
+      >
+        <h2 class="!mb-1">
+          Liens
+        </h2>
+        <p class="text-sm max-w-3xl">
+          Inspirés des bannières de projet de Geist : le lien prend une nuance plus foncée du ton, une graisse medium et un soulignement plus clair, qui fonce au survol.
+          Les boutons gardent leur propre style.
+        </p>
+        <div class="space-y-4">
+          <SimpleBanner type="primary">
+            Ce jeu de données provient d'un portail externe.
+            <a
+              href="https://example.org"
+              rel="ugc nofollow noopener"
+              target="_blank"
+            >Voir la source originale.</a>
           </SimpleBanner>
+          <SimpleBanner type="warning">
+            Merci de ne signaler qu’en cas d’inquiétude sérieuse.
+            <a href="#liens">Voir nos modalités d'utilisation.</a>
+          </SimpleBanner>
+          <SimpleBanner type="danger">
+            La connexion a échoué.
+            <a href="#liens">Réinitialiser votre mot de passe</a>
+          </SimpleBanner>
+          <BannerAction
+            type="primary"
+            title="Vous utilisez la nouvelle navigation dans les ressources"
+          >
+            Votre avis nous aide à l’améliorer : <a href="#liens">donner votre avis</a>.
+            <template #button>
+              <BrandedButton size="xs">
+                Revenir sur l'ancienne navigation
+              </BrandedButton>
+            </template>
+          </BannerAction>
         </div>
       </section>
 
@@ -59,7 +115,7 @@
           SimpleBanner · primary
         </h2>
         <p class="text-sm">
-          Information (30 usages) : aide contextuelle, droits insuffisants, bannières pédagogiques des parcours de publication.
+          Information (34 usages, dont les 4 anciens <code>primary-frame</code>) : aide contextuelle, droits insuffisants, bannières pédagogiques des parcours de publication.
         </p>
         <div class="space-y-6">
           <div>
@@ -218,21 +274,21 @@
         data-testid="simple-banner-dataset-sidebar"
       >
         <h2 class="!mb-1">
-          SimpleBanner · primary-frame
+          SimpleBanner · primary et neutral, anciens primary-frame
         </h2>
         <p class="text-sm">
-          Information encadrée (6 usages) : colonne de la page jeu de données et blocs repliables de la page API.
+          La colonne de la page jeu de données passe en <code>primary</code> ; les blocs repliables de la page API, qui ne sont pas des messages, passent en <code>neutral</code>.
         </p>
         <div class="grid gap-8 md:grid-cols-2">
           <div class="max-w-sm space-y-4">
             <SimpleBanner
-              type="primary-frame"
+              type="primary"
               class="text-sm"
             >
               La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
             </SimpleBanner>
             <SimpleBanner
-              type="primary-frame"
+              type="primary"
               class="text-sm"
             >
               Ce jeu de données provient d'un portail externe.
@@ -244,7 +300,7 @@
                 Voir la source originale.
               </a>
             </SimpleBanner>
-            <SimpleBanner type="primary-frame">
+            <SimpleBanner type="primary">
               <TranslationT
                 keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
                 tag="p"
@@ -257,7 +313,7 @@
                 </template>
               </TranslationT>
             </SimpleBanner>
-            <SimpleBanner type="primary-frame">
+            <SimpleBanner type="primary">
               <TranslationT
                 keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
                 tag="p"
@@ -274,7 +330,7 @@
             </p>
           </div>
           <div>
-            <SimpleBanner type="primary-frame">
+            <SimpleBanner type="neutral">
               <button
                 type="button"
                 class="min-h-[42px] w-full flex items-center justify-between"
@@ -550,15 +606,15 @@
         data-testid="simple-banner-gray-pink"
       >
         <h2 class="!mb-1">
-          SimpleBanner · gray et pink
+          SimpleBanner · neutral
         </h2>
         <p class="text-sm">
-          Un seul usage chacun, sans valeur d’état : pas d’icône.
+          Sans valeur d’état, donc sans icône (5 usages) : anciens <code>gray</code> (page support, éditeur de tableau) et <code>pink</code> (accès restreint), blocs repliables de la page API.
         </p>
         <div class="space-y-6">
           <div class="max-w-2xl">
             <SimpleBanner
-              type="gray"
+              type="neutral"
               class="p-8"
             >
               <h4 class="font-extrabold mb-3 text-lg">
@@ -580,7 +636,7 @@
           </div>
           <div>
             <SimpleBanner
-              type="pink"
+              type="neutral"
               class="p-4 flex justify-between items-center"
             >
               <div class="space-y-3.5">
@@ -821,20 +877,21 @@
 </template>
 
 <script setup lang="ts">
-import { AccessTypeBadge, AnimatedLoader, AppLink, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
+import { AccessTypeBadge, AnimatedLoader, AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
 import { RiAlertLine, RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiSendPlaneLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
-const simpleTypes = ['primary', 'primary-frame', 'warning', 'success', 'danger', 'gray', 'pink'] as const
+const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
 
 const summary = [
   { id: 'apercu', label: 'Aperçu' },
+  { id: 'liens', label: 'Liens' },
   { id: 'primary', label: 'primary' },
-  { id: 'primary-frame', label: 'primary-frame' },
+  { id: 'primary-frame', label: 'Colonne jeu de données' },
   { id: 'warning', label: 'warning' },
   { id: 'success', label: 'success' },
   { id: 'danger', label: 'danger' },
-  { id: 'gray-pink', label: 'gray et pink' },
+  { id: 'gray-pink', label: 'neutral' },
   { id: 'banner-action', label: 'BannerAction' },
 ]
 

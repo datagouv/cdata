@@ -65,10 +65,10 @@ const icon = computed(() => ({
   width: 100%;
   container-type: inline-size;
 }
+/* Same colours as `Badge` and `SimpleBanner`. */
 .banner-action {
-  --banner-action-surface: var(--color-new-info-light);
-  --banner-action-border: var(--color-new-info-light-hover);
   --banner-action-accent: var(--color-new-info);
+  --banner-action-surface: var(--color-new-info-light);
   display: grid;
   grid-template-areas: "icon content actions";
   grid-template-columns: calc(var(--spacing) * 4) minmax(0, 1fr) auto;
@@ -78,7 +78,7 @@ const icon = computed(() => ({
   box-sizing: border-box;
   width: 100%;
   padding: calc(var(--spacing) * 4);
-  border: 1px solid var(--banner-action-border);
+  border: 1px solid color-mix(in oklab, var(--banner-action-accent) 20%, transparent);
   border-radius: var(--radius-md);
   background: var(--banner-action-surface);
   color: var(--banner-action-accent);
@@ -86,14 +86,12 @@ const icon = computed(() => ({
   line-height: var(--leading-normal);
 }
 .banner-action[data-banner-action-type="warning"] {
-  --banner-action-surface: var(--color-new-warning-light);
-  --banner-action-border: var(--color-new-warning-light-hover);
   --banner-action-accent: var(--color-new-warning);
+  --banner-action-surface: var(--color-new-warning-light);
 }
 .banner-action[data-banner-action-type="danger"] {
-  --banner-action-surface: var(--color-danger-lightest);
-  --banner-action-border: var(--color-new-error-light-hover);
   --banner-action-accent: var(--color-new-error);
+  --banner-action-surface: var(--color-new-error-light);
 }
 .banner-action__icon {
   grid-area: icon;
@@ -128,6 +126,28 @@ const icon = computed(() => ({
   justify-self: end;
   min-width: 0;
   max-width: 100%;
+}
+/* Links: same treatment as in `SimpleBanner`, after Geist project banners. */
+.banner-action :deep(a:not(.branded-button)),
+.banner-action :deep(a:not(.branded-button):visited) {
+  --underline-img: none;
+  background-image: none;
+  color: color-mix(in oklab, var(--banner-action-accent), black 30%) !important;
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+@media (hover: hover) {
+  .banner-action :deep(a:not(.branded-button):hover) {
+    text-decoration-color: currentColor;
+  }
+}
+.banner-action :deep(a:not(.branded-button):focus-visible) {
+  border-radius: 2px;
+  outline: 2px solid var(--color-new-focus);
+  outline-offset: 2px;
 }
 @container (max-width: 420px) {
   .banner-action {

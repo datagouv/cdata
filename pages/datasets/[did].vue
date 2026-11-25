@@ -219,7 +219,7 @@
 
               <SimpleBanner
                 v-if="hideWarnings"
-                type="primary-frame"
+                type="primary"
                 class="text-sm"
               >
                 {{
@@ -300,7 +300,7 @@
 
               <SimpleBanner
                 v-if="dataset.harvest && 'remote_url' in dataset.harvest"
-                type="primary-frame"
+                type="primary"
                 class="text-sm"
               >
                 {{ $t("Ce jeu de données provient d'un portail externe.") }}
@@ -317,7 +317,7 @@
                   'transport:url' in dataset.extras
                     && dataset.extras['transport:url']
                 "
-                type="primary-frame"
+                type="primary"
               >
                 <TranslationT
                   keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
@@ -335,7 +335,7 @@
               </SimpleBanner>
               <SimpleBanner
                 v-if="ecologieUrl"
-                type="primary-frame"
+                type="primary"
               >
                 <TranslationT
                   keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
@@ -362,7 +362,7 @@
           class="container"
         >
           <SimpleBanner
-            type="pink"
+            type="neutral"
             class="p-4 flex justify-between items-center"
           >
             <div class="space-y-3.5">
