@@ -1,0 +1,36 @@
+[
+  {
+    "id": "proto-page-municipales-poitiers",
+    "slug": "elections-municipales-sur-notre-territoire",
+    "name": "Les élections municipales sur notre territoire",
+    "headline": "Résultats, candidatures et chiffres clés des élections municipales à Poitiers et dans les 40 communes de Grand Poitiers.",
+    "kind": "page",
+    "body_type": "blocs",
+    "organization": { "id": "54da1f52c751df59f7467389", "slug": "grand-poitiers-open-data", "name": "Grand Poitiers Open Data" },
+    "created_at": "2026-11-23T09:00:00+00:00",
+    "last_modified": "2026-11-24T16:00:00+00:00",
+    "published": "2026-11-24T16:00:00+00:00",
+    "draft": null,
+    "blocs": [
+      {
+        "class": "SectionBloc",
+        "id": "proto-section-1",
+        "color": null,
+        "blocs": [
+          {
+            "class": "MarkdownBloc",
+            "id": "proto-bloc-texte",
+            "width": null,
+            "content": "Les élections municipales désignent les conseillers municipaux de chaque commune, et avec eux les élus qui siègent au conseil communautaire de Grand Poitiers.\n\nNous rassemblons ici les données officielles publiées par le ministère de l’Intérieur et l’Insee. Elles couvrent toute la France : filtrez-les sur le code de votre commune pour retrouver les résultats de votre bureau de vote."
+          },
+          {
+            "class": "PlaylistBloc",
+            "id": "proto-bloc-playlist",
+            "width": null,
+            "playlist": { "id": "proto-playlist-elections" }
+          }
+        ]
+      }
+    ]
+  }
+]

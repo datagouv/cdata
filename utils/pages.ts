@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { RiCursorLine, RiDatabase2Line, RiHeading, RiImageLine, RiLayoutColumnLine, RiLayoutGridLine, RiLineChartLine, RiLink, RiListCheck2, RiMarkdownLine, RiTerminalLine } from '@remixicon/vue'
+import { RiBookShelfLine, RiCursorLine, RiDatabase2Line, RiHeading, RiImageLine, RiLayoutColumnLine, RiLayoutGridLine, RiLineChartLine, RiLink, RiListCheck2, RiMarkdownLine, RiTerminalLine } from '@remixicon/vue'
 import { v4 as uuidv4 } from 'uuid'
 import type { AccordionListBloc, BlocWidth, ButtonBloc, CardBloc, ColumnBloc, ImageBloc, LinksListBloc, MarkdownBloc, ObjectBloc, SectionContentBloc, TitleBloc } from '~/types/pages'
 import TitleBlocComponent from '~/components/Pages/TitleBloc.vue'
@@ -13,6 +13,9 @@ import DataserviceBlocComponent from '~/components/Pages/DataserviceBloc.vue'
 import ReuseBlocComponent from '~/components/Pages/ReuseBloc.vue'
 import AccordionBlocEditorComponent from '~/components/Pages/AccordionBlocEditor.vue'
 import ColumnBlocComponent from '~/components/Pages/ColumnBloc.vue'
+// PROTOTYPE pages-playlists : bloc playlist (RG-11, RG-12), icône RiBookShelfLine ci-dessus
+import ProtoPlaylistBlocComponent from '~/prototype/components/ProtoPlaylistBloc.vue'
+import type { PlaylistBloc } from '~/prototype/types'
 
 // Components rendering the blocs nested in a section, an accordion item or a column.
 // Sections are rendered by `EditoBlocs` itself.
@@ -28,6 +31,7 @@ export const BLOC_COMPONENTS: Record<string, Component> = {
   ReuseBloc: ReuseBlocComponent,
   AccordionListBloc: AccordionBlocEditorComponent,
   ColumnBloc: ColumnBlocComponent,
+  PlaylistBloc: ProtoPlaylistBlocComponent, // PROTOTYPE pages-playlists
 }
 
 // Width of an object bloc once picked: reuses fit three per row, the others two.
@@ -55,6 +59,7 @@ export function useBlocLabels(): Record<string, string> {
     DatasetBloc: t('Jeu de données'),
     DataserviceBloc: t('API'),
     ReuseBloc: t('Réutilisation'),
+    PlaylistBloc: t('Playlist'), // PROTOTYPE pages-playlists
   }
 }
 
@@ -152,5 +157,13 @@ export function useBlocChoices() {
       name: t('Réutilisations'),
       description: t('Mettre en avant des réutilisations'),
     },
+    // PROTOTYPE pages-playlists : la playlist est choisie dans le bloc, parmi toutes les playlists publiées (RG-12)
+    PlaylistBloc: {
+      key: 'PlaylistBloc',
+      icon: RiBookShelfLine,
+      name: t('Playlist'),
+      description: t('Intégrer une playlist publiée, de votre organisation ou d’une autre'),
+      create: (): PlaylistBloc => ({ class: 'PlaylistBloc', id: uuidv4(), width: null, playlist: null }),
+    } as unknown as BlocChoice,
   } satisfies Record<string, BlocChoice>
 }

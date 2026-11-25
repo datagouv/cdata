@@ -19,7 +19,7 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | CL-6 Publication sans bloc ou sans élément | Autorisée. |
 | CL-7 URL déjà prise dans l’organisation | Refus avec un message explicite. |
 | CL-8 Objet ajouté deux fois | Refusé : le sélecteur ne propose pas un objet déjà présent. |
-| Question design : affichage du bloc playlist | Tous les éléments disponibles, puis un lien « Voir la playlist ». |
+| Question design : affichage du bloc playlist | Tous les éléments disponibles, par section, puis un lien « Voir la playlist ». Le bloc prend toute la largeur d’une section (pas dans une colonne ni un accordéon). |
 | Question design : onglets | Un onglet « Playlists » à l’étape 1, renommé « Pages et playlists » à l’étape 2. L’onglet n’apparaît que si l’organisation a au moins une playlist publiée, comme l’onglet « Présentation ». |
 | Question design : carte de playlist | Carte `TopicCard` existante, avec les compteurs de la vue visiteur (sans les éléments indisponibles). |
 | Question design : icône | `RiBookShelfLine`, celle des thématiques (`TopicCard`, menu d’administration du site), partout : menu, lien inverse, cartes. |
@@ -35,4 +35,5 @@ Non tranchés, sans effet sur le prototype : indicateurs, CL-11, CL-12.
 - Données réelles lues sur www.data.gouv.fr (proxy local `/__prod`), car les objets du scénario n’existent pas sur demo.
 - États « supprimé », « privé » et « archivé » du scénario P6 forcés sur des objets réels par `prototype/fixtures/availability.json`.
 - Vu de l’API publique, un objet supprimé et un objet privé répondent tous deux 404 : l’édition affiche « Indisponible (supprimé ou privé) » sans les distinguer.
+- Le bloc playlist est déclaré dans le registre commun des blocs : il apparaît aussi dans l’éditeur de la présentation d’organisation et des articles. Il pourrait servir à la mise en avant (P3.2), non testée car la présentation s’enregistre sur l’API réelle.
 - Hors prototype : mise en avant dans la présentation d’organisation (P3.2, elle écrit sur l’API réelle), historique (RG-6), lien inverse sur les fiches d’API et de réutilisations.

@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
   // Une seule fois par test : les navigations suivantes gardent les modifications faites pendant le test.
   await page.addInitScript(() => {
     if (sessionStorage.getItem('proto-reset')) return
-    localStorage.removeItem('proto-pages-playlists-v3')
+    localStorage.removeItem('proto-pages-playlists-v4')
     sessionStorage.setItem('proto-reset', '1')
   })
 })
@@ -193,4 +193,35 @@ test('06 bis abandonner, dépublier, supprimer (P5)', async ({ page }) => {
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click()
   await expect(page).toHaveURL(/\/playlists$/)
   await expect(page.getByRole('link', { name: 'Élections', exact: true })).toHaveCount(0)
+})
+
+async function becomeMemberOf(page: Page, organization: string) {
+  await page.goto('/prototype')
+  await page.getByLabel('Je suis membre de…').selectOption({ label: organization })
+  await page.waitForURL(/\/prototype\/organizations\//)
+}
+
+test('07 bloc playlist dans l’éditeur de pages (P2.3, RG-12)', async ({ page }) => {
+  await becomeMemberOf(page, 'Grand Poitiers Open Data')
+  await page.goto('/prototype/organizations/54da1f52c751df59f7467389/pages/proto-page-municipales-poitiers')
+  await page.waitForLoadState('networkidle')
+
+  // Le bloc de la page référence la playlist de l’Intérieur et affiche sa version publiée
+  const existing = page.getByTestId('bloc-PlaylistBloc').first()
+  await expect(existing.getByRole('heading', { name: 'Élections', level: 2 })).toBeVisible()
+  await expect(existing.getByRole('heading', { name: 'Pour analyser les résultats', level: 3 })).toBeVisible()
+
+  // RG-12 : toutes les playlists publiées, d’autres organisations comprises, jamais les brouillons
+  const choices = existing.getByLabel('Playlist', { exact: true })
+  await expect(choices.locator('optgroup[label="Ministère de l’Intérieur"] option', { hasText: 'Élections' })).toHaveCount(1)
+  await expect(choices.locator('option', { hasText: 'Élections à Poitiers' })).toHaveCount(0)
+
+  // Ajout d’un nouveau bloc playlist depuis le menu « Contenus à la une »
+  await page.getByTestId('add-bloc-in-section').last().click()
+  await page.getByTestId('add-bloc-PlaylistBloc').click()
+  const added = page.getByTestId('bloc-PlaylistBloc').last()
+  await added.getByLabel('Playlist', { exact: true }).selectOption({ label: 'Élections' })
+  await expect(added.getByRole('heading', { name: 'Élections', level: 2 })).toBeVisible()
+  await existing.scrollIntoViewIfNeeded()
+  await capture(page, '07-bloc-playlist-editeur')
 })

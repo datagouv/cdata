@@ -1,12 +1,13 @@
 // PROTOTYPE pages-playlists : store simulé, aucune écriture sur l’API réelle.
 // Initialisé par les fixtures, les modifications de démo sont gardées dans le localStorage.
 import availabilityFixture from './fixtures/availability.json'
+import pagesFixture from './fixtures/pages.json'
 import playlistsFixture from './fixtures/playlists.json'
 import { v4 as uuidv4 } from 'uuid'
-import type { ForcedAvailability, Playlist, PlaylistContent, PlaylistElementClass, ProtoOrganizationRef } from './types'
+import type { ForcedAvailability, OrgPage, OrgPageContent, Playlist, PlaylistContent, PlaylistElementClass, ProtoOrganizationRef } from './types'
 import { slugify } from '~/utils/headings'
 
-const STORAGE_KEY = 'proto-pages-playlists-v3'
+const STORAGE_KEY = 'proto-pages-playlists-v4'
 
 // Organisations du scénario, proposées dans « Je suis membre de… »
 export const PROTO_ORGANIZATIONS: Array<ProtoOrganizationRef> = [
@@ -21,6 +22,7 @@ export function findProtoOrganization(org: string) {
 
 type ProtoState = {
   playlists: Array<Playlist>
+  pages: Array<OrgPage>
   availability: Record<string, ForcedAvailability>
   // « Je suis membre de… » : identifiant de l’organisation simulée, ou null (visiteur)
   memberOf: string | null
@@ -29,6 +31,7 @@ type ProtoState = {
 function initialState(): ProtoState {
   return structuredClone({
     playlists: playlistsFixture as Array<Playlist>,
+    pages: pagesFixture as unknown as Array<OrgPage>,
     availability: availabilityFixture as Record<string, ForcedAvailability>,
     memberOf: PROTO_ORGANIZATIONS[0]!.id,
   })
@@ -189,6 +192,39 @@ export function usePrototypeStore() {
     state.value.playlists = state.value.playlists.filter(p => p.id !== id)
   }
 
+  // Playlist publiée, quelle que soit son organisation : seule source du bloc playlist (RG-12, RG-17)
+  function getPublishedPlaylistById(id: string) {
+    const playlist = getPlaylistById(id)
+    return playlist?.published ? playlist : null
+  }
+
+  // RG-12 : le bloc propose toutes les playlists publiées, de toutes les organisations, jamais les brouillons
+  function listAllPublishedPlaylists() {
+    return state.value.playlists
+      .filter(p => p.published)
+      .sort((a, b) => a.organization.name.localeCompare(b.organization.name) || a.name.localeCompare(b.name))
+  }
+
+  // Pages d’organisation (P2), même cycle de vie que les playlists (RG-3, RG-4)
+  function getPageById(id: string) {
+    return state.value.pages.find(p => p.id === id) ?? null
+  }
+
+  function pageContent(page: OrgPage): OrgPageContent {
+    return clone(page.draft ?? { name: page.name, slug: page.slug, headline: page.headline, blocs: page.blocs })
+  }
+
+  function updatePage(id: string, change: (page: OrgPage) => Partial<OrgPage>) {
+    state.value.pages = state.value.pages.map(p => p.id === id
+      ? { ...p, ...change(p), last_modified: new Date().toISOString() }
+      : p)
+  }
+
+  // Brouillon jamais publié : modifié directement ; page publiée : brouillon de version (RG-4)
+  function savePage(id: string, content: OrgPageContent) {
+    updatePage(id, p => p.published ? { draft: content } : { ...content })
+  }
+
   // RG-2 : seuls les membres de l’organisation gèrent ses playlists
   function isMemberOf(org: string) {
     const current = state.value.memberOf
@@ -203,5 +239,5 @@ export function usePrototypeStore() {
     state.value = initialState()
   }
 
-  return { state, ready, isMemberOf, setMemberOf, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
+  return { state, ready, isMemberOf, setMemberOf, getPublishedPlaylistById, listAllPublishedPlaylists, getPageById, pageContent, savePage, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
 }
