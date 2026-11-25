@@ -22,6 +22,10 @@ Points `[À décider]` du cadrage que le prototype a dû trancher. Pour chacun, 
 | Question design : affichage du bloc playlist | Tous les éléments disponibles, puis un lien « Voir la playlist ». |
 | Question design : onglets | Un onglet « Playlists » à l’étape 1, renommé « Pages et playlists » à l’étape 2. L’onglet n’apparaît que si l’organisation a au moins une playlist publiée, comme l’onglet « Présentation ». |
 | Question design : carte de playlist | Carte `TopicCard` existante, avec les compteurs de la vue visiteur (sans les éléments indisponibles). |
+| Question design : icône | `RiBookShelfLine`, celle des thématiques (`TopicCard`, menu d’administration du site), partout : menu, lien inverse, cartes. |
+| Question design : lien « Présent dans… » | Dans le panneau « Informations » de la fiche, à côté du DOI, et non dans les métadonnées latérales. |
+| Question design : administration | Le vrai menu d’administration de l’organisation (`AdminSidebarMenu`), avec une entrée « Playlists » ; les autres entrées mènent à la vraie administration, qui demande une connexion. |
+| Hors cadrage : sections d’une playlist | Ajoutées à la demande d’Antonin : sections facultatives avec titre (obligatoire) et description, dans l’ordre choisi ; éléments sans section affichés en premier. Rangées dans `extras.sections` de la playlist, chaque élément pointant vers la sienne par `extras.section` (même principe que `extras.ecospheres.group` sur ecologie.data.gouv.fr, qui ne porte qu’un libellé). Une section dont tous les éléments sont indisponibles est masquée aux visiteurs. |
 | Question ouverte : brouillon et `Topic.private` | État porté par un champ `published` (date ou `null`), comme `Post` ; `private` n’est pas utilisé. |
 
 Non tranchés, sans effet sur le prototype : indicateurs, CL-11, CL-12.

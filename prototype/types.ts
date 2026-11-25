@@ -10,18 +10,30 @@ export type ProtoOrganizationRef = {
 
 export type PlaylistElementClass = 'Dataset' | 'Dataservice' | 'Reuse'
 
-export type PlaylistElement = Omit<TopicElement, 'element'> & {
+// Section d’une playlist : un titre et une description pour regrouper des éléments.
+// Rangées dans Playlist.extras.sections ; chaque élément pointe vers la sienne par extras.section
+// (même principe que extras.ecospheres.group sur ecologie.data.gouv.fr, avec en plus titre et description).
+export type PlaylistSection = {
+  id: string
+  title: string
+  description: string
+}
+
+export type PlaylistElement = Omit<TopicElement, 'element' | 'extras'> & {
   // null : objet supprimé côté udata (référence perdue)
   element: { class: PlaylistElementClass, id: string } | null
+  extras: { section?: string | null } & Record<string, unknown>
 }
 
 export type PlaylistContent = Pick<TopicV2, 'name' | 'description'> & {
   elements: Array<PlaylistElement>
+  sections: Array<PlaylistSection>
 }
 
-export type Playlist = Pick<TopicV2, 'id' | 'slug' | 'name' | 'description' | 'tags' | 'extras' | 'created_at' | 'last_modified'> & {
+export type Playlist = Pick<TopicV2, 'id' | 'slug' | 'name' | 'description' | 'tags' | 'created_at' | 'last_modified'> & {
   organization: ProtoOrganizationRef
   elements: Array<PlaylistElement>
+  extras: { sections?: Array<PlaylistSection> } & Record<string, unknown>
   // État (RG-3) : date de publication, ou null pour un brouillon. Calqué sur Post.published.
   published: string | null
   // Brouillon de version d’un contenu publié (RG-4), visible des seuls membres.

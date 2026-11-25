@@ -1,5 +1,5 @@
-<!-- PROTOTYPE pages-playlists : formulaire d’une playlist (P1.2-3, RG-7, RG-8, RG-9, CL-8).
-     Composé de l’existant : InputGroup, ObjectsSelectorModal des pages éditoriales, cartes d’objets. -->
+<!-- PROTOTYPE pages-playlists : formulaire d’une playlist (P1.2-3, RG-7, RG-8, RG-9, CL-8), avec des sections facultatives
+     (titre, description) pour regrouper les éléments. Composé de l’existant : InputGroup, ObjectsSelectorModal, cartes d’objets. -->
 <template>
   <div class="space-y-6">
     <div class="p-6 bg-white">
@@ -23,86 +23,110 @@
       <h2 class="text-sm font-bold uppercase mb-1">
         {{ $t('{n} éléments | {n} élément | {n} éléments', content.elements.length) }}
       </h2>
-      <p class="text-sm text-gray-medium mb-4">
-        {{ $t('Jeux de données, API et réutilisations publics, de n’importe quel producteur. Faites glisser les éléments pour choisir leur ordre.') }}
+      <p class="text-sm text-gray-medium mb-6">
+        {{ $t('Jeux de données, API et réutilisations publics, de n’importe quel producteur. Faites glisser les éléments pour choisir leur ordre, et regroupez-les en sections si besoin.') }}
       </p>
 
-      <div
-        ref="sortableRoot"
-        class="space-y-4 mb-6"
-      >
-        <div
-          v-for="(item, index) in resolved"
-          :key="item.element.id"
-          class="flex items-center gap-2"
+      <div class="space-y-6">
+        <template
+          v-for="(group, index) in groups"
+          :key="group.section?.id ?? 'sans-section'"
         >
-          <BrandedButton
-            color="tertiary"
-            :title="$t('Faites glisser pour déplacer cet élément')"
-            :icon="RiDraggable"
-            size="lg"
-            class="shrink-0 cursor-grab"
-            keep-margins-even-without-borders
-          />
-          <div class="flex-1 min-w-0 pointer-events-none select-none">
-            <div
-              v-if="item.state === 'loading'"
-              class="h-24 bg-gray-lowest animate-pulse"
-            />
-            <!-- P6.3 : élément indisponible, signalé aux membres dans l’édition -->
-            <div
-              v-else-if="item.state === 'unavailable'"
-              class="p-4 border border-dashed border-gray-default text-sm"
+          <!-- Éléments sans section, avant la première section -->
+          <div v-if="!group.section">
+            <p
+              v-if="content.sections.length"
+              class="text-sm font-bold mb-3"
             >
-              <Badge
-                tone="danger"
-                size="xs"
-                medium
-              >
-                {{ $t('Indisponible') }}
-              </Badge>
-              <span class="ml-2">{{ $t('Cet objet a été supprimé ou est devenu privé : il est masqué aux visiteurs.') }}</span>
-            </div>
-            <template v-else-if="item.resolved">
-              <DatasetCard
-                v-if="item.resolved.class === 'Dataset'"
-                :dataset="item.resolved.object"
-              />
-              <DataserviceCard
-                v-else-if="item.resolved.class === 'Dataservice'"
-                :dataservice="item.resolved.object"
-              />
-              <ReuseCard
-                v-else
-                :reuse="item.resolved.object"
-                horizontal
-              />
-            </template>
+              {{ $t('Sans section') }}
+            </p>
+            <ProtoPlaylistEditorGroup
+              :items="group.items"
+              :section-id="null"
+              :sections="content.sections"
+              @reorder="(ids) => reorder(null, ids)"
+              @move="move"
+              @remove="remove"
+              @add="(type) => openSelector(type, null)"
+            />
           </div>
-          <BrandedButton
-            color="tertiary"
-            :title="$t('Retirer cet élément')"
-            :icon="RiDeleteBinLine"
-            size="lg"
-            class="shrink-0"
-            keep-margins-even-without-borders
-            @click="remove(index)"
-          />
-        </div>
+
+          <fieldset
+            v-else
+            class="border border-gray-default p-4 m-0 min-w-0"
+          >
+            <legend class="sr-only">
+              {{ $t('Section {n}', { n: sectionNumber(index) }) }}
+            </legend>
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+              <p class="text-xs font-bold uppercase text-gray-medium m-0">
+                {{ $t('Section {n}', { n: sectionNumber(index) }) }}
+              </p>
+              <div class="flex gap-1">
+                <BrandedButton
+                  color="tertiary"
+                  size="xs"
+                  :icon="RiArrowUpLine"
+                  :title="$t('Monter la section')"
+                  :disabled="sectionNumber(index) === 1"
+                  icon-only
+                  @click="moveSection(group.section.id, -1)"
+                />
+                <BrandedButton
+                  color="tertiary"
+                  size="xs"
+                  :icon="RiArrowDownLine"
+                  :title="$t('Descendre la section')"
+                  :disabled="sectionNumber(index) === content.sections.length"
+                  icon-only
+                  @click="moveSection(group.section.id, 1)"
+                />
+                <BrandedButton
+                  color="tertiary"
+                  size="xs"
+                  :icon="RiDeleteBinLine"
+                  :title="$t('Supprimer la section')"
+                  icon-only
+                  @click="removeSection(group.section.id)"
+                />
+              </div>
+            </div>
+            <InputGroup
+              v-model="sectionOf(group.section.id).title"
+              :label="$t('Titre de la section')"
+              :required="true"
+              :error-text="errors.sections && !group.section.title.trim() ? $t('Le titre de la section est obligatoire.') : null"
+              :has-error="!!errors.sections && !group.section.title.trim()"
+            />
+            <InputGroup
+              v-model="sectionOf(group.section.id).description"
+              :label="$t('Description de la section')"
+              :hint-text="$t('Facultative.')"
+              type="textarea"
+            />
+            <ProtoPlaylistEditorGroup
+              :items="group.items"
+              :section-id="group.section.id"
+              :sections="content.sections"
+              @reorder="(ids) => reorder(group.section!.id, ids)"
+              @move="move"
+              @remove="remove"
+              @add="(type) => openSelector(type, group.section!.id)"
+            />
+          </fieldset>
+        </template>
       </div>
 
-      <div class="flex flex-wrap gap-2">
-        <BrandedButton
-          v-for="choice in ADD_CHOICES"
-          :key="choice.type"
-          color="secondary"
-          size="xs"
-          :icon="RiAddLine"
-          @click="openSelector(choice.type)"
-        >
-          {{ choice.label }}
-        </BrandedButton>
-      </div>
+      <BrandedButton
+        class="mt-6"
+        color="secondary"
+        size="xs"
+        :icon="RiFolderAddLine"
+        @click="addSection"
+      >
+        {{ $t('Ajouter une section') }}
+      </BrandedButton>
+
       <ObjectsSelectorModal
         v-model="selectorOpen"
         :type="selectorType"
@@ -113,41 +137,86 @@
 </template>
 
 <script setup lang="ts">
-import { Badge, BrandedButton, DataserviceCard, DatasetCard, ReuseCard } from '@datagouv/components-next'
-import { RiAddLine, RiDeleteBinLine, RiDraggable } from '@remixicon/vue'
-import { useSortable } from '@vueuse/integrations/useSortable'
+import { BrandedButton } from '@datagouv/components-next'
+import { RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine, RiFolderAddLine } from '@remixicon/vue'
 import { v4 as uuidv4 } from 'uuid'
 import { toast } from 'vue-sonner'
 import ObjectsSelectorModal from '~/components/Pages/ObjectsSelectorModal.vue'
+import ProtoPlaylistEditorGroup from '~/prototype/components/ProtoPlaylistEditorGroup.vue'
 import { useResolvedElements } from '~/prototype/elements'
-import type { PlaylistContent, PlaylistElementClass } from '~/prototype/types'
+import { flattenGroups, groupBySection } from '~/prototype/sections'
+import type { PlaylistContent, PlaylistElement, PlaylistElementClass } from '~/prototype/types'
 import type { ObjectBloc } from '~/types/pages'
 
 defineProps<{
-  errors: { name?: string | null }
+  errors: { name?: string | null, sections?: boolean }
 }>()
 
 const content = defineModel<PlaylistContent>({ required: true })
 
 const { t } = useTranslation()
 
-const ADD_CHOICES: Array<{ type: ObjectBloc['class'], label: string }> = [
-  { type: 'DatasetBloc', label: t('Ajouter des jeux de données') },
-  { type: 'DataserviceBloc', label: t('Ajouter des API') },
-  { type: 'ReuseBloc', label: t('Ajouter des réutilisations') },
-]
-
 const resolved = useResolvedElements(() => content.value.elements)
+const groups = computed(() => groupBySection(resolved.value, content.value.sections, item => item.element))
 
-// RG-9 : ordre choisi par l’organisation, par glisser-déposer (même mécanisme qu’ObjectsSelect)
-const sortableRoot = useTemplateRef('sortableRoot')
-useSortable(sortableRoot, toRef(() => content.value.elements))
+function sectionNumber(groupIndex: number) {
+  return groups.value[0]?.section ? groupIndex + 1 : groupIndex
+}
+
+function sectionOf(id: string) {
+  return content.value.sections.find(section => section.id === id)!
+}
+
+// Remet la liste à plat dans l’ordre des sections (les éléments d’une section se suivent)
+function normalize(elements: Array<PlaylistElement>) {
+  content.value.elements = flattenGroups(groupBySection(elements, content.value.sections, element => element))
+}
+
+function reorder(sectionId: string | null, ids: Array<string>) {
+  const inGroup = (element: PlaylistElement) => (element.extras.section ?? null) === sectionId || (sectionId === null && !content.value.sections.some(s => s.id === element.extras.section))
+  const byId = new Map(content.value.elements.map(element => [element.id, element]))
+  const others = content.value.elements.filter(element => !inGroup(element))
+  normalize([...others, ...ids.map(id => byId.get(id)!)])
+}
+
+function move(elementId: string, sectionId: string | null) {
+  const element = content.value.elements.find(e => e.id === elementId)
+  if (!element) return
+  // L’élément déplacé passe en fin de sa nouvelle section
+  normalize([...content.value.elements.filter(e => e.id !== elementId), { ...element, extras: { ...element.extras, section: sectionId } }])
+}
+
+function remove(elementId: string) {
+  content.value.elements = content.value.elements.filter(e => e.id !== elementId)
+}
+
+function addSection() {
+  content.value.sections.push({ id: uuidv4(), title: '', description: '' })
+}
+
+function moveSection(id: string, direction: -1 | 1) {
+  const index = content.value.sections.findIndex(section => section.id === id)
+  const target = index + direction
+  if (target < 0 || target >= content.value.sections.length) return
+  const sections = [...content.value.sections]
+  ;[sections[index], sections[target]] = [sections[target]!, sections[index]!]
+  content.value.sections = sections
+  normalize(content.value.elements)
+}
+
+// Supprimer une section garde ses éléments, sans section
+function removeSection(id: string) {
+  content.value.sections = content.value.sections.filter(section => section.id !== id)
+  normalize(content.value.elements.map(e => e.extras.section === id ? { ...e, extras: { ...e.extras, section: null } } : e))
+}
 
 const selectorOpen = ref(false)
 const selectorType = ref<ObjectBloc['class']>('DatasetBloc')
+const selectorSection = ref<string | null>(null)
 
-function openSelector(type: ObjectBloc['class']) {
+function openSelector(type: ObjectBloc['class'], sectionId: string | null) {
   selectorType.value = type
+  selectorSection.value = sectionId
   selectorOpen.value = true
 }
 
@@ -157,21 +226,19 @@ function blocToElement(bloc: ObjectBloc): { class: PlaylistElementClass, id: str
   return { class: 'Reuse', id: bloc.reuse.id }
 }
 
-// Ajout en fin de liste ; un objet déjà présent n’est pas ajouté une seconde fois (CL-8)
+// Ajout en fin de section ; un objet déjà présent dans la playlist n’est pas ajouté une seconde fois (CL-8)
 function add(blocs: Array<ObjectBloc>) {
   let duplicates = 0
+  const added: Array<PlaylistElement> = []
   for (const bloc of blocs) {
     const element = blocToElement(bloc)
     if (content.value.elements.some(e => e.element?.class === element.class && e.element.id === element.id)) {
       duplicates++
       continue
     }
-    content.value.elements.push({ id: uuidv4(), tags: [], extras: {}, element })
+    added.push({ id: uuidv4(), tags: [], extras: { section: selectorSection.value }, element })
   }
+  normalize([...content.value.elements, ...added])
   if (duplicates) toast.info(t('{n} éléments déjà présents n’ont pas été ajoutés. | {n} élément déjà présent n’a pas été ajouté. | {n} éléments déjà présents n’ont pas été ajoutés.', duplicates))
-}
-
-function remove(index: number) {
-  content.value.elements.splice(index, 1)
 }
 </script>

@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from 'uuid'
 import type { ForcedAvailability, Playlist, PlaylistContent, PlaylistElementClass, ProtoOrganizationRef } from './types'
 import { slugify } from '~/utils/headings'
 
-const STORAGE_KEY = 'proto-pages-playlists-v2'
+const STORAGE_KEY = 'proto-pages-playlists-v3'
 
 // Organisations du scénario, proposées dans « Je suis membre de… »
 export const PROTO_ORGANIZATIONS: Array<ProtoOrganizationRef> = [
@@ -37,6 +37,25 @@ function initialState(): ProtoState {
 // Copie profonde de données simples (structuredClone refuse les objets réactifs imbriqués)
 export function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
+}
+
+// Les sections vivent dans extras.sections, comme les extras d’un Topic : l’API pourrait les porter telles quelles.
+export function playlistContent(playlist: Playlist): PlaylistContent {
+  return {
+    name: playlist.name,
+    description: playlist.description,
+    elements: playlist.elements,
+    sections: playlist.extras.sections ?? [],
+  }
+}
+
+function contentFields(content: PlaylistContent, extras: Playlist['extras']): Pick<Playlist, 'name' | 'description' | 'elements' | 'extras'> {
+  return {
+    name: content.name,
+    description: content.description,
+    elements: content.elements,
+    extras: { ...extras, sections: content.sections },
+  }
 }
 
 function matchesOrganization(playlist: Playlist, org: string) {
@@ -117,16 +136,13 @@ export function usePrototypeStore() {
     const playlist: Playlist = {
       id: `proto-playlist-${uuidv4()}`,
       slug: slugify(content.name),
-      name: content.name,
-      description: content.description,
       tags: [],
-      extras: {},
       created_at: now,
       last_modified: now,
       published: publish ? now : null,
       draft: null,
       organization,
-      elements: content.elements,
+      ...contentFields(content, {}),
     }
     state.value.playlists = [...state.value.playlists, playlist]
     return playlist
@@ -140,12 +156,12 @@ export function usePrototypeStore() {
 
   // Contenu en cours d’édition : le brouillon de version s’il existe, sinon le contenu lui-même
   function editableContent(playlist: Playlist): PlaylistContent {
-    return clone(playlist.draft ?? { name: playlist.name, description: playlist.description, elements: playlist.elements })
+    return clone(playlist.draft ?? playlistContent(playlist))
   }
 
   // Brouillon jamais publié : modifié directement (RG-3)
   function saveDraft(id: string, content: PlaylistContent) {
-    updatePlaylist(id, () => ({ ...content }))
+    updatePlaylist(id, p => contentFields(content, p.extras))
   }
 
   // RG-4 : la modification d’une playlist publiée va dans son brouillon de version, la version en ligne ne change pas
@@ -155,7 +171,7 @@ export function usePrototypeStore() {
 
   // Publication d’un brouillon, ou du brouillon de version qui remplace la version en ligne (P1.6, P5.2)
   function publish(id: string, content: PlaylistContent) {
-    updatePlaylist(id, () => ({ ...content, draft: null, published: new Date().toISOString() }))
+    updatePlaylist(id, p => ({ ...contentFields(content, p.extras), draft: null, published: new Date().toISOString() }))
   }
 
   // P5.2 : abandon du brouillon de version, la version en ligne reste intacte
@@ -165,7 +181,7 @@ export function usePrototypeStore() {
 
   // P5.3 : dépublication ; les modifications en cours deviennent le contenu du brouillon
   function unpublish(id: string) {
-    updatePlaylist(id, p => ({ ...(p.draft ?? {}), draft: null, published: null }))
+    updatePlaylist(id, p => ({ ...(p.draft ? contentFields(p.draft, p.extras) : {}), draft: null, published: null }))
   }
 
   // P5.4, écart RG-18 : suppression définitive

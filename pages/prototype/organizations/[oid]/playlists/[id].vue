@@ -143,7 +143,7 @@ const playlist = computed(() => store.getPlaylistById(route.params.id as string)
 const listUrl = computed(() => `/prototype/organizations/${route.params.oid}/playlists`)
 const publicUrl = computed(() => playlist.value ? `/organizations/${playlist.value.organization.slug}/playlists/${playlist.value.slug}` : '')
 
-const content = ref<PlaylistContent>({ name: '', description: '', elements: [] })
+const content = ref<PlaylistContent>({ name: '', description: '', elements: [], sections: [] })
 const saved = ref('')
 function load() {
   if (!playlist.value) return
@@ -155,7 +155,7 @@ watch(() => playlist.value?.id, load, { immediate: true })
 // Modifications pas encore enregistrées dans le brouillon (de version)
 const dirty = computed(() => JSON.stringify(content.value) !== saved.value)
 
-const errors = ref<{ name?: string | null }>({})
+const errors = ref<{ name?: string | null, sections?: boolean }>({})
 watch(() => content.value.name, () => errors.value = {})
 
 function validContent(): PlaylistContent | null {
@@ -163,6 +163,12 @@ function validContent(): PlaylistContent | null {
   // RG-7 : titre obligatoire
   if (!name) {
     errors.value = { name: t('Le titre est obligatoire.') }
+    return null
+  }
+  // Chaque section a un titre
+  if (content.value.sections.some(section => !section.title.trim())) {
+    errors.value = { sections: true }
+    toast.error(t('Donnez un titre à chaque section.'))
     return null
   }
   return clone({ ...content.value, name })

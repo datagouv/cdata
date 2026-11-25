@@ -66,8 +66,8 @@ const store = usePrototypeStore()
 const organization = computed(() => findProtoOrganization(route.params.oid as string))
 const isMember = computed(() => store.isMemberOf(route.params.oid as string))
 
-const content = ref<PlaylistContent>({ name: '', description: '', elements: [] })
-const errors = ref<{ name?: string | null }>({})
+const content = ref<PlaylistContent>({ name: '', description: '', elements: [], sections: [] })
+const errors = ref<{ name?: string | null, sections?: boolean }>({})
 watch(() => content.value.name, () => errors.value = {})
 
 function save({ publish }: { publish: boolean }) {
@@ -76,6 +76,12 @@ function save({ publish }: { publish: boolean }) {
   // RG-7 : titre obligatoire
   if (!name) {
     errors.value = { name: t('Le titre est obligatoire.') }
+    return
+  }
+  // Chaque section a un titre
+  if (content.value.sections.some(section => !section.title.trim())) {
+    errors.value = { sections: true }
+    toast.error(t('Donnez un titre à chaque section.'))
     return
   }
   // CL-7 : l’URL dérivée du titre doit être libre dans l’organisation
@@ -88,6 +94,6 @@ function save({ publish }: { publish: boolean }) {
   // CL-6 : une playlist sans élément peut être publiée
   const playlist = store.createPlaylist(organization.value, { ...content.value, name }, { publish })
   toast.success(publish ? t('Playlist « {name} » publiée.', { name }) : t('Brouillon « {name} » enregistré.', { name }))
-  navigateTo(`/prototype/organizations/${playlist.organization.slug}/playlists`)
+  navigateTo(`/prototype/organizations/${playlist.organization.id}/playlists`)
 }
 </script>

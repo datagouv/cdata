@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
   // Une seule fois par test : les navigations suivantes gardent les modifications faites pendant le test.
   await page.addInitScript(() => {
     if (sessionStorage.getItem('proto-reset')) return
-    localStorage.removeItem('proto-pages-playlists-v2')
+    localStorage.removeItem('proto-pages-playlists-v3')
     sessionStorage.setItem('proto-reset', '1')
   })
 })
@@ -24,12 +24,16 @@ test('01 page publique d’une playlist', async ({ page }) => {
   await page.goto('/organizations/ministere-de-linterieur/playlists/elections')
   await expect(page.getByRole('heading', { name: 'Élections', level: 2 })).toBeVisible()
   await expect(page.getByText('Résultats des élections municipales 2026')).toBeVisible()
+  // Sections : titre et description propres
+  await expect(page.getByRole('heading', { name: 'Résultats', level: 3, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pour analyser les résultats', level: 3 })).toBeVisible()
   await page.getByRole('heading', { name: 'Élections', level: 2 }).scrollIntoViewIfNeeded()
   await capture(page, '01-playlist-publique')
 })
 
-test('02 « Présent dans… » sur la fiche d’un jeu de l’Insee', async ({ page }) => {
-  await page.goto('/datasets/caracteristiques-du-corps-electoral')
+test('02 « Présent dans… » dans les informations d’un jeu de l’Insee', async ({ page }) => {
+  // Panneau « Informations » de la fiche
+  await page.goto('/datasets/caracteristiques-du-corps-electoral/informations')
   const presentIn = page.locator('dt', { hasText: 'Présent dans' })
   await expect(presentIn).toBeVisible()
   await expect(page.getByRole('link', { name: 'Élections', exact: true })).toBeVisible()
@@ -38,7 +42,7 @@ test('02 « Présent dans… » sur la fiche d’un jeu de l’Insee', async ({ 
 
 test('02 bis aucune playlist en brouillon dans le lien inverse (RG-5)', async ({ page }) => {
   // Ce jeu de Grand Poitiers n’est que dans une playlist en brouillon.
-  await page.goto('/datasets/60d949d479c0e922e65a2e40')
+  await page.goto('/datasets/60d949d479c0e922e65a2e40/informations')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   // Attendre l’hydratation : le bloc est rendu côté client seulement.
   await page.waitForLoadState('networkidle')
@@ -72,20 +76,20 @@ test('04 accueil du prototype', async ({ page }) => {
 test('04 bis liste des playlists de l’organisation, côté membre', async ({ page }) => {
   await page.goto('/prototype')
   await page.getByLabel('Je suis membre de…').selectOption({ label: 'Grand Poitiers Open Data' })
-  await expect(page).toHaveURL(/\/prototype\/organizations\/grand-poitiers-open-data\/playlists$/)
+  await expect(page).toHaveURL(/\/prototype\/organizations\/54da1f52c751df59f7467389\/playlists$/)
   await expect(page.getByText('Brouillon', { exact: true })).toBeVisible()
   await capture(page, '04-liste-playlists-admin')
 })
 
 test('04 ter un non-membre ne gère pas les playlists (RG-2)', async ({ page }) => {
-  await page.goto('/prototype/organizations/grand-poitiers-open-data/playlists')
+  await page.goto('/prototype/organizations/54da1f52c751df59f7467389/playlists')
   // Par défaut, on est membre du ministère de l’Intérieur.
   await expect(page.getByText(/Vous n’êtes pas membre de Grand Poitiers Open Data/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Créer une playlist' })).toHaveCount(0)
 })
 
 test('05 création et publication d’une playlist (P1)', async ({ page }) => {
-  await page.goto('/prototype/organizations/ministere-de-linterieur/playlists/new')
+  await page.goto('/prototype/organizations/534fff91a3a7292c64a77f53/playlists/new')
   await expect(page.getByRole('heading', { name: 'Nouvelle playlist' })).toBeVisible()
   await page.waitForLoadState('networkidle')
 
@@ -93,20 +97,27 @@ test('05 création et publication d’une playlist (P1)', async ({ page }) => {
   await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
   await expect(page.getByText('Le titre est obligatoire.')).toBeVisible()
 
-  await page.getByRole('textbox', { name: /^Titre/ }).fill('Démographie électorale')
+  await page.getByRole('textbox', { name: 'Titre *', exact: true }).fill('Démographie électorale')
   // Le champ met à jour sa valeur en quittant le champ, ce qui efface le message d’erreur.
   await page.keyboard.press('Tab')
   await expect(page.getByText('Le titre est obligatoire.')).toBeHidden()
 
-  // RG-8 : objet d’un autre producteur (Insee)
-  await page.getByRole('button', { name: 'Ajouter des jeux de données' }).click()
+  // Une section avec son titre et sa description
+  await page.getByRole('button', { name: 'Ajouter une section' }).click()
+  const section = page.locator('fieldset', { hasText: 'Section 1' })
+  await section.getByRole('textbox', { name: /^Titre de la section/ }).fill('Données de l’Insee')
+  await section.getByRole('textbox', { name: /^Description de la section/ }).fill('Pour connaître les électeurs et les communes.')
+  await page.keyboard.press('Tab')
+
+  // RG-8 : objet d’un autre producteur (Insee), ajouté dans la section
+  await section.getByRole('button', { name: 'Ajouter des jeux de données' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('combobox').fill('Populations de référence')
   await dialog.getByRole('option', { name: /Populations de référence/ }).first().click()
   await dialog.getByRole('button', { name: 'Valider' }).click()
   await expect(dialog).toBeHidden()
 
-  await page.getByRole('button', { name: 'Ajouter des jeux de données' }).click()
+  await section.getByRole('button', { name: 'Ajouter des jeux de données' }).click()
   await dialog.getByRole('combobox').fill('Caractéristiques du corps électoral')
   await dialog.getByRole('option', { name: /Caractéristiques du corps électoral/ }).first().click()
   await dialog.getByRole('button', { name: 'Valider' }).click()
@@ -116,19 +127,21 @@ test('05 création et publication d’une playlist (P1)', async ({ page }) => {
   await capture(page, '05-creation-playlist')
 
   await page.getByRole('button', { name: 'Publier', exact: true }).click()
-  await expect(page).toHaveURL(/\/prototype\/organizations\/ministere-de-linterieur\/playlists$/)
+  await expect(page).toHaveURL(/\/prototype\/organizations\/534fff91a3a7292c64a77f53\/playlists$/)
   await expect(page.getByRole('row', { name: /Démographie électorale.*Publiée/ })).toBeVisible()
 
   // P1.6 : visible sur la page de l’organisation et sur la fiche de l’objet
   await page.goto('/organizations/ministere-de-linterieur/playlists')
   await expect(page.getByRole('link', { name: 'Démographie électorale' })).toBeVisible()
-  await page.goto('/datasets/caracteristiques-du-corps-electoral')
+  await page.getByRole('link', { name: 'Démographie électorale' }).click()
+  await expect(page.getByRole('heading', { name: 'Données de l’Insee', level: 3 })).toBeVisible()
+  await page.goto('/datasets/caracteristiques-du-corps-electoral/informations')
   await expect(page.getByRole('link', { name: 'Démographie électorale' })).toBeVisible()
 })
 
 test('06 brouillon de version d’une playlist publiée (P5, RG-4)', async ({ page }) => {
   const publicUrl = '/organizations/ministere-de-linterieur/playlists/elections'
-  await page.goto('/prototype/organizations/ministere-de-linterieur/playlists/proto-playlist-elections')
+  await page.goto('/prototype/organizations/534fff91a3a7292c64a77f53/playlists/proto-playlist-elections')
   await expect(page.getByRole('heading', { name: 'Élections', level: 1 })).toBeVisible()
   await page.waitForLoadState('networkidle')
 
@@ -144,7 +157,7 @@ test('06 brouillon de version d’une playlist publiée (P5, RG-4)', async ({ pa
   await expect(page.getByRole('heading', { name: /^Code officiel géographique/ })).toBeVisible()
 
   // Publication : la nouvelle version remplace la version en ligne
-  await page.goto('/prototype/organizations/ministere-de-linterieur/playlists/proto-playlist-elections')
+  await page.goto('/prototype/organizations/534fff91a3a7292c64a77f53/playlists/proto-playlist-elections')
   await page.getByRole('button', { name: 'Publier les modifications' }).click()
   await expect(page.getByText('Modifications non publiées')).toBeHidden()
   await page.goto(publicUrl)
@@ -154,7 +167,7 @@ test('06 brouillon de version d’une playlist publiée (P5, RG-4)', async ({ pa
 
 test('06 bis abandonner, dépublier, supprimer (P5)', async ({ page }) => {
   page.on('dialog', dialog => dialog.accept())
-  const editUrl = '/prototype/organizations/ministere-de-linterieur/playlists/proto-playlist-elections'
+  const editUrl = '/prototype/organizations/534fff91a3a7292c64a77f53/playlists/proto-playlist-elections'
   await page.goto(editUrl)
   await page.waitForLoadState('networkidle')
 
@@ -171,13 +184,13 @@ test('06 bis abandonner, dépublier, supprimer (P5)', async ({ page }) => {
   await expect(page.getByText('Brouillon', { exact: true })).toBeVisible()
   await page.goto('/organizations/ministere-de-linterieur/playlists/elections')
   await expect(page.getByText('Cette playlist n’existe pas ou n’est pas publiée.')).toBeVisible()
-  await page.goto('/datasets/caracteristiques-du-corps-electoral')
+  await page.goto('/datasets/caracteristiques-du-corps-electoral/informations')
   await page.waitForLoadState('networkidle')
   await expect(page.locator('dt', { hasText: 'Présent dans' })).toHaveCount(0)
 
   // Suppression définitive (écart RG-18)
   await page.goto(editUrl)
-  await page.getByRole('button', { name: 'Supprimer' }).click()
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click()
   await expect(page).toHaveURL(/\/playlists$/)
   await expect(page.getByRole('link', { name: 'Élections', exact: true })).toHaveCount(0)
 })
