@@ -67,7 +67,8 @@ import {
 } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { getChartStatus } from '../functions/objectStatus'
-import type { Chart } from '../types/visualizations'
+import { isChart } from '../functions/visualizations'
+import type { Visualization } from '../types/visualizations'
 import { useTranslation } from '../composables/useTranslation'
 import CardMedia from './CardMedia.vue'
 import ChartBadge from './ChartBadge.vue'
@@ -80,14 +81,15 @@ import ObjectCardOwner from './ObjectCardOwner.vue'
 import TranslationT from './TranslationT.vue'
 
 const props = defineProps<{
-  chart: Chart
+  chart: Visualization
   chartUrl?: RouteLocationRaw
   organizationUrl?: RouteLocationRaw
 }>()
 
 const { t } = useTranslation()
 
+// A class unknown to this version comes without series: it gets the default icon.
 const chartIcon = computed(() => {
-  return props.chart.series[0]?.type === 'line' ? RiLineChartLine : RiBarChartBoxLine
+  return isChart(props.chart) && props.chart.series[0]?.type === 'line' ? RiLineChartLine : RiBarChartBoxLine
 })
 </script>

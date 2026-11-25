@@ -7,11 +7,11 @@
 
 <script setup lang="ts">
 import { getChartStatus } from '../functions/objectStatus'
-import type { Chart } from '../types/visualizations'
+import type { Visualization } from '../types/visualizations'
 import ObjectStatusBadge from './ObjectStatusBadge.vue'
 
 defineProps<{
-  chart: Chart
+  chart: Visualization
   size?: 'xs' | 'sm'
 }>()
 </script>

@@ -5,6 +5,7 @@ import type { Chart, GenericFilter } from '~/datagouv-components/src/types/visua
 import type { TabularProfile } from '~/datagouv-components/src/components/TabularExplorer/types'
 
 const baseChart = {
+  class: 'Chart',
   title: 'Mon graphique',
   description: 'desc',
   private: false,
@@ -17,6 +18,14 @@ const baseChart = {
 } as unknown as Chart
 
 describe('toChartForm / toChartApi', () => {
+  it('sends the Chart class', () => {
+    expect(toChartApi(toChartForm(baseChart)).class).toBe('Chart')
+  })
+
+  it('keeps the class out of the form', () => {
+    expect(toChartForm(baseChart)).not.toHaveProperty('class')
+  })
+
   it('encodes the sort as a combined string and decodes it back', () => {
     const form = toChartForm(baseChart)
     expect(form.x_axis.sort_combined).toEqual('axis_x-asc')

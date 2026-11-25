@@ -88,6 +88,7 @@ export function toChartApi(chartForm: ChartForm): ChartForApi {
   }
 
   return {
+    class: 'Chart',
     ...chartForm.owned,
     title: chartForm.title,
     description: chartForm.description,
