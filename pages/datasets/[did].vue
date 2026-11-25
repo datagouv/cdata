@@ -363,7 +363,7 @@
         >
           <SimpleBanner
             type="neutral"
-            class="p-4 flex justify-between items-center"
+            class="p-4 flex flex-wrap justify-between items-center gap-4"
           >
             <div class="space-y-3.5">
               <div>

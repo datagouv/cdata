@@ -4,26 +4,30 @@
       class="group banner-action"
       :data-banner-action-type="type"
     >
-      <component
-        :is="icon"
-        class="banner-action__icon"
-        aria-hidden="true"
-        focusable="false"
-      />
-      <div class="banner-action__content">
-        <div
-          v-if="title || $slots.title"
-          class="banner-action__title"
-        >
-          <slot name="title">
-            {{ title }}
-          </slot>
-        </div>
-        <div
-          v-if="$slots.default"
-          class="banner-action__description"
-        >
-          <slot />
+      <!-- The icon sits in the same block as the text, so it follows the first line
+           of the text however the block is aligned with the actions -->
+      <div class="banner-action__body">
+        <component
+          :is="icon"
+          class="banner-action__icon"
+          aria-hidden="true"
+          focusable="false"
+        />
+        <div class="banner-action__content">
+          <div
+            v-if="title || $slots.title"
+            class="banner-action__title"
+          >
+            <slot name="title">
+              {{ title }}
+            </slot>
+          </div>
+          <div
+            v-if="$slots.default"
+            class="banner-action__description"
+          >
+            <slot />
+          </div>
         </div>
       </div>
       <div
@@ -39,6 +43,7 @@
 <script lang="ts">
 import { computed, provide, type InjectionKey } from 'vue'
 import { RiAlertLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/vue'
+import { insideBannerKey } from './bannerContext'
 
 export const bannerActionTypeKey = Symbol() as InjectionKey<'primary' | 'danger' | 'warning'>
 </script>
@@ -52,6 +57,7 @@ const props = defineProps<{
 }>()
 
 provide(bannerActionTypeKey, props.type)
+provide(insideBannerKey, true)
 
 const icon = computed(() => ({
   primary: RiInformationLine,
@@ -70,10 +76,9 @@ const icon = computed(() => ({
   --banner-action-accent: var(--color-new-info);
   --banner-action-surface: var(--color-new-info-light);
   display: grid;
-  grid-template-areas: "icon content actions";
-  grid-template-columns: calc(var(--spacing) * 4) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: calc(var(--spacing) * 3);
+  column-gap: calc(var(--spacing) * 4);
   row-gap: calc(var(--spacing) * 3);
   box-sizing: border-box;
   width: 100%;
@@ -93,9 +98,14 @@ const icon = computed(() => ({
   --banner-action-accent: var(--color-new-error);
   --banner-action-surface: var(--color-new-error-light);
 }
+.banner-action__body {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 3);
+  min-width: 0;
+}
 .banner-action__icon {
-  grid-area: icon;
-  align-self: start;
+  flex: 0 0 calc(var(--spacing) * 4);
   display: block;
   width: calc(var(--spacing) * 4);
   height: calc(var(--spacing) * 4);
@@ -103,8 +113,7 @@ const icon = computed(() => ({
   margin-top: calc((1lh - var(--spacing) * 4) / 2);
 }
 .banner-action__content {
-  grid-area: content;
-  align-self: center;
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -112,11 +121,10 @@ const icon = computed(() => ({
   margin: 0;
   font-weight: var(--font-weight-bold);
 }
-.banner-action__description {
+.banner-action__title + .banner-action__description {
   margin-top: var(--spacing);
 }
 .banner-action__actions {
-  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -149,16 +157,16 @@ const icon = computed(() => ({
   outline: 2px solid var(--color-new-focus);
   outline-offset: 2px;
 }
+/* Narrow banner: the actions go under the text, aligned with it rather than with the icon. */
 @container (max-width: 420px) {
   .banner-action {
-    grid-template-areas:
-      "icon content"
-      ". actions";
-    grid-template-columns: calc(var(--spacing) * 4) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   .banner-action__actions {
     justify-self: start;
     justify-content: flex-start;
+    box-sizing: border-box;
+    padding-left: calc(var(--spacing) * 7);
   }
 }
 </style>

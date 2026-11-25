@@ -721,7 +721,7 @@
                 class="mb-3"
                 data-testid="chart-mixed-series"
               >
-                <p class="mb-0 text-xs">
+                <p class="mb-0">
                   {{ $t('Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas l’enregistrer sans les écraser.') }}
                 </p>
               </SimpleBanner>
@@ -742,7 +742,7 @@
                   role="alert"
                   class="flex flex-wrap items-center gap-x-3 gap-y-2"
                 >
-                  <p class="mb-0 flex-1 text-xs">
+                  <p class="mb-0 flex-1">
                     {{ $t('Le titre et la description sont obligatoires pour enregistrer le graphique.') }}
                     {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
                   </p>

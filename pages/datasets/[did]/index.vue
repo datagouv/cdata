@@ -5,13 +5,13 @@
       :title="newExplorerEnabled ? $t('Vous utilisez la nouvelle navigation dans les ressources') : $t('Vous utilisez l\'ancienne navigation dans les ressources')"
     >
       <template #button>
-        <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
           <a
             v-if="newExplorerEnabled && feedbackUrl"
             :href="feedbackUrl"
             target="_blank"
             rel="noopener"
-            class="fr-link fr-reset-link shrink-0"
+            class="fr-link fr-reset-link shrink-0 text-sm"
           >{{ $t("Donner votre avis") }}</a>
           <BrandedButton
             size="xs"

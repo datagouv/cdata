@@ -5,23 +5,19 @@
       ref="selectedResourceBannerRef"
       class="space-y-4"
     >
-      <SimpleBanner
-
-        type="primary"
-        class="flex justify-between items-center"
-      >
-        <p class="!mb-0">
-          {{ $t('Vous consultez une resource spécifique.') }}
-        </p>
-        <BrandedButton
-          color="tertiary"
-          keep-margins-even-without-borders
-          :icon="RiCloseCircleLine"
-          :href="{ name: route.name, params: route.params, query: { ...route.query, resource_id: undefined } }"
-        >
-          {{ $t("Voir toutes les resources") }}
-        </BrandedButton>
-      </SimpleBanner>
+      <BannerAction type="primary">
+        {{ $t('Vous consultez une resource spécifique.') }}
+        <template #button>
+          <BrandedButton
+            color="tertiary"
+            keep-margins-even-without-borders
+            :icon="RiCloseCircleLine"
+            :href="{ name: route.name, params: route.params, query: { ...route.query, resource_id: undefined } }"
+          >
+            {{ $t("Voir toutes les resources") }}
+          </BrandedButton>
+        </template>
+      </BannerAction>
       <ResourceAccordion
         :dataset
         :resource="selectedResource"
@@ -94,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, getResourceLabel, LoadingBlock, Pagination, RESOURCE_TYPE, ResourceAccordion, SearchInput, SimpleBanner, toast, type DatasetV2, type Resource } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, getResourceLabel, LoadingBlock, Pagination, RESOURCE_TYPE, ResourceAccordion, SearchInput, toast, type DatasetV2, type Resource } from '@datagouv/components-next'
 import { RiCloseCircleLine } from '@remixicon/vue'
 import { refDebounced } from '@vueuse/core'
 import { FetchError } from 'ofetch'

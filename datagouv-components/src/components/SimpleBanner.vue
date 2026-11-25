@@ -21,9 +21,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, Comment, Fragment, Text, useSlots, type Component, type VNode } from 'vue'
+import { computed, Comment, Fragment, provide, Text, useSlots, type Component, type VNode } from 'vue'
 import { RiAlertLine, RiCheckboxCircleLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/vue'
 import TranslationT from './TranslationT.vue'
+import { insideBannerKey } from './bannerContext'
 
 // The banner tones are the status tones of `Badge`, with the same colours.
 type SimpleBannerTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
@@ -35,6 +36,8 @@ const props = defineProps<{
 }>()
 
 const slots = useSlots()
+
+provide(insideBannerKey, true)
 
 const deprecatedTypes: Record<DeprecatedSimpleBannerType, SimpleBannerTone> = {
   'primary-frame': 'primary',

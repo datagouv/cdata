@@ -178,24 +178,21 @@
             </p>
           </div>
           <div>
-            <SimpleBanner
-              type="primary"
-              class="flex justify-between items-center"
-            >
-              <p class="!mb-0">
-                Vous consultez une resource spécifique.
-              </p>
-              <BrandedButton
-                color="tertiary"
-                keep-margins-even-without-borders
-                :icon="RiCloseCircleLine"
-                href="#primary"
-              >
-                Voir toutes les resources
-              </BrandedButton>
-            </SimpleBanner>
+            <BannerAction type="primary">
+              Vous consultez une resource spécifique.
+              <template #button>
+                <BrandedButton
+                  color="tertiary"
+                  keep-margins-even-without-borders
+                  :icon="RiCloseCircleLine"
+                  href="#primary"
+                >
+                  Voir toutes les resources
+                </BrandedButton>
+              </template>
+            </BannerAction>
             <p class="example-source">
-              components/Datasets/LegacyResourceList.vue (et DiscussionsList) · texte + bouton : structure gardée, pas d’icône
+              components/Datasets/LegacyResourceList.vue (et DiscussionsList) · texte + bouton : passé en BannerAction, le bouton passe sous le texte quand la place manque
             </p>
           </div>
           <div>
@@ -426,7 +423,7 @@
               type="warning"
               class="mb-3"
             >
-              <p class="mb-0 text-xs">
+              <p class="mb-0">
                 Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas l’enregistrer sans les écraser.
               </p>
             </SimpleBanner>
@@ -435,7 +432,7 @@
               role="alert"
               class="flex flex-wrap items-center gap-x-3 gap-y-2"
             >
-              <p class="mb-0 flex-1 text-xs">
+              <p class="mb-0 flex-1">
                 Le titre et la description sont obligatoires pour enregistrer le graphique.
                 À compléter : titre et description.
               </p>
@@ -637,7 +634,7 @@
           <div>
             <SimpleBanner
               type="neutral"
-              class="p-4 flex justify-between items-center"
+              class="p-4 flex flex-wrap justify-between items-center gap-4"
             >
               <div class="space-y-3.5">
                 <div>
@@ -754,11 +751,11 @@
               :title="newExplorer ? 'Vous utilisez la nouvelle navigation dans les ressources' : 'Vous utilisez l\'ancienne navigation dans les ressources'"
             >
               <template #button>
-                <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <a
                     v-if="newExplorer"
                     href="#banner-action"
-                    class="fr-link fr-reset-link shrink-0"
+                    class="fr-link fr-reset-link shrink-0 text-sm"
                   >Donner votre avis</a>
                   <BrandedButton
                     size="xs"

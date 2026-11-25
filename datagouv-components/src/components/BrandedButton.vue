@@ -3,7 +3,7 @@
   <component
     :is="href ? AppLink: 'button'"
     class="branded-button inline-flex items-center justify-center font-marianne font-medium border !bg-none !no-underline after:content-none outline-none focus-visible:ring-2 focus-visible:ring-new-focus focus-visible:ring-offset-2"
-    :class="[colors, sizes, removePaddingsIfNoBorders, isDisabled && color !== 'primary' && color !== 'secondary' ? '!opacity-50' : '', iconRight && !newTab ? 'flex-row-reverse space-x-reverse' : '']"
+    :class="[colors, sizes, removePaddingsIfNoBorders, insideBanner && 'max-w-full', isDisabled && color !== 'primary' && color !== 'secondary' ? '!opacity-50' : '', iconRight && !newTab ? 'flex-row-reverse space-x-reverse' : '']"
     :disabled="isDisabled"
     :aria-disabled="isDisabled"
     :role="href ? 'link' : ''"
@@ -25,8 +25,7 @@
     />
     <span
       v-if="hasText"
-      class="whitespace-nowrap"
-      :class="{ 'sr-only': iconOnly, 'sr-only sm:not-sr-only': iconOnlyOnMobile }"
+      :class="[insideBanner ? 'min-w-0 text-start' : 'whitespace-nowrap', { 'sr-only': iconOnly, 'sr-only sm:not-sr-only': iconOnlyOnMobile }]"
     ><slot /></span>
     <RiExternalLinkLine
       v-if="newTab"
@@ -53,6 +52,7 @@ import { RiExternalLinkLine } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import AppLink from './AppLink.vue'
 import { bannerActionTypeKey } from './BannerAction.vue'
+import { insideBannerKey } from './bannerContext'
 import AnimatedLoader from './AnimatedLoader.vue'
 
 export type ColorType = 'primary' | 'secondary' | 'tertiary' | 'tertiary-blue' | 'warning' | 'danger' | 'brown-illustration' | 'green-illustration' | 'white-flat'
@@ -109,6 +109,7 @@ const hasText = computed(() => {
   return hasSlotContent(slots.default) && !props.iconOnly
 })
 const bannerActionType = inject(bannerActionTypeKey, null)
+const insideBanner = inject(insideBannerKey, false)
 
 const isDisabled = computed(() => props.disabled || props.loading)
 
