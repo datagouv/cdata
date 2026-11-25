@@ -67,7 +67,7 @@
         {{ $t('Prototype : les playlists et les pages sont simulées dans votre navigateur. Rien n’est enregistré sur data.gouv.fr.') }}
       </SimpleBanner>
       <ClientOnly>
-        <NuxtPage />
+        <NuxtPage v-if="store.ready.value" />
       </ClientOnly>
     </div>
   </div>

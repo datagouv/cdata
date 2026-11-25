@@ -125,3 +125,59 @@ test('05 création et publication d’une playlist (P1)', async ({ page }) => {
   await page.goto('/datasets/caracteristiques-du-corps-electoral')
   await expect(page.getByRole('link', { name: 'Démographie électorale' })).toBeVisible()
 })
+
+test('06 brouillon de version d’une playlist publiée (P5, RG-4)', async ({ page }) => {
+  const publicUrl = '/organizations/ministere-de-linterieur/playlists/elections'
+  await page.goto('/prototype/organizations/ministere-de-linterieur/playlists/proto-playlist-elections')
+  await expect(page.getByRole('heading', { name: 'Élections', level: 1 })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+
+  // Retirer le code officiel géographique, puis enregistrer : brouillon de version
+  const cog = page.locator('div.flex.items-center.gap-2', { hasText: 'Code officiel géographique' })
+  await cog.getByRole('button', { name: 'Retirer cet élément' }).click()
+  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()
+  await expect(page.getByText('Modifications non publiées')).toBeVisible()
+  await capture(page, '06-brouillon-de-version')
+
+  // RG-4 : la version en ligne n’a pas changé
+  await page.goto(publicUrl)
+  await expect(page.getByRole('heading', { name: /^Code officiel géographique/ })).toBeVisible()
+
+  // Publication : la nouvelle version remplace la version en ligne
+  await page.goto('/prototype/organizations/ministere-de-linterieur/playlists/proto-playlist-elections')
+  await page.getByRole('button', { name: 'Publier les modifications' }).click()
+  await expect(page.getByText('Modifications non publiées')).toBeHidden()
+  await page.goto(publicUrl)
+  await expect(page.getByRole('heading', { name: /^Populations municipales de 1968 à 2023/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Code officiel géographique/ })).toHaveCount(0)
+})
+
+test('06 bis abandonner, dépublier, supprimer (P5)', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept())
+  const editUrl = '/prototype/organizations/ministere-de-linterieur/playlists/proto-playlist-elections'
+  await page.goto(editUrl)
+  await page.waitForLoadState('networkidle')
+
+  // Abandon : la version en ligne reste intacte
+  const cog = page.locator('div.flex.items-center.gap-2', { hasText: 'Code officiel géographique' })
+  await cog.getByRole('button', { name: 'Retirer cet élément' }).click()
+  await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()
+  await page.getByRole('button', { name: 'Abandonner les modifications' }).click()
+  await expect(page.getByText('Modifications non publiées')).toBeHidden()
+  await expect(page.getByRole('heading', { name: /^Code officiel géographique/ })).toBeVisible()
+
+  // Dépublication : disparaît pour les visiteurs et du lien inverse (RG-5)
+  await page.getByRole('button', { name: 'Dépublier' }).click()
+  await expect(page.getByText('Brouillon', { exact: true })).toBeVisible()
+  await page.goto('/organizations/ministere-de-linterieur/playlists/elections')
+  await expect(page.getByText('Cette playlist n’existe pas ou n’est pas publiée.')).toBeVisible()
+  await page.goto('/datasets/caracteristiques-du-corps-electoral')
+  await page.waitForLoadState('networkidle')
+  await expect(page.locator('dt', { hasText: 'Présent dans' })).toHaveCount(0)
+
+  // Suppression définitive (écart RG-18)
+  await page.goto(editUrl)
+  await page.getByRole('button', { name: 'Supprimer' }).click()
+  await expect(page).toHaveURL(/\/playlists$/)
+  await expect(page.getByRole('link', { name: 'Élections', exact: true })).toHaveCount(0)
+})

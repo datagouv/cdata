@@ -34,6 +34,11 @@ function initialState(): ProtoState {
   })
 }
 
+// Copie profonde de données simples (structuredClone refuse les objets réactifs imbriqués)
+export function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value))
+}
+
 function matchesOrganization(playlist: Playlist, org: string) {
   return playlist.organization.id === org || playlist.organization.slug === org
 }
@@ -41,6 +46,8 @@ function matchesOrganization(playlist: Playlist, org: string) {
 export function usePrototypeStore() {
   const state = useState<ProtoState>('proto-pages-playlists', initialState)
   const restored = useState('proto-pages-playlists-restored', () => false)
+  // Vrai une fois les modifications de démo relues : les écrans d’édition attendent ce moment pour charger leur contenu.
+  const ready = useState('proto-pages-playlists-ready', () => false)
 
   // Côté client seulement, après l’hydratation (le rendu serveur part des fixtures) :
   // relire les modifications de démo, puis les enregistrer à chaque changement.
@@ -54,6 +61,7 @@ export function usePrototypeStore() {
       catch {
         // stockage indisponible : on garde les fixtures
       }
+      ready.value = true
       // Portée détachée : la sauvegarde survit au démontage du composant qui a ouvert le store.
       effectScope(true).run(() => watch(state, (value) => {
         try {
@@ -124,6 +132,47 @@ export function usePrototypeStore() {
     return playlist
   }
 
+  function updatePlaylist(id: string, change: (playlist: Playlist) => Partial<Playlist>) {
+    state.value.playlists = state.value.playlists.map(p => p.id === id
+      ? { ...p, ...change(p), last_modified: new Date().toISOString() }
+      : p)
+  }
+
+  // Contenu en cours d’édition : le brouillon de version s’il existe, sinon le contenu lui-même
+  function editableContent(playlist: Playlist): PlaylistContent {
+    return clone(playlist.draft ?? { name: playlist.name, description: playlist.description, elements: playlist.elements })
+  }
+
+  // Brouillon jamais publié : modifié directement (RG-3)
+  function saveDraft(id: string, content: PlaylistContent) {
+    updatePlaylist(id, () => ({ ...content }))
+  }
+
+  // RG-4 : la modification d’une playlist publiée va dans son brouillon de version, la version en ligne ne change pas
+  function saveDraftVersion(id: string, content: PlaylistContent) {
+    updatePlaylist(id, () => ({ draft: content }))
+  }
+
+  // Publication d’un brouillon, ou du brouillon de version qui remplace la version en ligne (P1.6, P5.2)
+  function publish(id: string, content: PlaylistContent) {
+    updatePlaylist(id, () => ({ ...content, draft: null, published: new Date().toISOString() }))
+  }
+
+  // P5.2 : abandon du brouillon de version, la version en ligne reste intacte
+  function discardDraftVersion(id: string) {
+    updatePlaylist(id, () => ({ draft: null }))
+  }
+
+  // P5.3 : dépublication ; les modifications en cours deviennent le contenu du brouillon
+  function unpublish(id: string) {
+    updatePlaylist(id, p => ({ ...(p.draft ?? {}), draft: null, published: null }))
+  }
+
+  // P5.4, écart RG-18 : suppression définitive
+  function removePlaylist(id: string) {
+    state.value.playlists = state.value.playlists.filter(p => p.id !== id)
+  }
+
   // RG-2 : seuls les membres de l’organisation gèrent ses playlists
   function isMemberOf(org: string) {
     const current = state.value.memberOf
@@ -138,5 +187,5 @@ export function usePrototypeStore() {
     state.value = initialState()
   }
 
-  return { state, isMemberOf, setMemberOf, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
+  return { state, ready, isMemberOf, setMemberOf, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, editableContent, saveDraft, saveDraftVersion, publish, discardDraftVersion, unpublish, removePlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
 }
