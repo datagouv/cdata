@@ -176,6 +176,12 @@
                 </dd>
               </div>
 
+              <!-- PROTOTYPE pages-playlists : lien inverse « Présent dans… » (P4, RG-14) -->
+              <ProtoPresentIn
+                object-class="Dataset"
+                :object-id="dataset.id"
+              />
+
               <AccessTypePanel
                 v-if="dataset.access_type !== 'open'"
                 :object="dataset"
@@ -475,6 +481,7 @@ import type { PaginatedArray } from '~/types/types'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import { useElementSize } from '@vueuse/core'
 import { keepScrollWithinPage } from '~/utils/scroll'
+import ProtoPresentIn from '~/prototype/components/ProtoPresentIn.vue' // PROTOTYPE pages-playlists
 
 const config = useRuntimeConfig()
 const siteConfig = useSiteConfig()
