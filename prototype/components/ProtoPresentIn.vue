@@ -1,29 +1,25 @@
-<!-- PROTOTYPE pages-playlists : lien inverse « Présent dans… » sur la fiche d’un objet (P4.1-2, RG-14, décision 8).
+<!-- PROTOTYPE pages-playlists : lien inverse « Présent dans… » dans le panneau Informations de la fiche (P4.1-2, RG-14, décision 8).
      Playlists publiées seulement, toutes organisations (RG-5, RG-17) ; les pages n’y figurent pas. -->
 <template>
   <ClientOnly>
-    <div
-      v-if="playlists.length"
-      class="space-y-1"
-    >
-      <dt class="text-sm text-gray-plain font-bold pb-0">
-        {{ $t('Présent dans') }}
-      </dt>
-      <dd class="p-0 text-sm">
+    <div v-if="playlists.length">
+      <DescriptionListTerm>{{ $t('Présent dans') }}</DescriptionListTerm>
+      <DescriptionListDetails>
         <ul class="p-0 m-0 list-none space-y-1">
           <li
             v-for="playlist in shown"
             :key="playlist.id"
             class="p-0 flex items-start gap-1"
           >
-            <RiPlayList2Line
+            <!-- Même icône que les thématiques (TopicCard, menu d’administration) -->
+            <RiBookShelfLine
               class="size-4 shrink-0 mt-0.5 text-gray-medium"
               aria-hidden="true"
             />
             <span>
               <NuxtLink
                 :to="`/organizations/${playlist.organization.slug}/playlists/${playlist.slug}`"
-                class="font-bold"
+                class="link"
               >{{ playlist.name }}</NuxtLink>
               <span class="text-gray-medium"> ({{ playlist.organization.name }})</span>
             </span>
@@ -38,13 +34,14 @@
         >
           {{ expanded ? $t('Voir moins') : $t('Voir les {n} autres', { n: playlists.length - LIMIT }) }}
         </button>
-      </dd>
+      </DescriptionListDetails>
     </div>
   </ClientOnly>
 </template>
 
 <script setup lang="ts">
-import { RiPlayList2Line } from '@remixicon/vue'
+import { DescriptionListDetails, DescriptionListTerm } from '@datagouv/components-next'
+import { RiBookShelfLine } from '@remixicon/vue'
 import { usePrototypeStore } from '~/prototype/store'
 import type { PlaylistElementClass } from '~/prototype/types'
 
