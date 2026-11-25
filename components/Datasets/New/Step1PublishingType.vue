@@ -6,7 +6,7 @@
     <SimpleBanner
       v-if="config.public.demoServer?.name"
       type="primary"
-      class="mb-6"
+      class="mb-4"
     >
       <TranslationT
         keypath="Si vous souhaitez faire des tests, utilisez plutôt {demo_server}."

@@ -45,22 +45,12 @@
       <PaddedContainer>
         <SimpleBanner
           type="primary"
-          class="mb-4 flex items-center space-x-5"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/dataset.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ $t('Décrivez votre jeu de données') }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ $t('Renseignez les informations essentielles pour identifier votre jeu de données.') }}
-            </p>
-          </div>
+          <template #title>
+            {{ $t('Décrivez votre jeu de données') }}
+          </template>
+          {{ $t('Renseignez les informations essentielles pour identifier votre jeu de données.') }}
         </SimpleBanner>
 
         <RequiredExplanation />
@@ -127,10 +117,11 @@
           </LinkedToAccordion>
         </fieldset>
 
-        <Alert
+        <SimpleBanner
           v-if="customErrors.length"
-          type="error"
-          class="fr-mt-2w fr-mb-2w"
+          type="danger"
+          role="alert"
+          class="my-4"
         >
           <template #title>
             {{ $t("Une erreur est survenue | Des erreurs sont survenues", customErrors.length) }}
@@ -143,10 +134,10 @@
               {{ error }}
             </li>
           </ul>
-          <p v-else>
+          <template v-else>
             {{ customErrors[0] }}
-          </p>
-        </Alert>
+          </template>
+        </SimpleBanner>
 
         <div class="fr-grid-row justify-between fr-mt-4w">
           <BrandedButton
@@ -171,7 +162,6 @@
 <script setup lang="ts">
 import { BrandedButton, PaddedContainer, SimpleBanner, SearchableSelect } from '@datagouv/components-next'
 import { ref } from 'vue'
-import Alert from '~/components/Alert/Alert.vue'
 import InputGroup from '~/components/InputGroup/InputGroup.vue'
 import Sidemenu from '~/components/Sidemenu/Sidemenu.global.vue'
 import Accordion from '~/components/Accordion/Accordion.global.vue'

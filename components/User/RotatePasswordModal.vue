@@ -27,6 +27,7 @@
       <SimpleBanner
         v-if="errorMessage"
         type="danger"
+        role="alert"
         class="mt-4"
       >
         {{ errorMessage }}

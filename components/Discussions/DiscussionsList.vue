@@ -28,7 +28,7 @@
     <div v-else>
       <SimpleBanner
         type="primary"
-        class="mb-5"
+        class="mb-4"
       >
         <TranslationT
           keypath="Votre question porte sur autre chose que {type} ? {link}"

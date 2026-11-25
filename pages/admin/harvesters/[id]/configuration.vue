@@ -50,7 +50,7 @@
     </template>
     <BannerAction
       v-if="harvester.permissions.delete"
-      class="mt-5"
+      class="mt-4"
       type="danger"
       :title="$t('Supprimer le moissonneur')"
     >
@@ -62,8 +62,6 @@
         >
           <template #button="{ attrs, listeners }">
             <BrandedButton
-              color="danger"
-              size="xs"
               :icon="RiDeleteBin6Line"
               v-bind="attrs"
               v-on="listeners"
@@ -77,7 +75,6 @@
           <template #footer>
             <div class="flex-1 flex justify-end">
               <BrandedButton
-                color="danger"
                 :disabled="loading"
                 @click="deleteHarvester"
               >

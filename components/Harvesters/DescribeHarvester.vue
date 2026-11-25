@@ -6,22 +6,12 @@
     <SimpleBanner
       v-if="type === 'create'"
       type="primary"
-      class="mb-4 flex items-center space-x-5"
+      class="mb-4"
     >
-      <img
-        src="/illustrations/harvester.svg"
-        loading="lazy"
-        class="size-14 shrink-0"
-        alt=""
-      >
-      <div class="w-full">
-        <p class="font-bold mb-1">
-          {{ $t('Qu’est-ce que le moissonnage ?') }}
-        </p>
-        <p class="m-0 text-xs/5">
-          {{ $t('Le moissonnage est un mécanisme permettant de collecter les métadonnées sur un catalogue distant et de les stocker sur une autre plateforme afin de proposer un second point d’accès aux données.') }}
-        </p>
-      </div>
+      <template #title>
+        {{ $t('Qu’est-ce que le moissonnage ?') }}
+      </template>
+      {{ $t('Le moissonnage est un mécanisme permettant de collecter les métadonnées sur un catalogue distant et de les stocker sur une autre plateforme afin de proposer un second point d’accès aux données.') }}
     </SimpleBanner>
 
     <RequiredExplanation />

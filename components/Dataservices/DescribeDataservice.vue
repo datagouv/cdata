@@ -161,22 +161,12 @@
         <SimpleBanner
           v-if="type === 'create'"
           type="primary"
-          class="mb-4 flex items-center space-x-5"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/dataservice.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ t(`Qu'est-ce qu'une API ?`) }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ t('Une API est un outil informatique qui permet à un site internet ou à un logiciel de communiquer avec un autre ordinateur et échanger de la donnée.') }}
-            </p>
-          </div>
+          <template #title>
+            {{ t(`Qu'est-ce qu'une API ?`) }}
+          </template>
+          {{ t('Une API est un outil informatique qui permet à un site internet ou à un logiciel de communiquer avec un autre ordinateur et échanger de la donnée.') }}
         </SimpleBanner>
 
         <slot name="top" />
@@ -347,7 +337,8 @@
             <SimpleBanner
               v-if="descriptionGenerationErrorMessage"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
               {{ descriptionGenerationErrorMessage }}
             </SimpleBanner>

@@ -36,7 +36,7 @@
     <div v-else>
       <SimpleBanner
         type="warning"
-        class="mb-5"
+        class="mb-4"
       >
         {{ $t("Merci de ne signaler qu’en cas d’inquiétude sérieuse.") }}
         <CdataLink

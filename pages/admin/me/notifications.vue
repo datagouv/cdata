@@ -35,7 +35,6 @@
         <template #button>
           <BrandedButton
             color="secondary"
-            size="xs"
             :loading="pausing"
             @click="togglePaused(false)"
           >

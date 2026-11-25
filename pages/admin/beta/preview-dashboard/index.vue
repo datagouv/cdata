@@ -73,7 +73,8 @@
       </SimpleBanner>
       <SimpleBanner
         v-else-if="error"
-        type="warning"
+        type="danger"
+        role="alert"
         class="mt-2"
       >
         {{ t('Les statistiques n\'ont pas pu être chargées.') }}

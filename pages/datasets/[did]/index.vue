@@ -14,7 +14,6 @@
             class="fr-link fr-reset-link shrink-0 text-sm"
           >{{ $t("Donner votre avis") }}</a>
           <BrandedButton
-            size="xs"
             @click="toggleExplorer"
           >
             {{ newExplorerEnabled ? $t("Revenir sur l'ancienne navigation") : $t("Utiliser la nouvelle navigation") }}

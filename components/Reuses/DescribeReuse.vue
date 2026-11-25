@@ -112,22 +112,12 @@
         <SimpleBanner
           v-if="type === 'create'"
           type="primary"
-          class="mb-4 flex items-center space-x-5"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/reuse.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ t(`Qu'est-ce qu'une réutilisation ?`) }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ t("Une réutilisation est un exemple d'utilisation de données publiques.") }} {{ t('Publier une réutilisation peut vous permettre de gagner en visibilité et de démarrer un dialogue avec le producteur du jeu de données.') }}
-            </p>
-          </div>
+          <template #title>
+            {{ t(`Qu'est-ce qu'une réutilisation ?`) }}
+          </template>
+          {{ t("Une réutilisation est un exemple d'utilisation de données publiques.") }} {{ t('Publier une réutilisation peut vous permettre de gagner en visibilité et de démarrer un dialogue avec le producteur du jeu de données.') }}
         </SimpleBanner>
 
         <slot name="top" />
@@ -357,7 +347,8 @@
             <SimpleBanner
               v-if="tagsGenerationError"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
               {{ $t("Une erreur est survenue lors de la génération des mots-clés. Veuillez réessayer ou signaler le problème.") }}
             </SimpleBanner>

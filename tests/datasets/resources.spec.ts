@@ -107,13 +107,13 @@ test.describe('Public resources display', () => {
     await gotoLegacyExplorer(page, `/datasets/${dataset.id}/?resource_id=${resources[1].id}`)
     await page.waitForLoadState('networkidle')
 
-    await expect(page.getByText('Vous consultez une resource spécifique.')).toBeVisible()
+    await expect(page.getByText('Vous consultez une ressource spécifique.')).toBeVisible()
     await expect(page.getByText(resources[1].title)).toBeVisible()
     await expect(page.getByText(resources[0].title)).not.toBeVisible()
 
     // Back to the full list
-    await page.getByRole('link', { name: 'Voir toutes les resources' }).click()
-    await expect(page.getByText('Vous consultez une resource spécifique.')).not.toBeVisible()
+    await page.getByRole('link', { name: 'Voir toutes les ressources' }).click()
+    await expect(page.getByText('Vous consultez une ressource spécifique.')).not.toBeVisible()
     await expect(page.getByText(resources[0].title)).toBeVisible()
   })
 
@@ -128,7 +128,7 @@ test.describe('Public resources display', () => {
     await gotoLegacyExplorer(page, `/datasets/${dataset.id}/?resource_id=00000000-0000-0000-0000-000000000000`)
 
     await expect(page.getByText('Ce fichier est introuvable.')).toBeVisible()
-    await expect(page.getByText('Vous consultez une resource spécifique.')).not.toBeVisible()
+    await expect(page.getByText('Vous consultez une ressource spécifique.')).not.toBeVisible()
     await expect(page.getByText(resources[0].title)).toBeVisible()
     await expect(page).not.toHaveURL(/resource_id=/)
     expect(pageErrors).toEqual([])

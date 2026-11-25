@@ -120,14 +120,13 @@
 
         <BannerAction
           v-if="dataset && resource.resource && !isCommunityResource(resource.resource) && isMeAdmin()"
-          class="w-full mt-6"
+          class="w-full mt-4"
           type="primary"
           :title="$t(`Relancer l'analyse`)"
         >
           {{ $t(`Le fichier sera téléchargé et analysé à nouveau, même s'il n'a pas changé. Les résultats apparaîtront d'ici quelques minutes.`) }}
           <template #button>
             <BrandedButton
-              size="xs"
               :icon="RiRefreshLine"
               :loading="analysing"
               @click="forceAnalysis(dataset, resource.resource)"
@@ -139,7 +138,7 @@
 
         <BannerAction
           v-if="dataset && resource.resource"
-          class="w-full mt-6"
+          class="w-full mt-4"
           type="danger"
           :title="$t('Supprimer la ressource')"
         >
@@ -151,8 +150,6 @@
             >
               <template #button="{ attrs, listeners }">
                 <BrandedButton
-                  color="danger"
-                  size="xs"
                   :icon="RiDeleteBin6Line"
                   v-bind="attrs"
                   v-on="listeners"
@@ -195,7 +192,6 @@
                   class="flex-1 flex justify-end"
                 >
                   <BrandedButton
-                    color="danger"
                     :loading="deleting"
                     @click="deleteResource(dataset, resource.resource, close)"
                   >

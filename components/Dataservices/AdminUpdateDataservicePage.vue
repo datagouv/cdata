@@ -29,18 +29,12 @@
           class="mb-4"
           type="primary"
         >
-          <p
-            class="font-bold"
-            :class="dataservice.organization ? 'mb-1' : 'm-0'"
-          >
+          <template #title>
             {{ $t("Vous ne pouvez pas modifier cette API") }}
-          </p>
-          <p
-            v-if="dataservice.organization"
-            class="m-0 text-xs/5"
-          >
+          </template>
+          <template v-if="dataservice.organization">
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
-          </p>
+          </template>
         </SimpleBanner>
         <BannerAction
           v-if="dataservice.permissions.edit && !dataservice.deleted_at && !dataservice.archived_at"
@@ -151,8 +145,6 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    color="danger"
-                    size="xs"
                     :icon="RiDeleteBin6Line"
                     v-bind="attrs"
                     v-on="listeners"

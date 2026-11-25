@@ -33,18 +33,12 @@
           class="mb-4"
           type="primary"
         >
-          <p
-            class="font-bold"
-            :class="dataset.organization ? 'mb-1' : 'm-0'"
-          >
+          <template #title>
             {{ $t("Vous ne pouvez pas modifier ce jeu de données") }}
-          </p>
-          <p
-            v-if="dataset.organization"
-            class="m-0 text-xs/5"
-          >
+          </template>
+          <template v-if="dataset.organization">
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
-          </p>
+          </template>
         </SimpleBanner>
         <BannerAction
           v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"

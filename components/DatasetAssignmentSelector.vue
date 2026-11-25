@@ -75,7 +75,7 @@
     <SimpleBanner
       v-if="selectedIds.size === 0"
       type="primary"
-      class="mt-2 text-sm"
+      class="mt-2"
     >
       {{ t("Aucun jeu de données sélectionné : ce membre ne pourra modifier aucun jeu de données tant que vous ne lui en aurez pas assigné.") }}
     </SimpleBanner>

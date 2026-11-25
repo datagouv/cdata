@@ -29,18 +29,12 @@
           class="mb-4"
           type="primary"
         >
-          <p
-            class="font-bold"
-            :class="reuse.organization ? 'mb-1' : 'm-0'"
-          >
+          <template #title>
             {{ $t("Vous ne pouvez pas modifier cette réutilisation") }}
-          </p>
-          <p
-            v-if="reuse.organization"
-            class="m-0 text-xs/5"
-          >
+          </template>
+          <template v-if="reuse.organization">
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
-          </p>
+          </template>
         </SimpleBanner>
         <BannerAction
           v-if="reuse.permissions.edit && !reuse.deleted && !reuse.archived"
@@ -136,7 +130,7 @@
           </BannerAction>
           <BannerAction
             v-if="!reuse.deleted"
-            class="mt-5"
+            class="mt-4"
             type="danger"
             :title="$t('Supprimer cette réutilisation')"
           >
@@ -153,8 +147,6 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    color="danger"
-                    size="xs"
                     :icon="RiDeleteBin6Line"
                     v-bind="attrs"
                     v-on="listeners"

@@ -10,7 +10,7 @@
     <slot name="warning">
       <SimpleBanner
         v-if="warning"
-        class="mt-3"
+        class="mt-2"
         type="warning"
       >
         {{ warning }}

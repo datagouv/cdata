@@ -120,7 +120,6 @@
                   <SimpleBanner
                     v-if="dataset.owner"
                     type="warning"
-                    class="text-sm"
                   >
                     {{
                       $t(
@@ -220,7 +219,6 @@
               <SimpleBanner
                 v-if="hideWarnings"
                 type="primary"
-                class="text-sm"
               >
                 {{
                   $t(
@@ -301,7 +299,6 @@
               <SimpleBanner
                 v-if="dataset.harvest && 'remote_url' in dataset.harvest"
                 type="primary"
-                class="text-sm"
               >
                 {{ $t("Ce jeu de données provient d'un portail externe.") }}
                 <a
@@ -363,7 +360,7 @@
         >
           <SimpleBanner
             type="neutral"
-            class="p-4 flex flex-wrap justify-between items-center gap-4"
+            class="flex flex-wrap justify-between items-center gap-4"
           >
             <div class="space-y-3.5">
               <div>

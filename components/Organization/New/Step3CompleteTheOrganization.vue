@@ -1,27 +1,13 @@
 <template>
   <PaddedContainer>
     <SimpleBanner
-      type="primary"
+      type="success"
       class="-mb-3"
     >
-      <div class="flex flex-wrap gap-3">
-        <div class="flex-none">
-          <img
-            src="/illustrations/organization.svg"
-            width="50"
-            loading="lazy"
-            alt=""
-          >
-        </div>
-        <div class="flex-1">
-          <p class="m-0 font-bold">
-            {{ $t('Votre organisation a été créée !') }}
-          </p>
-          <p class="m-0 text-xs">
-            {{ $t('Vous pouvez maintenant publier du contenu ou inviter des membres à rejoindre votre organisation.') }}
-          </p>
-        </div>
-      </div>
+      <template #title>
+        {{ $t('Votre organisation a été créée !') }}
+      </template>
+      {{ $t('Vous pouvez maintenant publier du contenu ou inviter des membres à rejoindre votre organisation.') }}
     </SimpleBanner>
     <article class="my-6 p-6 !border border-neutral-200 fr-enlarge-link">
       <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--top">
@@ -70,10 +56,11 @@
         {{ $t("Publier un jeu de données") }}
       </BrandedButton>
     </div>
-    <Alert
+    <SimpleBanner
       v-if="errors?.length"
-      type="error"
-      class="fr-mt-2w fr-mb-2w"
+      type="danger"
+      role="alert"
+      class="my-4"
     >
       <template #title>
         {{ $t("Une erreur est survenue | Des erreurs sont survenues", errors.length) }}
@@ -86,10 +73,10 @@
           {{ error }}
         </li>
       </ul>
-      <p v-else>
+      <template v-else>
         {{ errors[0] }}
-      </p>
-    </Alert>
+      </template>
+    </SimpleBanner>
   </PaddedContainer>
 </template>
 

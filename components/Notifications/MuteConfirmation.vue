@@ -8,7 +8,6 @@
       <BrandedButton
         v-if="nothingToStop"
         color="tertiary"
-        size="xs"
         @click="dismiss"
       >
         {{ t('Fermer') }}
@@ -19,14 +18,12 @@
       >
         <BrandedButton
           color="tertiary"
-          size="xs"
           @click="dismiss"
         >
           {{ t('Annuler') }}
         </BrandedButton>
         <BrandedButton
           color="primary"
-          size="xs"
           :loading="saving"
           @click="confirm"
         >

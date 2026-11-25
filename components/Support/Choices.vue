@@ -58,7 +58,7 @@
           v-if="messageSent"
           class="flex w-56 text-center"
         >
-          <SimpleBanner type="primary">
+          <SimpleBanner type="success">
             Message envoyé !
           </SimpleBanner>
         </div>
@@ -74,7 +74,6 @@
     <template v-else-if="'answer' in question">
       <SimpleBanner
         type="neutral"
-        class="p-8"
       >
         <h4 class="font-extrabold mb-3 text-lg">
           Explication

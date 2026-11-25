@@ -172,22 +172,12 @@
         <SimpleBanner
           v-if="type === 'create'"
           type="primary"
-          class="mb-4 flex items-center space-x-5"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/edit.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ $t('Qu’est-ce qu’un jeu de données ?') }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ $t('Sur {site} un jeu de données est un ensemble de fichiers.', { site: config.public.title }) }}
-            </p>
-          </div>
+          <template #title>
+            {{ $t('Qu’est-ce qu’un jeu de données ?') }}
+          </template>
+          {{ $t('Sur {site} un jeu de données est un ensemble de fichiers.', { site: config.public.title }) }}
         </SimpleBanner>
 
         <slot name="top" />
@@ -375,7 +365,8 @@
             <SimpleBanner
               v-if="descriptionShortGenerationError"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
               {{ $t("Une erreur est survenue lors de la génération de la description courte. Veuillez réessayer ou signaler le problème.") }}
             </SimpleBanner>
@@ -433,7 +424,8 @@
             <SimpleBanner
               v-if="tagsGenerationError"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
               {{ $t("Une erreur est survenue lors de la génération des mots-clés. Veuillez réessayer ou signaler le problème.") }}
             </SimpleBanner>

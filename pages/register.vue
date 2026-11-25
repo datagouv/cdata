@@ -14,6 +14,7 @@
         <SimpleBanner
           v-if="getAllErrorsInErrorFields(errors, '')"
           type="danger"
+          role="alert"
         >
           {{ getAllErrorsInErrorFields(errors, "") }}
         </SimpleBanner>

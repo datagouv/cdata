@@ -5,22 +5,12 @@
   >
     <SimpleBanner
       type="primary"
-      class="mb-4 flex items-center space-x-5"
+      class="mb-4"
     >
-      <img
-        src="/illustrations/schema.svg"
-        loading="lazy"
-        class="size-14 shrink-0"
-        alt=""
-      >
-      <div class="w-full">
-        <p class="font-bold mb-1">
-          {{ $t('Publication structurée') }}
-        </p>
-        <p class="m-0 text-xs/5">
-          {{ $t('Sélectionnez le producteur et le schéma de données que vous souhaitez utiliser pour structurer votre jeu de données.') }}
-        </p>
-      </div>
+      <template #title>
+        {{ $t('Publication structurée') }}
+      </template>
+      {{ $t('Sélectionnez le producteur et le schéma de données que vous souhaitez utiliser pour structurer votre jeu de données.') }}
     </SimpleBanner>
 
     <RequiredExplanation />

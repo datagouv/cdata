@@ -6,7 +6,7 @@
       class="space-y-4"
     >
       <BannerAction type="primary">
-        {{ $t('Vous consultez une resource spécifique.') }}
+        {{ $t('Vous consultez une ressource spécifique.') }}
         <template #button>
           <BrandedButton
             color="tertiary"
@@ -14,7 +14,7 @@
             :icon="RiCloseCircleLine"
             :href="{ name: route.name, params: route.params, query: { ...route.query, resource_id: undefined } }"
           >
-            {{ $t("Voir toutes les resources") }}
+            {{ $t("Voir toutes les ressources") }}
           </BrandedButton>
         </template>
       </BannerAction>

@@ -11,6 +11,7 @@
       <SimpleBanner
         v-else-if="schemaDetailsError"
         type="danger"
+        role="alert"
       >
         {{ $t(`Le schéma sélectionné n'a pas pu être chargé. Réessayez, ou retournez à l'étape précédente pour en choisir un autre.`) }}
       </SimpleBanner>

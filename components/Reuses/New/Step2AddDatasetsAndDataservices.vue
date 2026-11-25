@@ -2,7 +2,7 @@
   <div class="fr-p-3w bg-white">
     <SimpleBanner
       type="primary"
-      class="fr-mb-2w"
+      class="mb-4"
     >
       {{ t('Il est important d’associer tous les jeux de données utilisés, car cela permet de comprendre les croisements qui ont été nécessaires et d’améliorer la visibilité de votre réutilisation.') }}
     </SimpleBanner>

@@ -5,7 +5,7 @@
         v-if="dataset.private"
         type="warning"
         :title="t('Jeu de données en brouillon')"
-        class="fr-mb-3w"
+        class="mb-4"
       >
         {{ t("Un jeu de données en brouillon ne peut pas être envoyé vers cartes.gouv.fr. Publiez-le pour envoyer ses fichiers.") }}
       </BannerAction>

@@ -718,7 +718,7 @@
                 v-if="mixedSeries"
                 id="chart-mixed-series"
                 type="warning"
-                class="mb-3"
+                class="mb-4"
                 data-testid="chart-mixed-series"
               >
                 <p class="mb-0">

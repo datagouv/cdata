@@ -95,7 +95,6 @@
           <template #button>
             <BrandedButton
               color="secondary"
-              size="xs"
               @click="$emit('changeSchema')"
             >
               {{ $t('Changer de schéma') }}
@@ -139,11 +138,12 @@
     <SimpleBanner
       v-if="customErrors.length"
       type="danger"
+      role="alert"
       class="my-4"
     >
-      <p class="font-bold mb-1">
+      <template #title>
         {{ $t("Une erreur est survenue | Des erreurs sont survenues", customErrors.length) }}
-      </p>
+      </template>
       <ul v-if="customErrors.length > 1">
         <li
           v-for="error in customErrors"
@@ -152,12 +152,9 @@
           {{ error }}
         </li>
       </ul>
-      <p
-        v-else
-        class="mb-0"
-      >
+      <template v-else>
         {{ customErrors[0] }}
-      </p>
+      </template>
     </SimpleBanner>
   </div>
 </template>

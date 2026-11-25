@@ -41,8 +41,6 @@
             >
               <template #button="{ attrs, listeners }">
                 <BrandedButton
-                  color="danger"
-                  size="xs"
                   :icon="RiDeleteBin6Line"
                   v-bind="attrs"
                   v-on="listeners"
@@ -56,7 +54,6 @@
               <template #footer>
                 <div class="flex-1 flex justify-end">
                   <BrandedButton
-                    color="danger"
                     :loading="deleting"
                     @click="deletePost"
                   >
