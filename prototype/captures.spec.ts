@@ -12,7 +12,12 @@ async function capture(page: Page, name: string) {
 
 test.beforeEach(async ({ page }) => {
   // Chaque capture part des fixtures, sans les modifications de démo.
-  await page.addInitScript(() => localStorage.removeItem('proto-pages-playlists-v2'))
+  // Une seule fois par test : les navigations suivantes gardent les modifications faites pendant le test.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('proto-reset')) return
+    localStorage.removeItem('proto-pages-playlists-v2')
+    sessionStorage.setItem('proto-reset', '1')
+  })
 })
 
 test('01 page publique d’une playlist', async ({ page }) => {
@@ -77,4 +82,46 @@ test('04 ter un non-membre ne gère pas les playlists (RG-2)', async ({ page }) 
   // Par défaut, on est membre du ministère de l’Intérieur.
   await expect(page.getByText(/Vous n’êtes pas membre de Grand Poitiers Open Data/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Créer une playlist' })).toHaveCount(0)
+})
+
+test('05 création et publication d’une playlist (P1)', async ({ page }) => {
+  await page.goto('/prototype/organizations/ministere-de-linterieur/playlists/new')
+  await expect(page.getByRole('heading', { name: 'Nouvelle playlist' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+
+  // RG-7 : sans titre, l’enregistrement est refusé
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
+  await expect(page.getByText('Le titre est obligatoire.')).toBeVisible()
+
+  await page.getByRole('textbox', { name: /^Titre/ }).fill('Démographie électorale')
+  // Le champ met à jour sa valeur en quittant le champ, ce qui efface le message d’erreur.
+  await page.keyboard.press('Tab')
+  await expect(page.getByText('Le titre est obligatoire.')).toBeHidden()
+
+  // RG-8 : objet d’un autre producteur (Insee)
+  await page.getByRole('button', { name: 'Ajouter des jeux de données' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('combobox').fill('Populations de référence')
+  await dialog.getByRole('option', { name: /Populations de référence/ }).first().click()
+  await dialog.getByRole('button', { name: 'Valider' }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.getByRole('button', { name: 'Ajouter des jeux de données' }).click()
+  await dialog.getByRole('combobox').fill('Caractéristiques du corps électoral')
+  await dialog.getByRole('option', { name: /Caractéristiques du corps électoral/ }).first().click()
+  await dialog.getByRole('button', { name: 'Valider' }).click()
+
+  await expect(page.getByText('2 éléments', { exact: true })).toBeVisible()
+  await expect(page.getByText('Caractéristiques du corps électoral').first()).toBeVisible()
+  await capture(page, '05-creation-playlist')
+
+  await page.getByRole('button', { name: 'Publier', exact: true }).click()
+  await expect(page).toHaveURL(/\/prototype\/organizations\/ministere-de-linterieur\/playlists$/)
+  await expect(page.getByRole('row', { name: /Démographie électorale.*Publiée/ })).toBeVisible()
+
+  // P1.6 : visible sur la page de l’organisation et sur la fiche de l’objet
+  await page.goto('/organizations/ministere-de-linterieur/playlists')
+  await expect(page.getByRole('link', { name: 'Démographie électorale' })).toBeVisible()
+  await page.goto('/datasets/caracteristiques-du-corps-electoral')
+  await expect(page.getByRole('link', { name: 'Démographie électorale' })).toBeVisible()
 })

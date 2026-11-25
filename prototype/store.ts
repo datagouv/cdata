@@ -2,7 +2,9 @@
 // Initialisé par les fixtures, les modifications de démo sont gardées dans le localStorage.
 import availabilityFixture from './fixtures/availability.json'
 import playlistsFixture from './fixtures/playlists.json'
-import type { ForcedAvailability, Playlist, PlaylistElementClass, ProtoOrganizationRef } from './types'
+import { v4 as uuidv4 } from 'uuid'
+import type { ForcedAvailability, Playlist, PlaylistContent, PlaylistElementClass, ProtoOrganizationRef } from './types'
+import { slugify } from '~/utils/headings'
 
 const STORAGE_KEY = 'proto-pages-playlists-v2'
 
@@ -92,6 +94,36 @@ export function usePrototypeStore() {
     state.value.availability = value ? { ...others, [key]: value } : others
   }
 
+  function getPlaylistById(id: string) {
+    return state.value.playlists.find(p => p.id === id) ?? null
+  }
+
+  // RG-13 / CL-7 : l’URL d’une playlist est unique dans l’organisation ; refus explicite en cas de doublon.
+  function isSlugTaken(orgId: string, slug: string, exceptId?: string) {
+    return state.value.playlists.some(p => p.organization.id === orgId && p.slug === slug && p.id !== exceptId)
+  }
+
+  // P1.5-6 : création en brouillon (RG-3), ou directement publiée
+  function createPlaylist(organization: ProtoOrganizationRef, content: PlaylistContent, { publish = false } = {}): Playlist {
+    const now = new Date().toISOString()
+    const playlist: Playlist = {
+      id: `proto-playlist-${uuidv4()}`,
+      slug: slugify(content.name),
+      name: content.name,
+      description: content.description,
+      tags: [],
+      extras: {},
+      created_at: now,
+      last_modified: now,
+      published: publish ? now : null,
+      draft: null,
+      organization,
+      elements: content.elements,
+    }
+    state.value.playlists = [...state.value.playlists, playlist]
+    return playlist
+  }
+
   // RG-2 : seuls les membres de l’organisation gèrent ses playlists
   function isMemberOf(org: string) {
     const current = state.value.memberOf
@@ -106,5 +138,5 @@ export function usePrototypeStore() {
     state.value = initialState()
   }
 
-  return { state, isMemberOf, setMemberOf, listPlaylists, getPlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
+  return { state, isMemberOf, setMemberOf, listPlaylists, getPlaylist, getPlaylistById, isSlugTaken, createPlaylist, playlistsContaining, forcedAvailability, setForcedAvailability, reset }
 }

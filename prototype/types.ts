@@ -15,7 +15,7 @@ export type PlaylistElement = Omit<TopicElement, 'element'> & {
   element: { class: PlaylistElementClass, id: string } | null
 }
 
-type PlaylistContent = Pick<TopicV2, 'name' | 'description'> & {
+export type PlaylistContent = Pick<TopicV2, 'name' | 'description'> & {
   elements: Array<PlaylistElement>
 }
 
