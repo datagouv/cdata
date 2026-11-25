@@ -35,7 +35,7 @@
           <span class="text-gray-medium"> · P3</span>
         </li>
         <li>
-          <NuxtLink to="/prototype/organizations/ministere-de-linterieur/playlists">
+          <NuxtLink to="/prototype/organizations/534fff91a3a7292c64a77f53/playlists">
             {{ $t('Gérer les playlists du ministère de l’Intérieur') }}
           </NuxtLink>
           <span class="text-gray-medium"> · P1, P5</span>

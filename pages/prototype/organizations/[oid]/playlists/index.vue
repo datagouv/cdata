@@ -166,6 +166,6 @@ const isMember = computed(() => store.isMemberOf(route.params.oid as string))
 const playlists = computed(() => store.listPlaylists(route.params.oid as string, { includeDrafts: true }))
 
 function editUrl(playlist: Playlist) {
-  return `/prototype/organizations/${playlist.organization.slug}/playlists/${playlist.id}`
+  return `/prototype/organizations/${playlist.organization.id}/playlists/${playlist.id}`
 }
 </script>

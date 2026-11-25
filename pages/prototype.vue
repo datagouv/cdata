@@ -7,10 +7,23 @@
         class="fr-sidemenu !mx-0 !p-0 md:h-full"
         :aria-label="$t('Menu d’administration du prototype')"
       >
-        <div class="fr-sidemenu__inner !bg-white !shadow-[1px_0_0_0_var(--border-default-grey)] md:h-full">
+        <div class="fr-sidemenu__inner !py-2 !px-0 md:!p-0 !bg-white !shadow-[1px_0_0_0_var(--border-default-grey)] md:h-full">
           <ClientOnly>
-            <div class="px-3 py-4">
-              <div class="fr-select-group mb-6 w-full">
+            <!-- Le vrai menu d’administration (AdminSidebarMenu), pour l’organisation dont on est membre -->
+            <AccordionGroup
+              v-if="member && memberOrganization"
+              class="fr-sidemenu__list"
+              as="ul"
+            >
+              <AdminSidebarMenu :organization="memberOrganization as unknown as OrganizationReference" />
+            </AccordionGroup>
+
+            <!-- Réglages propres au prototype, hors du vrai menu -->
+            <div class="m-3 p-3 bg-gray-lowest border border-dashed border-gray-default">
+              <p class="text-xs font-bold uppercase text-gray-medium mb-2">
+                {{ $t('Simulation') }}
+              </p>
+              <div class="fr-select-group mb-3 w-full">
                 <label
                   class="fr-label text-sm font-bold"
                   for="proto-member-of"
@@ -35,19 +48,7 @@
                   </option>
                 </select>
               </div>
-              <p
-                v-if="member"
-                class="text-sm font-bold mb-2 px-1.5"
-              >
-                {{ member.name }}
-              </p>
-              <ul class="fr-sidemenu__list !mx-0">
-                <AdminSidebarLink
-                  v-if="member"
-                  :icon="RiPlayList2Line"
-                  :label="$t('Playlists')"
-                  :to="`/prototype/organizations/${member.slug}/playlists`"
-                />
+              <ul class="fr-sidemenu__list !m-0">
                 <AdminSidebarLink
                   :icon="RiFlaskLine"
                   :label="$t('Démonstration')"
@@ -75,8 +76,10 @@
 
 <script setup lang="ts">
 import { SimpleBanner } from '@datagouv/components-next'
-import { RiFlaskLine, RiPlayList2Line } from '@remixicon/vue'
+import type { Organization, OrganizationReference } from '@datagouv/components-next'
+import { RiFlaskLine } from '@remixicon/vue'
 import AdminSidebarLink from '~/components/AdminSidebar/AdminSidebarLink/AdminSidebarLink.vue'
+import AdminSidebarMenu from '~/components/AdminSidebar/AdminSidebarMenu/AdminSidebarMenu.vue'
 import { PROTO_ORGANIZATIONS, findProtoOrganization, usePrototypeStore } from '~/prototype/store'
 
 definePageMeta({
@@ -89,11 +92,21 @@ useSeoMeta({ title: 'Prototype pages et playlists', robots: 'noindex, nofollow' 
 const store = usePrototypeStore()
 const member = computed(() => store.state.value.memberOf ? findProtoOrganization(store.state.value.memberOf) : null)
 
+// Organisation réelle (logo, nom) lue sur l’API, pour le vrai menu d’administration
+const { data: memberOrganization } = await useAPI<Organization>(computed(() => `/api/1/organizations/${member.value?.id ?? PROTO_ORGANIZATIONS[0]!.id}/`), { lazy: true, server: false })
+const { organizations, setCurrentOrganization } = useCurrentOwned()
+watchEffect(() => {
+  if (!memberOrganization.value) return
+  // Ouvre l’accordéon de l’organisation, comme dans /admin ; les routes du prototype acceptent aussi le slug.
+  setCurrentOrganization(memberOrganization.value)
+  organizations.value[memberOrganization.value.slug] = memberOrganization.value
+})
+
 function onMemberChange(event: Event) {
   const value = (event.target as HTMLSelectElement).value || null
   store.setMemberOf(value)
   const organization = value ? findProtoOrganization(value) : null
-  navigateTo(organization ? `/prototype/organizations/${organization.slug}/playlists` : '/prototype')
+  navigateTo(organization ? `/prototype/organizations/${organization.id}/playlists` : '/prototype')
 }
 </script>
 
