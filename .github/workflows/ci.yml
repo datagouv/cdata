@@ -535,10 +535,9 @@ jobs:
   # ============================================
   # JOB 5: Assets - push static assets to the OVH S3 bucket (automatic on main, manual on any branch)
   # ============================================
-  # Runs alongside the Docker build, reusing the same `build-output` artifact. Because the actual
-  # rollout is triggered by `create-deploy-release.yml` on `workflow_run: CI completed (success)`,
-  # the new container is only deployed once this job succeeds — so the assets are always on the
-  # bucket before the new HTML referencing them is served.
+  # Runs alongside the Docker build, reusing the same `build-output` artifact. Nothing here orders
+  # the two: the image can be pushed before, or without, its assets reaching the bucket, so a
+  # deploy must wait for this job to succeed on the commit it ships.
   upload-assets:
     needs: [quality_and_test, e2e]
     runs-on: ubuntu-latest
