@@ -30,7 +30,7 @@
       {{ thread.discussion[0].content }}
     </ReadMore>
     <div class="mt-4 font-bold">
-      {{ $t('Cette action est irréversible. Tous les commentaires de cette discussion seront aussi supprimés.') }}
+      {{ $t('Cette action est définitive. Tous les commentaires de cette discussion seront aussi supprimés.') }}
     </div>
   </AdminDeleteModal>
 </template>

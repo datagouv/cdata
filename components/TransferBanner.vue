@@ -58,7 +58,7 @@
             :subject
           />
           <p>
-            <span class="font-bold">{{ $t("Cette action est irréversible.") }}</span>
+            <span class="font-bold">{{ $t("Cette action est définitive.") }}</span>
             <span>{{ $t("Vous n’aurez plus accès à la gestion de ce jeu de données.") }}</span>
           </p>
           <ProducerSelect

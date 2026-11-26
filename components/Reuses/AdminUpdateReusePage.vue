@@ -34,7 +34,7 @@
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
           </template>
           <template v-else>
-            {{ $t("Vous ne pouvez pas modifier cette réutilisation") }}
+            {{ $t("Vous n'avez pas la permission de modifier cette réutilisation.") }}
           </template>
         </SimpleBanner>
         <BannerAction
@@ -107,11 +107,11 @@
         </div>
       </template>
       <template v-if="reuse.permissions.edit">
-        <div class="mt-5 space-y-5">
+        <div class="mt-4 space-y-4">
           <TransferBanner
             type="Reuse"
             :subject="reuse"
-            :label="$t('Transférer cette réutilisation')"
+            :label="$t('Transférer la réutilisation')"
           />
           <BannerAction
             type="warning"
@@ -131,16 +131,15 @@
           </BannerAction>
           <BannerAction
             v-if="!reuse.deleted"
-            class="mt-4"
             type="danger"
-            :title="$t('Supprimer cette réutilisation')"
+            :title="$t('Supprimer la réutilisation')"
           >
             {{ $t("Cette action est définitive.") }}
             <template #button>
               <AdminDeleteModal
                 :title="$t('Êtes-vous sûr de vouloir supprimer cette réutilisation ?')"
                 :delete-url="`/api/1/reuses/${route.params.id}`"
-                :delete-button-label="$t('Supprimer cette réutilisation')"
+                :delete-button-label="$t('Supprimer la réutilisation')"
                 :deletable-object="reuse"
                 object-type="reuse"
                 :object-title="reuse.title"
@@ -156,7 +155,7 @@
                   </BrandedButton>
                 </template>
                 <p class="fr-text--bold">
-                  {{ $t("Cette action ne peut pas être annulée.") }}
+                  {{ $t("Cette action est définitive.") }}
                 </p>
               </AdminDeleteModal>
             </template>

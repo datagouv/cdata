@@ -63,7 +63,7 @@
       <template #default>
         <BannerAction
           v-if="organization.permissions.delete && !organization.deleted"
-          class="mt-12"
+          class="mt-4"
           type="danger"
           :title="$t(`Supprimer l'organisation`)"
         >
@@ -90,7 +90,7 @@
               </template>
               <template #default>
                 <p class="fr-text--bold">
-                  {{ t("Cette action est irréversible.") }}
+                  {{ t("Cette action est définitive.") }}
                 </p>
                 <p>{{ t("Tous les contenus publiés par cette organisation resteront en ligne, aux mêmes URL, mais sous forme anonyme, c'est-à-dire sans être rattachés à un producteur de données.") }}</p>
                 <p>{{ t("Si vous souhaitez aussi supprimer les contenus publiées que vous avez publiés, commencez par supprimer les contenus avant de supprimer votre compte.") }}</p>

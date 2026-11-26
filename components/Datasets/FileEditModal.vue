@@ -120,7 +120,7 @@
 
         <BannerAction
           v-if="dataset && resource.resource && !isCommunityResource(resource.resource) && isMeAdmin()"
-          class="w-full mt-4"
+          class="mt-4"
           type="neutral"
           :title="$t(`Relancer l'analyse`)"
         >
@@ -138,7 +138,7 @@
 
         <BannerAction
           v-if="dataset && resource.resource"
-          class="w-full mt-4"
+          class="mt-4"
           type="danger"
           :title="$t('Supprimer la ressource')"
         >
@@ -158,7 +158,7 @@
                 </BrandedButton>
               </template>
               <p class="fr-text--bold">
-                {{ $t('Cette action est irréversible.') }}
+                {{ $t('Cette action est définitive.') }}
               </p>
               <div
                 v-if="hasTabularApi"

@@ -38,7 +38,7 @@
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
           </template>
           <template v-else>
-            {{ $t("Vous ne pouvez pas modifier ce jeu de données") }}
+            {{ $t("Vous n'avez pas la permission de modifier ce jeu de données.") }}
           </template>
         </SimpleBanner>
         <BannerAction
@@ -84,14 +84,14 @@
           v-if="dataset.permissions.edit && dataset.deleted"
           class="mb-4"
           type="warning"
-          :title="$t('Restaurer ce jeu de données')"
+          :title="$t('Restaurer le jeu de données')"
         >
-          {{ $t("Sans restauration le jeu de données sera définitivement supprimé dans la nuit.") }}
+          {{ $t("Sans restauration, le jeu de données sera définitivement supprimé dans la nuit.") }}
 
           <template #button>
             <BrandedButton
               :icon="RiArrowGoBackLine"
-              :disabled="isLoading"
+              :loading="isLoading"
               @click="restoreDataset"
             >
               {{ $t('Restaurer') }}
@@ -100,11 +100,11 @@
         </BannerAction>
       </template>
       <template v-if="dataset.permissions.edit">
-        <div class="mt-5 space-y-5">
+        <div class="mt-4 space-y-4">
           <TransferBanner
             type="Dataset"
             :subject="dataset"
-            :label="$t('Transférer  le jeu de données')"
+            :label="$t('Transférer le jeu de données')"
           />
           <BannerAction
             v-if="getDatasetDoi(dataset)"
@@ -232,7 +232,7 @@
                   </BrandedButton>
                 </template>
                 <p class="fr-text--bold">
-                  {{ $t("Cette action est irréversible.") }}
+                  {{ $t("Cette action est définitive.") }}
                 </p>
               </AdminDeleteModal>
             </template>

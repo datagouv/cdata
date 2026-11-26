@@ -34,7 +34,7 @@
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
           </template>
           <template v-else>
-            {{ $t("Vous ne pouvez pas modifier cette API") }}
+            {{ $t("Vous n'avez pas la permission de modifier cette API.") }}
           </template>
         </SimpleBanner>
         <BannerAction
@@ -73,9 +73,9 @@
           v-if="dataservice.permissions.edit && dataservice.deleted_at"
           class="mb-4"
           type="warning"
-          :title="$t('Restaurer cette API')"
+          :title="$t(`Restaurer l'API`)"
         >
-          {{ $t("Sans restauration l'API sera définitivement supprimée dans la nuit.") }}
+          {{ $t("Sans restauration, l'API sera définitivement supprimée dans la nuit.") }}
 
           <template #button>
             <BrandedButton
@@ -107,7 +107,7 @@
         </div>
       </template>
       <template v-if="dataservice.permissions.edit">
-        <div class="mt-5 space-y-5">
+        <div class="mt-4 space-y-4">
           <TransferBanner
             type="Dataservice"
             :subject="dataservice"
@@ -115,13 +115,14 @@
           />
           <BannerAction
             type="warning"
-            :title="dataservice.archived_at ? $t('Désarchiver cette API') : $t('Archiver cette API')"
+            :title="dataservice.archived_at ? $t(`Désarchiver l'API`) : $t(`Archiver l'API`)"
           >
             {{ $t("Une API archivée n'est plus indexée mais reste accessible aux utilisateurs avec un lien direct.") }}
 
             <template #button>
               <BrandedButton
                 :icon="RiArchiveLine"
+                :loading="isLoading"
                 @click="archiveDataservice"
               >
                 {{ dataservice.archived_at ? $t('Désarchiver') : $t('Archiver') }}
@@ -154,7 +155,7 @@
                   </BrandedButton>
                 </template>
                 <p class="fr-text--bold">
-                  {{ $t("Cette action est irréversible.") }}
+                  {{ $t("Cette action est définitive.") }}
                 </p>
               </AdminDeleteModal>
             </template>

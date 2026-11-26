@@ -25,7 +25,7 @@
       :subject
     />
     <div class="mt-4 font-bold">
-      {{ $t('Cette action est irréversible.') }}
+      {{ $t('Cette action est définitive.') }}
     </div>
   </AdminDeleteModal>
 </template>

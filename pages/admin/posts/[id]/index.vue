@@ -9,7 +9,7 @@
       :loading
       @submit="save"
     >
-      <div class="mt-5 space-y-5">
+      <div class="mt-4 space-y-4">
         <BannerAction
           type="warning"
           :title="post.published ? $t(`Dépublier l'article`) : $t(`Publier l'article`)"
@@ -49,7 +49,7 @@
                 </BrandedButton>
               </template>
               <p class="fr-text--bold">
-                {{ $t("Cette action est irréversible.") }}
+                {{ $t("Cette action est définitive.") }}
               </p>
               <template #footer>
                 <div class="flex-1 flex justify-end">

@@ -70,7 +70,7 @@
             </BrandedButton>
           </template>
           <p class="fr-text--bold">
-            {{ $t("Cette action est irréversible.") }}
+            {{ $t("Cette action est définitive.") }}
           </p>
           <template #footer>
             <div class="flex-1 flex justify-end">

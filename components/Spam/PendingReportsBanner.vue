@@ -85,7 +85,7 @@
           </button>
         </template>
         <p class="fr-text--bold">
-          {{ $t("Cette action est irréversible.") }}
+          {{ $t("Cette action est définitive.") }}
         </p>
       </AdminDeleteModal>
     </div>

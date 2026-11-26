@@ -198,7 +198,7 @@
       v-if="errors.length"
       type="danger"
       role="alert"
-      class="-mt-4 mb-4"
+      class="mb-4"
     >
       <template #title>
         {{ t("Une erreur est survenue | Des erreurs sont survenues", errors.length) }}

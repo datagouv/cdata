@@ -2,7 +2,6 @@
   <PaddedContainer>
     <SimpleBanner
       type="success"
-      class="-mb-3"
     >
       <template #title>
         {{ $t('Votre organisation a été créée !') }}

@@ -40,7 +40,7 @@
           Aperçu : les cinq types de SimpleBanner
         </h2>
         <p class="text-sm">
-          Les tons de statut de <code>Badge</code>, avec les mêmes couleurs. Les anciens noms restent acceptés :
+          Les tons de statut de <code>Badge</code>, avec les mêmes couleurs, et les mêmes pour <code>BannerAction</code>. Les anciens noms restent acceptés :
           <code>primary-frame</code> devient <code>primary</code>, <code>gray</code> et <code>pink</code> deviennent <code>neutral</code>.
         </p>
         <div class="space-y-4">
@@ -107,12 +107,15 @@
           Règles
         </h3>
         <ul class="text-sm max-w-3xl space-y-1">
-          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> reste disponible pour mettre une information en avant, sans usage aujourd’hui.</li>
+          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> reste accepté pour les projets qui l’utilisent, mais l’information passe par <code>neutral</code>.</li>
           <li><strong>Un sujet, une bannière</strong> : trois bannières empilées signalent un problème d’organisation de la page, pas de rédaction.</li>
           <li><strong>Une seule action</strong> par bannière ; une action secondaire devient un lien dans le texte.</li>
           <li><strong>Pas de bouton de fermeture</strong> : la bannière disparaît quand la situation change.</li>
           <li><strong>Un libellé de un ou deux mots</strong> (<code>label</code>) qui nomme le sujet, ou un titre court (<code>title</code>).</li>
           <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
+          <li><strong>Toujours une icône et un bloc de texte</strong> : un contenu riche (liste, bouton, Markdown) va sous un <code>title</code> ; un panneau qui n’est pas un message prend <code>:icon="null"</code>.</li>
+          <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale.</li>
+          <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
         </ul>
       </section>
@@ -359,20 +362,12 @@
           <div>
             <SimpleBanner
               type="neutral"
-              class="mb-4 flex items-center space-x-5"
+              title="La prévisualisation de votre moissonneur est en cours."
             >
-              <AnimatedLoader class="size-14" />
-              <div class="w-full">
-                <p class="font-bold mb-1">
-                  La prévisualisation de votre moissonneur est en cours.
-                </p>
-                <p class="m-0 text-xs/5">
-                  Cela peut prendre quelques instants, merci de votre patience !
-                </p>
-              </div>
+              Cela peut prendre quelques instants.
             </SimpleBanner>
             <p class="example-source">
-              components/Harvesters/PreviewLoader.vue · chargement
+              components/Harvesters/PreviewLoader.vue · chargement : titre et texte, le squelette en dessous montre l’attente
             </p>
           </div>
         </div>
@@ -421,7 +416,10 @@
             </p>
           </div>
           <div>
-            <SimpleBanner type="neutral">
+            <SimpleBanner
+              type="neutral"
+              :icon="null"
+            >
               <button
                 type="button"
                 class="min-h-[42px] w-full flex items-center justify-between"
@@ -502,7 +500,6 @@
           <div class="max-w-xl">
             <SimpleBanner
               type="warning"
-              class="mb-5"
             >
               Ne signalez qu’en cas d’inquiétude sérieuse.
               <CdataLink to="/pages/legal/cgu/">
@@ -510,33 +507,32 @@
               </CdataLink>
             </SimpleBanner>
             <p class="example-source">
-              components/Spam/ReportModal.vue · texte + CdataLink : structure gardée, pas d’icône
+              components/Spam/ReportModal.vue · texte + lien interne : garde maintenant son icône
             </p>
           </div>
           <div class="max-w-xl">
             <SimpleBanner
               type="warning"
-              class="mb-3"
+              class="mb-4"
             >
-              <p class="mb-0">
+              <p>
                 Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas l’enregistrer sans les écraser.
               </p>
             </SimpleBanner>
-            <SimpleBanner
+            <BannerAction
               type="warning"
               role="alert"
-              class="flex flex-wrap items-center gap-x-3 gap-y-2"
             >
-              <p class="mb-0 flex-1">
-                Le titre et la description sont obligatoires pour enregistrer le graphique.
-                À compléter : titre et description.
-              </p>
-              <BrandedButton>
-                Compléter
-              </BrandedButton>
-            </SimpleBanner>
+              Le titre et la description sont obligatoires pour enregistrer le graphique.
+              À compléter : titre et description.
+              <template #button>
+                <BrandedButton>
+                  Compléter
+                </BrandedButton>
+              </template>
+            </BannerAction>
             <p class="example-source">
-              components/Charts/ChartConfigurator.vue · pied du formulaire de graphique
+              components/Charts/ChartConfigurator.vue · pied du formulaire de graphique : un message et une action, donc une BannerAction
             </p>
           </div>
           <div>
@@ -715,22 +711,20 @@
           <div class="max-w-2xl">
             <SimpleBanner
               type="neutral"
+              title="Explication"
             >
-              <h4 class="font-extrabold mb-3 text-lg">
-                Explication
-              </h4>
               <MarkdownViewer
                 :content="supportAnswer"
                 follow-links
               />
-              <div class="mt-2 text-center">
+              <div class="mt-2">
                 <BrandedButton href="#gray-pink">
                   Publier des données
                 </BrandedButton>
               </div>
             </SimpleBanner>
             <p class="example-source">
-              components/Support/Choices.vue · réponse de la page support
+              components/Support/Choices.vue · réponse de la page support : le titre passe dans <code>title</code>
             </p>
           </div>
           <div>
@@ -773,7 +767,7 @@
           BannerAction
         </h2>
         <p class="text-sm">
-          Message avec une action (38 usages), surtout dans les pages d’administration : visibilité, archivage, restauration, suppression, transfert.
+          Message avec une action (41 usages), surtout dans les pages d’administration : visibilité, archivage, restauration, suppression, transfert.
         </p>
         <div class="space-y-6">
           <div>
@@ -966,7 +960,7 @@
 </template>
 
 <script setup lang="ts">
-import { AnimatedLoader, AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
+import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
 import { RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiFingerprintLine, RiLockLine, RiSendPlaneLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
