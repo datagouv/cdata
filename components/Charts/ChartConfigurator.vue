@@ -721,7 +721,7 @@
                 class="mb-4"
                 data-testid="chart-mixed-series"
               >
-                <p class="mb-0">
+                <p>
                   {{ $t('Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas l’enregistrer sans les écraser.') }}
                 </p>
               </SimpleBanner>
@@ -736,22 +736,22 @@
                 >
                   {{ $t('Sauvegarder le graphique') }}
                 </BrandedButton>
-                <SimpleBanner
+                <BannerAction
                   v-if="saveBlocked && missingFields.length"
                   type="warning"
                   role="alert"
-                  class="flex flex-wrap items-center gap-x-3 gap-y-2"
+                  class="min-w-0"
                 >
-                  <p class="mb-0 flex-1">
-                    {{ $t('Le titre et la description sont obligatoires pour enregistrer le graphique.') }}
-                    {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
-                  </p>
-                  <BrandedButton
-                    @click="focusFirstMissingField"
-                  >
-                    {{ $t('Compléter') }}
-                  </BrandedButton>
-                </SimpleBanner>
+                  {{ $t('Le titre et la description sont obligatoires pour enregistrer le graphique.') }}
+                  {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
+                  <template #button>
+                    <BrandedButton
+                      @click="focusFirstMissingField"
+                    >
+                      {{ $t('Compléter') }}
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
               </div>
             </div>
           </TabGroup>
@@ -763,7 +763,7 @@
 
 <script setup lang="ts">
 import type { Resource, PaginatedArray, ChartForm, Chart, Filter, ColumnType, ColumnDefinition, DataSeriesType, FilterCondition, CombinedSort, Owned, XAxisType } from '@datagouv/components-next'
-import { CHART_PAGE_SIZE, buildTypeConfig, buildColumnsFromProfile, defaultXColumn, fitsInChart, useGetProfile, useHasTabularData, toast, BrandedButton, toChartApi, hasMixedSeries, humanJoin, SearchableSelect, SimpleBanner, Listbox, Tab, TabGroup, TabList, TabPanel, TabPanels, useTranslation } from '@datagouv/components-next'
+import { CHART_PAGE_SIZE, buildTypeConfig, buildColumnsFromProfile, defaultXColumn, fitsInChart, useGetProfile, useHasTabularData, toast, BannerAction, BrandedButton, toChartApi, hasMixedSeries, humanJoin, SearchableSelect, SimpleBanner, Listbox, Tab, TabGroup, TabList, TabPanel, TabPanels, useTranslation } from '@datagouv/components-next'
 import type { Component } from 'vue'
 import { computed, defineAsyncComponent, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'

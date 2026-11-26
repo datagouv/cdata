@@ -2,18 +2,10 @@
   <div class="w-full">
     <SimpleBanner
       type="neutral"
-      class="mb-4 flex items-center space-x-5"
+      class="mb-4"
+      :title="$t('La prévisualisation de votre moissonneur est en cours.')"
     >
-      <AnimatedLoader class="size-14" />
-
-      <div class="w-full">
-        <p class="font-bold mb-1">
-          {{ $t("La prévisualisation de votre moissonneur est en cours.") }}
-        </p>
-        <p class="m-0 text-xs/5">
-          {{ $t('Cela peut prendre quelques instants, merci de votre patience !') }}
-        </p>
-      </div>
+      {{ $t('Cela peut prendre quelques instants.') }}
     </SimpleBanner>
     <div class="animate-pulse-placeholder space-y-8 mt-3.5">
       <div class="space-y-1.5 mb-5">
@@ -65,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { AnimatedLoader, SimpleBanner } from '@datagouv/components-next'
+import { SimpleBanner } from '@datagouv/components-next'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'
 </script>

@@ -74,10 +74,8 @@
     <template v-else-if="'answer' in question">
       <SimpleBanner
         type="neutral"
+        title="Explication"
       >
-        <h4 class="font-extrabold mb-3 text-lg">
-          Explication
-        </h4>
         <MarkdownViewer
           v-if="answerResponse"
           :content="answerResponse"
@@ -85,7 +83,7 @@
         />
         <div
           v-if="'button_link' in question"
-          class="mt-2 text-center"
+          class="mt-2"
         >
           <BrandedButton
             :href="question.button_link"
