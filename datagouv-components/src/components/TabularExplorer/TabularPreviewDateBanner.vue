@@ -1,7 +1,7 @@
 <template>
   <SimpleBanner
     v-if="parsingFinishedAt"
-    :type="isStale ? 'warning' : 'primary'"
+    :type="isStale ? 'warning' : 'neutral'"
     variant="bar"
   >
     <template #title>

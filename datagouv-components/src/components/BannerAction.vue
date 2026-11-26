@@ -2,13 +2,17 @@
   <div class="banner-action-container">
     <div
       class="group banner-action"
+      :class="{ 'banner-action--with-actions': $slots.button }"
       :data-banner-action-type="type"
+      :data-disabled="disabled || undefined"
+      :aria-disabled="disabled || undefined"
     >
       <!-- The icon sits in the same block as the text, so it follows the first line
            of the text however the block is aligned with the actions -->
       <div class="banner-action__body">
         <component
-          :is="icon"
+          :is="resolvedIcon"
+          v-if="resolvedIcon"
           class="banner-action__icon"
           aria-hidden="true"
           focusable="false"
@@ -41,29 +45,41 @@
 </template>
 
 <script lang="ts">
-import { computed, provide, type InjectionKey } from 'vue'
+import { computed, provide, toRef, type Component, type InjectionKey } from 'vue'
 import { RiAlertLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/vue'
-import { insideBannerKey } from './bannerContext'
+import { bannerDisabledKey, insideBannerKey } from './bannerContext'
 
-export const bannerActionTypeKey = Symbol() as InjectionKey<'primary' | 'danger' | 'warning'>
+export const bannerActionTypeKey = Symbol() as InjectionKey<'neutral' | 'primary' | 'danger' | 'warning'>
 </script>
 
 <script setup lang="ts">
-const props = defineProps<{
-  type: 'primary' | 'danger' | 'warning'
+const props = withDefaults(defineProps<{
+  type: 'neutral' | 'primary' | 'danger' | 'warning'
   // Optional so the title can be a slot, for instance to make it the toggle of a
   // disclosure whose panel lives in the banner
   title?: string
-}>()
+  // Replaces the icon of the type; `null` shows no icon.
+  icon?: Component | null
+  // The action is not available for now: the banner turns grey and disables its buttons.
+  disabled?: boolean
+}>(), {
+  title: undefined,
+  icon: undefined,
+  disabled: false,
+})
 
 provide(bannerActionTypeKey, props.type)
 provide(insideBannerKey, true)
+provide(bannerDisabledKey, toRef(props, 'disabled'))
 
-const icon = computed(() => ({
-  primary: RiInformationLine,
-  warning: RiAlertLine,
-  danger: RiErrorWarningLine,
-}[props.type]))
+const resolvedIcon = computed(() => props.icon === undefined
+  ? {
+      neutral: RiInformationLine,
+      primary: RiInformationLine,
+      warning: RiAlertLine,
+      danger: RiErrorWarningLine,
+    }[props.type]
+  : props.icon)
 </script>
 
 <style scoped>
@@ -90,6 +106,10 @@ const icon = computed(() => ({
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
+.banner-action[data-banner-action-type="neutral"] {
+  --banner-action-accent: var(--color-gray-plain);
+  --banner-action-surface: var(--color-gray-lower);
+}
 .banner-action[data-banner-action-type="warning"] {
   --banner-action-accent: var(--color-new-warning);
   --banner-action-surface: var(--color-new-warning-light);
@@ -97,6 +117,16 @@ const icon = computed(() => ({
 .banner-action[data-banner-action-type="danger"] {
   --banner-action-accent: var(--color-new-error);
   --banner-action-surface: var(--color-new-error-light);
+}
+/* Disabled: grey, whatever the type. */
+.banner-action[data-disabled] {
+  --banner-action-accent: var(--color-gray-medium);
+  --banner-action-surface: var(--color-gray-lower);
+}
+/* With an action on the right, the right padding makes room for the padding of the
+   tertiary button, so that its label sits as far from the edge as the text does. */
+.banner-action--with-actions {
+  padding-right: calc(var(--spacing) * 2);
 }
 .banner-action__body {
   display: flex;
@@ -148,10 +178,14 @@ const icon = computed(() => ({
   max-width: 100%;
 }
 /* Links: same treatment as in `SimpleBanner`, after Geist project banners. */
-.banner-action :deep(a:not(.branded-button)),
+.banner-action :deep(:is(a:not(.branded-button), .banner-link)),
 .banner-action :deep(a:not(.branded-button):visited) {
   --underline-img: none;
-  background-image: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   color: inherit !important;
   font-weight: var(--font-weight-medium);
   text-decoration: underline;
@@ -160,11 +194,11 @@ const icon = computed(() => ({
   text-underline-offset: 5px;
 }
 @media (hover: hover) {
-  .banner-action :deep(a:not(.branded-button):hover) {
+  .banner-action :deep(:is(a:not(.branded-button), .banner-link):hover) {
     text-decoration-color: currentColor;
   }
 }
-.banner-action :deep(a:not(.branded-button):focus-visible) {
+.banner-action :deep(:is(a:not(.branded-button), .banner-link):focus-visible) {
   border-radius: 2px;
   outline: 2px solid var(--color-new-focus);
   outline-offset: 2px;
@@ -173,6 +207,9 @@ const icon = computed(() => ({
 @container (max-width: 420px) {
   .banner-action {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .banner-action--with-actions {
+    padding-right: calc(var(--spacing) * 4);
   }
   .banner-action__actions {
     justify-self: start;
@@ -183,7 +220,7 @@ const icon = computed(() => ({
   /* The label of a tertiary button, not its padding, lines up with the text. */
   .banner-action__actions :deep(.branded-button) {
     /* A visual shift: a negative margin would make the row too narrow for the label. */
-  translate: calc(var(--spacing) * -2) 0;
+    translate: calc(var(--spacing) * -2) 0;
   }
 }
 </style>

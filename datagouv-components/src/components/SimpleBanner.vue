@@ -1,13 +1,18 @@
 <template>
   <div
     class="simple-banner"
-    :class="{ 'simple-banner--text': withIcon, 'simple-banner--bar': variant === 'bar' }"
+    :class="{
+      'simple-banner--text': withIcon,
+      'simple-banner--bar': variant === 'bar',
+      'simple-banner--sm': size === 'sm',
+      'simple-banner--outline': appearance === 'outline',
+    }"
     :data-type="tone"
   >
     <template v-if="withIcon">
       <component
-        :is="icon"
-        v-if="icon"
+        :is="resolvedIcon"
+        v-if="resolvedIcon"
         class="simple-banner__icon"
         aria-hidden="true"
         focusable="false"
@@ -26,7 +31,19 @@
             <slot />
           </div>
         </template>
-        <slot v-else />
+        <template v-else>
+          <strong
+            v-if="label"
+            class="simple-banner__label"
+          >{{ label }}&nbsp;: </strong>
+          <slot />
+        </template>
+        <span
+          v-if="$slots.action"
+          class="simple-banner__action"
+        >
+          <slot name="action" />
+        </span>
       </div>
     </template>
     <slot v-else />
@@ -34,10 +51,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, Comment, Fragment, provide, Text, useSlots, type Component, type VNode } from 'vue'
+import { computed, Comment, Fragment, provide, ref, Text, useSlots, type Component, type VNode } from 'vue'
 import { RiAlertLine, RiCheckboxCircleLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/vue'
 import TranslationT from './TranslationT.vue'
-import { insideBannerKey } from './bannerContext'
+import { bannerDisabledKey, insideBannerKey } from './bannerContext'
 
 // The banner tones are the status tones of `Badge`, with the same colours.
 type SimpleBannerTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
@@ -48,17 +65,30 @@ const props = withDefaults(defineProps<{
   type: SimpleBannerTone | DeprecatedSimpleBannerType
   // Bold first line, like the title of `BannerAction`.
   title?: string
+  // Short topic in front of the text, one or two words: « Lecture seule : … ».
+  label?: string
+  // Replaces the icon of the tone; `null` shows no icon.
+  icon?: Component | null
   // `card` sits in the content; `bar` spans its container (top of the site, top of a
   // preview), with its content centred and no rounded corners.
   variant?: 'card' | 'bar'
+  // `sm` for a message next to a form field.
+  size?: 'sm' | 'md'
+  // `outline`: no surface, a border only, for a quieter message.
+  appearance?: 'filled' | 'outline'
 }>(), {
   title: undefined,
+  label: undefined,
+  icon: undefined,
   variant: 'card',
+  size: 'md',
+  appearance: 'filled',
 })
 
 const slots = useSlots()
 
 provide(insideBannerKey, true)
+provide(bannerDisabledKey, ref(false))
 
 const deprecatedTypes: Record<DeprecatedSimpleBannerType, SimpleBannerTone> = {
   'primary-frame': 'primary',
@@ -67,15 +97,15 @@ const deprecatedTypes: Record<DeprecatedSimpleBannerType, SimpleBannerTone> = {
 }
 const tone = computed<SimpleBannerTone>(() => deprecatedTypes[props.type as DeprecatedSimpleBannerType] ?? props.type)
 
-// Neutral carries no status, so it gets no status icon.
+// Neutral is plain information: it gets the information icon, in grey.
 const icons: Record<SimpleBannerTone, Component | null> = {
-  neutral: null,
+  neutral: RiInformationLine,
   primary: RiInformationLine,
   success: RiCheckboxCircleLine,
   warning: RiAlertLine,
   danger: RiErrorWarningLine,
 }
-const icon = computed(() => icons[tone.value])
+const resolvedIcon = computed(() => props.icon === undefined ? icons[tone.value] : props.icon)
 
 // Structured slots (illustrations, grids, buttons…) already compose their own
 // layout, and some parents add `flex` to the banner: keep their direct children
@@ -98,7 +128,7 @@ const textOnly = computed(() => isTextOnly(slots.default?.() || []))
 const withTitle = computed(() => !!props.title || !!slots.title)
 // With a title, the text block is the banner's own: whatever the description holds
 // (a list, a button…) sits under the title, next to the icon.
-const withIcon = computed(() => textOnly.value || withTitle.value)
+const withIcon = computed(() => textOnly.value || withTitle.value || !!props.label)
 </script>
 
 <style scoped>
@@ -165,6 +195,24 @@ const withIcon = computed(() => textOnly.value || withTitle.value)
 .simple-banner__title {
   font-weight: var(--font-weight-bold);
 }
+.simple-banner__label {
+  font-weight: var(--font-weight-semibold);
+}
+.simple-banner__action {
+  margin-inline-start: calc(var(--spacing) * 2);
+}
+/* Small: next to a form field. */
+.simple-banner--sm {
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+}
+.simple-banner--sm.simple-banner--text {
+  gap: calc(var(--spacing) * 2);
+}
+/* Outline: no surface, a stronger border. */
+.simple-banner--outline {
+  border-color: color-mix(in oklab, var(--simple-banner-accent) 35%, transparent);
+  background: transparent;
+}
 .simple-banner__description {
   margin-top: var(--spacing);
 }
@@ -208,10 +256,14 @@ const withIcon = computed(() => textOnly.value || withTitle.value)
 /* Links keep the colour of the text and stand out by their weight, with a lighter
    underline that darkens on hover (after Geist project banners).
    Buttons rendered as links keep their own style. */
-.simple-banner :deep(a:not(.branded-button)),
+.simple-banner :deep(:is(a:not(.branded-button), .banner-link)),
 .simple-banner :deep(a:not(.branded-button):visited) {
   --underline-img: none;
-  background-image: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   color: inherit !important;
   font-weight: var(--font-weight-medium);
   text-decoration: underline;
@@ -220,14 +272,14 @@ const withIcon = computed(() => textOnly.value || withTitle.value)
   text-underline-offset: 5px;
 }
 @media (hover: hover) {
-  .simple-banner :deep(a:not(.branded-button):hover) {
+  .simple-banner :deep(:is(a:not(.branded-button), .banner-link):hover) {
     text-decoration-color: currentColor;
   }
 }
-.simple-banner :deep(a:not(.branded-button):active) {
+.simple-banner :deep(:is(a:not(.branded-button), .banner-link):active) {
   text-decoration-color: currentColor;
 }
-.simple-banner :deep(a:not(.branded-button):focus-visible) {
+.simple-banner :deep(:is(a:not(.branded-button), .banner-link):focus-visible) {
   border-radius: 2px;
   outline: 2px solid var(--color-new-focus);
   outline-offset: 2px;

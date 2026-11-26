@@ -51,7 +51,7 @@ import {
 import { RiExternalLinkLine } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import AppLink from './AppLink.vue'
-import { insideBannerKey } from './bannerContext'
+import { bannerDisabledKey, insideBannerKey } from './bannerContext'
 import AnimatedLoader from './AnimatedLoader.vue'
 
 export type ColorType = 'primary' | 'secondary' | 'tertiary' | 'tertiary-blue' | 'warning' | 'danger' | 'brown-illustration' | 'green-illustration' | 'white-flat'
@@ -103,8 +103,9 @@ const hasText = computed(() => {
   return hasSlotContent(slots.default) && !props.iconOnly
 })
 const insideBanner = inject(insideBannerKey, false)
+const bannerDisabled = inject(bannerDisabledKey, null)
 
-const isDisabled = computed(() => props.disabled || props.loading)
+const isDisabled = computed(() => props.disabled || props.loading || !!bannerDisabled?.value)
 
 const colors = computed(() => {
   return {
