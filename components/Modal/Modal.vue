@@ -74,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton } from '@datagouv/components-next'
+import { BrandedButton, insideBannerKey } from '@datagouv/components-next'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/vue'
 import { RiCloseLine } from '@remixicon/vue'
 
@@ -97,6 +97,9 @@ const props = withDefaults(defineProps<{
   size: 'md',
   form: false,
 })
+
+// A modal opened from a banner is not part of it: its buttons keep their usual style.
+provide(insideBannerKey, false)
 
 const emit = defineEmits<{
   close: []

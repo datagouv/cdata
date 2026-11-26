@@ -51,7 +51,6 @@ import {
 import { RiExternalLinkLine } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import AppLink from './AppLink.vue'
-import { bannerActionTypeKey } from './BannerAction.vue'
 import { insideBannerKey } from './bannerContext'
 import AnimatedLoader from './AnimatedLoader.vue'
 
@@ -89,26 +88,20 @@ const type = computed(() => {
 
 const size = computed(() => {
   if (props.size) return props.size
-  if (bannerActionType) return 'xs'
+  if (insideBanner) return 'xs'
   return 'sm'
 })
 
+// Every button in a banner is tertiary, whatever colour it asks for: the banner tone
+// carries the meaning, and the button takes the colour of the banner text.
 const color = computed<ColorType>(() => {
-  if (props.color) return props.color
-  if (bannerActionType) {
-    return {
-      primary: 'secondary' as ColorType,
-      warning: 'warning' as ColorType,
-      danger: 'danger' as ColorType,
-    }[bannerActionType]
-  }
-  return 'primary'
+  if (insideBanner) return 'tertiary'
+  return props.color ?? 'primary'
 })
 
 const hasText = computed(() => {
   return hasSlotContent(slots.default) && !props.iconOnly
 })
-const bannerActionType = inject(bannerActionTypeKey, null)
 const insideBanner = inject(insideBannerKey, false)
 
 const isDisabled = computed(() => props.disabled || props.loading)
@@ -121,7 +114,9 @@ const colors = computed(() => {
     'secondary': isDisabled.value
       ? 'text-new-disabled-text bg-white !border-new-disabled-background'
       : 'text-new-gray-dark bg-white !border-new-gray-dark [&&]:hover:!bg-gray-some',
-    'tertiary': `text-gray-plain !border-transparent ${!isDisabled.value ? '[&&]:hover:!bg-gray-some' : ''}`,
+    'tertiary': insideBanner
+      ? `text-current !border-transparent ${!isDisabled.value ? '[&&]:hover:!bg-current/10' : ''}`
+      : `text-gray-plain !border-transparent ${!isDisabled.value ? '[&&]:hover:!bg-gray-some' : ''}`,
     'tertiary-blue': `text-new-primary !border-transparent ${!isDisabled.value ? '[&&]:hover:!bg-gray-some' : ''}`,
     'warning': `text-new-warning bg-white !border-new-warning ${!isDisabled.value ? '[&&]:hover:!bg-gray-some' : ''}`,
     'danger': `!text-new-error bg-white !border-new-error ${!isDisabled.value ? '[&&]:hover:!bg-gray-some' : ''}`,
@@ -137,17 +132,22 @@ const sizes = computed(() => {
     'xl': `text-xl h-16 ${hasText.value ? 'px-4 gap-x-2' : 'w-16 px-3'}`,
     'lg': `text-lg h-12 ${hasText.value ? 'px-4 gap-x-2' : 'w-12 px-3'}`,
     'sm': `text-sm h-10 leading-none ${hasText.value ? 'px-4 gap-x-1' : 'w-10 px-2.5'}`,
-    'xs': `text-xs h-8 leading-[0.875rem] ${hasText.value ? 'px-4 gap-x-1' : 'w-8 px-2'}`,
+    // In a banner, the label has the size of the banner text.
+    'xs': insideBanner
+      ? `text-sm h-8 leading-none ${hasText.value ? 'px-2 gap-x-1' : 'w-8 px-2'}`
+      : `text-xs h-8 leading-[0.875rem] ${hasText.value ? 'px-4 gap-x-1' : 'w-8 px-2'}`,
     '2xs': `text-xs leading-[0.875rem] p-1 gap-x-1`,
   }[size.value]
 })
 
 const hasBorders = computed(() => {
-  return props.color !== 'tertiary' && props.color !== 'tertiary-blue'
+  return color.value !== 'tertiary' && color.value !== 'tertiary-blue'
 })
 
 const removePaddingsIfNoBorders = computed(() => {
   if (hasBorders.value) return ''
+  // In a banner, the button keeps its padding: the banner aligns it with the text.
+  if (insideBanner) return ''
   if (props.keepMarginsEvenWithoutBorders) return ''
 
   return {

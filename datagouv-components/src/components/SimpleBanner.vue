@@ -157,6 +157,11 @@ const withIcon = computed(() => textOnly.value || withTitle.value)
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* A button starting a row under the text: its label, not its padding, lines up with the text. */
+.simple-banner__content :deep(.branded-button:first-child) {
+  /* A visual shift: a negative margin would make the row too narrow for the label. */
+  translate: calc(var(--spacing) * -2) 0;
+}
 .simple-banner__title {
   font-weight: var(--font-weight-bold);
 }

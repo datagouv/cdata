@@ -128,6 +128,11 @@ const icon = computed(() => ({
   margin: 0;
   font-weight: var(--font-weight-bold);
 }
+/* A button starting a row under the text: its label, not its padding, lines up with the text. */
+.banner-action__description :deep(.branded-button:first-child) {
+  /* A visual shift: a negative margin would make the row too narrow for the label. */
+  translate: calc(var(--spacing) * -2) 0;
+}
 .banner-action__title + .banner-action__description {
   margin-top: var(--spacing);
 }
@@ -174,6 +179,11 @@ const icon = computed(() => ({
     justify-content: flex-start;
     box-sizing: border-box;
     padding-left: calc(var(--spacing) * 7);
+  }
+  /* The label of a tertiary button, not its padding, lines up with the text. */
+  .banner-action__actions :deep(.branded-button) {
+    /* A visual shift: a negative margin would make the row too narrow for the label. */
+  translate: calc(var(--spacing) * -2) 0;
   }
 }
 </style>
