@@ -43,7 +43,9 @@ describe('VisualizationViewer', () => {
 
   it('says an unknown class is not supported', () => {
     const wrapper = mountViewer({ ...chart, class: 'Map', series: undefined } as unknown as Visualization)
-    expect(wrapper.get('[data-testid="visualization-unsupported"]').text()).toBe('Type de visualisation non pris en charge')
+    const unsupported = wrapper.get('[data-testid="visualization-unsupported"]')
+    expect(unsupported.text()).toContain('Cette visualisation ne peut pas être affichée')
+    expect(unsupported.text()).toContain('Ce type de visualisation n’est pas encore pris en charge.')
     expect(wrapper.find('.chart-viewer-wrapper-stub').exists()).toBe(false)
   })
 

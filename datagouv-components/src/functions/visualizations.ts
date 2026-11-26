@@ -10,10 +10,6 @@ export function isChart<T extends { class?: string }>(visualization: T): visuali
   return visualizationClass(visualization) === 'Chart'
 }
 
-export function unsupportedVisualizationLabel(t: TranslationFunction): string {
-  return t('Type de visualisation non pris en charge')
-}
-
 // Names the raw class it does not support, so that an admin can tell which type udata ships.
 export function visualizationTypeLabel(visualization: { class?: string }, t: TranslationFunction): string {
   if (isChart(visualization)) return t('Graphique')

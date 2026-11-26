@@ -158,23 +158,12 @@
                   {{ form.description }}
                 </p>
               </div>
-              <div
+              <BlankState
                 v-if="!hasChart"
-                class="flex flex-col items-center justify-center h-full py-24"
-              >
-                <span class="grid size-14 place-items-center rounded-full bg-gray-lower text-new-gray-medium-clic">
-                  <RiBarChartBoxLine
-                    class="size-7"
-                    aria-hidden="true"
-                  />
-                </span>
-                <p class="text-new-gray-dark font-medium mb-0 mt-4">
-                  {{ $t('Aucun graphique créé') }}
-                </p>
-                <p class="text-new-gray-medium text-sm mt-1.5 text-center">
-                  {{ assistantEnabled ? $t('Utilisez l’assistant ou l’édition manuelle pour créer votre première visualisation.') : $t('Configurez votre première visualisation dans l’édition manuelle.') }}
-                </p>
-              </div>
+                :icon="RiBarChartBoxLine"
+                :title="$t('Aucun graphique créé')"
+                :description="assistantEnabled ? $t('Utilisez l’assistant ou l’édition manuelle pour créer votre première visualisation.') : $t('Configurez votre première visualisation dans l’édition manuelle.')"
+              />
               <div v-else>
                 <ClientOnly>
                   <VisualizationViewer
@@ -190,24 +179,12 @@
                 {{ $t('Source') }}: {{ sourceText }}
               </div>
             </div>
-            <div
+            <BlankState
               v-else
-              class="flex flex-col items-center justify-center h-full py-24"
-            >
-              <span class="grid size-14 place-items-center rounded-full bg-gray-lower text-new-gray-medium-clic">
-                <RiBarChartBoxLine
-                  class="size-7"
-                  aria-hidden="true"
-                />
-              </span>
-
-              <p class="text-new-gray-dark font-medium mb-0 mt-4">
-                {{ $t('Aucune source sélectionnée') }}
-              </p>
-              <p class="text-new-gray-medium text-sm mt-1.5 text-center">
-                {{ $t('Choisissez un jeu de données et une ressource dans le bandeau source pour commencer.') }}
-              </p>
-            </div>
+              :icon="RiBarChartBoxLine"
+              :title="$t('Aucune source sélectionnée')"
+              :description="$t('Choisissez un jeu de données et une ressource dans le bandeau source pour commencer.')"
+            />
           </div>
         </section>
 
@@ -765,7 +742,7 @@
 
 <script setup lang="ts">
 import type { Resource, PaginatedArray, ChartForm, Chart, Filter, ColumnType, ColumnDefinition, DataSeriesType, FilterCondition, CombinedSort, Owned, XAxisType } from '@datagouv/components-next'
-import { CHART_PAGE_SIZE, buildTypeConfig, buildColumnsFromProfile, defaultXColumn, fitsInChart, useGetProfile, useHasTabularData, toast, BrandedButton, toChartApi, hasMixedSeries, humanJoin, SearchableSelect, SimpleBanner, Listbox, Tab, TabGroup, TabList, TabPanel, TabPanels, useTranslation } from '@datagouv/components-next'
+import { BlankState, CHART_PAGE_SIZE, buildTypeConfig, buildColumnsFromProfile, defaultXColumn, fitsInChart, useGetProfile, useHasTabularData, toast, BrandedButton, toChartApi, hasMixedSeries, humanJoin, SearchableSelect, SimpleBanner, Listbox, Tab, TabGroup, TabList, TabPanel, TabPanels, useTranslation } from '@datagouv/components-next'
 import type { Component } from 'vue'
 import { computed, defineAsyncComponent, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'

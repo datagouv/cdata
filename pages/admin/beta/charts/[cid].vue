@@ -23,20 +23,30 @@
           :initial-chart="visualization"
         />
       </template>
-      <p
+      <BlankState
         v-else
         data-testid="visualization-unsupported"
-        class="text-sm text-gray-medium"
+        :icon="RiErrorWarningLine"
+        :title="t('Ce type de visualisation ne peut pas encore être modifié')"
+        :description="t('Les visualisations « {class} » ne s’éditent pas encore ici.', { class: visualizationClass(visualization) })"
       >
-        {{ unsupportedVisualizationLabel(t) }}
-      </p>
+        <template #actions>
+          <BrandedButton
+            color="secondary"
+            href="/admin/site/charts"
+          >
+            {{ t('Retour aux visualisations') }}
+          </BrandedButton>
+        </template>
+      </BlankState>
     </LoadingBlock>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ChartForm, Visualization } from '@datagouv/components-next'
-import { isChart, LoadingBlock, toChartForm, unsupportedVisualizationLabel } from '@datagouv/components-next'
+import { BlankState, BrandedButton, isChart, LoadingBlock, toChartForm, visualizationClass } from '@datagouv/components-next'
+import { RiErrorWarningLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ChartConfigurator from '~/components/Charts/ChartConfigurator.vue'
 

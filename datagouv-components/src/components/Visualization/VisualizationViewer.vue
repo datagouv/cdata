@@ -4,20 +4,22 @@
     ref="chartViewerWrapperRef"
     :chart="visualization"
   />
-  <p
+  <BlankState
     v-else
     data-testid="visualization-unsupported"
-    class="text-sm text-gray-medium"
-  >
-    {{ unsupportedVisualizationLabel(t) }}
-  </p>
+    :icon="RiErrorWarningLine"
+    :title="t('Cette visualisation ne peut pas être affichée')"
+    :description="t('Ce type de visualisation n’est pas encore pris en charge.')"
+  />
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { RiErrorWarningLine } from '@remixicon/vue'
+import BlankState from '../BlankState.vue'
 import ChartViewerWrapper from '../Chart/ChartViewerWrapper.vue'
 import { useTranslation } from '../../composables/useTranslation'
-import { isChart, unsupportedVisualizationLabel } from '../../functions/visualizations'
+import { isChart } from '../../functions/visualizations'
 import type { Visualization, VisualizationForApi } from '../../types/visualizations'
 
 defineProps<{

@@ -40,6 +40,7 @@ import Avatar from './components/Avatar.vue'
 import AvatarWithName from './components/AvatarWithName.vue'
 import Badge from './components/Badge.vue'
 import BannerAction from './components/BannerAction.vue'
+import BlankState from './components/BlankState.vue'
 import BrandedButton from './components/BrandedButton.vue'
 import ChartBadge from './components/ChartBadge.vue'
 import ChartCard from './components/ChartCard.vue'
@@ -387,6 +388,7 @@ export {
   AvatarWithName,
   Badge,
   BannerAction,
+  BlankState,
   BrandedButton,
   ChartBadge,
   ChartCard,

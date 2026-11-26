@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isChart, unsupportedVisualizationLabel, visualizationClass, visualizationTypeLabel } from '~/datagouv-components/src/functions/visualizations'
+import { isChart, visualizationClass, visualizationTypeLabel } from '~/datagouv-components/src/functions/visualizations'
 import type { Visualization } from '~/datagouv-components/src/types/visualizations'
 
 const t = (key: string, options?: Record<string, string | number> | number) =>
@@ -39,11 +39,5 @@ describe('visualizationTypeLabel', () => {
 
   it('names the class it does not support', () => {
     expect(visualizationTypeLabel(map, t)).toBe('Type non pris en charge (Map)')
-  })
-})
-
-describe('unsupportedVisualizationLabel', () => {
-  it('says the type is not supported', () => {
-    expect(unsupportedVisualizationLabel(t)).toBe('Type de visualisation non pris en charge')
   })
 })
