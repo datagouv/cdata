@@ -349,8 +349,8 @@ function hasSlotContent(slot: Slot | undefined, slotProps = {}): boolean {
 /* Disabled and loading, shared by every color */
 .branded-button[data-size][aria-disabled="true"] {
   border-color: var(--color-gray-default);
-  background-color: var(--color-gray-some);
-  color: var(--color-new-gray-medium-clic);
+  background-color: var(--color-new-disabled-background);
+  color: var(--color-new-disabled-text);
   opacity: 1;
   cursor: default;
 }
