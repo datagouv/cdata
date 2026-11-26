@@ -12,6 +12,8 @@
         v-if="warning"
         class="mt-2"
         type="warning"
+        size="sm"
+        appearance="outline"
       >
         {{ warning }}
       </SimpleBanner>

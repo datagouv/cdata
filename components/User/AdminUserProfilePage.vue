@@ -205,7 +205,7 @@
         :title="$t('Supprimer le compte')"
         class="mt-4"
       >
-        {{ $t("Attention, cette action ne peut pas être annulée.") }}
+        {{ $t("Cette action est définitive.") }}
 
         <template #button>
           <DeleteUserModal :user />

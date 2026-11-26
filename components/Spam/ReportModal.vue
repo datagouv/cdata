@@ -38,7 +38,7 @@
         type="warning"
         class="mb-4"
       >
-        {{ $t("Merci de ne signaler qu’en cas d’inquiétude sérieuse.") }}
+        {{ $t("Ne signalez qu’en cas d’inquiétude sérieuse.") }}
         <CdataLink
           to="/pages/legal/cgu/"
         >

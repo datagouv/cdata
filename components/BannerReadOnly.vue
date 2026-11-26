@@ -5,6 +5,9 @@
     variant="bar"
   >
     {{ $t('Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.') }}
+    <template #action>
+      <a :href="config.public.supportUrl">{{ $t('Contacter le support') }}</a>
+    </template>
   </SimpleBanner>
 </template>
 

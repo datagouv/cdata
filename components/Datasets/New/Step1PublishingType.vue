@@ -5,7 +5,7 @@
     </h1>
     <SimpleBanner
       v-if="config.public.demoServer?.name"
-      type="primary"
+      type="neutral"
       class="mb-4"
     >
       <TranslationT

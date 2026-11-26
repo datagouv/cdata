@@ -4,7 +4,7 @@
     @submit.prevent="submit"
   >
     <SimpleBanner
-      type="primary"
+      type="neutral"
       class="mb-4"
     >
       <template #title>

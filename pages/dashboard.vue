@@ -27,7 +27,7 @@
       </div>
 
       <SimpleBanner
-        type="primary"
+        type="neutral"
         class="mb-4"
       >
         {{ $t('Évolution des statistiques et indicateurs d\'usage de {site} mis à jour quotidiennement.', { site: config.public.title }) }}

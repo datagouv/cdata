@@ -56,7 +56,7 @@
 
       <SimpleBanner
         v-if="filteredRecords.length === 0"
-        type="primary"
+        type="neutral"
         class="mb-4"
       >
         {{ $t('Aucun résultat ne correspond aux filtres sélectionnés') }}
@@ -131,7 +131,7 @@
 
     <SimpleBanner
       v-else
-      type="primary"
+      type="neutral"
       class="mb-4"
     >
       {{ $t('Aucune donnée disponible') }}

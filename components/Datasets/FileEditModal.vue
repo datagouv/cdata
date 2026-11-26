@@ -121,7 +121,7 @@
         <BannerAction
           v-if="dataset && resource.resource && !isCommunityResource(resource.resource) && isMeAdmin()"
           class="w-full mt-4"
-          type="primary"
+          type="neutral"
           :title="$t(`Relancer l'analyse`)"
         >
           {{ $t(`Le fichier sera téléchargé et analysé à nouveau, même s'il n'a pas changé. Les résultats apparaîtront d'ici quelques minutes.`) }}
@@ -142,7 +142,7 @@
           type="danger"
           :title="$t('Supprimer la ressource')"
         >
-          {{ $t('Attention, cette action ne peut pas être annulée.') }}
+          {{ $t('Cette action est définitive.') }}
           <template #button>
             <ModalWithButton
               :title="$t('Êtes-vous sûr de vouloir supprimer cette ressource ?')"

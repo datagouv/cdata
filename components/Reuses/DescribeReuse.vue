@@ -111,7 +111,7 @@
       <div class="fr-p-3w bg-white">
         <SimpleBanner
           v-if="type === 'create'"
-          type="primary"
+          type="neutral"
           class="mb-4"
         >
           <template #title>
@@ -198,6 +198,8 @@
             <SimpleBanner
               v-if="getFirstWarning('title')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("title") }}
             </SimpleBanner>
@@ -240,6 +242,8 @@
             <SimpleBanner
               v-if="getFirstWarning('type')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("type") }}
             </SimpleBanner>
@@ -265,6 +269,8 @@
             <SimpleBanner
               v-if="getFirstWarning('topic')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("topic") }}
             </SimpleBanner>
@@ -289,6 +295,8 @@
             <SimpleBanner
               v-if="getFirstWarning('description')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("description") }}
             </SimpleBanner>
@@ -355,6 +363,8 @@
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("tags") }}
             </SimpleBanner>
@@ -393,6 +403,8 @@
               v-if="getFirstWarning('image')"
               class="mt-2"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("image") }}
             </SimpleBanner>

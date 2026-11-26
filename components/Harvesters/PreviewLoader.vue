@@ -1,7 +1,7 @@
 <template>
   <div class="w-full">
     <SimpleBanner
-      type="primary"
+      type="neutral"
       class="mb-4 flex items-center space-x-5"
     >
       <AnimatedLoader class="size-14" />

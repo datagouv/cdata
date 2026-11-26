@@ -27,19 +27,20 @@
         <SimpleBanner
           v-if="!reuse.permissions.edit"
           class="mb-4"
-          type="primary"
+          type="neutral"
+          :label="$t('Lecture seule')"
         >
-          <template #title>
-            {{ $t("Vous ne pouvez pas modifier cette réutilisation") }}
-          </template>
           <template v-if="reuse.organization">
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
+          </template>
+          <template v-else>
+            {{ $t("Vous ne pouvez pas modifier cette réutilisation") }}
           </template>
         </SimpleBanner>
         <BannerAction
           v-if="reuse.permissions.edit && !reuse.deleted && !reuse.archived"
           class="mb-4"
-          type="primary"
+          type="neutral"
           :title="$t('Modifier la visibilité de la réutilisation')"
         >
           <TranslationT
@@ -134,7 +135,7 @@
             type="danger"
             :title="$t('Supprimer cette réutilisation')"
           >
-            {{ $t("Attention, cette action ne peut pas être annulée.") }}
+            {{ $t("Cette action est définitive.") }}
             <template #button>
               <AdminDeleteModal
                 :title="$t('Êtes-vous sûr de vouloir supprimer cette réutilisation ?')"

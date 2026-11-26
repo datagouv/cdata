@@ -1,9 +1,10 @@
 <template>
   <BannerAction
-    type="primary"
+    type="neutral"
+    :icon="RiSendPlaneLine"
     :title="label"
   >
-    {{ $t("Attention, cette action ne peut pas être annulée.") }}
+    {{ $t("Cette action est définitive.") }}
 
     <template #button>
       <ModalWithButton

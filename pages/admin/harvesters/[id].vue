@@ -66,7 +66,7 @@
         <BannerAction
           v-if="harvester.validation.state === 'pending'"
           class="mt-4"
-          type="primary"
+          type="neutral"
           :title="$t('Moissonneur en attente de validation')"
         >
           {{ $t("Merci de nous informer via le formulaire de contact suivant si vous souhaitez que nous validions votre moissonneur. Vous serez notifié à l’approbation (ou au refus).") }}
@@ -84,10 +84,10 @@
         <BannerAction
           v-if="harvester.permissions.validate && harvester.validation.state === 'pending'"
           class="mt-4"
-          type="primary"
+          type="neutral"
           :title="$t('Validation du moissonneur')"
         >
-          {{ $t("Attention les données seront publiées une fois le moissonneur validé.") }}
+          {{ $t("Les données seront publiées une fois le moissonneur validé.") }}
 
           <template #button>
             <ModalWithButton

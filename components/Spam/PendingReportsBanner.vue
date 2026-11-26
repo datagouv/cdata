@@ -45,9 +45,51 @@
     >
       {{ $t('Porteur d\'un DOI : ce jeu de données ne peut être ni caché ni supprimé, seulement archivé.') }}
     </div>
-    <!-- Under the text rather than in the `#button` slot: `BannerAction` puts that slot beside the
-         text without wrapping, which squeezes the report in the narrow form column of the admin pages -->
-    <div class="mt-3 flex flex-wrap gap-2">
+    <!-- One action per banner: dismissing the report is the action, hiding or deleting
+         the object are links in the text -->
+    <div
+      v-if="withObjectActions && (canHide || canDelete)"
+      class="mt-1 flex flex-wrap gap-x-2"
+    >
+      <span>{{ $t('Autres actions') }}&nbsp;:</span>
+      <button
+        v-if="canHide"
+        type="button"
+        class="banner-link"
+        :disabled="hiding"
+        @click="hide"
+      >
+        {{ $t('Cacher l\'objet') }}
+      </button>
+      <span
+        v-if="canHide && canDelete"
+        aria-hidden="true"
+      >·</span>
+      <AdminDeleteModal
+        v-if="canDelete"
+        :title="$t('Êtes-vous sûr de vouloir supprimer cet objet ?')"
+        :delete-url="getDeleteUrl(reportSubject)"
+        :deletable-object="subject.value"
+        :object-type="getObjectType(subject.class)"
+        :object-title="getReportSubjectTitle(subject.value)"
+        @deleted="emit('refresh')"
+      >
+        <template #button="{ attrs, listeners }">
+          <button
+            v-bind="attrs"
+            type="button"
+            class="banner-link"
+            v-on="listeners"
+          >
+            {{ $t('Supprimer l\'objet') }}
+          </button>
+        </template>
+        <p class="fr-text--bold">
+          {{ $t("Cette action est irréversible.") }}
+        </p>
+      </AdminDeleteModal>
+    </div>
+    <template #button>
       <BrandedButton
         :icon="RiCheckLine"
         :loading="dismissing"
@@ -55,46 +97,14 @@
       >
         {{ $t('Rejeter le signalement') }}
       </BrandedButton>
-      <template v-if="withObjectActions">
-        <BrandedButton
-          v-if="canHide"
-          :icon="RiEyeOffLine"
-          :loading="hiding"
-          @click="hide"
-        >
-          {{ $t('Cacher l\'objet') }}
-        </BrandedButton>
-        <AdminDeleteModal
-          v-if="canDelete"
-          :title="$t('Êtes-vous sûr de vouloir supprimer cet objet ?')"
-          :delete-url="getDeleteUrl(reportSubject)"
-          :deletable-object="subject.value"
-          :object-type="getObjectType(subject.class)"
-          :object-title="getReportSubjectTitle(subject.value)"
-          @deleted="emit('refresh')"
-        >
-          <template #button="{ attrs, listeners }">
-            <BrandedButton
-              :icon="RiDeleteBinLine"
-              v-bind="attrs"
-              v-on="listeners"
-            >
-              {{ $t('Supprimer l\'objet') }}
-            </BrandedButton>
-          </template>
-          <p class="fr-text--bold">
-            {{ $t("Cette action est irréversible.") }}
-          </p>
-        </AdminDeleteModal>
-      </template>
-    </div>
+    </template>
   </BannerAction>
 </template>
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, FormattedDate, toast, TranslationT } from '@datagouv/components-next'
 import type { Report, ReportReason, ReportSubject } from '@datagouv/components-next'
-import { RiCheckLine, RiDeleteBinLine, RiEyeOffLine } from '@remixicon/vue'
+import { RiCheckLine } from '@remixicon/vue'
 import { dismissReport, switchSubjectToPrivate } from '~/api/reports'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import CdataLink from '~/components/CdataLink.vue'

@@ -1,9 +1,18 @@
 <template>
   <BannerAction
     v-if="key"
-    type="primary"
+    type="neutral"
     :title="question"
   >
+    <template v-if="!nothingToStop">
+      <button
+        type="button"
+        class="banner-link"
+        @click="dismiss"
+      >
+        {{ t('Garder mes réglages') }}
+      </button>
+    </template>
     <template #button>
       <BrandedButton
         v-if="nothingToStop"
@@ -11,22 +20,13 @@
       >
         {{ t('Fermer') }}
       </BrandedButton>
-      <div
+      <BrandedButton
         v-else
-        class="flex gap-2"
+        :loading="saving"
+        @click="confirm"
       >
-        <BrandedButton
-          @click="dismiss"
-        >
-          {{ t('Annuler') }}
-        </BrandedButton>
-        <BrandedButton
-          :loading="saving"
-          @click="confirm"
-        >
-          {{ t('Confirmer') }}
-        </BrandedButton>
-      </div>
+        {{ t('Confirmer') }}
+      </BrandedButton>
     </template>
   </BannerAction>
 </template>

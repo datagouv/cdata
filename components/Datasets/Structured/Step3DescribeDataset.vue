@@ -44,7 +44,7 @@
     <div class="w-full lg:w-7/12">
       <PaddedContainer>
         <SimpleBanner
-          type="primary"
+          type="neutral"
           class="mb-4"
         >
           <template #title>

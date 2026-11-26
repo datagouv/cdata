@@ -7,7 +7,7 @@
   >
     <SimpleBanner
       v-if="type === 'create-community'"
-      type="primary"
+      type="neutral"
       class="mb-4"
     >
       <template #title>

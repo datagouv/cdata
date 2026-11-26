@@ -5,7 +5,7 @@
   >
     <SimpleBanner
       v-if="type === 'create'"
-      type="primary"
+      type="neutral"
       class="mb-4"
     >
       <template #title>

@@ -35,6 +35,8 @@
             v-if="getFirstWarning('resources')"
             class="mt-2"
             type="warning"
+            size="sm"
+            appearance="outline"
           >
             {{ getFirstWarning("resources") }}
           </SimpleBanner>
@@ -61,6 +63,8 @@
             v-if="getFirstWarning('hasDocumentation')"
             class="mt-2"
             type="warning"
+            size="sm"
+            appearance="outline"
           >
             {{ getFirstWarning('hasDocumentation') }}
           </SimpleBanner>
@@ -70,7 +74,7 @@
     <div class="w-full lg:w-7/12">
       <PaddedContainer>
         <SimpleBanner
-          type="primary"
+          type="neutral"
           class="mb-4"
         >
           <template #title>

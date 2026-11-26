@@ -344,7 +344,7 @@
                         type="danger"
                         :title="$t(`Retirer le membre de l'organisation`)"
                       >
-                        {{ t("Attention, cette action ne peut pas être annulée.") }}
+                        {{ t("Cette action est définitive.") }}
                         <template #button>
                           <BrandedButton
                             :loading

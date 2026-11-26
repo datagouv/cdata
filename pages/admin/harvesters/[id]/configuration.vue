@@ -54,7 +54,7 @@
       type="danger"
       :title="$t('Supprimer le moissonneur')"
     >
-      {{ $t("Attention, cette action ne peut pas être annulée.") }}
+      {{ $t("Cette action est définitive.") }}
       <template #button>
         <ModalWithButton
           :title="$t('Êtes-vous sûrs de vouloir supprimer ce moissonneur ?')"

@@ -216,17 +216,6 @@
                 />
               </div>
 
-              <SimpleBanner
-                v-if="hideWarnings"
-                type="primary"
-              >
-                {{
-                  $t(
-                    "La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.",
-                  )
-                }}
-              </SimpleBanner>
-
               <div v-if="badges.length > 0">
                 <dt
                   class="text-sm text-gray-plain font-bold flex items-center pb-0"
@@ -296,48 +285,45 @@
                 </dd>
               </div>
 
+              <!-- One banner for everything about where the dataset comes from, rather than
+                   up to four stacked banners -->
               <SimpleBanner
-                v-if="dataset.harvest && 'remote_url' in dataset.harvest"
-                type="primary"
+                v-if="hideWarnings || (dataset.harvest && 'remote_url' in dataset.harvest) || dataset.extras['transport:url'] || ecologieUrl"
+                type="neutral"
+                :title="$t('Provenance')"
               >
-                {{ $t("Ce jeu de données provient d'un portail externe.") }}
-                <a
-                  :href="dataset.harvest.remote_url as string"
-                  rel="ugc nofollow noopener"
-                  target="_blank"
-                >
-                  {{ $t("Voir la source originale.") }}
-                </a>
-              </SimpleBanner>
-              <SimpleBanner
-                v-if="
-                  'transport:url' in dataset.extras
-                    && dataset.extras['transport:url']
-                "
-                type="primary"
-              >
+                <p v-if="dataset.harvest && 'remote_url' in dataset.harvest">
+                  {{ $t("Ce jeu de données provient d'un portail externe.") }}
+                  <a
+                    :href="dataset.harvest.remote_url as string"
+                    rel="ugc nofollow noopener"
+                    target="_blank"
+                  >
+                    {{ $t("Voir la source originale.") }}
+                  </a>
+                </p>
+                <p v-if="hideWarnings">
+                  {{
+                    $t(
+                      "La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.",
+                    )
+                  }}
+                </p>
                 <TranslationT
-                  keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
+                  v-if="'transport:url' in dataset.extras && dataset.extras['transport:url']"
+                  keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
                   tag="p"
-                  class="!m-0 text-sm"
                 >
                   <template #link>
                     <CdataLink :href="dataset.extras['transport:url']">
-                      {{
-                        $t("le Point d'Accès National aux données de mobilités")
-                      }}
+                      {{ $t("le Point d'Accès National aux données de mobilités") }}
                     </CdataLink>
                   </template>
                 </TranslationT>
-              </SimpleBanner>
-              <SimpleBanner
-                v-if="ecologieUrl"
-                type="primary"
-              >
                 <TranslationT
-                  keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
+                  v-if="ecologieUrl"
+                  keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
                   tag="p"
-                  class="!m-0 text-sm"
                 >
                   <template #link>
                     <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
@@ -358,47 +344,28 @@
           v-if="dataset.access_type === 'restricted'"
           class="container"
         >
-          <SimpleBanner
+          <BannerAction
             type="neutral"
-            class="flex flex-wrap justify-between items-center gap-4"
+            :icon="RiLockLine"
+            :title="$t('Ces données ne sont accessibles que sur habilitation')"
           >
-            <div class="space-y-3.5">
-              <div>
-                <AccessTypeBadge
-                  :access-type="dataset.access_type"
-                  size="xs"
-                />
-              </div>
-              <p class="font-bold text-xl">
-                {{ $t('Ces données ne sont accessibles que sur habilitation') }}
-              </p>
-              <p
-                v-if="dataset.access_type_reason"
-                class="text-sm"
-              >
-                {{ dataset.access_type_reason }}
-              </p>
-              <template v-else-if="category">
-                <p class="font-bold text-sm mb-1">
-                  {{ category.label }}
-                </p>
-                <p class="text-sm">
-                  {{ category.definition }}
-                </p>
-              </template>
-              <p
-                v-if="config.public.datasetRestrictedGuideUrl"
-                class="mb-0"
-              >
-                <AppLink
-                  :to="config.public.datasetRestrictedGuideUrl"
-                  external
-                >
-                  En savoir plus
-                </AppLink>
-              </p>
-            </div>
-            <div v-if="dataset.authorization_request_url">
+            <template v-if="dataset.access_type_reason">
+              {{ dataset.access_type_reason }}
+            </template>
+            <template v-else-if="category">
+              <strong>{{ category.label }}</strong>&nbsp;: {{ category.definition }}
+            </template>
+            <AppLink
+              v-if="config.public.datasetRestrictedGuideUrl"
+              :to="config.public.datasetRestrictedGuideUrl"
+              external
+            >
+              En savoir plus
+            </AppLink>
+            <template
+              v-if="dataset.authorization_request_url"
+              #button
+            >
               <BrandedButton
                 :icon="RiExternalLinkLine"
                 icon-right
@@ -407,8 +374,8 @@
               >
                 {{ $t('Faire une demande d\'habilitation') }}
               </BrandedButton>
-            </div>
-          </SimpleBanner>
+            </template>
+          </BannerAction>
         </div>
 
         <FullPageTabs
@@ -454,10 +421,11 @@
 </template>
 
 <script setup lang="ts">
-import { ReadMore, AvatarWithName, type DatasetV2WithFullObject, SimpleBanner, DatasetQuality, isOrganizationCertified, LoadingBlock, BrandedButton, FormattedDate, StatBox, Toggletip, type TranslatedBadge, LabelTag, LicenseBadge, AppLink, MarkdownViewer, useMetrics, TranslationT, getDescriptionShort, type Resource, RESOURCE_EXPLORER_PAGE_SIZE, AccessTypeBadge, DatasetBadge, getDatasetStatus } from '@datagouv/components-next'
+import { ReadMore, AvatarWithName, type DatasetV2WithFullObject, SimpleBanner, DatasetQuality, isOrganizationCertified, LoadingBlock, BrandedButton, FormattedDate, StatBox, Toggletip, type TranslatedBadge, LabelTag, LicenseBadge, AppLink, BannerAction, MarkdownViewer, useMetrics, TranslationT, getDescriptionShort, type Resource, RESOURCE_EXPLORER_PAGE_SIZE, DatasetBadge, getDatasetStatus } from '@datagouv/components-next'
 import {
   RiExternalLinkFill,
   RiExternalLinkLine,
+  RiLockLine,
   RiFullscreenLine,
 } from '@remixicon/vue'
 import EditButton from '~/components/Buttons/EditButton.vue'

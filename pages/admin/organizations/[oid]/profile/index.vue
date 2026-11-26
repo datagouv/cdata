@@ -26,7 +26,7 @@
         <BannerAction
           v-if="organization.permissions.edit && !isOrganizationPresentationPublished(organization.presentation_blocs_published_at)"
           class="mb-4"
-          type="primary"
+          type="neutral"
           :title="$t('Personnalisez votre page de présentation')"
         >
           {{ $t('Ajoutez des blocs de texte, des liens ou des images pour présenter votre organisation au public.') }}
@@ -67,7 +67,7 @@
           type="danger"
           :title="$t(`Supprimer l'organisation`)"
         >
-          {{ t("Attention, cette action ne peut pas être annulée.") }}
+          {{ t("Cette action est définitive.") }}
           <template #button>
             <AdminDeleteModal
               :title="t('Êtes-vous sûrs de vouloir supprimer cette organisation ?')"

@@ -5,7 +5,7 @@
       ref="selectedDiscussionBannerRef"
       class="space-y-4"
     >
-      <BannerAction type="primary">
+      <BannerAction type="neutral">
         {{ $t('Vous consultez une discussion spécifique sur {subject}.', { subject: translatedType }) }}
         <template #button>
           <BrandedButton
@@ -25,7 +25,7 @@
     </div>
     <div v-else>
       <SimpleBanner
-        type="primary"
+        type="neutral"
         class="mb-4"
       >
         <TranslationT

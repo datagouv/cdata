@@ -171,7 +171,7 @@
       <div class="fr-p-3w bg-white">
         <SimpleBanner
           v-if="type === 'create'"
-          type="primary"
+          type="neutral"
           class="mb-4"
         >
           <template #title>
@@ -258,6 +258,8 @@
             <SimpleBanner
               v-if="getFirstWarning('title')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("title") }}
             </SimpleBanner>
@@ -292,6 +294,8 @@
             <SimpleBanner
               v-if="getFirstWarning('description')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("description") }}
             </SimpleBanner>
@@ -316,6 +320,8 @@
             <SimpleBanner
               v-if="getFirstWarning('description_short')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("description_short") }}
             </SimpleBanner>
@@ -432,6 +438,8 @@
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("tags") }}
             </SimpleBanner>
@@ -521,6 +529,8 @@
             <SimpleBanner
               v-if="getFirstWarning('license')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning('license') }}
             </SimpleBanner>
@@ -605,6 +615,8 @@
             <SimpleBanner
               v-if="getFirstWarning('frequency')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("frequency") }}
             </SimpleBanner>
@@ -637,6 +649,8 @@
             <SimpleBanner
               v-if="getFirstWarning('temporal_coverage')"
               type="warning"
+              size="sm"
+              appearance="outline"
             >
               {{ getFirstWarning("temporal_coverage") }}
             </SimpleBanner>
@@ -733,6 +747,8 @@
                 <SimpleBanner
                   v-if="getFirstWarning('spatial_granularity')"
                   type="warning"
+                  size="sm"
+                  appearance="outline"
                 >
                   {{ getFirstWarning("spatial_granularity") }}
                 </SimpleBanner>

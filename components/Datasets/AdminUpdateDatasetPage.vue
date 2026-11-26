@@ -31,20 +31,22 @@
         <SimpleBanner
           v-if="!dataset.permissions.edit"
           class="mb-4"
-          type="primary"
+          type="neutral"
+          :label="$t('Lecture seule')"
         >
-          <template #title>
-            {{ $t("Vous ne pouvez pas modifier ce jeu de données") }}
-          </template>
           <template v-if="dataset.organization">
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
+          </template>
+          <template v-else>
+            {{ $t("Vous ne pouvez pas modifier ce jeu de données") }}
           </template>
         </SimpleBanner>
         <BannerAction
           v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
           class="mb-4"
-          type="primary"
+          type="neutral"
           :title="$t('Modifier la visibilité du jeu de données')"
+          :disabled="isDatasetLockedByDoi(dataset)"
         >
           <TranslationT
             v-if="dataset.private"
@@ -72,7 +74,6 @@
           <template #button>
             <BrandedButton
               :loading="isLoading"
-              :disabled="isDatasetLockedByDoi(dataset)"
               @click="switchDatasetPrivate"
             >
               {{ dataset.private ? $t('Publier le jeu de données') : $t('Passer en brouillon') }}
@@ -107,7 +108,7 @@
           />
           <BannerAction
             v-if="getDatasetDoi(dataset)"
-            type="primary"
+            type="neutral"
           >
             <template #title>
               {{ $t('DOI du jeu de données :') }}
@@ -146,8 +147,9 @@
           </BannerAction>
           <BannerAction
             v-if="!getDatasetDoi(dataset) && isMeAdmin()"
-            type="primary"
+            type="neutral"
             :title="$t('Créer un DOI')"
+            :disabled="!!doiBlockedReason(dataset)"
           >
             {{ doiBlockedReason(dataset) ?? $t("Un DOI est définitif : une fois créé, le jeu de données ne pourra plus être supprimé, seulement archivé.") }}
 
@@ -156,7 +158,6 @@
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
                     :icon="RiFingerprintLine"
-                    :disabled="!!doiBlockedReason(dataset)"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -208,7 +209,7 @@
             type="danger"
             :title="$t('Supprimer le jeu de données')"
           >
-            {{ $t("Attention, cette action ne peut pas être annulée.") }}
+            {{ $t("Cette action est définitive.") }}
 
             <template #button>
               <AdminDeleteModal

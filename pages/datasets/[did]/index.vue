@@ -1,24 +1,19 @@
 <template>
   <div class="space-y-5">
     <BannerAction
-      type="primary"
+      type="neutral"
       :title="newExplorerEnabled ? $t('Vous utilisez la nouvelle navigation dans les ressources') : $t('Vous utilisez l\'ancienne navigation dans les ressources')"
     >
+      <a
+        v-if="newExplorerEnabled && feedbackUrl"
+        :href="feedbackUrl"
+        target="_blank"
+        rel="noopener"
+      >{{ $t("Donner votre avis") }}</a>
       <template #button>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <a
-            v-if="newExplorerEnabled && feedbackUrl"
-            :href="feedbackUrl"
-            target="_blank"
-            rel="noopener"
-            class="fr-link fr-reset-link shrink-0 text-sm"
-          >{{ $t("Donner votre avis") }}</a>
-          <BrandedButton
-            @click="toggleExplorer"
-          >
-            {{ newExplorerEnabled ? $t("Revenir sur l'ancienne navigation") : $t("Utiliser la nouvelle navigation") }}
-          </BrandedButton>
-        </div>
+        <BrandedButton @click="toggleExplorer">
+          {{ newExplorerEnabled ? $t("Revenir sur l'ancienne navigation") : $t("Utiliser la nouvelle navigation") }}
+        </BrandedButton>
       </template>
     </BannerAction>
 

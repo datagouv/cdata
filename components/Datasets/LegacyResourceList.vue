@@ -5,7 +5,7 @@
       ref="selectedResourceBannerRef"
       class="space-y-4"
     >
-      <BannerAction type="primary">
+      <BannerAction type="neutral">
         {{ $t('Vous consultez une ressource spécifique.') }}
         <template #button>
           <BrandedButton

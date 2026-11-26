@@ -27,19 +27,20 @@
         <SimpleBanner
           v-if="!dataservice.permissions.edit"
           class="mb-4"
-          type="primary"
+          type="neutral"
+          :label="$t('Lecture seule')"
         >
-          <template #title>
-            {{ $t("Vous ne pouvez pas modifier cette API") }}
-          </template>
           <template v-if="dataservice.organization">
             {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
+          </template>
+          <template v-else>
+            {{ $t("Vous ne pouvez pas modifier cette API") }}
           </template>
         </SimpleBanner>
         <BannerAction
           v-if="dataservice.permissions.edit && !dataservice.deleted_at && !dataservice.archived_at"
           class="mb-4"
-          type="primary"
+          type="neutral"
           :title="$t(`Modifier la visibilité de l'API`)"
         >
           <TranslationT
@@ -132,7 +133,7 @@
             type="danger"
             :title="$t(`Supprimer l'API`)"
           >
-            {{ $t("Attention, cette action ne peut pas être annulée.") }}
+            {{ $t("Cette action est définitive.") }}
             <template #button>
               <AdminDeleteModal
                 :title="$t('Êtes-vous sûr de vouloir supprimer cette API ?')"

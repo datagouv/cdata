@@ -15,10 +15,10 @@
           :title="post.published ? $t(`Dépublier l'article`) : $t(`Publier l'article`)"
         >
           <template v-if="post.published">
-            {{ $t("Attention l'article ne sera plus visible.") }}
+            {{ $t("L'article ne sera plus visible.") }}
           </template>
           <template v-else>
-            {{ $t("Attention l'article sera visible par tous une fois publié.") }}
+            {{ $t("L'article sera visible par tous une fois publié.") }}
           </template>
 
           <template #button>
@@ -33,7 +33,7 @@
           type="danger"
           :title="$t(`Supprimer l'article`)"
         >
-          {{ $t("Attention, cette action ne peut pas être annulée.") }}
+          {{ $t("Cette action est définitive.") }}
           <template #button>
             <ModalWithButton
               :title="$t(`Êtes-vous sûr de vouloir supprimer cet article ?`)"

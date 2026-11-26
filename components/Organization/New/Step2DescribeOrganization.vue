@@ -5,7 +5,7 @@
   >
     <SimpleBanner
       v-if="showWell"
-      type="primary"
+      type="neutral"
       class="mb-4"
     >
       <template #title>
