@@ -513,28 +513,6 @@
       </div>
     </DocSection>
 
-    <DocSection
-      id="compatibilite"
-      title="Conservés pour compatibilité"
-      description="Encore acceptés pour ne pas casser les projets qui utilisent le paquet, mais à ne plus utiliser : tertiary-blue (utiliser tertiary), la taille xl (utiliser lg), keep-margins-even-without-borders (sans effet)."
-    >
-      <div
-        data-capture="legacy"
-        class="flex flex-wrap items-center gap-4"
-      >
-        <BrandedButton
-          v-for="color in legacyColors"
-          :key="color"
-          :color
-        >
-          {{ color }}
-        </BrandedButton>
-        <BrandedButton size="xl">
-          xl
-        </BrandedButton>
-      </div>
-    </DocSection>
-
     <section
       id="bonnes-pratiques"
       class="scroll-mt-4"
@@ -568,8 +546,6 @@ const submitCount = ref(0)
 
 const colors = ['primary', 'secondary', 'tertiary', 'danger', 'warning', 'white-flat'] as const
 const sizes = ['2xs', 'xs', 'sm', 'lg'] as const
-// Kept for backward compatibility only
-const legacyColors = ['tertiary-blue'] as const
 
 const editorialPages = [
   { title: 'Pages des API', color: 'brown-illustration', primary: 'Publier une API' },

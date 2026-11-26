@@ -94,17 +94,13 @@ import { useTranslation } from '../composables/useTranslation'
  * Editorial page colors, in place of `primary` on these pages only:
  * - `brown-illustration`: the dataservices (API) pages;
  * - `green-illustration`: the reuses pages.
- *
- * Kept for backward compatibility, not to be used in new code:
- * - `tertiary-blue`: a blue `tertiary`, use `tertiary`.
  */
-export type ColorType = 'primary' | 'secondary' | 'tertiary' | 'tertiary-blue' | 'warning' | 'danger' | 'brown-illustration' | 'green-illustration' | 'white-flat'
+export type ColorType = 'primary' | 'secondary' | 'tertiary' | 'warning' | 'danger' | 'brown-illustration' | 'green-illustration' | 'white-flat'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
-  /** `xl` is kept for backward compatibility, use `lg` in new code. */
-  size?: '2xs' | 'xs' | 'sm' | 'lg' | 'xl'
+  size?: '2xs' | 'xs' | 'sm' | 'lg'
   color?: ColorType
   disabled?: boolean
   loading?: boolean
@@ -115,18 +111,11 @@ const props = withDefaults(defineProps<{
   iconOnly?: boolean
   iconOnlyOnMobile?: boolean
   iconRight?: boolean
-  /**
-   * @deprecated Tertiary buttons no longer have negative margins, so this prop has no effect.
-   * It is kept so that existing code keeps compiling.
-   */
-  // eslint-disable-next-line vue/no-unused-properties -- kept for backward compatibility of the public API
-  keepMarginsEvenWithoutBorders?: boolean
   type?: 'submit' | 'button'
 }>(), {
   newTab: false,
   iconOnly: false,
   iconRight: false,
-  keepMarginsEvenWithoutBorders: false,
 })
 
 const slots = useSlots()
@@ -282,15 +271,6 @@ function hasSlotContent(slot: Slot | undefined, slotProps = {}): boolean {
   --branded-button-icon: calc(var(--spacing) * 5);
 }
 
-.branded-button[data-size="xl"] {
-  --branded-button-height: calc(var(--spacing) * 16);
-  --branded-button-padding-x: calc(var(--spacing) * 6);
-  --branded-button-padding-x-icon: calc(var(--spacing) * 5);
-  --branded-button-font-size: var(--text-lg);
-  --branded-button-line-height: calc(var(--spacing) * 6);
-  --branded-button-icon: calc(var(--spacing) * 5);
-}
-
 /* Colors */
 .branded-button[data-color="secondary"] {
   border-color: var(--color-new-gray-dark);
@@ -301,11 +281,6 @@ function hasSlotContent(slot: Slot | undefined, slotProps = {}): boolean {
 .branded-button[data-color="tertiary"] {
   background-color: transparent;
   color: var(--color-new-gray-dark);
-}
-
-.branded-button[data-color="tertiary-blue"] {
-  background-color: transparent;
-  color: var(--color-new-primary);
 }
 
 .branded-button[data-color="warning"] {
@@ -342,7 +317,7 @@ function hasSlotContent(slot: Slot | undefined, slotProps = {}): boolean {
     background-color: var(--color-new-primary-hover);
   }
 
-  .branded-button:is([data-color="secondary"], [data-color="tertiary"], [data-color="tertiary-blue"], [data-color="warning"], [data-color="danger"], [data-color="white-flat"]):not([aria-disabled="true"]):hover {
+  .branded-button:is([data-color="secondary"], [data-color="tertiary"], [data-color="warning"], [data-color="danger"], [data-color="white-flat"]):not([aria-disabled="true"]):hover {
     background-color: var(--color-gray-some);
   }
 
@@ -355,7 +330,7 @@ function hasSlotContent(slot: Slot | undefined, slotProps = {}): boolean {
   background-color: var(--color-new-primary-clic);
 }
 
-.branded-button:is([data-color="secondary"], [data-color="tertiary"], [data-color="tertiary-blue"], [data-color="warning"], [data-color="danger"], [data-color="white-flat"]):not([aria-disabled="true"]):active {
+.branded-button:is([data-color="secondary"], [data-color="tertiary"], [data-color="warning"], [data-color="danger"], [data-color="white-flat"]):not([aria-disabled="true"]):active {
   background-color: var(--color-gray-active);
 }
 
