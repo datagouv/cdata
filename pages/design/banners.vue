@@ -63,6 +63,150 @@
         </div>
       </section>
 
+      <!-- Quand utiliser quoi -->
+      <section
+        id="usage"
+        data-testid="banner-usage"
+      >
+        <h2 class="!mb-3">
+          Quand utiliser quoi
+        </h2>
+        <div class="fr-table fr-table--no-caption max-w-4xl">
+          <table>
+            <thead>
+              <tr>
+                <th>Besoin</th>
+                <th>Composant</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Un message dans le contenu, à côté du champ, de la carte ou de la section qu’il concerne</td>
+                <td><code>SimpleBanner</code> ; <code>size="sm"</code> et <code>appearance="outline"</code> sous un champ de formulaire</td>
+              </tr>
+              <tr>
+                <td>Un message suivi d’une seule action</td>
+                <td><code>BannerAction</code></td>
+              </tr>
+              <tr>
+                <td>Un message qui concerne tout le site ou tout un aperçu</td>
+                <td><code>SimpleBanner variant="bar"</code>, avec son action dans le slot <code>#action</code></td>
+              </tr>
+              <tr>
+                <td>Une confirmation passagère (« Enregistré »)</td>
+                <td>un toast (<code>toast</code>)</td>
+              </tr>
+              <tr>
+                <td>La confirmation d’une action destructive</td>
+                <td>une modale</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 class="!mt-6 !mb-2">
+          Règles
+        </h3>
+        <ul class="text-sm max-w-3xl space-y-1">
+          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> reste disponible pour mettre une information en avant, sans usage aujourd’hui.</li>
+          <li><strong>Un sujet, une bannière</strong> : trois bannières empilées signalent un problème d’organisation de la page, pas de rédaction.</li>
+          <li><strong>Une seule action</strong> par bannière ; une action secondaire devient un lien dans le texte.</li>
+          <li><strong>Pas de bouton de fermeture</strong> : la bannière disparaît quand la situation change.</li>
+          <li><strong>Un libellé de un ou deux mots</strong> (<code>label</code>) qui nomme le sujet, ou un titre court (<code>title</code>).</li>
+          <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
+          <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
+        </ul>
+      </section>
+
+      <!-- Options -->
+      <section
+        id="options"
+        data-testid="banner-options"
+      >
+        <h2 class="!mb-3">
+          Options
+        </h2>
+        <div class="space-y-6 max-w-3xl">
+          <div>
+            <SimpleBanner
+              type="neutral"
+              label="Lecture seule"
+            >
+              Demandez à un administrateur de Observatoire des territoires de vous donner accès à ce jeu de données.
+            </SimpleBanner>
+            <p class="example-source">
+              label · un ou deux mots devant le texte (pages d’administration en lecture seule)
+            </p>
+          </div>
+          <div class="space-y-2">
+            <SimpleBanner
+              type="neutral"
+              :icon="RiLockLine"
+            >
+              Ces données ne sont accessibles que sur habilitation.
+            </SimpleBanner>
+            <SimpleBanner
+              type="neutral"
+              :icon="null"
+            >
+              Une bannière sans icône.
+            </SimpleBanner>
+            <p class="example-source">
+              icon · remplace l’icône du type, ou null pour ne pas en afficher
+            </p>
+          </div>
+          <div class="space-y-2">
+            <SimpleBanner
+              type="warning"
+              size="sm"
+              appearance="outline"
+            >
+              Il est recommandé d'avoir une description d'au moins 200 caractères.
+            </SimpleBanner>
+            <SimpleBanner
+              type="neutral"
+              size="sm"
+              appearance="outline"
+            >
+              Le nom est visible par tous.
+            </SimpleBanner>
+            <p class="example-source">
+              size="sm" et appearance="outline" · message discret sous un champ de formulaire
+            </p>
+          </div>
+          <div>
+            <SimpleBanner
+              type="warning"
+              variant="bar"
+            >
+              Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.
+              <template #action>
+                <a href="#options">Contacter le support</a>
+              </template>
+            </SimpleBanner>
+            <p class="example-source">
+              variant="bar" et slot #action · components/BannerReadOnly.vue
+            </p>
+          </div>
+          <div>
+            <BannerAction
+              type="neutral"
+              title="Créer un DOI"
+              disabled
+            >
+              Ce jeu de données doit être public pour recevoir un DOI.
+              <template #button>
+                <BrandedButton :icon="RiFingerprintLine">
+                  Créer un DOI
+                </BrandedButton>
+              </template>
+            </BannerAction>
+            <p class="example-source">
+              disabled · l’action n’est pas disponible pour l’instant : la bannière passe en gris et désactive ses boutons
+            </p>
+          </div>
+        </div>
+      </section>
+
       <!-- Liens -->
       <section
         id="liens"
@@ -76,7 +220,7 @@
           Les boutons d’une bannière sont toujours <code>tertiary</code>, dans la couleur du texte, avec un fond léger au survol.
         </p>
         <div class="space-y-4">
-          <SimpleBanner type="primary">
+          <SimpleBanner type="neutral">
             Ce jeu de données provient d'un portail externe.
             <a
               href="https://example.org"
@@ -85,7 +229,7 @@
             >Voir la source originale.</a>
           </SimpleBanner>
           <SimpleBanner type="warning">
-            Merci de ne signaler qu’en cas d’inquiétude sérieuse.
+            Ne signalez qu’en cas d’inquiétude sérieuse.
             <a href="#liens">Voir nos modalités d'utilisation.</a>
           </SimpleBanner>
           <SimpleBanner type="danger">
@@ -93,7 +237,7 @@
             <a href="#liens">Réinitialiser votre mot de passe</a>
           </SimpleBanner>
           <BannerAction
-            type="primary"
+            type="neutral"
             title="Vous utilisez la nouvelle navigation dans les ressources"
           >
             Votre avis nous aide à l’améliorer : <a href="#liens">donner votre avis</a>.
@@ -112,14 +256,14 @@
         data-testid="simple-banner-primary"
       >
         <h2 class="!mb-1">
-          SimpleBanner · primary
+          SimpleBanner · neutral (information)
         </h2>
         <p class="text-sm">
-          Information (34 usages, dont les 4 anciens <code>primary-frame</code>) : aide contextuelle, droits insuffisants, bannières pédagogiques des parcours de publication.
+          L’information passe en gris, avec l’icône d’information : aide contextuelle, droits insuffisants, bannières pédagogiques des parcours de publication.
         </p>
         <div class="space-y-6">
           <div>
-            <SimpleBanner type="primary">
+            <SimpleBanner type="neutral">
               Évolution des statistiques et indicateurs d'usage de data.gouv.fr mis à jour quotidiennement.
             </SimpleBanner>
             <p class="example-source">
@@ -128,7 +272,7 @@
           </div>
           <div>
             <SimpleBanner
-              type="primary"
+              type="neutral"
               class="mb-4"
             >
               Il est important d’associer tous les jeux de données utilisés, car cela permet de comprendre les croisements qui ont été nécessaires et d’améliorer la visibilité de votre réutilisation.
@@ -139,7 +283,7 @@
           </div>
           <div>
             <SimpleBanner
-              type="primary"
+              type="neutral"
               class="mb-5"
             >
               <TranslationT
@@ -163,18 +307,18 @@
           </div>
           <div>
             <SimpleBanner
-              type="primary"
+              type="neutral"
               class="mb-4"
-              title="Vous ne pouvez pas modifier ce jeu de données"
+              label="Lecture seule"
             >
               Demandez à un administrateur de Observatoire des territoires de vous donner accès à ce jeu de données.
             </SimpleBanner>
             <p class="example-source">
-              components/Datasets/AdminUpdateDatasetPage.vue (et pages API, réutilisation) · prop <code>title</code> + précision
+              components/Datasets/AdminUpdateDatasetPage.vue (et pages API, réutilisation) · libellé court
             </p>
           </div>
           <div>
-            <BannerAction type="primary">
+            <BannerAction type="neutral">
               Vous consultez une ressource spécifique.
               <template #button>
                 <BrandedButton
@@ -191,7 +335,7 @@
           </div>
           <div>
             <SimpleBanner
-              type="primary"
+              type="neutral"
               class="mb-4"
               title="Qu’est-ce qu’un jeu de données ?"
             >
@@ -214,7 +358,7 @@
           </div>
           <div>
             <SimpleBanner
-              type="primary"
+              type="neutral"
               class="mb-4 flex items-center space-x-5"
             >
               <AnimatedLoader class="size-14" />
@@ -240,48 +384,31 @@
         data-testid="simple-banner-dataset-sidebar"
       >
         <h2 class="!mb-1">
-          SimpleBanner · primary et neutral, anciens primary-frame
+          Colonne de la page jeu de données
         </h2>
         <p class="text-sm">
-          La colonne de la page jeu de données passe en <code>primary</code> ; les blocs repliables de la page API, qui ne sont pas des messages, passent en <code>neutral</code>.
+          Les quatre bannières empilées (portail externe, qualité des métadonnées, transport, écologie) deviennent une seule bannière « Provenance ». Les blocs repliables de la page API passent en <code>neutral</code>.
         </p>
         <div class="grid gap-8 md:grid-cols-2">
           <div class="max-w-sm space-y-4">
             <SimpleBanner
-              type="primary"
+              type="neutral"
+              title="Provenance"
             >
-              La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
-            </SimpleBanner>
-            <SimpleBanner
-              type="primary"
-            >
-              Ce jeu de données provient d'un portail externe.
-              <a
-                href="https://example.org"
-                rel="ugc nofollow noopener"
-                target="_blank"
-              >
-                Voir la source originale.
-              </a>
-            </SimpleBanner>
-            <SimpleBanner type="primary">
-              <TranslationT
-                keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
-                tag="p"
-                class="!m-0 text-sm"
-              >
-                <template #link>
-                  <CdataLink href="https://transport.data.gouv.fr">
-                    {{ $t("le Point d'Accès National aux données de mobilités") }}
-                  </CdataLink>
-                </template>
-              </TranslationT>
-            </SimpleBanner>
-            <SimpleBanner type="primary">
+              <p>
+                Ce jeu de données provient d'un portail externe.
+                <a
+                  href="https://example.org"
+                  rel="ugc nofollow noopener"
+                  target="_blank"
+                >Voir la source originale.</a>
+              </p>
+              <p>
+                La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
+              </p>
               <TranslationT
                 keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
                 tag="p"
-                class="!m-0 text-sm"
               >
                 <template #link>
                   <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
@@ -290,7 +417,7 @@
               </TranslationT>
             </SimpleBanner>
             <p class="example-source">
-              pages/datasets/[did].vue · colonne de droite : qualité trompeuse, portail externe, transport, écologie
+              pages/datasets/[did].vue · colonne de droite : une bannière « Provenance »
             </p>
           </div>
           <div>
@@ -341,12 +468,14 @@
           <div class="max-w-xl">
             <SimpleBanner
               type="warning"
+              size="sm"
+              appearance="outline"
               class="mt-2"
             >
               Il est recommandé d'avoir une description d'au moins 200 caractères.
             </SimpleBanner>
             <p class="example-source">
-              components/Datasets/DescribeDataset.vue (et une vingtaine de champs de formulaire) · recommandation sous un champ
+              components/Datasets/DescribeDataset.vue (et une vingtaine de champs de formulaire) · sous un champ : compacte et en contour
             </p>
           </div>
           <div class="max-w-sm">
@@ -375,7 +504,7 @@
               type="warning"
               class="mb-5"
             >
-              Merci de ne signaler qu’en cas d’inquiétude sérieuse.
+              Ne signalez qu’en cas d’inquiétude sérieuse.
               <CdataLink to="/pages/legal/cgu/">
                 Voir nos modalités d'utilisation.
               </CdataLink>
@@ -460,9 +589,12 @@
               variant="bar"
             >
               Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.
+              <template #action>
+                <a href="#warning">Contacter le support</a>
+              </template>
             </SimpleBanner>
             <SimpleBanner
-              type="primary"
+              type="neutral"
               variant="bar"
               class="mt-4"
               title="Prévisualisation"
@@ -577,7 +709,7 @@
           SimpleBanner · neutral
         </h2>
         <p class="text-sm">
-          Sans valeur d’état, donc sans icône (5 usages) : anciens <code>gray</code> (page support, éditeur de tableau) et <code>pink</code> (accès restreint), blocs repliables de la page API.
+          Contenus structurés en gris : réponse de la page support, accès restreint (passé en BannerAction avec une icône de cadenas).
         </p>
         <div class="space-y-6">
           <div class="max-w-2xl">
@@ -602,33 +734,19 @@
             </p>
           </div>
           <div>
-            <SimpleBanner
+            <BannerAction
               type="neutral"
-              class="flex flex-wrap justify-between items-center gap-4"
+              :icon="RiLockLine"
+              title="Ces données ne sont accessibles que sur habilitation"
             >
-              <div class="space-y-3.5">
-                <div>
-                  <AccessTypeBadge
-                    access-type="restricted"
-                    size="xs"
-                  />
-                </div>
-                <p class="font-bold text-xl">
-                  Ces données ne sont accessibles que sur habilitation
-                </p>
-                <p class="text-sm">
-                  Ces données contiennent des informations protégées par le secret statistique.
-                </p>
-                <p class="mb-0">
-                  <AppLink
-                    to="https://guides.data.gouv.fr"
-                    external
-                  >
-                    En savoir plus
-                  </AppLink>
-                </p>
-              </div>
-              <div>
+              Ces données contiennent des informations protégées par le secret statistique.
+              <AppLink
+                to="https://guides.data.gouv.fr"
+                external
+              >
+                En savoir plus
+              </AppLink>
+              <template #button>
                 <BrandedButton
                   :icon="RiExternalLinkLine"
                   icon-right
@@ -637,8 +755,8 @@
                 >
                   Faire une demande d'habilitation
                 </BrandedButton>
-              </div>
-            </SimpleBanner>
+              </template>
+            </BannerAction>
             <p class="example-source">
               pages/datasets/[did].vue · jeu de données en accès restreint
             </p>
@@ -661,7 +779,7 @@
           <div>
             <BannerAction
               class="mb-4"
-              type="primary"
+              type="neutral"
               title="Modifier la visibilité du jeu de données"
             >
               <TranslationT keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données.">
@@ -676,16 +794,17 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              components/Datasets/AdminUpdateDatasetPage.vue (et API, réutilisation) · primary
+              components/Datasets/AdminUpdateDatasetPage.vue (et API, réutilisation) · neutral ; passe en disabled quand un DOI la verrouille
             </p>
           </div>
           <div>
             <BannerAction
-              type="primary"
+              type="neutral"
               class="mb-4"
+              :icon="RiSendPlaneLine"
               title="Transférer le jeu de données"
             >
-              Attention, cette action ne peut pas être annulée.
+              Cette action est définitive.
               <template #button>
                 <BrandedButton :icon="RiSendPlaneLine">
                   Transférer
@@ -693,12 +812,12 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              components/TransferBanner.vue · primary
+              components/TransferBanner.vue · icône d’envoi
             </p>
           </div>
           <div>
             <BannerAction
-              type="primary"
+              type="neutral"
               class="mb-4"
             >
               <template #title>
@@ -716,26 +835,21 @@
           </div>
           <div>
             <BannerAction
-              type="primary"
+              type="neutral"
               :title="newExplorer ? 'Vous utilisez la nouvelle navigation dans les ressources' : 'Vous utilisez l\'ancienne navigation dans les ressources'"
             >
+              <a
+                v-if="newExplorer"
+                href="#banner-action"
+              >Donner votre avis</a>
               <template #button>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <a
-                    v-if="newExplorer"
-                    href="#banner-action"
-                    class="fr-link fr-reset-link shrink-0 text-sm"
-                  >Donner votre avis</a>
-                  <BrandedButton
-                    @click="newExplorer = !newExplorer"
-                  >
-                    {{ newExplorer ? "Revenir sur l'ancienne navigation" : "Utiliser la nouvelle navigation" }}
-                  </BrandedButton>
-                </div>
+                <BrandedButton @click="newExplorer = !newExplorer">
+                  {{ newExplorer ? "Revenir sur l'ancienne navigation" : "Utiliser la nouvelle navigation" }}
+                </BrandedButton>
               </template>
             </BannerAction>
             <p class="example-source">
-              pages/datasets/[did]/index.vue · titre seul, lien + bouton
+              pages/datasets/[did]/index.vue · une seule action ; « Donner votre avis » passe en lien dans le texte
             </p>
           </div>
           <div>
@@ -782,14 +896,30 @@
               <div>
                 Signalé il y a 2 jours par <a href="#banner-action">Camille Martin</a>
               </div>
-              <div class="mt-3 flex flex-wrap gap-2">
+              <div class="mt-1 flex flex-wrap gap-x-2">
+                <span>Autres actions&nbsp;:</span>
+                <button
+                  type="button"
+                  class="banner-link"
+                >
+                  Cacher l'objet
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  class="banner-link"
+                >
+                  Supprimer l'objet
+                </button>
+              </div>
+              <template #button>
                 <BrandedButton :icon="RiCheckLine">
                   Rejeter le signalement
                 </BrandedButton>
-              </div>
+              </template>
             </BannerAction>
             <p class="example-source">
-              components/Spam/PendingReportsBanner.vue · boutons sous le texte, dans la colonne étroite des pages d’administration
+              components/Spam/PendingReportsBanner.vue · une seule action ; cacher et supprimer passent en liens
             </p>
           </div>
           <div>
@@ -798,7 +928,7 @@
               class="mb-4"
               title="Supprimer le jeu de données"
             >
-              Attention, cette action ne peut pas être annulée.
+              Cette action est définitive.
               <template #button>
                 <BrandedButton
                   :icon="RiDeleteBin6Line"
@@ -816,7 +946,7 @@
               type="danger"
               title="Supprimer la ressource"
             >
-              Attention, cette action ne peut pas être annulée.
+              Cette action est définitive.
               <template #button>
                 <BrandedButton
                   :icon="RiDeleteBin6Line"
@@ -836,21 +966,23 @@
 </template>
 
 <script setup lang="ts">
-import { AccessTypeBadge, AnimatedLoader, AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiSendPlaneLine } from '@remixicon/vue'
+import { AnimatedLoader, AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
+import { RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiFingerprintLine, RiLockLine, RiSendPlaneLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
 
 const summary = [
   { id: 'apercu', label: 'Aperçu' },
+  { id: 'usage', label: 'Quand utiliser quoi' },
+  { id: 'options', label: 'Options' },
   { id: 'liens', label: 'Liens' },
-  { id: 'primary', label: 'primary' },
+  { id: 'primary', label: 'Information' },
   { id: 'primary-frame', label: 'Colonne jeu de données' },
   { id: 'warning', label: 'warning' },
   { id: 'success', label: 'success' },
   { id: 'danger', label: 'danger' },
-  { id: 'gray-pink', label: 'neutral' },
+  { id: 'gray-pink', label: 'Contenus structurés' },
   { id: 'banner-action', label: 'BannerAction' },
 ]
 
