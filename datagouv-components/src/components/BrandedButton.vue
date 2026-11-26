@@ -18,8 +18,7 @@
     :aria-disabled="isDisabled ? 'true' : undefined"
     :aria-busy="loading ? 'true' : undefined"
     :aria-label="ariaLabel"
-    :target="href && newTab ? '_blank' : undefined"
-    :rel="href && newTab ? 'noopener noreferrer' : undefined"
+    :target="attrs.target ?? (href && newTab ? '_blank' : undefined)"
     @click.capture="preventWhenDisabled"
   >
     <span
@@ -97,6 +96,10 @@ import { useTranslation } from '../composables/useTranslation'
  */
 export type ColorType = 'primary' | 'secondary' | 'tertiary' | 'warning' | 'danger' | 'brown-illustration' | 'green-illustration' | 'white-flat'
 
+// `$attrs` is bound before the component's own attributes, so that the accessibility state
+// (`aria-*`, `role`, `tabindex`) cannot be overridden by the caller. `rel` and `target`
+// describe the destination, which only the caller knows (`ugc nofollow` on user links):
+// `rel` is left to `$attrs` and NuxtLink's default, and the caller's `target` wins.
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
