@@ -7,7 +7,6 @@
     <template #button>
       <BrandedButton
         v-if="nothingToStop"
-        color="tertiary"
         @click="dismiss"
       >
         {{ t('Fermer') }}
@@ -17,13 +16,11 @@
         class="flex gap-2"
       >
         <BrandedButton
-          color="tertiary"
           @click="dismiss"
         >
           {{ t('Annuler') }}
         </BrandedButton>
         <BrandedButton
-          color="primary"
           :loading="saving"
           @click="confirm"
         >

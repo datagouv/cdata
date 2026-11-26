@@ -94,7 +94,6 @@
 
           <template #button>
             <BrandedButton
-              color="secondary"
               @click="$emit('changeSchema')"
             >
               {{ $t('Changer de schéma') }}

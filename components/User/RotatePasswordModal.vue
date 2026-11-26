@@ -6,8 +6,6 @@
   >
     <template #button="{ attrs, listeners }">
       <BrandedButton
-        color="warning"
-        size="xs"
         :icon="RiLockUnlockLine"
         :disabled="loading"
         v-bind="attrs"

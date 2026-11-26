@@ -73,7 +73,7 @@
         </h2>
         <p class="text-sm max-w-3xl">
           Le lien garde la couleur du texte et se distingue par sa graisse medium et un soulignement plus clair, qui fonce au survol (d’après les bannières de projet de Geist).
-          Les boutons gardent leur propre style.
+          Les boutons d’une bannière sont toujours <code>tertiary</code>, dans la couleur du texte, avec un fond léger au survol.
         </p>
         <div class="space-y-4">
           <SimpleBanner type="primary">
@@ -178,8 +178,6 @@
               Vous consultez une ressource spécifique.
               <template #button>
                 <BrandedButton
-                  color="tertiary"
-                  keep-margins-even-without-borders
                   :icon="RiCloseCircleLine"
                   href="#primary"
                 >
@@ -404,10 +402,7 @@
                 Le titre et la description sont obligatoires pour enregistrer le graphique.
                 À compléter : titre et description.
               </p>
-              <BrandedButton
-                size="xs"
-                color="secondary"
-              >
+              <BrandedButton>
                 Compléter
               </BrandedButton>
             </SimpleBanner>
@@ -635,7 +630,6 @@
               </div>
               <div>
                 <BrandedButton
-                  color="secondary"
                   :icon="RiExternalLinkLine"
                   icon-right
                   href="https://example.org"
@@ -733,7 +727,6 @@
                     class="fr-link fr-reset-link shrink-0 text-sm"
                   >Donner votre avis</a>
                   <BrandedButton
-                    size="xs"
                     @click="newExplorer = !newExplorer"
                   >
                     {{ newExplorer ? "Revenir sur l'ancienne navigation" : "Utiliser la nouvelle navigation" }}
@@ -769,10 +762,7 @@
             >
               Vous recevez seulement ce qui demande une action de votre part : invitations, transferts, moissonneurs à valider.
               <template #button>
-                <BrandedButton
-                  color="secondary"
-                  size="xs"
-                >
+                <BrandedButton>
                   Réactiver
                 </BrandedButton>
               </template>
@@ -811,7 +801,6 @@
               Attention, cette action ne peut pas être annulée.
               <template #button>
                 <BrandedButton
-                  color="danger"
                   :icon="RiDeleteBin6Line"
                 >
                   Supprimer le jeu de données
@@ -830,8 +819,6 @@
               Attention, cette action ne peut pas être annulée.
               <template #button>
                 <BrandedButton
-                  color="danger"
-                  size="xs"
                   :icon="RiDeleteBin6Line"
                 >
                   Supprimer

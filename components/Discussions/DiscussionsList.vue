@@ -9,8 +9,6 @@
         {{ $t('Vous consultez une discussion spécifique sur {subject}.', { subject: translatedType }) }}
         <template #button>
           <BrandedButton
-            color="tertiary"
-            keep-margins-even-without-borders
             :icon="RiCloseCircleLine"
             :href="hrefWithoutDiscussionId"
           >

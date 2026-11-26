@@ -75,7 +75,6 @@
         >
           <template #button="{ attrs, listeners }">
             <BrandedButton
-              color="tertiary"
               :icon="RiDeleteBinLine"
               v-bind="attrs"
               v-on="listeners"

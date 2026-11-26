@@ -23,7 +23,6 @@
       </a>
       <BrandedButton
         v-else
-        color="tertiary"
         :icon="RiLogoutBoxLine"
         :loading="disconnecting"
         @click="disconnect"

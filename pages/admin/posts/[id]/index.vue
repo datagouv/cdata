@@ -54,6 +54,7 @@
               <template #footer>
                 <div class="flex-1 flex justify-end">
                   <BrandedButton
+                    color="danger"
                     :loading="deleting"
                     @click="deletePost"
                   >

@@ -8,8 +8,6 @@
   >
     <template #button="{ attrs, listeners }">
       <BrandedButton
-        color="secondary"
-        size="xs"
         :icon="RiShieldCheckLine"
         :disabled="loading"
         :loading="pending"

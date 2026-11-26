@@ -192,6 +192,7 @@
                   class="flex-1 flex justify-end"
                 >
                   <BrandedButton
+                    color="danger"
                     :loading="deleting"
                     @click="deleteResource(dataset, resource.resource, close)"
                   >

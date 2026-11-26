@@ -747,8 +747,6 @@
                     {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
                   </p>
                   <BrandedButton
-                    size="xs"
-                    color="secondary"
                     @click="focusFirstMissingField"
                   >
                     {{ $t('Compléter') }}

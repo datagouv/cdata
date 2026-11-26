@@ -400,7 +400,6 @@
             </div>
             <div v-if="dataset.authorization_request_url">
               <BrandedButton
-                color="secondary"
                 :icon="RiExternalLinkLine"
                 icon-right
                 :href="dataset.authorization_request_url"
