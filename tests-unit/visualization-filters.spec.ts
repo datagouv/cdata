@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { FILTER_CONDITIONS } from '@datagouv/components-next'
 import type { AndFilters, ColumnDefinition, Filter, GenericFilter, OrFilters } from '@datagouv/components-next'
 import VisualizationFilters from '~/components/Visualizations/VisualizationFilters.vue'
 
@@ -50,5 +51,12 @@ describe('VisualizationFilters', () => {
 
     const options = wrapper.findAll('[role="option"]').map(o => o.text())
     expect(options.some(text => text.includes('region'))).toBe(true)
+  })
+
+  it('offers as many conditions as FILTER_CONDITIONS lists', async () => {
+    const wrapper = mountFilters(rule(''), [{ name: 'region', type: 'categorical' }])
+    await wrapper.findAll('button[id^="headlessui-listbox-button"]')[1]!.trigger('click')
+
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(FILTER_CONDITIONS.length)
   })
 })

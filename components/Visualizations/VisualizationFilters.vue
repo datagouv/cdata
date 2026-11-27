@@ -20,7 +20,6 @@
           :can-remove-group="filterGroups.groups.length > 1"
           :bordered="totalRules > 1"
           :column-options="columnDetails"
-          :condition-options="conditionOptions"
           @update:combinator="setInnerCombinator"
           @remove:filter="(i) => removeFilter(groupIndex, i)"
           @add-condition="addCondition(groupIndex)"
@@ -53,7 +52,7 @@
 
 <script setup lang="ts">
 import { BrandedButton, useTranslation } from '@datagouv/components-next'
-import type { ColumnDefinition, Filter, FilterCondition, GenericFilter } from '@datagouv/components-next'
+import type { ColumnDefinition, Filter, GenericFilter } from '@datagouv/components-next'
 import { RiAddLine } from '@remixicon/vue'
 import { computed } from 'vue'
 import { fromFilterGroups, toFilterGroups } from '~/utils/chartFilters'
@@ -67,8 +66,6 @@ const props = defineProps<{
 const filter = defineModel<GenericFilter | null>({ required: true })
 
 const { t } = useTranslation()
-
-const conditionOptions = ['exact', 'differs', 'is_null', 'is_not_null', 'greater', 'less', 'strictly_greater', 'strictly_less'] satisfies Array<FilterCondition>
 
 const columnDetails = computed<Array<FilterColumnOption>>(() => [
   { key: '', value: t('Colonne'), disabled: true },

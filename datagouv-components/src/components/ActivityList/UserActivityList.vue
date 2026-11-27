@@ -5,8 +5,9 @@
       <slot :activity>
         <div :class="cls">
           <AppLink
-            :to="activity.related_to_url"
-            class="link flex truncate"
+            :to="activityRelatedUrl(activity)"
+            class="flex truncate"
+            :class="{ link: activityRelatedUrl(activity) }"
             target="_blank"
           >
             <span
@@ -20,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { getActivityTranslation } from '../../functions/activities'
+import { activityRelatedUrl, getActivityTranslation } from '../../functions/activities'
 import AppLink from '../AppLink.vue'
 import ActivityList from './ActivityList.vue'
 

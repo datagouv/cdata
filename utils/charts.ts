@@ -1,3 +1,4 @@
+import { aggregateNeedsColumn, TABULAR_AGGREGATES } from '@datagouv/components-next'
 import type { ColumnDefinition, DataSeriesForm, TabularAggregateType, TranslationFunction } from '@datagouv/components-next'
 
 /**
@@ -16,17 +17,22 @@ export type SerieCalculation = TabularAggregateType | 'none'
 
 export function aggregateOptions(t: TranslationFunction, columns: Array<ColumnDefinition>): Array<{ value: TabularAggregateType, label: string, disabled: boolean }> {
   const noNumberColumn = !columns.some(column => column.type === 'number')
-  return [
-    { value: 'count', label: t('Compter les lignes'), disabled: false },
-    { value: 'sum', label: t('Somme'), disabled: noNumberColumn },
-    { value: 'avg', label: t('Moyenne'), disabled: noNumberColumn },
-    { value: 'min', label: t('Minimum'), disabled: noNumberColumn },
-    { value: 'max', label: t('Maximum'), disabled: noNumberColumn },
-  ]
+  const labels: Record<TabularAggregateType, string> = {
+    count: t('Compter les lignes'),
+    sum: t('Somme'),
+    avg: t('Moyenne'),
+    min: t('Minimum'),
+    max: t('Maximum'),
+  }
+  return TABULAR_AGGREGATES.map(value => ({ value, label: labels[value], disabled: aggregateNeedsColumn(value) && noNumberColumn }))
 }
 
 export function getSerieCalculation(serie: Pick<DataSeriesForm, 'aggregate_y'>): SerieCalculation {
   return serie.aggregate_y || 'none'
+}
+
+export function calculationNeedsColumn(calculation: SerieCalculation): boolean {
+  return calculation === 'none' || aggregateNeedsColumn(calculation)
 }
 
 export function getSerieColumnYOptions(calculation: SerieCalculation, columns: Array<ColumnDefinition>): Array<ColumnDefinition> {
@@ -44,6 +50,6 @@ export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieC
   serie.aggregate_y = calculation === 'none' ? null : calculation
   const options = getSerieColumnYOptions(calculation, columns)
   if (!options.some(column => column.name === serie.column_y)) {
-    serie.column_y = options.find(column => column.name !== '__id')?.name ?? ''
+    serie.column_y = options[0]?.name ?? ''
   }
 }

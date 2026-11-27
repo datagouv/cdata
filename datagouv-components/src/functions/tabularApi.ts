@@ -13,7 +13,15 @@ export type TabularDataResponse = Omit<TabularRowsResponse, 'data' | 'meta'> & {
   meta: Omit<TabularRowsResponse['meta'], 'total'> & { total?: number }
 }
 
-export type TabularAggregateType = 'avg' | 'sum' | 'count' | 'min' | 'max'
+export const TABULAR_AGGREGATES = ['count', 'sum', 'avg', 'min', 'max'] as const
+
+export type TabularAggregateType = typeof TABULAR_AGGREGATES[number]
+
+export function aggregateNeedsColumn(aggregate: TabularAggregateType): boolean {
+  return aggregate !== 'count'
+}
+
+export const TABULAR_ROW_ID_COLUMN = '__id'
 
 export type FetchTabularDataOptions = {
   resourceId: string

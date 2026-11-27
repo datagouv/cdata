@@ -277,7 +277,7 @@
 
 <script setup lang="ts">
 import type { ColumnDefinition, Indicator, IndicatorForm, Owned } from '@datagouv/components-next'
-import { BlankState, BrandedButton, IndicatorViewer, SearchableSelect, buildColumnsFromProfile, buildTypeConfig, toIndicatorApi, toast, useGetProfile, useTranslation } from '@datagouv/components-next'
+import { BlankState, BrandedButton, IndicatorViewer, aggregateNeedsColumn, SearchableSelect, buildColumnsFromProfile, buildTypeConfig, toIndicatorApi, toast, useGetProfile, useTranslation } from '@datagouv/components-next'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { RiNumbersLine, RiSettings3Line, RiText } from '@remixicon/vue'
 import VisualizationFilters from './VisualizationFilters.vue'
@@ -321,7 +321,7 @@ const columnCount = computed(() => {
   if (columnsState.value?.status === 'ok') return columnsState.value.columns.length
   return columnsState.value?.status === 'failed' ? 'failed' : null
 })
-const needsColumn = computed(() => form.value.aggregate !== 'count')
+const needsColumn = computed(() => aggregateNeedsColumn(form.value.aggregate))
 const savedIndicator = ref<Indicator | null>(props.initialIndicator ?? null)
 const saving = ref(false)
 

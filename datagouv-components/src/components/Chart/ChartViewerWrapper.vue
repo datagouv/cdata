@@ -91,7 +91,7 @@ import LoadingBlock from '../../components/LoadingBlock.vue'
 import { useComponentsConfig } from '../../config'
 import { canRetryTabularError, fetchTabularData, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions } from '../../functions/tabularApi'
 import type { Chart, ChartForApi, ColumnDefinition, ColumnsDefinition } from '../../types/visualizations'
-import { useReloadVeil } from '../../composables/useReloadVeil'
+import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { until, watchDebounced } from '@vueuse/shared'
 import { buildColumnsFromProfile } from '../../functions/charts'
@@ -107,7 +107,7 @@ const chartViewerRef = ref<InstanceType<typeof ChartViewer> | null>(null)
 const config = useComponentsConfig()
 const getProfile = useGetProfile()
 
-const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
+const status = ref<LoadStatus>('idle')
 const error = ref<Error | null>(null)
 const errorMessage = computed(() => tabularErrorMessage(error.value, t))
 const canRetry = computed(() => canRetryTabularError(error.value))

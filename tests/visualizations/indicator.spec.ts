@@ -1,6 +1,6 @@
 import { test, expect } from '../base'
 import { gotoHydrated } from '../helpers'
-import { createIndicator, deleteChart, mockIndicatorData, mockTabular, RESOURCE_ID, selectSource, setupChart } from './fixtures'
+import { createIndicator, deleteVisualization, mockIndicatorData, mockTabular, RESOURCE_ID, selectSource, setupChart } from './fixtures'
 
 test('edits a key figure and keeps its settings', async ({ page, request }) => {
   const indicator = await createIndicator(request, { title: `Chiffre clé édité ${Date.now()}`, aggregate: 'sum', column: 'Nombre de logements', unit: 'logements' })
@@ -40,7 +40,7 @@ test('edits a key figure and keeps its settings', async ({ page, request }) => {
     await expect(page.getByText('Chiffre clé mis à jour !')).toBeVisible()
   }
   finally {
-    await deleteChart(request, indicator.id)
+    await deleteVisualization(request, indicator.id)
   }
 })
 
@@ -66,7 +66,7 @@ test('asks for a column before saving a sum', async ({ page, request }) => {
     expect(patched).toBe(false)
   }
   finally {
-    await deleteChart(request, indicator.id)
+    await deleteVisualization(request, indicator.id)
   }
 })
 
@@ -91,7 +91,7 @@ test.describe('with the columns unavailable', () => {
       expect((await responsePromise).request().postDataJSON()).toMatchObject({ aggregate: 'sum', column: 'Nombre de logements' })
     }
     finally {
-      await deleteChart(request, indicator.id)
+      await deleteVisualization(request, indicator.id)
     }
   })
 })
@@ -149,7 +149,7 @@ test('creates a key figure and reopens it', async ({ page, request }) => {
     await expect(page.getByLabel('Unité')).toHaveValue('logements')
   }
   finally {
-    if (createdId) await deleteChart(request, createdId)
+    if (createdId) await deleteVisualization(request, createdId)
   }
 })
 

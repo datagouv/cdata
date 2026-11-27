@@ -34,7 +34,7 @@
       </BrandedButton>
     </template>
     <p
-      v-else-if="!loaded"
+      v-else-if="!hasRendered"
       role="status"
       class="m-0 text-gray-medium"
     >
@@ -84,10 +84,11 @@ import { computed, onMounted, ref } from 'vue'
 import { RiRefreshLine } from '@remixicon/vue'
 import { watchDebounced } from '@vueuse/shared'
 import BrandedButton from '../BrandedButton.vue'
-import { useReloadVeil } from '../../composables/useReloadVeil'
+import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { useComponentsConfig } from '../../config'
 import { fetchIndicatorValue, indicatorDataKey, indicatorValueParts, isIndicatorComplete } from '../../functions/indicators'
+import { UNIT_SEPARATOR } from '../../functions/visualizations'
 import { canRetryTabularError, tabularErrorMessage } from '../../functions/tabularApi'
 import type { Indicator, IndicatorForApi } from '../../types/visualizations'
 
@@ -96,19 +97,16 @@ const props = withDefaults(defineProps<{
   size?: 'default' | 'card'
 }>(), { size: 'default' })
 
-const UNIT_SEPARATOR = '\u00A0'
-
 const { t, locale } = useTranslation()
 const config = useComponentsConfig()
 
 const isCard = computed(() => props.size === 'card')
 const complete = computed(() => isIndicatorComplete(props.indicator))
 
-const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
+const status = ref<LoadStatus>('idle')
 const error = ref<unknown>(null)
 const value = ref<number | null>(null)
-const loaded = ref(false)
-const { veiled } = useReloadVeil(status)
+const { hasRendered, veiled } = useReloadVeil(status)
 
 const errorMessage = computed(() => tabularErrorMessage(error.value, t))
 const canRetry = computed(() => canRetryTabularError(error.value))
@@ -122,7 +120,6 @@ async function load() {
   const request = ++latestRequest
   if (!complete.value) {
     status.value = 'idle'
-    loaded.value = false
     return
   }
   status.value = 'pending'
@@ -131,13 +128,11 @@ async function load() {
     const result = await fetchIndicatorValue(config, props.indicator)
     if (request !== latestRequest) return
     value.value = result
-    loaded.value = true
     status.value = 'success'
   }
   catch (err) {
     if (request !== latestRequest) return
     error.value = err
-    loaded.value = false
     status.value = 'error'
   }
 }

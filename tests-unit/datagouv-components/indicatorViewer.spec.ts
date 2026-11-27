@@ -246,19 +246,32 @@ describe('IndicatorViewer', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
-  it('offers a retry on a server error', async () => {
+  it('offers a retry on a server error, loading again without veil', async () => {
+    ofetchMock.mockResolvedValueOnce(aggregateResponse([{ habitants__sum: 10, habitants__avg: 5 }]))
     ofetchMock.mockRejectedValueOnce(tabularError(502))
     const wrapper = mountViewer(indicatorFixture())
     await settle()
+    await wrapper.setProps({ indicator: indicatorFixture({ aggregate: 'avg' }) })
+    await settle()
     expect(wrapper.get('[role="alert"]').text()).toContain('Une erreur est survenue lors du chargement du chiffre clé.')
-    expect(ofetchMock).toHaveBeenCalledTimes(1)
+    expect(ofetchMock).toHaveBeenCalledTimes(2)
 
-    ofetchMock.mockResolvedValueOnce(aggregateResponse([{ habitants__sum: 7 }]))
+    let resolveRetry: (response: TabularDataResponse) => void = () => {}
+    ofetchMock.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveRetry = resolve
+    }))
     const retry = wrapper.get('button')
     expect(retry.text()).toBe('Réessayer')
     await retry.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Chargement…')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.text()).toContain('Chargement…')
+    expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false)
+
+    resolveRetry(aggregateResponse([{ habitants__avg: 7 }]))
     await settle()
-    expect(ofetchMock).toHaveBeenCalledTimes(2)
+    expect(ofetchMock).toHaveBeenCalledTimes(3)
     expect(valueText(wrapper)).toBe('7\u00A0€')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })

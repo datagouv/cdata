@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChartForm, ColumnDefinition, DataSeriesForm, TranslationFunction } from '@datagouv/components-next'
 import { toChartApi } from '~/datagouv-components/src/functions/charts'
-import { aggregateOptions, applySerieCalculation, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
 
 describe('keepValidSortCombined', () => {
   it('returns empty string when current sort is empty', () => {
@@ -100,6 +100,12 @@ describe('getSerieColumnYOptions', () => {
 
   it('offers every column for raw values', () => {
     expect(getSerieColumnYOptions('none', COLUMNS).map(c => c.name)).toEqual(['region', 'logements', 'taux'])
+  })
+})
+
+describe('calculationNeedsColumn', () => {
+  it('asks for a Y column for raw values and every aggregate but a count', () => {
+    expect((['none', 'count', 'sum', 'avg', 'min', 'max'] as const).filter(calculationNeedsColumn)).toEqual(['none', 'sum', 'avg', 'min', 'max'])
   })
 })
 

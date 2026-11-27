@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 
-type LoadStatus = 'idle' | 'pending' | 'success' | 'error'
+export type LoadStatus = 'idle' | 'pending' | 'success' | 'error'
 
 // A reload keeps what is on screen; dimming it at once would flicker on the short, debounced ones.
 const RELOAD_VEIL_DELAY = 300
@@ -13,7 +13,8 @@ export function useReloadVeil(status: Ref<LoadStatus>) {
   watch(status, (value) => {
     clearTimeout(veilTimer)
     veiled.value = false
-    if (value === 'success') hasRendered.value = true
+    // Only a reload keeps what is on screen: after an error or a reset there is nothing left to keep.
+    if (value !== 'pending') hasRendered.value = value === 'success'
     if (value === 'pending' && hasRendered.value) {
       veilTimer = setTimeout(() => {
         veiled.value = true

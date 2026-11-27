@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { RiBarChartBoxLine, RiLineChartLine, RiNumbersLine } from '@remixicon/vue'
 import { describe, expect, it } from 'vitest'
 import CardMedia from '~/datagouv-components/src/components/CardMedia.vue'
-import ChartCard from '~/datagouv-components/src/components/ChartCard.vue'
+import VisualizationCard from '~/datagouv-components/src/components/VisualizationCard.vue'
 import IndicatorViewer from '~/datagouv-components/src/components/Visualization/IndicatorViewer.vue'
 import { configKey } from '~/datagouv-components/src/config'
 import type { Visualization } from '~/datagouv-components/src/types/visualizations'
@@ -24,24 +24,23 @@ const chart = {
   series: [{ type: 'line' }],
 } as unknown as Visualization
 
-function mountCard(visualization: Visualization) {
-  return mount(ChartCard, {
-    props: { chart: visualization },
-    global: { provide: { [configKey as symbol]: {} }, stubs: { IndicatorViewer: true } },
+function mountCard(visualization: Visualization, visualizationUrl?: string) {
+  return mount(VisualizationCard, {
+    props: { visualization, visualizationUrl },
+    global: { provide: { [configKey as symbol]: {} }, stubs: { IndicatorViewer: true, AppLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
   })
 }
 
-describe('ChartCard', () => {
+describe('VisualizationCard', () => {
   it('renders a line chart with its title and the line icon', () => {
     const wrapper = mountCard(chart)
     expect(wrapper.text()).toContain('Mon graphique')
     expect(wrapper.findComponent(RiLineChartLine).exists()).toBe(true)
   })
 
-  it('renders a line chart of an older udata, which sends no class, with the line icon', () => {
-    const { class: _, ...legacyChart } = chart
-    const wrapper = mountCard(legacyChart as unknown as Visualization)
-    expect(wrapper.findComponent(RiLineChartLine).exists()).toBe(true)
+  it('links to the visualization page, or to the URL it is given', () => {
+    expect(mountCard(chart).get('a').attributes('href')).toBe('https://www.data.gouv.fr/visualizations/mon-graphique/')
+    expect(mountCard(chart, '/admin/beta/visualizations/chart-1').get('a').attributes('href')).toBe('/admin/beta/visualizations/chart-1')
   })
 
   it('renders a visualization of an unknown class, which has no series, with the bar icon', () => {

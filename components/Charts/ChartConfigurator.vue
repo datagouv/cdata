@@ -498,7 +498,7 @@
                             </select>
                           </div>
 
-                          <div v-if="getSerieCalculation(serie) !== 'count'">
+                          <div v-if="calculationNeedsColumn(getSerieCalculation(serie))">
                             <SearchableSelect
                               :id="`column-y-${index}`"
                               :model-value="resourceColumns.find(column => column.name === serie.column_y) ?? null"
@@ -702,7 +702,7 @@ import { computed, defineAsyncComponent, nextTick, reactive, ref, useTemplateRef
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine, RiBarChartBoxLine, RiBarChartLine, RiErrorWarningLine, RiInformationLine, RiLineChartLine, RiLoader4Line, RiSettings3Line, RiSparklingLine, RiText } from '@remixicon/vue'
 import { isMeAdmin } from '~/utils/auth'
-import { aggregateOptions, applySerieCalculation, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
 import type { SerieCalculation } from '~/utils/charts'
 import { toAssistantVisualization, type ChartToolResult } from '~/utils/assistant'
 import VisualizationFilters from '~/components/Visualizations/VisualizationFilters.vue'
@@ -969,9 +969,9 @@ function ensureSeriesHasColumnY() {
       form.value.series[0].aggregate_y = 'count'
     }
     else {
-      const nonIdColumns = resourceColumns.value.filter(c => c.name !== '__id')
-      if (nonIdColumns.length > 0) {
-        form.value.series[0].column_y = nonIdColumns[0].name
+      const firstColumn = resourceColumns.value[0]
+      if (firstColumn) {
+        form.value.series[0].column_y = firstColumn.name
       }
     }
   }

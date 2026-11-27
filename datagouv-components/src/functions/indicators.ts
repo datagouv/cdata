@@ -1,6 +1,7 @@
 import type { PluginConfig } from '../config'
 import type { GenericFilter, Indicator, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
-import { fetchTabularData } from './tabularApi'
+import { aggregateNeedsColumn, fetchTabularData } from './tabularApi'
+import { normalizeUnit, unitParts } from './visualizations'
 
 type IndicatorQuery = Pick<Indicator, 'resource_id' | 'column' | 'aggregate' | 'filters'>
 
@@ -10,7 +11,7 @@ export function indicatorDataKey({ resource_id, column, aggregate, filters }: In
 }
 
 export function isIndicatorComplete({ resource_id, column, aggregate }: Pick<Indicator, 'resource_id' | 'column' | 'aggregate'>): boolean {
-  return Boolean(resource_id) && (aggregate === 'count' || Boolean(column?.trim()))
+  return Boolean(resource_id) && (!aggregateNeedsColumn(aggregate) || Boolean(column))
 }
 
 function toNumber(value: unknown): number | null {
@@ -19,10 +20,9 @@ function toNumber(value: unknown): number | null {
 }
 
 // A count without column sends no `__count`: api-tabular would build `"".count()`, a database error.
-export async function fetchIndicatorValue(config: PluginConfig, { resource_id, column: rawColumn, aggregate, filters }: IndicatorQuery): Promise<number | null> {
-  const column = rawColumn?.trim() || null
+export async function fetchIndicatorValue(config: PluginConfig, { resource_id, column, aggregate, filters }: IndicatorQuery): Promise<number | null> {
   // Without a column, the total of a one-row page is a row count, never a sum.
-  if (!column && aggregate !== 'count') return null
+  if (!column && aggregateNeedsColumn(aggregate)) return null
   const response = await fetchTabularData(config, {
     resourceId: resource_id,
     page: 1,
@@ -34,10 +34,7 @@ export async function fetchIndicatorValue(config: PluginConfig, { resource_id, c
 }
 
 export function indicatorValueParts(value: number, locale: string, unit: string | null, unitPosition: UnitPosition | null): Array<string> {
-  const formatted = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)
-  const trimmedUnit = unit?.trim()
-  if (!trimmedUnit) return [formatted]
-  return unitPosition === 'prefix' ? [trimmedUnit, formatted] : [formatted, trimmedUnit]
+  return unitParts(new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value), unit, unitPosition)
 }
 
 export function toIndicatorForm(indicator: Indicator): IndicatorForm {
@@ -48,7 +45,7 @@ export function toIndicatorForm(indicator: Indicator): IndicatorForm {
     owned: indicator.organization ? { organization: indicator.organization.id, owner: null } : { owner: indicator.owner.id, organization: null },
     extras: indicator.extras,
     resource_id: indicator.resource_id,
-    column: indicator.column?.trim() || null,
+    column: indicator.column,
     aggregate: indicator.aggregate,
     filters: indicator.filters ? JSON.parse(JSON.stringify(indicator.filters)) as GenericFilter : null,
     unit: indicator.unit ?? '',
@@ -65,10 +62,10 @@ export function toIndicatorApi(form: IndicatorForm): IndicatorForApi {
     private: form.private,
     extras: form.extras,
     resource_id: form.resource_id,
-    column: form.column?.trim() || null,
+    column: form.column,
     aggregate: form.aggregate,
     filters: form.filters ?? null,
-    unit: form.unit.trim() || null,
+    unit: normalizeUnit(form.unit),
     unit_position: form.unit_position ?? null,
   }
 }

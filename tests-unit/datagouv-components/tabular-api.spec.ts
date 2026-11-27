@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildFilterQuery, fetchTabularData } from '~/datagouv-components/src/functions/tabularApi'
+import { aggregateNeedsColumn, buildFilterQuery, fetchTabularData, TABULAR_AGGREGATES } from '~/datagouv-components/src/functions/tabularApi'
 import { encodeConditionValue, tabularInList } from '~/datagouv-components/src/functions/tabular'
 import type { PluginConfig } from '~/datagouv-components/src/config'
 import type { AndFilters, Filter, OrFilters } from '~/datagouv-components/src/types/visualizations'
@@ -164,5 +164,11 @@ describe('fetchTabularData', () => {
   it('keeps a raw series without group by', async () => {
     await fetchTabularData(config, { resourceId: 'r', page: 1, pageSize: 50, groupBy: 'year' })
     expect(String(ofetchMock.mock.calls[0]![0])).not.toContain('__groupby')
+  })
+})
+
+describe('aggregateNeedsColumn', () => {
+  it('lets only a count go without a column', () => {
+    expect(TABULAR_AGGREGATES.filter(aggregate => !aggregateNeedsColumn(aggregate))).toEqual(['count'])
   })
 })

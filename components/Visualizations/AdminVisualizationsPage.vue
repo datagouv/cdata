@@ -33,11 +33,11 @@
     >
       <div v-if="visualizationsPage && visualizationsPage.total > 0">
         <div class="not-prose grid gap-4">
-          <ChartCard
+          <VisualizationCard
             v-for="visualization in visualizationsPage.data"
             :key="visualization.id"
-            :chart="visualization"
-            :chart-url="`/admin/beta/visualizations/${visualization.id}`"
+            :visualization
+            :visualization-url="`/admin/beta/visualizations/${visualization.id}`"
           >
             <p
               data-testid="visualization-type-label"
@@ -45,7 +45,7 @@
             >
               {{ visualizationTypeLabel(visualization, t) }}
             </p>
-          </ChartCard>
+          </VisualizationCard>
         </div>
         <Pagination
           :page="page"
@@ -73,10 +73,10 @@
 </template>
 
 <script setup lang="ts">
-import { ChartCard, LoadingBlock, Pagination, SelectGroup, visualizationTypeLabel, visualizationTypeOptions, type Visualization } from '@datagouv/components-next'
+import { LoadingBlock, Pagination, SelectGroup, VisualizationCard, visualizationTypeLabel, visualizationTypeOptions, type Visualization } from '@datagouv/components-next'
 import { ref, watch } from 'vue'
-import AdminBreadcrumb from '../Breadcrumbs/AdminBreadcrumb.vue'
-import BreadcrumbItem from '../Breadcrumbs/BreadcrumbItem.vue'
+import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
+import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import type { PaginatedArray } from '~/types/types'
 
 const { t } = useTranslation()
@@ -88,7 +88,7 @@ const type = ref('')
 
 const typeOptions = [
   { label: t('Tous les types'), value: '' },
-  ...visualizationTypeOptions(t).map(option => ({ label: option.pluralLabel, value: option.filter })),
+  ...visualizationTypeOptions(t).map(option => ({ label: option.pluralLabel, value: option.class })),
 ]
 
 watch(type, () => {
@@ -99,7 +99,7 @@ const params = computed(() => {
   return {
     page_size: pageSize.value,
     page: page.value,
-    ...(type.value ? { type: type.value } : {}),
+    ...(type.value ? { class: type.value } : {}),
   }
 })
 

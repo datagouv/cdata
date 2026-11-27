@@ -28,8 +28,8 @@ export function getReuseStatus(reuse: Reuse | ReuseV2): ObjectStatus {
 }
 
 // Every visualization type, a class this version does not render included
-export function getChartStatus(chart: Visualization): ObjectStatus {
-  if (chart.deleted_at) return 'deleted'
-  if (chart.private) return 'private'
+export function getVisualizationStatus(visualization: Visualization): ObjectStatus {
+  if (visualization.deleted_at) return 'deleted'
+  if (visualization.private) return 'private'
   return 'public'
 }

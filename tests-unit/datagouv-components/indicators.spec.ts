@@ -71,22 +71,9 @@ describe('fetchIndicatorValue', () => {
     expect(await fetchIndicatorValue(config, { resource_id: 'r', column: 'x', aggregate: 'sum', filters: null })).toBeNull()
   })
 
-  it('returns null without a request for a sum without column', async () => {
-    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: null, aggregate: 'sum', filters: null })).toBeNull()
-    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: '  ', aggregate: 'avg', filters: null })).toBeNull()
+  it.each(['sum', 'avg', 'min', 'max'] as const)('returns null without a request for %s without column', async (aggregate) => {
+    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: null, aggregate, filters: null })).toBeNull()
     expect(ofetchMock).not.toHaveBeenCalled()
-  })
-
-  it('counts rows from the total when the column is blank', async () => {
-    ofetchMock.mockResolvedValue(response([{ __id: 1 }], { total: 9 }))
-    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: '  ', aggregate: 'count', filters: null })).toBe(9)
-    expect(String(ofetchMock.mock.calls[0]![0])).toBe('https://tabular.example.com/api/resources/r/data/?page=1&page_size=1')
-  })
-
-  it('trims the column it aggregates', async () => {
-    ofetchMock.mockResolvedValue(response([{ x__sum: 3 }]))
-    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: ' x ', aggregate: 'sum', filters: null })).toBe(3)
-    expect(String(ofetchMock.mock.calls[0]![0])).toMatch(/&x__sum$/)
   })
 
   it('rejects with the tabular error', async () => {
@@ -166,12 +153,11 @@ describe('toIndicatorApi / toIndicatorForm', () => {
     unit_position: 'suffix',
   }
 
-  it('sends the class, the owner and trimmed optional fields', () => {
+  it('sends the class, the owner, the column as chosen and a trimmed unit', () => {
     const api = toIndicatorApi({ ...form, column: 'x', aggregate: 'sum' })
     expect(api).toMatchObject({ class: 'Indicator', owner: 'u', organization: null, unit: '€', column: 'x', aggregate: 'sum' })
     expect(toIndicatorApi({ ...form, unit: '' }).unit).toBeNull()
     expect(toIndicatorApi(form).column).toBeNull()
-    expect(toIndicatorApi({ ...form, column: '  ' }).column).toBeNull()
   })
 
   it('sends a missing unit position as null, like a chart', () => {
@@ -199,7 +185,6 @@ describe('toIndicatorApi / toIndicatorForm', () => {
   it('fills a form for an indicator without optional fields', () => {
     const converted = toIndicatorForm(indicatorFixture({ column: null, unit: null, unit_position: null, filters: null, organization: null, owner: { id: 'u' } } as Partial<Indicator>))
     expect(converted).toMatchObject({ column: null, unit: '', unit_position: 'suffix', filters: null, owned: { owner: 'u', organization: null } })
-    expect(toIndicatorForm(indicatorFixture({ column: '  ' })).column).toBeNull()
   })
 
   it('copies the filter, so editing the form leaves the indicator alone', () => {
@@ -212,7 +197,6 @@ describe('isIndicatorComplete', () => {
   it('tells an incomplete indicator', () => {
     expect(isIndicatorComplete({ resource_id: '', column: 'x', aggregate: 'sum' })).toBe(false)
     expect(isIndicatorComplete({ resource_id: 'r', column: null, aggregate: 'sum' })).toBe(false)
-    expect(isIndicatorComplete({ resource_id: 'r', column: '  ', aggregate: 'avg' })).toBe(false)
     expect(isIndicatorComplete({ resource_id: 'r', column: null, aggregate: 'count' })).toBe(true)
     expect(isIndicatorComplete({ resource_id: 'r', column: 'x', aggregate: 'max' })).toBe(true)
   })

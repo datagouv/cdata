@@ -2,7 +2,9 @@ import type { TabularAggregateType } from '../functions/tabularApi'
 import type { Owned, OwnedWithId } from './owned'
 import type { ColumnType } from '../components/TabularExplorer/types'
 
-export type FilterCondition = 'exact' | 'differs' | 'is_null' | 'is_not_null' | 'greater' | 'less' | 'strictly_greater' | 'strictly_less'
+// Mirrors the choices of Filter.condition in udata (core/visualizations/models.py).
+export const FILTER_CONDITIONS = ['exact', 'differs', 'is_null', 'is_not_null', 'greater', 'less', 'strictly_greater', 'strictly_less'] as const
+export type FilterCondition = typeof FILTER_CONDITIONS[number]
 export type Filter = {
   _cls: 'Filter'
   column: string

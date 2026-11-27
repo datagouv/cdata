@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { createChart, deleteChart } from './fixtures'
+import { createChart, deleteVisualization } from './fixtures'
 
 test('the edit page of another visualization type shows the unsupported state', async ({ page }) => {
   const chart = await createChart(page.request, { title: `Edit page unsupported ${Date.now()}` })
@@ -17,6 +17,6 @@ test('the edit page of another visualization type shows the unsupported state', 
     await expect(page.getByLabel('Titre')).toHaveCount(0)
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })

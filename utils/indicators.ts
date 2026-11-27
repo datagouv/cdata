@@ -1,8 +1,9 @@
+import { aggregateNeedsColumn } from '@datagouv/components-next'
 import type { ColumnDefinition, TabularAggregateType } from '@datagouv/components-next'
 import { getSerieColumnYOptions } from '~/utils/charts'
 
 export function indicatorColumnOptions(aggregate: TabularAggregateType, columns: Array<ColumnDefinition>): Array<ColumnDefinition> {
-  return getSerieColumnYOptions(aggregate === 'count' ? 'none' : aggregate, columns).filter(column => column.name !== '__id')
+  return getSerieColumnYOptions(aggregateNeedsColumn(aggregate) ? aggregate : 'none', columns)
 }
 
 export function keepIndicatorColumn(column: string | null, aggregate: TabularAggregateType, columns: Array<ColumnDefinition>): string | null {

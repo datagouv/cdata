@@ -1,6 +1,6 @@
 import { RiBarChartBoxLine, RiNumbersLine } from '@remixicon/vue'
 import { describe, expect, it } from 'vitest'
-import { isChart, isIndicator, visualizationClass, visualizationTypeIcon, visualizationTypeLabel, visualizationTypeOptions } from '~/datagouv-components/src/functions/visualizations'
+import { isChart, isIndicator, normalizeUnit, unitParts, visualizationTypeIcon, visualizationTypeLabel, visualizationTypeOptions } from '~/datagouv-components/src/functions/visualizations'
 import type { Visualization } from '~/datagouv-components/src/types/visualizations'
 
 const t = (key: string, options?: Record<string, string | number> | number) =>
@@ -9,23 +9,10 @@ const t = (key: string, options?: Record<string, string | number> | number) =>
 const chart = { class: 'Chart', series: [] } as unknown as Visualization
 const indicator = { class: 'Indicator' } as unknown as Visualization
 const map = { class: 'Map' } as unknown as Visualization
-// udata before visualizations sends charts without `class`
-const legacyChart = { series: [] } as unknown as Visualization
-
-describe('visualizationClass', () => {
-  it('reads the class', () => {
-    expect(visualizationClass(map)).toBe('Map')
-  })
-
-  it('reads a chart of an older udata, which sends no class', () => {
-    expect(visualizationClass(legacyChart)).toBe('Chart')
-  })
-})
 
 describe('isChart', () => {
-  it('accepts a chart, with or without class', () => {
+  it('accepts a chart', () => {
     expect(isChart(chart)).toBe(true)
-    expect(isChart(legacyChart)).toBe(true)
   })
 
   it('refuses another class', () => {
@@ -34,9 +21,8 @@ describe('isChart', () => {
 })
 
 describe('visualizationTypeLabel', () => {
-  it('labels a chart, with or without class', () => {
+  it('labels a chart', () => {
     expect(visualizationTypeLabel(chart, t)).toBe('Graphique')
-    expect(visualizationTypeLabel(legacyChart, t)).toBe('Graphique')
   })
 
   it('names the class it does not support', () => {
@@ -48,7 +34,6 @@ describe('isIndicator', () => {
   it('tells an indicator', () => {
     expect(isIndicator(indicator)).toBe(true)
     expect(isIndicator(chart)).toBe(false)
-    expect(isIndicator(legacyChart)).toBe(false)
     expect(isIndicator(map)).toBe(false)
   })
 })
@@ -60,10 +45,10 @@ describe('visualizationTypeLabel for an indicator', () => {
 })
 
 describe('visualizationTypeOptions', () => {
-  it('lists the visualization types', () => {
-    expect(visualizationTypeOptions(t).map(o => [o.class, o.filter, o.label, o.pluralLabel, o.icon])).toEqual([
-      ['Chart', 'chart', 'Graphique', 'Graphiques', RiBarChartBoxLine],
-      ['Indicator', 'indicator', 'Chiffre clé', 'Chiffres clés', RiNumbersLine],
+  it('lists the visualization types by their class, the value the API filters on', () => {
+    expect(visualizationTypeOptions(t)).toEqual([
+      { class: 'Chart', label: 'Graphique', pluralLabel: 'Graphiques', icon: RiBarChartBoxLine },
+      { class: 'Indicator', label: 'Chiffre clé', pluralLabel: 'Chiffres clés', icon: RiNumbersLine },
     ])
   })
 })
@@ -72,5 +57,33 @@ describe('visualizationTypeIcon', () => {
   it('gives each type its own icon', () => {
     expect(visualizationTypeIcon('Chart')).toBe(RiBarChartBoxLine)
     expect(visualizationTypeIcon('Indicator')).toBe(RiNumbersLine)
+  })
+})
+
+describe('normalizeUnit', () => {
+  it('trims the unit', () => {
+    expect(normalizeUnit(' € ')).toBe('€')
+  })
+
+  it('stores a missing or blank unit as null', () => {
+    expect(normalizeUnit('')).toBeNull()
+    expect(normalizeUnit('  ')).toBeNull()
+    expect(normalizeUnit(null)).toBeNull()
+  })
+})
+
+describe('unitParts', () => {
+  it('puts the unit after the value by default', () => {
+    expect(unitParts('3', 'kg', 'suffix')).toEqual(['3', 'kg'])
+    expect(unitParts('3', 'kg', null)).toEqual(['3', 'kg'])
+  })
+
+  it('puts a prefix unit first', () => {
+    expect(unitParts('3', '€', 'prefix')).toEqual(['€', '3'])
+  })
+
+  it('gives the value alone without a unit, a blank one included', () => {
+    expect(unitParts('3', null, 'prefix')).toEqual(['3'])
+    expect(unitParts('3', ' ', 'suffix')).toEqual(['3'])
   })
 })

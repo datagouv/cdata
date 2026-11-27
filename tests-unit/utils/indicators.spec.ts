@@ -3,7 +3,6 @@ import type { ColumnDefinition } from '@datagouv/components-next'
 import { indicatorColumnOptions, indicatorColumnValue, keepIndicatorColumn } from '~/utils/indicators'
 
 const COLUMNS: Array<ColumnDefinition> = [
-  { name: '__id', type: 'number' },
   { name: 'region', type: 'text' },
   { name: 'n', type: 'number' },
 ]
@@ -25,7 +24,7 @@ describe('keepIndicatorColumn', () => {
 
 describe('indicatorColumnValue', () => {
   it('shows the column from the resource, a column the resource does not list, or none', () => {
-    expect(indicatorColumnValue('n', COLUMNS)).toBe(COLUMNS[2])
+    expect(indicatorColumnValue('n', COLUMNS)).toBe(COLUMNS[1])
     expect(indicatorColumnValue('Nombre de logements', [])).toEqual({ name: 'Nombre de logements', type: 'text' })
     expect(indicatorColumnValue(null, COLUMNS)).toBeNull()
   })

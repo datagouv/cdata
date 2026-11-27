@@ -1,6 +1,6 @@
 import type { Chart } from '@datagouv/components-next'
 import { test, expect } from '../base'
-import { createChart, deleteChart, RESOURCE_ID } from './fixtures'
+import { createChart, deleteVisualization, RESOURCE_ID } from './fixtures'
 
 test.use({ allowedConsoleMessages: ['No match found for location with path "/design/chart"'] })
 
@@ -39,7 +39,7 @@ test.describe('chart cards', () => {
 
   test.afterEach(async ({ request }) => {
     for (const id of createdIds.splice(0)) {
-      await deleteChart(request, id)
+      await deleteVisualization(request, id)
     }
   })
 

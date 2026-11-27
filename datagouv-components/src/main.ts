@@ -42,8 +42,6 @@ import Badge from './components/Badge.vue'
 import BannerAction from './components/BannerAction.vue'
 import BlankState from './components/BlankState.vue'
 import BrandedButton from './components/BrandedButton.vue'
-import ChartBadge from './components/ChartBadge.vue'
-import ChartCard from './components/ChartCard.vue'
 import CopyButton from './components/CopyButton.vue'
 import DataserviceBadge from './components/DataserviceBadge.vue'
 import DataserviceCard from './components/DataserviceCard.vue'
@@ -113,6 +111,8 @@ import Tooltip from './components/Tooltip.vue'
 import Toggletip from './components/Toggletip.vue'
 import TopicCard from './components/TopicCard.vue'
 import TranslationT from './components/TranslationT.vue'
+import VisualizationBadge from './components/VisualizationBadge.vue'
+import VisualizationCard from './components/VisualizationCard.vue'
 import SegmentedControl from './components/SegmentedControl.vue'
 import GlobalSearch from './components/Search/GlobalSearch.vue'
 import SearchInput from './components/Search/SearchInput.vue'
@@ -173,6 +173,7 @@ export * from './functions/charts'
 export * from './functions/indicators'
 export * from './functions/visualizations'
 export { CHART_PAGE_SIZE } from './functions/chartData'
+export { FILTER_CONDITIONS } from './types/visualizations'
 export * from './types/access_types'
 
 export type {
@@ -395,8 +396,6 @@ export {
   BannerAction,
   BlankState,
   BrandedButton,
-  ChartBadge,
-  ChartCard,
   CopyButton,
   DataserviceBadge,
   DataserviceCard,
@@ -471,6 +470,8 @@ export {
   TopicCard,
   TranslationT,
   UserActivityList,
+  VisualizationBadge,
+  VisualizationCard,
   GlobalSearch,
   SegmentedControl,
   SearchInput,

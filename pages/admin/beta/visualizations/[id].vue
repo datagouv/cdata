@@ -35,7 +35,7 @@
         data-testid="visualization-unsupported"
         :icon="RiErrorWarningLine"
         :title="t('Ce type de visualisation ne peut pas encore être modifié')"
-        :description="t('Les visualisations « {class} » ne s’éditent pas encore ici.', { class: visualizationClass(visualization) })"
+        :description="t('Les visualisations « {class} » ne s’éditent pas encore ici.', { class: visualization.class })"
       >
         <template #actions>
           <BrandedButton
@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import type { ChartForm, IndicatorForm, Visualization } from '@datagouv/components-next'
-import { BlankState, BrandedButton, isChart, isIndicator, LoadingBlock, toChartForm, toIndicatorForm, visualizationClass } from '@datagouv/components-next'
+import { BlankState, BrandedButton, isChart, isIndicator, LoadingBlock, toChartForm, toIndicatorForm } from '@datagouv/components-next'
 import { RiErrorWarningLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ChartConfigurator from '~/components/Charts/ChartConfigurator.vue'

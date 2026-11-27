@@ -3,8 +3,10 @@ import type { ColumnType, TabularProfile } from '../components/TabularExplorer/t
 import type { TranslationFunction } from '../composables/useTranslation'
 import { CHART_PAGE_SIZE } from './chartData'
 import { resolveColumnType } from './tabular'
+import { TABULAR_ROW_ID_COLUMN } from './tabularApi'
+import { normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualizations'
 
-// Size of the saved chart image: twice the 224×160 media box of ChartCard (ObjectCard
+// Size of the saved chart image: twice the 224×160 media box of VisualizationCard (ObjectCard
 // media-size="xl"), which the API brings back within 250px. Fixed, so the preview size
 // on screen does not matter.
 export const CHART_IMAGE_WIDTH = 448
@@ -48,7 +50,7 @@ export function chartContentToForm(chart: ChartContent) {
       label: chart.y_axis.label || '',
       min: chart.y_axis.min ?? null,
       max: chart.y_axis.max ?? null,
-      unit: chart.y_axis.unit || '',
+      unit: chart.y_axis.unit ?? '',
       unit_position: chart.y_axis.unit_position || 'suffix',
     },
     // Field by field: a series from the assistant may carry keys the form does not know.
@@ -98,7 +100,7 @@ export function toChartApi(chartForm: ChartForm): ChartForApi {
       label: chartForm.y_axis.label ?? null,
       min: chartForm.y_axis.min ?? null,
       max: chartForm.y_axis.max ?? null,
-      unit: chartForm.y_axis.unit ?? null,
+      unit: normalizeUnit(chartForm.y_axis.unit),
       unit_position: chartForm.y_axis.unit_position ?? null,
     },
     series: chartForm.series.map(serie => ({
@@ -112,7 +114,7 @@ export function toChartApi(chartForm: ChartForm): ChartForApi {
 }
 
 export function buildColumnsFromProfile(profile: { profile: TabularProfile }): Array<ColumnDefinition> {
-  return profile.profile.header.map((name) => {
+  return profile.profile.header.filter(name => name !== TABULAR_ROW_ID_COLUMN).map((name) => {
     const colInfo = profile.profile.columns[name]
     const isCategorical = profile.profile.categorical?.includes(name) ?? false
     // The chart stack only branches on 'number' and 'date' (continuous axis,
@@ -142,8 +144,7 @@ export function fitsInChart(column: ColumnDefinition): boolean {
  * chart is not truncated; the first column when none does.
  */
 export function defaultXColumn(columns: Array<ColumnDefinition>): ColumnDefinition | undefined {
-  const candidates = columns.filter(column => column.name !== '__id')
-  return candidates.find(fitsInChart) ?? candidates[0]
+  return columns.find(fitsInChart) ?? columns[0]
 }
 
 function normalizeProfileNumber(value: number | string | undefined, type: ColumnType): number | undefined {
@@ -162,9 +163,7 @@ export function formatYAxisValue(value: number, locale: string, yAxis: Pick<YAxi
   const options: Intl.NumberFormatOptions = Math.abs(value) >= 1000
     ? { notation: 'compact', maximumFractionDigits: 2 }
     : { maximumFractionDigits: 10 }
-  const formatted = new Intl.NumberFormat(locale, options).format(value)
-  if (!yAxis.unit) return formatted
-  return yAxis.unit_position === 'prefix' ? `${yAxis.unit} ${formatted}` : `${formatted} ${yAxis.unit}`
+  return unitParts(new Intl.NumberFormat(locale, options).format(value), yAxis.unit, yAxis.unit_position).join(UNIT_SEPARATOR)
 }
 
 /** Legend and tooltip name of a series: the calculation spelled out, not the `column__sum` key. */

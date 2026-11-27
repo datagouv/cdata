@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { createChart, deleteChart } from './fixtures'
+import { createChart, deleteVisualization } from './fixtures'
 
 test('the old chart admin URLs land on the visualization ones', async ({ page, request }) => {
   const chart = await createChart(page.request, { title: `Legacy urls ${Date.now()}` })
@@ -23,6 +23,6 @@ test('the old chart admin URLs land on the visualization ones', async ({ page, r
     await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
