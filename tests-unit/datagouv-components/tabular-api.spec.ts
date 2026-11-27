@@ -154,4 +154,15 @@ describe('fetchTabularData', () => {
     expect(raw).toContain(`&columns=${param},y&${param}__sort=asc`)
     expect(aggregated).toContain(`&${param}__groupby&${param}__sum`)
   })
+
+  it('sends an aggregate without group by', async () => {
+    await fetchTabularData(config, { resourceId: 'r', page: 1, pageSize: 1, aggregation: { column: 'Nb. habitants', type: 'sum' } })
+    const url = String(ofetchMock.mock.calls[0]![0])
+    expect(url).toBe('https://tabular.example.com/api/resources/r/data/?page=1&page_size=1&Nb.%2520habitants__sum')
+  })
+
+  it('keeps a raw series without group by', async () => {
+    await fetchTabularData(config, { resourceId: 'r', page: 1, pageSize: 50, groupBy: 'year' })
+    expect(String(ofetchMock.mock.calls[0]![0])).not.toContain('__groupby')
+  })
 })
