@@ -23,7 +23,7 @@ import type { Site } from './types/site'
 import type { BadgeTone, Weight, WellType } from './types/ui'
 import type { User, UserReference } from './types/users'
 import type { Report, ReportSubject, ReportReason } from './types/reports'
-import type { VisualizationBase, Visualization, VisualizationClass, UnsupportedVisualization, VisualizationForApi, Chart, ChartForm, ChartForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
+import type { VisualizationBase, Visualization, VisualizationClass, UnsupportedVisualization, VisualizationForApi, Chart, ChartForm, ChartForApi, Indicator, IndicatorForm, IndicatorForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
 import type { ColumnFilters, ColumnType, TabularRow, TabularUrlAlias } from './components/TabularExplorer/types'
 import type { GlobalSearchConfig, SearchType, SearchTypeConfig, SortOption, HiddenFilter, BuiltInFilterKey, DatasetSearchConfig, DatasetSearchFilters, DataserviceSearchConfig, DataserviceSearchFilters, ReuseSearchConfig, ReuseSearchFilters, OrganizationSearchConfig, OrganizationSearchFilters, TopicSearchConfig, TopicSearchFilters } from './types/search'
 import { getDefaultDatasetConfig, getDefaultDataserviceConfig, getDefaultReuseConfig, getDefaultOrganizationConfig, getDefaultTopicConfig, getDefaultGlobalSearchConfig, defaultDatasetSortOptions, defaultDataserviceSortOptions, defaultReuseSortOptions, defaultOrganizationSortOptions } from './types/search'
@@ -120,6 +120,7 @@ import SearchableSelect from './components/Form/SearchableSelect.vue'
 import SelectGroup from './components/Form/SelectGroup.vue'
 import Listbox from './components/Form/Listbox.vue'
 import InfiniteLoader from './components/InfiniteLoader.vue'
+import IndicatorViewer from './components/Visualization/IndicatorViewer.vue'
 import TabularActiveFilters from './components/TabularExplorer/TabularActiveFilters.vue'
 import TabularExplorer from './components/TabularExplorer/TabularExplorer.vue'
 import TabularMobileFilters from './components/TabularExplorer/TabularMobileFilters.vue'
@@ -169,6 +170,7 @@ export * from './functions/tabular'
 export * from './functions/users'
 export * from './functions/tabularApi'
 export * from './functions/charts'
+export * from './functions/indicators'
 export * from './functions/visualizations'
 export { CHART_PAGE_SIZE } from './functions/chartData'
 export * from './types/access_types'
@@ -302,6 +304,9 @@ export type {
   Chart,
   ChartForm,
   ChartForApi,
+  Indicator,
+  IndicatorForm,
+  IndicatorForApi,
   CombinedSort,
   ColumnDefinition,
   ColumnFilters,
@@ -473,6 +478,7 @@ export {
   SelectGroup,
   Listbox,
   InfiniteLoader,
+  IndicatorViewer,
   TabularActiveFilters,
   TabularExplorer,
   TabularMobileFilters,
