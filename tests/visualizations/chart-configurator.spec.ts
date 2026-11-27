@@ -528,7 +528,7 @@ test('y-axis columns should not be empty after selecting resource from loaded ch
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
 
-  await page.goto(`/admin/beta/charts/${chartData.id}`)
+  await page.goto(`/admin/beta/visualizations/${chartData.id}`)
   await page.waitForLoadState('networkidle')
 
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -574,7 +574,7 @@ test('x-axis dropdown should show columns from all chart resources after loading
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
 
-  await page.goto(`/admin/beta/charts/${chartData.id}`)
+  await page.goto(`/admin/beta/visualizations/${chartData.id}`)
   await page.waitForLoadState('networkidle')
 
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -654,7 +654,7 @@ test('filter groups are sent as or params to tabular-api with synced combinator 
 
 test('opens on the assistant panel with its suggestions and context once a resource is chosen', async ({ page }) => {
   await mockTabular(page)
-  await page.goto('/admin/beta/chart')
+  await page.goto('/admin/beta/visualization')
   await page.waitForLoadState('networkidle')
 
   await expect(page.getByRole('tab', { name: 'Assistant' })).toHaveAttribute('aria-selected', 'true')
@@ -722,7 +722,7 @@ test('opens an existing chart on the manual editing tab', async ({ page }) => {
   const chart = await createChart(page.request, { title: `Chart configurator default tab ${Date.now()}` })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByRole('tab', { name: 'Édition manuelle' })).toHaveAttribute('aria-selected', 'true')
@@ -814,7 +814,7 @@ test('editing a chart PATCHes the value limit with the x axis', async ({ page })
   const chart = await createChart(page.request, { title: `Chart configurator limit ${Date.now()}` })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
 
@@ -845,7 +845,7 @@ test('changing the x column moves every count series to it', async ({ page }) =>
   })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
 
@@ -968,7 +968,7 @@ test.describe('when a resource profile cannot be read', () => {
         saved = route.request().postDataJSON()
         await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
       })
-      await page.goto(`/admin/beta/charts/${chart.id}`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
       await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
       await page.getByRole('button', { name: 'Sauvegarder le graphique' }).click()
       await expect.poll(() => saved).not.toBeNull()
@@ -1077,7 +1077,7 @@ test.describe('for users without organizations', () => {
     const me = await meResponse.json() as { organizations: Array<unknown> }
     expect(me.organizations).toHaveLength(0)
 
-    await page.goto('/admin/beta/chart')
+    await page.goto('/admin/beta/visualization')
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByTestId('producer-select')).toBeVisible()
@@ -1201,7 +1201,7 @@ test.describe('a chart whose series differ in type or filter', () => {
     } as never)
     try {
       await mockTabular(page)
-      await page.goto(`/admin/beta/charts/${chart.id}`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
       await expect(page.getByTestId('chart-mixed-series')).toBeVisible()
       const save = page.getByRole('button', { name: 'Sauvegarder le graphique' })
       await expect(save).toBeDisabled()
@@ -1265,7 +1265,7 @@ test.describe('when a chart of several series changes resource', () => {
         saved = route.request().postDataJSON()
         await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
       })
-      await page.goto(`/admin/beta/charts/${chart.id}`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
       const save = page.getByRole('button', { name: 'Sauvegarder le graphique' })
       await expect(save).toBeEnabled()
       await save.click()

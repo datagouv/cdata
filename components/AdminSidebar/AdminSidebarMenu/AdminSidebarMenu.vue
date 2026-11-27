@@ -159,7 +159,7 @@
             <AdminSidebarLink
               :icon="RiPieChartLine"
               :label="$t('Visualisations')"
-              to="/admin/site/charts"
+              to="/admin/site/visualizations"
             />
             <AdminSidebarLink
               :icon="RiBuilding2Line"

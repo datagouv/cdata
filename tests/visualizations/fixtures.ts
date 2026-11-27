@@ -1,9 +1,9 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import type { Chart } from '@datagouv/components-next'
+import type { Chart, Indicator, TabularAggregateType } from '@datagouv/components-next'
 import { expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { clickOutside } from '../helpers'
+import { clickOutside, gotoHydrated } from '../helpers'
 import { ASSISTANT_CHAT_PATH } from '../assistantApi'
 import profile from './profile.json' with { type: 'json' }
 import data from './data.json' with { type: 'json' }
@@ -26,16 +26,15 @@ export async function mockTabular(page: Page) {
   })
 }
 
-/**
- * Sets up the chart configurator with the shared test resource, described by
- * the recorded profile.
- * Selects "Admin User" as producer, the fixture dataset, and its first resource.
- */
-export async function setupChart(page: Page) {
-  await mockTabular(page)
-  await page.goto('/admin/beta/chart')
-  await page.waitForLoadState('networkidle')
+// Playwright tries the latest route first: called after `mockTabular`, it takes over the data and leaves the profile to `mockTabular`.
+export async function mockIndicatorData(page: Page, row: Record<string, unknown>, total = 1) {
+  await page.route('**/api/resources/*/data/*', async (route) => {
+    await route.fulfill({ json: { data: [row], links: {}, meta: { page: 1, page_size: 1, total } } })
+  })
+}
 
+/** Selects "Admin User" as producer, the fixture dataset, and its first resource in the source band. */
+export async function selectSource(page: Page) {
   // Click the HeadlessUI toggle button covering the input: in the narrow source band,
   // clicking the center of the wrapper can land outside it and never open the listbox.
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -58,12 +57,18 @@ export async function setupChart(page: Page) {
   await resourceSelect.selectOption({ index: 1 })
 
   await resourceProfilePromise
-  await page.waitForTimeout(300) // necessary to wait for the watch, no real async to check
+  await expect(page.getByTestId('source-status')).toHaveText(/^\d+ colonnes? disponibles?$/)
+}
+
+export async function setupChart(page: Page) {
+  await mockTabular(page)
+  await gotoHydrated(page, '/admin/beta/visualization')
+  await selectSource(page)
 
   // The assistant is the default panel: most specs drive the form.
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
   await expect(page.getByLabel('Titre')).toBeVisible()
-  expect(await page.getByPlaceholder('Rechercher une colonne à afficher...').inputValue()).toBe('année_publication')
+  await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveValue('année_publication')
 }
 
 export type SetupAndSaveChartOptions = {
@@ -150,6 +155,33 @@ export async function createChart(request: APIRequestContext, options: CreateCha
   }
 
   return chart
+}
+
+export type CreateIndicatorOptions = {
+  title: string
+  aggregate?: TabularAggregateType
+  column?: string | null
+  unit?: string | null
+}
+
+export async function createIndicator(request: APIRequestContext, options: CreateIndicatorOptions): Promise<Indicator> {
+  const response = await request.post(`${API_BASE_URL}/api/1/visualizations/`, {
+    data: {
+      class: 'Indicator',
+      title: options.title,
+      description: `Description de ${options.title}.`,
+      private: false,
+      resource_id: RESOURCE_ID,
+      aggregate: options.aggregate ?? 'count',
+      column: options.column ?? null,
+      filters: null,
+      unit: options.unit ?? null,
+      unit_position: 'suffix',
+      extras: {},
+    },
+  })
+  if (!response.ok()) throw new Error(`Indicator creation failed: ${response.status()} ${await response.text()}`)
+  return await response.json() as Indicator
 }
 
 export async function deleteChart(request: APIRequestContext, id: string): Promise<void> {

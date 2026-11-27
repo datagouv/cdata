@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { ChartForm, ColumnDefinition, DataSeriesForm } from '@datagouv/components-next'
+import type { ChartForm, ColumnDefinition, DataSeriesForm, TranslationFunction } from '@datagouv/components-next'
 import { toChartApi } from '~/datagouv-components/src/functions/charts'
-import { applySerieCalculation, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
 
 describe('keepValidSortCombined', () => {
   it('returns empty string when current sort is empty', () => {
@@ -100,5 +100,25 @@ describe('getSerieColumnYOptions', () => {
 
   it('offers every column for raw values', () => {
     expect(getSerieColumnYOptions('none', COLUMNS).map(c => c.name)).toEqual(['region', 'logements', 'taux'])
+  })
+})
+
+describe('aggregateOptions', () => {
+  const t: TranslationFunction = key => key
+
+  it('lists the calculations of a series or a key figure, all enabled with a number column', () => {
+    expect(aggregateOptions(t, COLUMNS).map(option => [option.value, option.label, option.disabled])).toEqual([
+      ['count', 'Compter les lignes', false],
+      ['sum', 'Somme', false],
+      ['avg', 'Moyenne', false],
+      ['min', 'Minimum', false],
+      ['max', 'Maximum', false],
+    ])
+  })
+
+  it('disables the numeric calculations without a number column', () => {
+    const textColumns = COLUMNS.filter(column => column.type !== 'number')
+    expect(aggregateOptions(t, textColumns).filter(option => !option.disabled).map(option => option.value)).toEqual(['count'])
+    expect(aggregateOptions(t, []).filter(option => !option.disabled).map(option => option.value)).toEqual(['count'])
   })
 })

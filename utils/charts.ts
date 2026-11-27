@@ -1,4 +1,4 @@
-import type { ColumnDefinition, DataSeriesForm, TabularAggregateType } from '@datagouv/components-next'
+import type { ColumnDefinition, DataSeriesForm, TabularAggregateType, TranslationFunction } from '@datagouv/components-next'
 
 /**
  * Keep a combined sort value only if it still exists among the available options.
@@ -13,6 +13,17 @@ export function keepValidSortCombined<T extends string>(currentSortCombined: T, 
 
 /** What the Y axis shows: an aggregate of a column, or its raw values ('none'). */
 export type SerieCalculation = TabularAggregateType | 'none'
+
+export function aggregateOptions(t: TranslationFunction, columns: Array<ColumnDefinition>): Array<{ value: TabularAggregateType, label: string, disabled: boolean }> {
+  const noNumberColumn = !columns.some(column => column.type === 'number')
+  return [
+    { value: 'count', label: t('Compter les lignes'), disabled: false },
+    { value: 'sum', label: t('Somme'), disabled: noNumberColumn },
+    { value: 'avg', label: t('Moyenne'), disabled: noNumberColumn },
+    { value: 'min', label: t('Minimum'), disabled: noNumberColumn },
+    { value: 'max', label: t('Maximum'), disabled: noNumberColumn },
+  ]
+}
 
 export function getSerieCalculation(serie: Pick<DataSeriesForm, 'aggregate_y'>): SerieCalculation {
   return serie.aggregate_y || 'none'
