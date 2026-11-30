@@ -674,6 +674,6 @@ const practices = [
   'Icône à gauche pour une action, à droite pour une destination. Ne pas ajouter d\'icône décorative qui n\'apporte pas de sens.',
   'Laisser au moins 12 px (gap-3) entre des boutons xs ou 2xs empilés ou alignés, et entre des liens tertiaires empilés : sur écran tactile, leurs zones de 44 px se chevauchent sinon, et un tap peut ouvrir le bouton voisin.',
   'Garder la même taille dans un même groupe de boutons. sm par défaut, xs dans l\'admin et pour les actions secondaires, 2xs seulement dans les barres d\'outils denses.',
-  'Les classes du parent servent à placer le bouton (marges, largeur, affichage). Passer par les props pour la couleur, la taille ou l\'état, plutôt que par des classes qui les écraseraient.',
+  'Les classes du parent servent à placer le bouton (marges, largeur, affichage). Passer par les props pour la couleur, la taille ou l\'état, plutôt que par des classes qui les écraseraient. Pour positionner un bouton (absolute, fixed, sticky), positionner son conteneur : le bouton est déjà en relative, pour sa zone tactile.',
 ]
 </script>
