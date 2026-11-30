@@ -45,3 +45,19 @@ test('a flush button lines its icon up with the surrounding text', async ({ page
   // The frame (visible on hover) overflows on the flush side
   expect(frame!.x).toBeLessThan(text!.x)
 })
+
+test('a disabled link is announced as a disabled link and leads nowhere', async ({ page }) => {
+  const section = page.locator('#lien')
+  const link = section.getByRole('link', { name: 'Lien désactivé' })
+
+  await expect(link).toHaveAttribute('aria-disabled', 'true')
+  await expect(link).not.toHaveAttribute('href')
+
+  await section.getByRole('link', { name: /Consulter le guide/ }).focus()
+  await page.keyboard.press('Tab')
+  await expect(link).not.toBeFocused()
+
+  await link.click({ force: true })
+  await expect(link).not.toBeFocused()
+  await expect(page).toHaveURL(/\/design\/buttons/)
+})

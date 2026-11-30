@@ -1,12 +1,11 @@
 <template>
   <component
-    :is="href ? (isDisabled ? 'span' : AppLink) : 'button'"
+    :is="href ? (isDisabled ? 'a' : AppLink) : 'button'"
     v-bind="$attrs"
     :class="buttonClasses"
     :to="href && !isDisabled ? href : undefined"
     :type="href ? undefined : (type || 'button')"
     :role="href && isDisabled ? 'link' : undefined"
-    :tabindex="href && isDisabled ? -1 : undefined"
     :aria-disabled="isDisabled ? 'true' : undefined"
     :aria-busy="loading ? 'true' : undefined"
     :aria-label="ariaLabel"
@@ -294,7 +293,9 @@ const ariaLabel = computed(() => {
 // attribute: it stays focusable, so keyboard and screen reader users keep their
 // place while it loads and can still reach it to read why it is disabled.
 // Its activation (and form submission for `type="submit"`) is blocked here,
-// before the listeners set by the parent. A disabled link is rendered as a `<span>`.
+// before the listeners set by the parent. A disabled link has no `disabled` in HTML:
+// it is rendered as an `<a>` without `href` (out of the tab order, leading nowhere),
+// with `role="link"` so that it is still announced as a disabled link.
 function preventWhenDisabled(event: Event) {
   if (!isDisabled.value) return
   event.preventDefault()
