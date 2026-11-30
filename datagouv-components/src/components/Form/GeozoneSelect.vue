@@ -1,5 +1,7 @@
 <template>
+  <!-- Remount when levels change so the initial suggestions are refetched with them -->
   <SearchableSelect
+    :key="levels?.join(',')"
     v-model="model"
     :options="[]"
     :suggest="suggestGeozones"
