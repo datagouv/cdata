@@ -44,6 +44,13 @@ const searchConfig: GlobalSearchConfig = [
     basicFilters: ['organization', 'organization_badge', 'tag', 'format', 'license', 'schema', 'geozone', 'granularity'],
   },
   {
+    class: 'datasets',
+    key: 'regional-datasets',
+    name: 'Régions et départements',
+    basicFilters: ['geozone', 'organization', 'tag'],
+    geozoneLevels: ['fr:region', 'fr:departement'],
+  },
+  {
     class: 'dataservices',
     basicFilters: ['organization', 'is_restricted'],
   },

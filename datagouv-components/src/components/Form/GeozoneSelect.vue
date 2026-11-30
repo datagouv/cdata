@@ -34,6 +34,12 @@ const props = defineProps<{
   levels?: string[]
 }>()
 
+// `/api/1/spatial/zone/<id>/` returns a GeoJSON feature (without geometry)
+type SpatialZoneFeature = {
+  id: string
+  properties: Omit<SpatialZone, 'id'>
+}
+
 const model = defineModel<SpatialZone | null>({ default: null })
 const id = defineModel<string | undefined>('id')
 
@@ -45,20 +51,15 @@ const { fetching } = useAsyncSelectModelSync({
   id,
   getId: z => z.id,
   fetchById: async (zoneId) => {
-    // Not restricted to `levels`, so a zone already in the URL is still displayed
-    const zones = await suggestGeozones(zoneId, false)
-    return zones.find(z => z.id === zoneId) ?? null
+    const { id, properties: { code, level, name, uri } } = await ofetch<SpatialZoneFeature>(`/api/1/spatial/zone/${zoneId}/`, { baseURL: config.apiBase })
+    return { id, code, level, name, uri }
   },
 })
 
-async function suggestGeozones(q: string, filterLevels = true) {
+async function suggestGeozones(q: string) {
   return await ofetch<SpatialZone[]>('/api/1/spatial/zones/suggest/', {
     baseURL: config.apiBase,
-    query: {
-      q,
-      size: 20,
-      ...(filterLevels && props.levels?.length ? { level: props.levels } : {}),
-    },
+    query: { q, size: 20, level: props.levels },
   })
 }
 </script>
