@@ -257,7 +257,7 @@
           <div class="fr-header__tools">
             <div class="fr-header__tools-links">
               <ClientOnly v-if="me">
-                <ul class="list-none flex -me-4">
+                <ul class="list-none flex">
                   <li class="flex gap-2 items-center">
                     <BrandedButton
                       :href="me.page"
@@ -378,6 +378,7 @@
                       type="button"
                       color="tertiary"
                       :icon="RiLogoutBoxRLine"
+                      flush="end"
                       @click="logout"
                     >
                       {{ $t('Se déconnecter') }}
@@ -387,7 +388,7 @@
               </ClientOnly>
               <ul
                 v-else
-                class="list-none flex -me-4"
+                class="list-none flex"
               >
                 <li>
                   <BrandedButton
@@ -403,6 +404,7 @@
                     color="tertiary"
                     :href="{ path: '/register', query: { next: nextAfterAuth } }"
                     :icon="RiAccountCircleLine"
+                    flush="end"
                   >
                     {{ $t("S'enregistrer") }}
                   </BrandedButton>
