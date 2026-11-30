@@ -15,7 +15,7 @@
     <span
       v-if="icon || loading"
       class="inline-flex flex-none items-center justify-center"
-      :class="[sizeClasses.symbol, { 'order-1': iconRight, 'absolute top-1/2 left-1/2 -translate-1/2': isLoadingOverlay }]"
+      :class="{ 'order-1': iconRight, 'absolute top-1/2 left-1/2 -translate-1/2': isLoadingOverlay }"
     >
       <RiLoader4Line
         v-if="loading"
@@ -186,7 +186,6 @@ type SizeClasses = {
   paddingY: string
   square: string
   mobileSquare: string
-  symbol: string
   icon: string
   start: SideClasses
   end: SideClasses
@@ -198,7 +197,6 @@ const SIZES: Record<Size, SizeClasses> = {
     paddingY: 'py-1.5',
     square: 'min-w-12 p-0',
     mobileSquare: 'max-sm:min-w-12 max-sm:p-0',
-    symbol: 'w-5 min-h-5',
     icon: 'size-5',
     start: { padding: 'ps-5', paddingIcon: 'ps-4', flush: '-ms-[calc(--spacing(5)+1px)]', flushIcon: '-ms-[calc(--spacing(4)+1px)]', flushSquare: '-ms-3.5' },
     end: { padding: 'pe-5', paddingIcon: 'pe-4', flush: '-me-[calc(--spacing(5)+1px)]', flushIcon: '-me-[calc(--spacing(4)+1px)]', flushSquare: '-me-3.5' },
@@ -208,7 +206,6 @@ const SIZES: Record<Size, SizeClasses> = {
     paddingY: 'py-1.5',
     square: 'min-w-10 p-0',
     mobileSquare: 'max-sm:min-w-10 max-sm:p-0',
-    symbol: 'w-4 min-h-4',
     icon: 'size-4',
     start: { padding: 'ps-4', paddingIcon: 'ps-3', flush: '-ms-[calc(--spacing(4)+1px)]', flushIcon: '-ms-[calc(--spacing(3)+1px)]', flushSquare: '-ms-3' },
     end: { padding: 'pe-4', paddingIcon: 'pe-3', flush: '-me-[calc(--spacing(4)+1px)]', flushIcon: '-me-[calc(--spacing(3)+1px)]', flushSquare: '-me-3' },
@@ -218,7 +215,6 @@ const SIZES: Record<Size, SizeClasses> = {
     paddingY: 'py-1',
     square: 'min-w-8 p-0',
     mobileSquare: 'max-sm:min-w-8 max-sm:p-0',
-    symbol: 'w-4 min-h-4',
     icon: 'size-4',
     start: { padding: 'ps-3', paddingIcon: 'ps-2', flush: '-ms-[calc(--spacing(3)+1px)]', flushIcon: '-ms-[calc(--spacing(2)+1px)]', flushSquare: '-ms-2' },
     end: { padding: 'pe-3', paddingIcon: 'pe-2', flush: '-me-[calc(--spacing(3)+1px)]', flushIcon: '-me-[calc(--spacing(2)+1px)]', flushSquare: '-me-2' },
@@ -228,7 +224,6 @@ const SIZES: Record<Size, SizeClasses> = {
     paddingY: 'py-0.5',
     square: 'min-w-7 p-0',
     mobileSquare: 'max-sm:min-w-7 max-sm:p-0',
-    symbol: 'w-4 min-h-4',
     icon: 'size-4',
     start: { padding: 'ps-2', paddingIcon: 'ps-1', flush: '-ms-[calc(--spacing(2)+1px)]', flushIcon: '-ms-[calc(--spacing(1)+1px)]', flushSquare: '-ms-1.5' },
     end: { padding: 'pe-2', paddingIcon: 'pe-1', flush: '-me-[calc(--spacing(2)+1px)]', flushIcon: '-me-[calc(--spacing(1)+1px)]', flushSquare: '-me-1.5' },
