@@ -136,6 +136,7 @@
         v-if="! showChecksum"
         color="tertiary"
         :icon="RiAddLine"
+        flush="start"
         class="-mt-6 mb-6"
         @click="addChecksum = true"
       >
@@ -149,7 +150,7 @@
         <template #legendAside>
           <BrandedButton
             color="secondary"
-            size="2xs"
+            size="xs"
             @click="form.checksum_value = null; addChecksum = false"
           >
             {{ $t('Supprimer') }}
