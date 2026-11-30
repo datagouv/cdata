@@ -27,6 +27,11 @@ import { useAsyncSelectModelSync } from '../../composables/useSelectModelSync'
 import type { SpatialZone } from '../../types/granularity'
 import SearchableSelect from './SearchableSelect.vue'
 
+const props = defineProps<{
+  /** Only suggest zones of these levels (e.g. `['fr:region', 'fr:departement']`). */
+  levels?: string[]
+}>()
+
 const model = defineModel<SpatialZone | null>({ default: null })
 const id = defineModel<string | undefined>('id')
 
@@ -38,15 +43,20 @@ const { fetching } = useAsyncSelectModelSync({
   id,
   getId: z => z.id,
   fetchById: async (zoneId) => {
-    const zones = await suggestGeozones(zoneId)
+    // Not restricted to `levels`, so a zone already in the URL is still displayed
+    const zones = await suggestGeozones(zoneId, false)
     return zones.find(z => z.id === zoneId) ?? null
   },
 })
 
-async function suggestGeozones(q: string) {
+async function suggestGeozones(q: string, filterLevels = true) {
   return await ofetch<SpatialZone[]>('/api/1/spatial/zones/suggest/', {
     baseURL: config.apiBase,
-    query: { q, size: 20 },
+    query: {
+      q,
+      size: 20,
+      ...(filterLevels && props.levels?.length ? { level: props.levels } : {}),
+    },
   })
 }
 </script>

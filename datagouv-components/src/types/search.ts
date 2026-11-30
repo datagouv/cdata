@@ -306,6 +306,8 @@ export type DatasetSearchConfig = {
   advancedFilters?: (keyof DatasetSearchFilters)[]
   sortOptions?: SortOption<DatasetSearchSort>[]
   defaultSort?: DatasetSearchSort
+  /** Restrict the geozone filter suggestions to these levels (e.g. `['fr:region', 'fr:departement']`). */
+  geozoneLevels?: string[]
 }
 
 export type DataserviceSearchConfig = {
