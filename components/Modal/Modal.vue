@@ -34,12 +34,14 @@
               class="flex items-center justify-end pt-4 px-4 sm:px-8 pb-2"
               :class="{ 'pl-0 pr-0': isFullscreen }"
             >
+              <!-- Not flush in full screen: the header has no side padding there, so the cross would leave the screen -->
               <BrandedButton
                 :title="$t('Fermer la fenêtre modale')"
                 color="tertiary"
                 :aria-controls="modalId"
                 :icon="RiCloseLine"
                 icon-right
+                :flush="isFullscreen ? undefined : 'end'"
                 @click="emit('close')"
               >
                 {{ $t('Fermer') }}
