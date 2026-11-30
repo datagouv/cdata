@@ -16,10 +16,7 @@
       {{ description }}
     </p>
     <div class="border border-gray-default">
-      <div
-        class="p-6 overflow-x-auto"
-        :class="previewClass"
-      >
+      <div class="p-6 overflow-x-auto">
         <slot />
       </div>
       <details
@@ -41,6 +38,5 @@ defineProps<{
   title: string
   description?: string
   code?: string
-  previewClass?: string
 }>()
 </script>
