@@ -235,7 +235,7 @@ const SIZES: Record<Size, SizeClasses> = {
 const COLORS: Record<ColorType, string> = {
   'primary': 'border-transparent bg-new-primary text-white hover:bg-new-primary-hover active:bg-new-primary-clic',
   'secondary': 'border-new-gray-dark bg-white text-new-gray-dark hover:bg-gray-some active:bg-gray-active',
-  'tertiary': 'border-transparent bg-transparent text-new-gray-dark hover:bg-gray-some active:bg-gray-active',
+  'tertiary': 'border-transparent text-new-gray-dark hover:bg-gray-some active:bg-gray-active',
   'warning': 'border-new-warning bg-white text-new-warning hover:bg-gray-some active:bg-gray-active',
   'danger': 'border-new-error bg-white text-new-error hover:bg-gray-some active:bg-gray-active',
   // No text color: the caller sets the tint of its section (`text-new-green-illustration`…)
@@ -258,8 +258,10 @@ function sideClasses(side: SideClasses, hasIcon: boolean, isFlush: boolean) {
 }
 
 const buttonClasses = computed(() => [
-  // `bg-none`, `no-underline` and `after:content-none` override the DSFR rules on links
-  'relative inline-flex items-center justify-center gap-2 box-border border bg-none font-marianne font-medium text-center no-underline whitespace-normal after:hidden after:content-none',
+  // `bg-none`, `no-underline` and `after:content-none` override the DSFR rules on links.
+  // No `white-space` and no transparent background: the defaults already apply, and a parent
+  // (a `whitespace-nowrap` toolbar, a `bg-white` floating button) can then set them freely.
+  'relative inline-flex items-center justify-center gap-2 box-border border bg-none font-marianne font-medium text-center no-underline after:hidden after:content-none',
   'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-new-focus',
   // Touch targets: an invisible 44px hit area centered on the button, so that compact
   // buttons keep their visual size and the layout does not change
