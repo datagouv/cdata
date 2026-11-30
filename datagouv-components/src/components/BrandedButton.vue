@@ -238,7 +238,8 @@ const COLORS: Record<ColorType, string> = {
   'tertiary': 'border-transparent bg-transparent text-new-gray-dark hover:bg-gray-some active:bg-gray-active',
   'warning': 'border-new-warning bg-white text-new-warning hover:bg-gray-some active:bg-gray-active',
   'danger': 'border-new-error bg-white text-new-error hover:bg-gray-some active:bg-gray-active',
-  'white-flat': 'border-transparent bg-white text-new-primary hover:bg-gray-some active:bg-gray-active',
+  // No text color: the caller sets the tint of its section (`text-new-green-illustration`…)
+  'white-flat': 'border-transparent bg-white hover:bg-gray-some active:bg-gray-active',
   'brown-illustration': 'border-transparent bg-new-brown-illustration text-white hover:brightness-95 active:brightness-90',
   'green-illustration': 'border-transparent bg-new-green-illustration text-white hover:brightness-95 active:brightness-90',
 }

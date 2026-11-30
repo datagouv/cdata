@@ -75,7 +75,7 @@
     <DocSection
       id="couleurs"
       title="Couleurs"
-      description="Une seule action primary par groupe. secondary pour l'alternative, tertiary pour une action discrète, danger pour confirmer une action destructive (le bouton qui ouvre la confirmation reste discret), warning pour une action d'administration visible sur les pages publiques, white-flat sur un fond foncé ou illustré. Les couleurs des pages éditoriales sont présentées à part, plus bas."
+      description="Une seule action primary par groupe. secondary pour l'alternative, tertiary pour une action discrète, danger pour confirmer une action destructive (le bouton qui ouvre la confirmation reste discret), warning pour une action d'administration visible sur les pages publiques, white-flat sur un fond foncé ou illustré, avec la teinte de texte de la rubrique passée en classe. Les couleurs des pages éditoriales sont présentées à part, plus bas."
       :code="codes.colors"
     >
       <div class="flex flex-wrap items-center gap-4">
@@ -87,7 +87,10 @@
           {{ colorLabels[color] }}
         </BrandedButton>
         <span class="bg-new-blue-illustration p-3">
-          <BrandedButton color="white-flat">
+          <BrandedButton
+            color="white-flat"
+            class="text-new-blue-illustration"
+          >
             Sur fond illustré
           </BrandedButton>
         </span>
@@ -628,7 +631,7 @@ const codes = {
 <BrandedButton color="tertiary">Annuler</BrandedButton>
 <BrandedButton color="danger">Supprimer la ressource</BrandedButton>
 <BrandedButton color="warning">Marquer comme non spam</BrandedButton>
-<BrandedButton color="white-flat">Découvrir</BrandedButton>`,
+<BrandedButton color="white-flat" class="text-new-blue-illustration">Découvrir</BrandedButton>`,
   icons: `<BrandedButton :icon="RiAddLine">Ajouter une ressource</BrandedButton>
 <BrandedButton color="tertiary" href="/datasets" :icon="RiArrowRightLine" icon-right>
   Voir les jeux de données
