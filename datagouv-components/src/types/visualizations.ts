@@ -64,7 +64,7 @@ export type DataSeries = {
 // Type for form where aggregate_y can be empty string for select binding
 export type DataSeriesForm = Omit<DataSeries, 'aggregate_y'> & { aggregate_y: TabularAggregateType | '' | null }
 
-export type Chart = Owned & {
+export type VisualizationBase = Owned & {
   id: string
   title: string
   slug: string
@@ -76,9 +76,6 @@ export type Chart = Owned & {
   image: string | null
   uri: string
   page: string
-  x_axis: XAxis
-  y_axis: YAxis
-  series: Array<DataSeries>
   extras: Record<string, unknown>
   permissions: { delete: boolean, edit: boolean, read: boolean }
   metrics: {
@@ -86,9 +83,27 @@ export type Chart = Owned & {
   }
 }
 
-export type ChartForApi = OwnedWithId & Pick<Chart, 'title' | 'description' | 'private' | 'x_axis' | 'y_axis' | 'series' | 'extras'>
+export type Chart = VisualizationBase & {
+  class: 'Chart'
+  x_axis: XAxis
+  y_axis: YAxis
+  series: Array<DataSeries>
+}
 
-export type ChartForm = Omit<ChartForApi, 'x_axis' | 'series' | 'owner' | 'organization'> & {
+// A class this version does not render yet: udata can ship a type before cdata.
+// `string & {}` keeps it apart from 'Chart', so a Chart is only reached through `isChart`.
+export type UnsupportedVisualization = VisualizationBase & { class: string & {} }
+
+export type Visualization = Chart | UnsupportedVisualization
+
+// The classes this version renders
+export type VisualizationClass = Chart['class']
+
+export type ChartForApi = OwnedWithId & Pick<Chart, 'class' | 'title' | 'description' | 'private' | 'x_axis' | 'y_axis' | 'series' | 'extras'>
+
+export type VisualizationForApi = ChartForApi
+
+export type ChartForm = Omit<ChartForApi, 'class' | 'x_axis' | 'series' | 'owner' | 'organization'> & {
   owned: OwnedWithId
   x_axis: XAxisForm
   series: Array<DataSeriesForm>

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { clickOutside } from '../helpers'
 import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantStream } from '../assistantApi'
-import { API_BASE_URL, createChart, deleteChart, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
+import { API_BASE_URL, createChart, deleteVisualization, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
 import data from './data.json' with { type: 'json' }
 
 /**
@@ -369,7 +369,7 @@ test('saving without a description warns in the footer and leads to the field', 
     expect(saved.description).toBe('Description complétée')
   }
   finally {
-    await deleteChart(page.request, saved.id)
+    await deleteVisualization(page.request, saved.id)
   }
 })
 
@@ -528,7 +528,7 @@ test('y-axis columns should not be empty after selecting resource from loaded ch
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
 
-  await page.goto(`/admin/beta/charts/${chartData.id}`)
+  await page.goto(`/admin/beta/visualizations/${chartData.id}`)
   await page.waitForLoadState('networkidle')
 
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -574,7 +574,7 @@ test('x-axis dropdown should show columns from all chart resources after loading
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
 
-  await page.goto(`/admin/beta/charts/${chartData.id}`)
+  await page.goto(`/admin/beta/visualizations/${chartData.id}`)
   await page.waitForLoadState('networkidle')
 
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -722,7 +722,7 @@ test('opens an existing chart on the manual editing tab', async ({ page }) => {
   const chart = await createChart(page.request, { title: `Chart configurator default tab ${Date.now()}` })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByRole('tab', { name: 'Édition manuelle' })).toHaveAttribute('aria-selected', 'true')
@@ -732,7 +732,7 @@ test('opens an existing chart on the manual editing tab', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 2, name: 'Modifier la visualisation' })).toBeVisible()
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -807,14 +807,14 @@ test('value limit input is bounded to 50, and empty means no limit', async ({ pa
   const body = response.request().postDataJSON() as { x_axis: { limit: number | null } }
   expect(body.x_axis.limit).toBeNull()
   const chart = (await response.json()) as Chart
-  await deleteChart(page.request, chart.id)
+  await deleteVisualization(page.request, chart.id)
 })
 
 test('editing a chart PATCHes the value limit with the x axis', async ({ page }) => {
   const chart = await createChart(page.request, { title: `Chart configurator limit ${Date.now()}` })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
 
@@ -832,7 +832,7 @@ test('editing a chart PATCHes the value limit with the x axis', async ({ page })
     await expect(page.getByText('Graphique mis à jour !')).toBeVisible()
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -845,7 +845,7 @@ test('changing the x column moves every count series to it', async ({ page }) =>
   })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
 
@@ -862,7 +862,7 @@ test('changing the x column moves every count series to it', async ({ page }) =>
     expect(body.series.map(s => [s.column_y, s.aggregate_y])).toEqual([['nom_region', 'count'], ['nom_region', 'count']])
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -968,7 +968,7 @@ test.describe('when a resource profile cannot be read', () => {
         saved = route.request().postDataJSON()
         await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
       })
-      await page.goto(`/admin/beta/charts/${chart.id}`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
       await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
       await page.getByRole('button', { name: 'Sauvegarder le graphique' }).click()
       await expect.poll(() => saved).not.toBeNull()
@@ -976,7 +976,7 @@ test.describe('when a resource profile cannot be read', () => {
       expect(saved!.series[0]!.column_y).toBe('valeur')
     }
     finally {
-      await deleteChart(page.request, chart.id)
+      await deleteVisualization(page.request, chart.id)
     }
   })
 })
@@ -1201,14 +1201,14 @@ test.describe('a chart whose series differ in type or filter', () => {
     } as never)
     try {
       await mockTabular(page)
-      await page.goto(`/admin/beta/charts/${chart.id}`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
       await expect(page.getByTestId('chart-mixed-series')).toBeVisible()
       const save = page.getByRole('button', { name: 'Sauvegarder le graphique' })
       await expect(save).toBeDisabled()
       await expect(save).toHaveAttribute('aria-describedby', 'chart-mixed-series')
     }
     finally {
-      await deleteChart(page.request, chart.id)
+      await deleteVisualization(page.request, chart.id)
     }
   })
 })
@@ -1238,7 +1238,7 @@ test('a double click on save creates one chart, with its image', async ({ page }
     expect(images).toHaveLength(1)
   }
   finally {
-    for (const id of await Promise.all(createdIds)) await deleteChart(page.request, id)
+    for (const id of await Promise.all(createdIds)) await deleteVisualization(page.request, id)
   }
 })
 
@@ -1265,7 +1265,7 @@ test.describe('when a chart of several series changes resource', () => {
         saved = route.request().postDataJSON()
         await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
       })
-      await page.goto(`/admin/beta/charts/${chart.id}`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
       const save = page.getByRole('button', { name: 'Sauvegarder le graphique' })
       await expect(save).toBeEnabled()
       await save.click()
@@ -1273,7 +1273,7 @@ test.describe('when a chart of several series changes resource', () => {
       expect(saved!.series.map(s => s.resource_id)).toEqual([RESOURCE_ID, other])
     }
     finally {
-      await deleteChart(page.request, chart.id)
+      await deleteVisualization(page.request, chart.id)
     }
   })
 

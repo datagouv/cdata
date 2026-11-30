@@ -7,6 +7,7 @@ export type ActivityKey = 'dataset:created' | 'dataset:updated' | 'dataset:delet
   | 'organization:created' | 'organization:updated' | 'organization:followed'
   | 'reuse:created' | 'reuse:updated' | 'reuse:deleted' | 'reuse:discussed' | 'reuse:followed'
   | 'user:followed' | 'topic:created' | 'topic:updated'
+  | 'visualization:created' | 'visualization:updated'
 
 /**
  * Who an action is attributed to. Not necessarily a person: harvesting acts on its own

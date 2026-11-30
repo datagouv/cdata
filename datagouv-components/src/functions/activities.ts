@@ -30,9 +30,16 @@ export function getActivityTranslation(activity: Activity): string {
     'user:followed': t('suit l\'utilisateur'),
     'topic:created': t('a créé le sujet'),
     'topic:updated': t('a mis à jour le sujet'),
+    'visualization:created': t('a créé la visualisation'),
+    'visualization:updated': t('a mis à jour la visualisation'),
   }
 
   return translations[activity.key] || activity.label || activity.key
+}
+
+// udata points visualizations to /visualizations/<id>, a page cdata does not have yet.
+export function activityRelatedUrl(activity: Activity): string | null {
+  return activity.key.startsWith('visualization:') ? null : activity.related_to_url
 }
 
 /**

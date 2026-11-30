@@ -4,7 +4,7 @@ import type { TranslationFunction } from '../composables/useTranslation'
 import { CHART_PAGE_SIZE } from './chartData'
 import { resolveColumnType } from './tabular'
 
-// Size of the saved chart image: twice the 224×160 media box of ChartCard (ObjectCard
+// Size of the saved chart image: twice the 224×160 media box of VisualizationCard (ObjectCard
 // media-size="xl"), which the API brings back within 250px. Fixed, so the preview size
 // on screen does not matter.
 export const CHART_IMAGE_WIDTH = 448
@@ -88,6 +88,7 @@ export function toChartApi(chartForm: ChartForm): ChartForApi {
   }
 
   return {
+    class: 'Chart',
     ...chartForm.owned,
     title: chartForm.title,
     description: chartForm.description,

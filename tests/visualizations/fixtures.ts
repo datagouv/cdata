@@ -152,7 +152,7 @@ export async function createChart(request: APIRequestContext, options: CreateCha
   return chart
 }
 
-export async function deleteChart(request: APIRequestContext, id: string): Promise<void> {
+export async function deleteVisualization(request: APIRequestContext, id: string): Promise<void> {
   await request.delete(`${API_BASE_URL}/api/1/visualizations/${id}/`)
 }
 

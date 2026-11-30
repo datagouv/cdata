@@ -1,6 +1,6 @@
 import type { BrowserContext } from '@playwright/test'
 import { test, expect } from '../base'
-import { createChart, deleteChart, setupAndSaveChart } from './fixtures'
+import { createChart, deleteVisualization, setupAndSaveChart } from './fixtures'
 
 test.describe('with charts', () => {
   const createdIds: Array<string> = []
@@ -45,23 +45,23 @@ test.describe('with charts', () => {
       withImage: false,
     })
     createdIds.push(deletedChart.id)
-    await deleteChart(setupContext.request, deletedChart.id)
+    await deleteVisualization(setupContext.request, deletedChart.id)
   })
 
   test.afterAll(async ({ request }) => {
     for (const id of createdIds) {
-      await deleteChart(request, id)
+      await deleteVisualization(request, id)
     }
     await setupContext.close()
   })
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/admin/site/charts')
+    await page.goto('/admin/site/visualizations')
     await page.waitForLoadState('networkidle')
   })
 
   test('lists chart cards with the total count', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: /\d+ graphiques/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /\d+ visualisations/ })).toBeVisible()
     for (const chart of [histogramChart, lineChart, privateChart, deletedChart]) {
       await expect(page.getByRole('link', { name: chart.title })).toBeVisible()
     }
@@ -70,8 +70,13 @@ test.describe('with charts', () => {
 
   test('chart cards link to the admin edit page', async ({ page }) => {
     for (const chart of [histogramChart, lineChart, privateChart, deletedChart]) {
-      await expect(page.getByRole('link', { name: chart.title })).toHaveAttribute('href', `/admin/beta/charts/${chart.id}`)
+      await expect(page.getByRole('link', { name: chart.title })).toHaveAttribute('href', `/admin/beta/visualizations/${chart.id}`)
     }
+  })
+
+  test('chart cards display their type', async ({ page }) => {
+    const card = page.locator('article').filter({ hasText: histogramChart.title })
+    await expect(card.getByTestId('visualization-type-label')).toHaveText('Graphique')
   })
 
   test('private chart card displays a draft badge', async ({ page }) => {

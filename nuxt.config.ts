@@ -294,6 +294,8 @@ export default defineNuxtConfig({
     '/*/posts/': { ssr: true },
     '/*/posts/**': { ssr: true },
     '/*/admin/**': { ssr: true },
+    '/admin/beta/charts/**': { redirect: { to: '/admin/beta/visualizations/**', statusCode: 301 } },
+    '/admin/site/charts': { redirect: { to: '/admin/site/visualizations', statusCode: 301 } },
   },
 
   // Server sourcemaps disabled: Nuxt 4.4 OOMs the Nitro bundle when generating them

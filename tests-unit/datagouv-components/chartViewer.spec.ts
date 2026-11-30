@@ -436,7 +436,7 @@ describe('ChartViewer capture', () => {
     initMock.mockClear()
   })
 
-  // The saved image fills the 224×160 media box of ChartCard (the API keeps it within
+  // The saved image fills the 224×160 media box of VisualizationCard (the API keeps it within
   // 250px): its size must not follow the preview, wide on desktop and tall on mobile.
   it('renders the image off screen at a fixed size with the card ratio', async () => {
     const { wrapper } = await mountViewer([{ column_y: 'nb', type: 'histogram' }])
