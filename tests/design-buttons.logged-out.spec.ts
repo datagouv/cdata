@@ -46,6 +46,20 @@ test('a flush button lines its icon up with the surrounding text', async ({ page
   expect(frame!.x).toBeLessThan(text!.x)
 })
 
+// A column sized by its content counts the negative margin: the button must still get the
+// width of its label, and not wrap it to fit the column.
+test('a flush end button in a column keeps its label on one line', async ({ page }) => {
+  const section = page.locator('#alignement')
+  const text = await section.getByText('Les guides vous accompagnent').boundingBox()
+  const link = section.getByRole('link', { name: 'Voir les guides sur l\'utilisation des données' })
+  const icon = await link.locator('svg').boundingBox()
+  const frame = await link.boundingBox()
+
+  expect(icon!.x + icon!.width).toBeCloseTo(text!.x + text!.width, 1)
+  // An xs button is 32px high on one line
+  expect(frame!.height).toBe(32)
+})
+
 test('a disabled link is announced as a disabled link and leads nowhere', async ({ page }) => {
   const section = page.locator('#lien')
   const link = section.getByRole('link', { name: 'Lien désactivé' })

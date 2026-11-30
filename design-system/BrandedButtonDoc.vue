@@ -445,6 +445,35 @@
             Demander un DOI
           </BrandedButton>
         </div>
+        <div class="border-r-2 border-gray-default pr-4 space-y-1">
+          <p class="text-sm text-right">
+            Les guides vous accompagnent pas à pas pour publier et réutiliser les données.
+          </p>
+          <div class="flex justify-end">
+            <div class="flex flex-col items-end gap-3">
+              <BrandedButton
+                href="/datasets"
+                color="tertiary"
+                size="xs"
+                :icon="RiArrowRightLine"
+                icon-right
+                flush="end"
+              >
+                Voir les guides sur l'utilisation des données
+              </BrandedButton>
+              <BrandedButton
+                href="/datasets"
+                color="tertiary"
+                size="xs"
+                :icon="RiArrowRightLine"
+                icon-right
+                flush="end"
+              >
+                Voir les guides sur l'open data
+              </BrandedButton>
+            </div>
+          </div>
+        </div>
         <div class="flex flex-col gap-3 sm:flex-row">
           <BrandedButton class="w-full sm:w-auto">
             Découvrir les jeux de données
@@ -618,6 +647,9 @@ const codes = {
   long: `<BrandedButton :icon="RiAddLine" icon-only-on-mobile>Publier sur data.gouv.fr</BrandedButton>`,
   alignment: `<BrandedButton color="tertiary" size="xs" :icon="RiChatNewLine" flush="start">
   Demander un DOI
+</BrandedButton>
+<BrandedButton color="tertiary" size="xs" href="/guides" :icon="RiArrowRightLine" icon-right flush="end">
+  Voir les guides sur l'utilisation des données
 </BrandedButton>`,
 }
 
