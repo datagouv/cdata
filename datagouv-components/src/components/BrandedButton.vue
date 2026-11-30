@@ -19,8 +19,7 @@
     >
       <RiLoader4Line
         v-if="loading"
-        class="flex-none animate-spin motion-reduce:animate-none"
-        :class="sizeClasses.icon"
+        class="flex-none size-(--btn-icon) animate-spin motion-reduce:animate-none"
         aria-hidden="true"
         focusable="false"
       />
@@ -28,8 +27,7 @@
         :is="icon"
         v-else
         v-bind="iconAttrs"
-        class="flex-none"
-        :class="sizeClasses.icon"
+        class="flex-none size-(--btn-icon)"
         aria-hidden="true"
         focusable="false"
       />
@@ -51,8 +49,8 @@
     ><slot /></span>
     <RiExternalLinkLine
       v-if="href && newTab && !isIconOnly"
-      class="flex-none"
-      :class="[sizeClasses.icon, { invisible: isLoadingOverlay }]"
+      class="flex-none size-(--btn-icon)"
+      :class="{ invisible: isLoadingOverlay }"
       aria-hidden="true"
       focusable="false"
     />
@@ -170,6 +168,37 @@ const isLoadingOverlay = computed(() => props.loading && !props.icon && !isIconO
 const hasStartIcon = computed(() => !!props.icon && !props.iconRight)
 const hasEndIcon = computed(() => (!!props.icon && props.iconRight) || (!!props.href && props.newTab))
 
+type SizeClasses = {
+  // The four values a size is made of, as CSS variables read by the shared classes below:
+  // height, horizontal padding, padding on the icon side and icon size
+  variables: string
+  text: string
+  paddingY: string
+}
+
+const SIZES: Record<Size, SizeClasses> = {
+  'lg': {
+    variables: '[--btn-h:--spacing(12)] [--btn-px:--spacing(5)] [--btn-px-icon:--spacing(4)] [--btn-icon:--spacing(5)]',
+    text: 'text-base leading-6',
+    paddingY: 'py-1.5',
+  },
+  'sm': {
+    variables: '[--btn-h:--spacing(10)] [--btn-px:--spacing(4)] [--btn-px-icon:--spacing(3)] [--btn-icon:--spacing(4)]',
+    text: 'text-sm leading-5',
+    paddingY: 'py-1.5',
+  },
+  'xs': {
+    variables: '[--btn-h:--spacing(8)] [--btn-px:--spacing(3)] [--btn-px-icon:--spacing(2)] [--btn-icon:--spacing(4)]',
+    text: 'text-sm leading-5',
+    paddingY: 'py-1',
+  },
+  '2xs': {
+    variables: '[--btn-h:--spacing(7)] [--btn-px:--spacing(2)] [--btn-px-icon:--spacing(1)] [--btn-icon:--spacing(4)]',
+    text: 'text-xs leading-4.5',
+    paddingY: 'py-0.5',
+  },
+}
+
 type SideClasses = {
   padding: string
   // Smaller on the icon side: the icon's own inner space makes that side look wider
@@ -181,53 +210,20 @@ type SideClasses = {
   flushSquare: string
 }
 
-type SizeClasses = {
-  button: string
-  paddingY: string
-  square: string
-  mobileSquare: string
-  icon: string
-  start: SideClasses
-  end: SideClasses
+const START: SideClasses = {
+  padding: 'ps-(--btn-px)',
+  paddingIcon: 'ps-(--btn-px-icon)',
+  flush: '-ms-[calc(var(--btn-px)+1px)]',
+  flushIcon: '-ms-[calc(var(--btn-px-icon)+1px)]',
+  flushSquare: '-ms-[calc((var(--btn-h)-var(--btn-icon))/2)]',
 }
 
-const SIZES: Record<Size, SizeClasses> = {
-  'lg': {
-    button: 'min-h-12 text-base leading-6',
-    paddingY: 'py-1.5',
-    square: 'min-w-12 p-0',
-    mobileSquare: 'max-sm:min-w-12 max-sm:p-0',
-    icon: 'size-5',
-    start: { padding: 'ps-5', paddingIcon: 'ps-4', flush: '-ms-[calc(--spacing(5)+1px)]', flushIcon: '-ms-[calc(--spacing(4)+1px)]', flushSquare: '-ms-3.5' },
-    end: { padding: 'pe-5', paddingIcon: 'pe-4', flush: '-me-[calc(--spacing(5)+1px)]', flushIcon: '-me-[calc(--spacing(4)+1px)]', flushSquare: '-me-3.5' },
-  },
-  'sm': {
-    button: 'min-h-10 text-sm leading-5',
-    paddingY: 'py-1.5',
-    square: 'min-w-10 p-0',
-    mobileSquare: 'max-sm:min-w-10 max-sm:p-0',
-    icon: 'size-4',
-    start: { padding: 'ps-4', paddingIcon: 'ps-3', flush: '-ms-[calc(--spacing(4)+1px)]', flushIcon: '-ms-[calc(--spacing(3)+1px)]', flushSquare: '-ms-3' },
-    end: { padding: 'pe-4', paddingIcon: 'pe-3', flush: '-me-[calc(--spacing(4)+1px)]', flushIcon: '-me-[calc(--spacing(3)+1px)]', flushSquare: '-me-3' },
-  },
-  'xs': {
-    button: 'min-h-8 text-sm leading-5',
-    paddingY: 'py-1',
-    square: 'min-w-8 p-0',
-    mobileSquare: 'max-sm:min-w-8 max-sm:p-0',
-    icon: 'size-4',
-    start: { padding: 'ps-3', paddingIcon: 'ps-2', flush: '-ms-[calc(--spacing(3)+1px)]', flushIcon: '-ms-[calc(--spacing(2)+1px)]', flushSquare: '-ms-2' },
-    end: { padding: 'pe-3', paddingIcon: 'pe-2', flush: '-me-[calc(--spacing(3)+1px)]', flushIcon: '-me-[calc(--spacing(2)+1px)]', flushSquare: '-me-2' },
-  },
-  '2xs': {
-    button: 'min-h-7 text-xs leading-4.5',
-    paddingY: 'py-0.5',
-    square: 'min-w-7 p-0',
-    mobileSquare: 'max-sm:min-w-7 max-sm:p-0',
-    icon: 'size-4',
-    start: { padding: 'ps-2', paddingIcon: 'ps-1', flush: '-ms-[calc(--spacing(2)+1px)]', flushIcon: '-ms-[calc(--spacing(1)+1px)]', flushSquare: '-ms-1.5' },
-    end: { padding: 'pe-2', paddingIcon: 'pe-1', flush: '-me-[calc(--spacing(2)+1px)]', flushIcon: '-me-[calc(--spacing(1)+1px)]', flushSquare: '-me-1.5' },
-  },
+const END: SideClasses = {
+  padding: 'pe-(--btn-px)',
+  paddingIcon: 'pe-(--btn-px-icon)',
+  flush: '-me-[calc(var(--btn-px)+1px)]',
+  flushIcon: '-me-[calc(var(--btn-px-icon)+1px)]',
+  flushSquare: '-me-[calc((var(--btn-h)-var(--btn-icon))/2)]',
 }
 
 // Hover only applies on devices that can hover (Tailwind's `hover:`), so that a tapped
@@ -266,11 +262,13 @@ const buttonClasses = computed(() => [
   // Touch targets: an invisible 44px hit area centered on the button, so that compact
   // buttons keep their visual size and the layout does not change
   'pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-[max(100%,--spacing(11))] pointer-coarse:before:-translate-1/2',
-  sizeClasses.value.button,
-  isIconOnly.value ? sizeClasses.value.square : sizeClasses.value.paddingY,
-  sideClasses(sizeClasses.value.start, hasStartIcon.value, props.flush === 'start'),
-  sideClasses(sizeClasses.value.end, hasEndIcon.value, props.flush === 'end'),
-  isIconOnlyOnMobile.value ? sizeClasses.value.mobileSquare : '',
+  sizeClasses.value.variables,
+  sizeClasses.value.text,
+  'min-h-(--btn-h)',
+  isIconOnly.value ? 'min-w-(--btn-h) p-0' : sizeClasses.value.paddingY,
+  sideClasses(START, hasStartIcon.value, props.flush === 'start'),
+  sideClasses(END, hasEndIcon.value, props.flush === 'end'),
+  isIconOnlyOnMobile.value ? 'max-sm:min-w-(--btn-h) max-sm:p-0' : '',
   isDisabled.value ? DISABLED : COLORS[color.value],
   props.loading ? 'cursor-wait' : (isDisabled.value ? 'cursor-default' : 'cursor-pointer'),
 ])
