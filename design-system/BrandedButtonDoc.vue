@@ -284,7 +284,7 @@
     <DocSection
       id="lien"
       title="Lien"
-      description="Avec href, le bouton devient un lien : à utiliser pour naviguer. new-tab ajoute l'icône de lien externe et la mention « nouvel onglet ». Un lien désactivé est rendu sans lien et sort de la tabulation."
+      description="Avec href, le bouton devient un lien : à utiliser pour naviguer. Il s'ouvre dans l'onglet courant ; quand quitter la page ferait perdre un travail en cours, new-tab ouvre un nouvel onglet et l'annonce par l'icône de lien externe et la mention « nouvel onglet ». Un lien désactivé est rendu sans lien et sort de la tabulation."
       :code="codes.link"
     >
       <div class="flex flex-wrap items-center gap-4">
@@ -632,7 +632,7 @@ const practices = [
   'Pour une action destructive, nommer l\'objet (« Supprimer la ressource ») et confirmer avec un message qui reprend les mêmes mots (« Ressource supprimée »). La couleur ne suffit pas à signaler le danger.',
   'Un bouton iconique garde un libellé dans son slot, qui nomme l\'action et sa cible (« Modifier la ressource »), pas l\'icône (« Crayon »). Ajouter le même texte en title pour l\'infobulle.',
   'Ne pas poser d\'aria-label sur un bouton qui a déjà un texte visible : il remplace ce texte pour les lecteurs d\'écran, qui n\'entendent plus ce qui est affiché.',
-  'Pour un lien externe, utiliser new-tab plutôt que target="_blank" : l\'icône et la mention « nouvel onglet » sont ajoutées automatiquement.',
+  'Un lien s\'ouvre dans l\'onglet courant, externe ou non : c\'est à l\'utilisateur de choisir d\'ouvrir un nouvel onglet. N\'en ouvrir un que si quitter la page ferait perdre un travail en cours, comme un guide consulté depuis un formulaire à moitié rempli. Dans ce cas, utiliser new-tab plutôt que target="_blank" : l\'icône et la mention « nouvel onglet » l\'annoncent.',
   'Icône à gauche pour une action, à droite pour une destination. Ne pas ajouter d\'icône décorative qui n\'apporte pas de sens.',
   'Laisser au moins 12 px (gap-3) entre des boutons xs ou 2xs empilés ou alignés, et entre des liens tertiaires empilés : sur écran tactile, leurs zones de 44 px se chevauchent sinon, et un tap peut ouvrir le bouton voisin.',
   'Garder la même taille dans un même groupe de boutons. sm par défaut, xs dans l\'admin et pour les actions secondaires, 2xs seulement dans les barres d\'outils denses.',
