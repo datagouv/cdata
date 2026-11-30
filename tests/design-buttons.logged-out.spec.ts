@@ -34,6 +34,22 @@ test('a loading submit button stays focusable and blocks the form submission', a
   await expect(submitCount).toHaveText('Soumissions : 2')
 })
 
+// `preventDefault` alone blocks the submission: this checks that the parent's own `@click`
+// listener does not run either, which the native `disabled` attribute used to guarantee.
+test('a loading button does not run the click listener set by its parent', async ({ page }) => {
+  const section = page.locator('#chargement')
+  const save = section.getByRole('button', { name: 'Enregistrer' })
+  const clickCount = section.getByTestId('click-count')
+
+  await save.click({ force: true })
+  await save.press('Enter')
+  await expect(clickCount).toHaveText('Clics : 0')
+
+  await section.getByRole('button', { name: 'Arrêter le chargement' }).click()
+  await save.press('Enter')
+  await expect(clickCount).toHaveText('Clics : 1')
+})
+
 test('a flush button lines its icon up with the surrounding text', async ({ page }) => {
   const section = page.locator('#alignement')
   const text = await section.getByText('Ce jeu de données n\'a pas de DOI.').boundingBox()

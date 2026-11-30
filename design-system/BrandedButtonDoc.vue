@@ -240,6 +240,7 @@
         <BrandedButton
           type="submit"
           :loading="formLoading"
+          @click="clickCount++"
         >
           Enregistrer
         </BrandedButton>
@@ -260,6 +261,10 @@
           data-testid="submit-count"
           class="text-sm text-gray-medium"
         >Soumissions : {{ submitCount }}</span>
+        <span
+          data-testid="click-count"
+          class="text-sm text-gray-medium"
+        >Clics : {{ clickCount }}</span>
       </form>
     </DocSection>
 
@@ -572,6 +577,7 @@ import DocSection from '~/design-system/DocSection.vue'
 
 const formLoading = ref(true)
 const submitCount = ref(0)
+const clickCount = ref(0)
 
 const colors = ['primary', 'secondary', 'tertiary', 'danger', 'warning', 'white-flat'] as const
 const sizes = ['2xs', 'xs', 'sm', 'lg'] as const
