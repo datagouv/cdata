@@ -167,9 +167,8 @@ const isIconOnlyOnMobile = computed(() => props.iconOnlyOnMobile && !!props.icon
 const isLoadingOverlay = computed(() => props.loading && !props.icon && !isIconOnly.value)
 
 // Sides that have an icon next to the label, for the optical padding.
-const hasSymbol = computed(() => !!props.icon || (props.loading && isIconOnly.value))
-const hasStartIcon = computed(() => hasSymbol.value && !props.iconRight)
-const hasEndIcon = computed(() => (hasSymbol.value && props.iconRight) || (!!props.href && props.newTab && !isIconOnly.value))
+const hasStartIcon = computed(() => !!props.icon && !props.iconRight)
+const hasEndIcon = computed(() => (!!props.icon && props.iconRight) || (!!props.href && props.newTab))
 
 type SideClasses = {
   padding: string
