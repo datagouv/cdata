@@ -144,7 +144,6 @@ export function useMessageDisplay() {
     }
   }
 
-  // The AI SDK 'reasoning' parts, the model's own reasoning, are never read: the reasoning block is built from the tool calls.
   return function buildMessageDisplay(parts: unknown[]): ChatMessageDisplay {
     const calls = displayedToolCalls(toolCalls(parts))
     return {
