@@ -118,46 +118,33 @@ function corsHeaders(route: Route, methods: string) {
   }
 }
 
+// Matched on the path alone, whatever the origin and the query string (`?lang=`).
+async function routeAssistantPath(page: Page, path: string, methods: string, fulfill: (route: Route, cors: Record<string, string>) => Promise<void>) {
+  await page.route(url => url.pathname === path, async (route) => {
+    const cors = corsHeaders(route, methods)
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    await fulfill(route, cors)
+  })
+}
+
 /**
  * Answers the chat request of `page` with `stream` (or with the stream `stream`
  * returns for the request body).
  */
 export async function routeAssistantStream(page: Page, stream: string | ((body: AssistantChatBody) => string)) {
-  // Matched on the path alone, whatever the origin and the query string (`?lang=`)
-  await page.route(url => url.pathname === ASSISTANT_CHAT_PATH, async (route) => {
-    const cors = corsHeaders(route, 'POST, OPTIONS')
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: cors })
-      return
-    }
-    await route.fulfill({
-      status: 200,
-      headers: { ...cors, 'Content-Type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
-      body: typeof stream === 'string' ? stream : stream(route.request().postDataJSON() as AssistantChatBody),
-    })
-  })
+  await routeAssistantPath(page, ASSISTANT_CHAT_PATH, 'POST, OPTIONS', (route, cors) => route.fulfill({
+    status: 200,
+    headers: { ...cors, 'Content-Type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+    body: typeof stream === 'string' ? stream : stream(route.request().postDataJSON() as AssistantChatBody),
+  }))
 }
 
 /** Refuses the chat request of `page` as udata does, with a `status` and its localized `message`. */
 export async function routeAssistantRefusal(page: Page, status: number, message: string) {
-  await page.route(url => url.pathname === ASSISTANT_CHAT_PATH, async (route) => {
-    const cors = corsHeaders(route, 'POST, OPTIONS')
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: cors })
-      return
-    }
-    await route.fulfill({ status, headers: cors, json: { message, status } })
-  })
+  await routeAssistantPath(page, ASSISTANT_CHAT_PATH, 'POST, OPTIONS', (route, cors) => route.fulfill({ status, headers: cors, json: { message, status } }))
 }
 
 /** Answers the models list of `page` with `models`. */
 export async function routeAssistantModels(page: Page, models: Array<AssistantModelEntry> = ASSISTANT_MODELS) {
-  await page.route(url => url.pathname === ASSISTANT_MODELS_PATH, async (route) => {
-    const cors = corsHeaders(route, 'GET, OPTIONS')
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: cors })
-      return
-    }
-    await route.fulfill({ status: 200, headers: cors, json: models })
-  })
+  await routeAssistantPath(page, ASSISTANT_MODELS_PATH, 'GET, OPTIONS', (route, cors) => route.fulfill({ status: 200, headers: cors, json: models }))
 }
