@@ -144,6 +144,39 @@ test('only resources with a preview are labelled explorable in the sidebar', asy
   await expect(hoverCard.getByText('Explorable')).toHaveCount(0)
 })
 
+test('a PDF resource is drawn in the viewer, and left without errors', async ({ page, request }) => {
+  await page.setContent('<h1 style="font-size: 96px">Rapport</h1>')
+  const pdf = await page.pdf()
+  const dataset = await createDataset(request, `Test explore PDF preview ${Date.now()}`, 'Dataset de test E2E')
+  createdDatasets.push(dataset.id)
+  const other = await createRemoteResource(request, dataset.id, 'Autre fichier')
+  const pdfResource = await createRemoteResource(request, dataset.id, 'Rapport PDF', {
+    format: 'pdf',
+    extras: { 'analysis:content-length': pdf.length },
+  })
+  await page.route(pdfResource.url, route => route.fulfill({
+    body: pdf,
+    contentType: 'application/pdf',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+  }))
+
+  await page.goto(`/explore/${dataset.id}?resource_id=${pdfResource.id}`)
+
+  const canvas = page.getByRole('region', { name: 'Détail de la ressource' }).locator('canvas')
+  await expect(canvas).toHaveCount(1, { timeout: 30000 })
+  // A canvas sized for the page but never drawn stays transparent: the heading has to
+  // leave dark pixels.
+  await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
+    const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
+    return data.some((value, index) => index % 4 === 0 && value < 100 && data[index + 3]! > 0)
+  })).toBe(true)
+
+  // Leaving the resource unmounts the preview, which destroys its pdf.js document.
+  await page.locator('aside').getByRole('link', { name: other.title }).click()
+  await expect(page.locator('header').getByText(other.title, { exact: true })).toBeVisible()
+  await expect(canvas).toHaveCount(0)
+})
+
 test('the full-width list labels explorable resources on the row, without a hover card', async ({ page, request }) => {
   const dataset = await createDataset(request, `Test explore expanded preview mark ${Date.now()}`, 'Dataset de test E2E')
   createdDatasets.push(dataset.id)

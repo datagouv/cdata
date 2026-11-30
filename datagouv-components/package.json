@@ -49,7 +49,7 @@
     "chart.js": "^4.6.2",
     "dompurify": "^3.5.0",
     "echarts": "^6.1.0",
-    "geopf-extensions-openlayers": "1.0.0-beta.15",
+    "geopf-extensions-openlayers": "1.0.0-beta.16",
     "leaflet": "^1.9.4",
     "maplibre-gl": "^6.19.0",
     "ofetch": "^1.5.1",
@@ -101,7 +101,7 @@
     "vite": "^8.4.0",
     "vite-plugin-vue-devtools": "^8.2.1",
     "vue": "^3.5.46",
-    "vue-router": "^5.5.2",
+    "vue-router": "^5.5.3",
     "vue-tsc": "3.3.11"
   },
   "peerDependencies": {

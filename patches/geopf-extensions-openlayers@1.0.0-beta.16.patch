@@ -1,30 +1,8 @@
-diff --git a/src/packages/Controls/LayerImport/LayerImportDOM.js b/src/packages/Controls/LayerImport/LayerImportDOM.js
-index 578dd68cd314f99e703607d27d46ad6850ec32ac..b3fa6f31173a9c3b7d9bf18e65511b00b18311ec 100644
---- a/src/packages/Controls/LayerImport/LayerImportDOM.js
-+++ b/src/packages/Controls/LayerImport/LayerImportDOM.js
-@@ -725,7 +725,7 @@ var LayerImportDOM = {
-         var label = document.createElement("label");
-         label.className = "GPimportGetCapRubriqueTitle gpf-label fr-btn fr-btn--secondary";
-         label.htmlFor = input.id;
--        label.innerHTML = title;
-+        label.textContent = title;
-         label.title = title;
-         li.appendChild(label);
- 
-@@ -744,7 +744,7 @@ var LayerImportDOM = {
-     _addImportGetCapResultLayer : function (description, id, container) {
-         var li = document.createElement("li");
-         li.className = "GPimportGetCapProposal gpf-panel__items_layerimport gpf-panel__items";
--        li.innerHTML = description.content;
-+        li.textContent = description.content;
-         li.title = description.title;
-         li.id = "GPimportGetCapProposal_" + id;
- 
 diff --git a/src/packages/Controls/LayerSwitcher/LayerSwitcher.js b/src/packages/Controls/LayerSwitcher/LayerSwitcher.js
-index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f6d0c3b36 100644
+index 7fee6d2..642bff3 100644
 --- a/src/packages/Controls/LayerSwitcher/LayerSwitcher.js
 +++ b/src/packages/Controls/LayerSwitcher/LayerSwitcher.js
-@@ -569,7 +569,7 @@ class LayerSwitcher extends Control {
+@@ -552,7 +552,7 @@ class LayerSwitcher extends Control {
              if (config.title) {
                  var nameDiv = document.getElementById(this._addUID("GPname_ID_" + id));
                  if (nameDiv) {
@@ -33,7 +11,7 @@ index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f
                      nameDiv.title = config.description || config.title;
                  }
              }
-@@ -577,7 +577,7 @@ class LayerSwitcher extends Control {
+@@ -560,7 +560,7 @@ class LayerSwitcher extends Control {
              if (config.producer) {
                  let producerDiv = document.getElementById(this._addUID("GPlayerProducer_ID_" + id));
                  if (producerDiv) {
@@ -42,7 +20,7 @@ index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f
                  } else {
                      this.setLayerProducer(id, config.producer);
                  }
-@@ -2298,7 +2298,7 @@ class LayerSwitcher extends Control {
+@@ -2446,7 +2446,7 @@ class LayerSwitcher extends Control {
                  this._layers[id].title = value;
                  var nameDiv = document.getElementById(this._addUID("GPname_ID_" + id));
                  if (nameDiv) {
@@ -51,7 +29,7 @@ index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f
                      nameDiv.title = value;
                  }
                  break;
-@@ -2313,7 +2313,7 @@ class LayerSwitcher extends Control {
+@@ -2461,7 +2461,7 @@ class LayerSwitcher extends Control {
                  this._layers[id].producer = value;
                  var producerDiv = document.getElementById(this._addUID("GPlayerProducer_ID_" + id));
                  if (producerDiv) {
@@ -61,7 +39,7 @@ index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f
                  break;
              case "display":
 diff --git a/src/packages/Controls/LayerSwitcher/LayerSwitcherDOM.js b/src/packages/Controls/LayerSwitcher/LayerSwitcherDOM.js
-index 10a9a64f2aaae5b35e11aad697bcbe69be7fc1e5..4ff54a9f527fd21e4f46a779b665a2355f5efec5 100644
+index 10a9a64..4ff54a9 100644
 --- a/src/packages/Controls/LayerSwitcher/LayerSwitcherDOM.js
 +++ b/src/packages/Controls/LayerSwitcher/LayerSwitcherDOM.js
 @@ -576,7 +576,7 @@ var LayerSwitcherDOM = {
@@ -138,7 +116,7 @@ index 10a9a64f2aaae5b35e11aad697bcbe69be7fc1e5..4ff54a9f527fd21e4f46a779b665a235
                          var lgdlink = document.createElement("div");
                          lgdlink.className = "GPlayerInfoLink";
 diff --git a/src/packages/Utils/Helper.js b/src/packages/Utils/Helper.js
-index 8c4504c818f4dc2937872f5731b6dae76be67038..0098327d30da61e92d4a6e96eb52cfe2ca0266b6 100644
+index 8c4504c..0098327 100644
 --- a/src/packages/Utils/Helper.js
 +++ b/src/packages/Utils/Helper.js
 @@ -119,6 +119,22 @@ var Helper = {
@@ -165,7 +143,7 @@ index 8c4504c818f4dc2937872f5731b6dae76be67038..0098327d30da61e92d4a6e96eb52cfe2
  };
  
 diff --git a/src/packages/Utils/LayerUtils.js b/src/packages/Utils/LayerUtils.js
-index f547ddeeb62b1a89ad78731c544337031edb5380..5d2985548ca92989dcdbb6cfcba0f0e0bb1a2176 100644
+index f547dde..5d29855 100644
 --- a/src/packages/Utils/LayerUtils.js
 +++ b/src/packages/Utils/LayerUtils.js
 @@ -13,6 +13,8 @@

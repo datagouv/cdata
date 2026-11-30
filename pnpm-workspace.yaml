@@ -33,7 +33,7 @@ overrides:
 # to the app, which never uses that control: without this, pnpm installs the viewer and
 # its own maplibre, three and photo-sphere-viewer.
 packageExtensions:
-  geopf-extensions-openlayers@1.0.0-beta.15:
+  geopf-extensions-openlayers@1.0.0-beta.16:
     peerDependenciesMeta:
       "@panoramax/web-viewer":
         optional: true
@@ -41,4 +41,4 @@ packageExtensions:
 # GetCapabilities strings (layer title, abstract, attribution, metadata/legend URLs)
 # are rendered as HTML by the library: render them as text and only link http(s) URLs.
 patchedDependencies:
-  geopf-extensions-openlayers@1.0.0-beta.15: patches/geopf-extensions-openlayers@1.0.0-beta.15.patch
+  geopf-extensions-openlayers@1.0.0-beta.16: patches/geopf-extensions-openlayers@1.0.0-beta.16.patch
