@@ -15,7 +15,7 @@
       <div class="p-2 text-[11px] leading-4 text-new-gray-medium">
         <template v-if="usage && total !== null">
           <p class="m-0 mb-1 text-[11px] leading-4 font-medium text-new-gray-dark">
-            {{ t('Nombre de tokens utilisés') }}
+            {{ t('Tokens utilisés par la dernière question') }}
           </p>
           <div class="mt-1 flex items-center justify-between gap-4">
             <span>{{ t('Entrée') }}</span>
@@ -57,6 +57,6 @@ const { t, locale } = useTranslation()
 const total = computed(() => props.usage ? props.usage.inputTokens + props.usage.outputTokens : null)
 
 const buttonLabel = computed(() => total.value !== null
-  ? t('{n} tokens utilisés', { n: total.value.toLocaleString(locale) })
+  ? t('{n} tokens utilisés par la dernière question', { n: total.value.toLocaleString(locale) })
   : t('Tokens indisponibles'))
 </script>

@@ -212,7 +212,10 @@
                 class="mr-1 text-[11px] tabular-nums"
                 :class="input.length >= MAX_INPUT_LENGTH ? 'text-new-error' : 'text-new-gray-medium'"
               >{{ input.length.toLocaleString(locale) }} / {{ MAX_INPUT_LENGTH.toLocaleString(locale) }}<span class="sr-only"> {{ $t('caractères') }}</span></span>
-              <TokenUsage :usage />
+              <TokenUsage
+                v-if="messages.length"
+                :usage
+              />
               <ModelSelector
                 v-if="models.length > 1"
                 :models
@@ -263,13 +266,38 @@
         >{{ $t('En savoir plus') }}</a>
       </p>
     </form>
+
+    <ModalWithButton
+      v-model="confirmingModelChange"
+      :title="$t('Changer de modèle ?')"
+    >
+      <p class="m-0">
+        {{ $t('Changer de modèle démarre une nouvelle conversation : la conversation en cours sera effacée.') }}
+      </p>
+      <template #footer="{ close }">
+        <div class="flex w-full justify-end gap-4">
+          <BrandedButton
+            color="secondary"
+            @click="close"
+          >
+            {{ $t('Annuler') }}
+          </BrandedButton>
+          <BrandedButton
+            color="danger"
+            @click="confirmModelChange"
+          >
+            {{ $t('Changer de modèle') }}
+          </BrandedButton>
+        </div>
+      </template>
+    </ModalWithButton>
   </section>
 </template>
 
 <script setup lang="ts">
 import { RiAddLine, RiArrowUpLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
 import { computed, nextTick, ref, toRef, useId, watch } from 'vue'
-import { MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
+import { BrandedButton, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
 import AssistantTimeline from './AssistantTimeline.vue'
 import ModelSelector from './ModelSelector.vue'
 import ReasoningBlock from './ReasoningBlock.vue'
@@ -282,6 +310,7 @@ import { errorStatusCode, useAssistantErrorMessage } from './useAssistantErrorMe
 import { useMessageDisplay, type ChatMessageDisplay } from './useMessageDisplay'
 import { useStarterQuestions } from './useStarterQuestions'
 import { useTurnTimeline, type TurnTimeline } from './useTurnTimeline'
+import ModalWithButton from '~/components/Modal/ModalWithButton.vue'
 import type { AssistantVisualization, ChartToolResult } from '~/utils/assistant'
 
 const props = defineProps<{
@@ -297,8 +326,11 @@ const emit = defineEmits<{
 }>()
 
 const config = useRuntimeConfig()
-const { error, messages, modelId, newConversation, resetModel, selectModel, sendMessage, status, stop, usage } = useAssistantChat(toRef(props, 'resourceId'), () => props.visualization)
 const { models, reload: reloadModels } = useAssistantModels()
+const chosenModel = ref<string | null>(null)
+// null once udata no longer lists the chosen model: the server then answers with its default one.
+const offeredChoice = computed(() => models.value.some(model => model.id === chosenModel.value) ? chosenModel.value : null)
+const { error, messages, newConversation, sendMessage, status, stop, usage } = useAssistantChat(toRef(props, 'resourceId'), () => props.visualization, () => offeredChoice.value)
 
 // Bound, not literal: the asset stays a plain public URL instead of being inlined by the build.
 const ASSISTANT_LOGO = '/nuxt_images/assistant/assistant-logo.svg'
@@ -418,21 +450,38 @@ async function startNewConversation() {
 }
 
 // The server runs its default model, the first of the list, while none is chosen.
-const currentModelId = computed(() => modelId.value ?? models.value[0]?.id ?? null)
+const currentModelId = computed(() => offeredChoice.value ?? models.value[0]?.id ?? null)
 
-// udata refuses a model it no longer offers with a 400: the selector must not keep it.
-watch(error, async (value) => {
-  const chosen = modelId.value
-  if (errorStatusCode(value) !== 400 || chosen === null) return
-  await reloadModels()
-  if (modelId.value === chosen && !models.value.some(model => model.id === chosen)) resetModel()
+// udata refuses a model it no longer offers with a 400, and a conversation kept under one with a 409.
+watch(error, (value) => {
+  const statusCode = errorStatusCode(value)
+  if (statusCode === 400 || statusCode === 409) reloadModels()
 })
 
-// Switching starts a new conversation (the stored history never mixes two models): ask before dropping one.
+const pendingModelId = ref<string | null>(null)
+const confirmingModelChange = computed({
+  get: () => pendingModelId.value !== null,
+  set: (open) => {
+    if (!open) pendingModelId.value = null
+  },
+})
+
+// The stored history never mixes two models: switching starts a new conversation.
+function switchModel(id: string) {
+  chosenModel.value = id
+  newConversation()
+}
+
 function changeModel(id: string) {
   if (id === currentModelId.value) return
-  if (messages.value.length && !window.confirm(t('Changer de modèle démarre une nouvelle conversation : la conversation en cours sera effacée. Continuer ?'))) return
-  selectModel(id)
+  if (messages.value.length) pendingModelId.value = id
+  else switchModel(id)
+}
+
+function confirmModelChange() {
+  const id = pendingModelId.value
+  pendingModelId.value = null
+  if (id !== null) switchModel(id)
 }
 
 // A suggestion only fills the composer: the user reviews it before sending.
@@ -446,7 +495,6 @@ function submit() {
   const text = input.value.trim()
   if (!text || waiting.value || busy.value) return
   lastSentText = text
-  refocusOnSettle = true
   sendMessage({ text })
   input.value = ''
 }
@@ -454,8 +502,6 @@ function submit() {
 // Text of the in-flight request, restored in the composer if it fails so a
 // network error never loses the user's message.
 let lastSentText: string | null = null
-// Not tied to the status alone: clearError() also turns 'error' into 'ready', and the focus must stay where the user acted.
-let refocusOnSettle = false
 
 // udata does not keep a failed or stopped turn: the screen must not show it either.
 function dropLastTurn(text: string) {
@@ -478,9 +524,10 @@ watch(status, async (value) => {
   if (value !== 'ready' && value !== 'error') return
   if (value === 'error' && lastSentText !== null) dropLastTurn(lastSentText)
   lastSentText = null
-  if (!refocusOnSettle) return
-  refocusOnSettle = false
   await nextTick()
+  // The user may have moved to another control while waiting, such as the token usage.
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active !== document.body && !active.matches(':disabled')) return
   textareaRef.value?.focus()
 })
 

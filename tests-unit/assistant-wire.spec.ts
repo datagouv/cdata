@@ -10,7 +10,7 @@ import { useAssistantChat } from '~/components/Assistant/useAssistantChat'
 import { useAssistantModels } from '~/components/Assistant/useAssistantModels'
 
 vi.mock('@ai-sdk/vue', () => ({
-  useChat: vi.fn(() => ({ messages: ref([]), stop: vi.fn(), clearError: vi.fn(), sendMessage: vi.fn() })),
+  useChat: vi.fn(() => ({ messages: ref([]), status: ref('ready'), error: ref(undefined), stop: vi.fn(), clearError: vi.fn(), sendMessage: vi.fn() })),
 }))
 
 const MESSAGES = [{ id: '1', role: 'user', parts: [{ type: 'text', text: 'Bonjour' }] }]
@@ -23,7 +23,6 @@ type TransportInit = {
 }
 
 type ChatInit = {
-  onError: (error: Error) => void
   onFinish: (event: { message: { metadata?: unknown }, isAbort?: boolean, isError?: boolean }) => void
 }
 
@@ -57,7 +56,7 @@ describe('useAssistantChat wire contract', () => {
   })
 
   it('targets the assistant chat endpoint with credentials included', () => {
-    useAssistantChat(ref(null), () => null)
+    useAssistantChat(ref(null), () => null, () => null)
     const transport = capturedTransport()
 
     expect(transport.api).toBe('https://api.example/api/1/assistant/chat/?lang=fr')
@@ -68,7 +67,7 @@ describe('useAssistantChat wire contract', () => {
   it('sends the current locale as the lang query parameter', () => {
     vi.stubGlobal('useTranslation', () => ({ locale: 'en' }))
 
-    useAssistantChat(ref(null), () => null)
+    useAssistantChat(ref(null), () => null, () => null)
 
     expect(capturedTransport().api).toBe('https://api.example/api/1/assistant/chat/?lang=en')
   })
@@ -81,7 +80,7 @@ describe('useAssistantChat wire contract', () => {
       },
     }))
 
-    useAssistantChat(ref(null), () => null)
+    useAssistantChat(ref(null), () => null, () => null)
     const transport = capturedTransport()
 
     expect(transport.headers).toEqual({ 'X-API-KEY': 'a-dev-key' })
@@ -89,7 +88,7 @@ describe('useAssistantChat wire contract', () => {
   })
 
   it('starts a new conversation by stopping the stream and clearing the history and the error', () => {
-    const chat = useAssistantChat(ref('resource-1'), () => null)
+    const chat = useAssistantChat(ref('resource-1'), () => null, () => null)
 
     chat.messages.value = [...MESSAGES] as typeof chat.messages.value
     chat.newConversation()
@@ -101,7 +100,7 @@ describe('useAssistantChat wire contract', () => {
 
   it('clears the message history when the selected resource changes', async () => {
     const resourceId = ref<string | null>('resource-1')
-    const chat = useAssistantChat(resourceId, () => null)
+    const chat = useAssistantChat(resourceId, () => null, () => null)
 
     chat.messages.value = [...MESSAGES] as typeof chat.messages.value
     resourceId.value = 'resource-2'
@@ -114,7 +113,7 @@ describe('useAssistantChat wire contract', () => {
 
   it('sends the selected resource_id, or null without one', async () => {
     const resourceId = ref<string | null>('f47ac10b-58cc-4372-a567-0e02b2c3d479')
-    useAssistantChat(resourceId, () => null)
+    useAssistantChat(resourceId, () => null, () => null)
     const transport = capturedTransport()
 
     const withResource = await transport.prepareSendMessagesRequest({ messages: MESSAGES, id: 'chat-1', trigger: 'submit-message' as const, messageId: undefined })
@@ -128,7 +127,7 @@ describe('useAssistantChat wire contract', () => {
   })
 
   it('sends only the new question: udata holds the history', async () => {
-    useAssistantChat(ref(null), () => null)
+    useAssistantChat(ref(null), () => null, () => null)
     const answer = { id: '2', role: 'assistant', parts: [{ type: 'text', text: 'Salut' }] }
     const question = { id: '3', role: 'user', parts: [{ type: 'text', text: 'Et ensuite ?' }] }
 
@@ -138,7 +137,7 @@ describe('useAssistantChat wire contract', () => {
   })
 
   it('keeps the conversation id across questions and renews it with a new conversation', async () => {
-    const chat = useAssistantChat(ref(null), () => null)
+    const chat = useAssistantChat(ref(null), () => null, () => null)
     const transport = capturedTransport()
     const sentId = async () => ((await transport.prepareSendMessagesRequest({ messages: MESSAGES, id: 'chat-1', trigger: 'submit-message' as const, messageId: undefined })).body as { id: string }).id
 
@@ -150,7 +149,7 @@ describe('useAssistantChat wire contract', () => {
 
   it('sends the current visualization read at send time', async () => {
     let visualization: unknown = { title: 'A' }
-    useAssistantChat(ref('r1'), () => visualization as never)
+    useAssistantChat(ref('r1'), () => visualization as never, () => null)
     const transport = capturedTransport()
     const send = () => transport.prepareSendMessagesRequest({ messages: MESSAGES, id: 'c', trigger: 'submit-message' as const, messageId: undefined })
 
@@ -159,113 +158,70 @@ describe('useAssistantChat wire contract', () => {
     expect((await send()).body).toMatchObject({ visualization: { title: 'B' } })
   })
 
-  it('sends the chosen model, then keeps it for the next questions', async () => {
-    const chat = useAssistantChat(ref(null), () => null)
+  it('sends the model the panel offers, read at send time', async () => {
+    let model: string | null = null
+    useAssistantChat(ref(null), () => null, () => model)
     const transport = capturedTransport()
     const send = () => transport.prepareSendMessagesRequest({ messages: MESSAGES, id: 'c', trigger: 'submit-message' as const, messageId: undefined })
 
-    chat.selectModel('mistral-medium-3-5')
-
-    expect(chat.modelId.value).toBe('mistral-medium-3-5')
+    expect((await send()).body).toMatchObject({ model: null })
+    model = 'mistral-medium-3-5'
     expect((await send()).body).toMatchObject({ model: 'mistral-medium-3-5' })
-    expect((await send()).body).toMatchObject({ model: 'mistral-medium-3-5' })
-  })
-
-  it('starts a new conversation when the model changes', async () => {
-    const chat = useAssistantChat(ref(null), () => null)
-    const transport = capturedTransport()
-    const sentId = async () => ((await transport.prepareSendMessagesRequest({ messages: MESSAGES, id: 'chat-1', trigger: 'submit-message' as const, messageId: undefined })).body as { id: string }).id
-    chat.messages.value = [...MESSAGES] as typeof chat.messages.value
-    const first = await sentId()
-
-    chat.selectModel('mistral-medium-3-5')
-
-    expect(chat.messages.value).toEqual([])
-    expect(chat.stop).toHaveBeenCalled()
-    expect(chat.clearError).toHaveBeenCalled()
-    expect(await sentId()).not.toBe(first)
-  })
-
-  it('goes back to the default model without starting a new conversation', async () => {
-    const chat = useAssistantChat(ref(null), () => null)
-    const transport = capturedTransport()
-    chat.selectModel('mistral-medium-3-5')
-    chat.messages.value = [...MESSAGES] as typeof chat.messages.value
-    vi.mocked(chat.stop).mockClear()
-
-    chat.resetModel()
-
-    expect(chat.modelId.value).toBeNull()
-    expect(chat.messages.value).toEqual(MESSAGES)
-    expect(chat.stop).not.toHaveBeenCalled()
-    expect((await transport.prepareSendMessagesRequest({ messages: MESSAGES, id: 'c', trigger: 'submit-message' as const, messageId: undefined })).body).toMatchObject({ model: null })
   })
 
   describe('usage', () => {
-    it('records the usage of the finished turn', () => {
-      const chat = useAssistantChat(ref(null), () => null)
+    const refusal = () => Object.assign(new Error('{"message": "Modèle inconnu."}'), { statusCode: 400 })
 
-      chat.sendMessage({ text: 'Q' })
-      expect(vi.mocked(useChat).mock.results[0]!.value.sendMessage).toHaveBeenCalledWith({ text: 'Q' })
-      expect(chat.usage.value).toBeNull()
+    // As the SDK does: the status settles before onFinish runs.
+    function finishTurn(chat: ReturnType<typeof useAssistantChat>, event: Parameters<ChatInit['onFinish']>[0], status = 'ready', error?: Error) {
+      chat.status.value = status as typeof chat.status.value
+      chat.error.value = error
+      capturedInit().onFinish(event)
+    }
 
-      capturedInit().onFinish(finished)
-      expect(chat.usage.value).toEqual(USAGE)
+    function answeredChat() {
+      const chat = useAssistantChat(ref(null), () => null, () => null)
+      chat.status.value = 'streaming'
+      finishTurn(chat, finished)
+      return chat
+    }
+
+    it('shows the usage of the finished turn', () => {
+      expect(answeredChat().usage.value).toEqual(USAGE)
     })
 
-    it('resets the usage on a new question', () => {
-      const chat = useAssistantChat(ref(null), () => null)
-      chat.sendMessage({ text: 'Q' })
-      capturedInit().onFinish(finished)
+    it.each(['submitted', 'streaming'])('hides the last count while the next question is %s', (status) => {
+      const chat = answeredChat()
 
-      chat.sendMessage({ text: 'Q2' })
+      chat.status.value = status as typeof chat.status.value
 
       expect(chat.usage.value).toBeNull()
     })
 
     it.each([
-      ['an error of the stream', { message: { metadata: { usage: USAGE } }, isError: true }],
-      ['an abort', { message: { metadata: { usage: USAGE } }, isAbort: true }],
-      ['a reply without usage', { message: { metadata: { pydantic_ai: {}, usage: null } }, isAbort: false, isError: false }],
-    ])('marks the usage unavailable after %s', (_name, event) => {
-      const chat = useAssistantChat(ref(null), () => null)
-      chat.sendMessage({ text: 'Q' })
-      capturedInit().onFinish(finished)
-      chat.sendMessage({ text: 'Q2' })
+      ['an error of the stream', { message: { metadata: { usage: USAGE } }, isError: true }, 'error', new Error('Le modèle ne répond pas.')],
+      ['an abort', { message: { metadata: { usage: USAGE } }, isAbort: true }, 'ready', undefined],
+      ['a reply without usage', { message: { metadata: { pydantic_ai: {}, usage: null } }, isAbort: false, isError: false }, 'ready', undefined],
+    ])('marks the usage unavailable after %s', (_name, event, status, error) => {
+      const chat = answeredChat()
+      chat.status.value = 'streaming'
 
-      capturedInit().onFinish(event)
+      finishTurn(chat, event, status, error)
 
       expect(chat.usage.value).toBeNull()
     })
 
     it('keeps the usage of the previous turn when udata refuses the request', () => {
-      const chat = useAssistantChat(ref(null), () => null)
-      chat.sendMessage({ text: 'Q' })
-      capturedInit().onFinish(finished)
-      chat.sendMessage({ text: 'Q2' })
+      const chat = answeredChat()
+      chat.status.value = 'submitted'
 
-      capturedInit().onError(Object.assign(new Error('{"message": "Modèle inconnu."}'), { statusCode: 400 }))
-      capturedInit().onFinish({ message: { metadata: undefined }, isError: true })
+      finishTurn(chat, { message: { metadata: undefined }, isError: true }, 'error', refusal())
 
       expect(chat.usage.value).toEqual(USAGE)
     })
 
-    it('ignores the finish of a turn cut by a new conversation', () => {
-      const chat = useAssistantChat(ref(null), () => null)
-      chat.sendMessage({ text: 'Q' })
-      capturedInit().onFinish(finished)
-      chat.sendMessage({ text: 'Q2' })
-
-      chat.newConversation()
-      capturedInit().onFinish(finished)
-
-      expect(chat.usage.value).toBeNull()
-    })
-
     it('forgets the usage when the conversation is renewed', () => {
-      const chat = useAssistantChat(ref(null), () => null)
-      chat.sendMessage({ text: 'Q' })
-      capturedInit().onFinish(finished)
+      const chat = answeredChat()
 
       chat.newConversation()
 

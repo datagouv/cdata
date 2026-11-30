@@ -110,16 +110,23 @@ test('the assistant answers with the chosen model, in a new conversation', async
 
   const selector = page.getByRole('button', { name: /Modèle de l’assistant/ })
   await expect(selector).toContainText('GPT-OSS-120B')
-  const dialogPromise = page.waitForEvent('dialog')
   await selector.click()
-  // The confirm blocks the page until it is answered: the click is not awaited.
-  const pick = page.getByRole('option', { name: 'Mistral Medium 3.5' }).click()
-  const dialog = await dialogPromise
-  expect(dialog.message()).toContain('nouvelle conversation')
-  await dialog.accept()
-  await pick
+  await page.getByRole('option', { name: 'Mistral Medium 3.5' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Changer de modèle ?' })
+  await expect(dialog).toContainText('nouvelle conversation')
+  await dialog.getByRole('button', { name: 'Annuler' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(selector).toContainText('GPT-OSS-120B')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
+  await expect(selector).toBeFocused()
+
+  await selector.click()
+  await page.getByRole('option', { name: 'Mistral Medium 3.5' }).click()
+  await dialog.getByRole('button', { name: 'Changer de modèle' }).click()
+  await expect(dialog).toBeHidden()
   await expect(page.getByTestId('assistant-empty-state')).toBeVisible()
   await expect(selector).toContainText('Mistral Medium 3.5')
+  await expect(selector).toBeFocused()
 
   const second = await sendAssistantMessage(page, 'Logements par région, top 5')
   expect(second.postDataJSON()).toMatchObject({ model: 'mistral-medium-3-5' })
@@ -133,15 +140,16 @@ test('the assistant tells how many tokens the last request used', async ({ page 
   await routeAssistantStream(page, body => assistantChatStream(body, body => scriptedCreateStream(body, usage)))
   await setupChart(page)
   await page.getByRole('tab', { name: 'Assistant' }).click()
-  await expect(page.getByRole('button', { name: 'Tokens indisponibles' })).toBeVisible()
+  await expect(page.getByLabel('Votre demande')).toBeVisible()
+  await expect(page.getByTestId('assistant-token-usage')).toHaveCount(0)
 
   await sendAssistantMessage(page, 'Logements par région, top 5')
   await expect(lastReply(page)).toContainText('Graphique créé.')
 
-  await page.getByRole('button', { name: '908 tokens utilisés' }).click()
+  await page.getByRole('button', { name: '908 tokens utilisés par la dernière question' }).click()
   // The panel is teleported out of the usage button, into #tooltips.
   const panel = page.locator('#tooltips')
-  await expect(panel.getByText('Nombre de tokens utilisés', { exact: true })).toBeVisible()
+  await expect(panel.getByText('Tokens utilisés par la dernière question', { exact: true })).toBeVisible()
   await expect(panel.getByText('Entrée', { exact: true }).locator('..')).toHaveText(/Entrée\s*812/)
   await expect(panel.getByText('Réponse', { exact: true }).locator('..')).toHaveText(/Réponse\s*96/)
   await expect(panel.getByText('Total', { exact: true }).locator('..')).toHaveText(/Total\s*908/)
@@ -157,13 +165,42 @@ test('the token panel stays inside a phone screen', async ({ page }) => {
   // Narrowed once the chart is set up: setupChart drives the wide layout.
   await page.setViewportSize({ width: 390, height: 844 })
 
-  await page.getByRole('button', { name: '908 tokens utilisés' }).click()
+  await page.getByRole('button', { name: '908 tokens utilisés par la dernière question' }).click()
   const total = page.locator('#tooltips').getByText('Total', { exact: true }).locator('..')
   await expect(total).toBeVisible()
   const box = (await total.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(390)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+})
+
+test('the token panel opened while the assistant answers stays open with the new count', async ({ page }) => {
+  const usages = [{ inputTokens: 812, outputTokens: 96 }, { inputTokens: 500, outputTokens: 100 }]
+  await routeAssistantModels(page)
+  await routeAssistantStream(page, body => scriptedCreateStream(body, usages.shift()))
+  await setupChart(page)
+  await page.getByRole('tab', { name: 'Assistant' }).click()
+  await sendAssistantMessage(page, 'Logements par région, top 5')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
+
+  // Registered last, so it runs first: the next answer waits until the panel is open.
+  let release!: () => void
+  const answerReleased = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(url => url.pathname === ASSISTANT_CHAT_PATH, async (route) => {
+    if (route.request().method() === 'POST') await answerReleased
+    await route.fallback()
+  })
+  await page.getByLabel('Votre demande').fill('Ajoute une unité')
+  await page.getByRole('button', { name: 'Envoyer' }).click()
+  await page.getByRole('button', { name: 'Tokens indisponibles' }).click()
+  const panel = page.locator('#tooltips')
+  await expect(panel.getByText('Nombre de tokens utilisés indisponible', { exact: true })).toBeVisible()
+
+  release()
+  await expect(panel.getByText('Total', { exact: true }).locator('..')).toHaveText(/Total\s*600/)
+  await expect(page.getByRole('button', { name: '600 tokens utilisés par la dernière question' })).toBeFocused()
 })
 
 test('every model of a long list can be picked, even above the short composer without a resource', async ({ page }) => {
