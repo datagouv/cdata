@@ -75,7 +75,7 @@
     <DocSection
       id="couleurs"
       title="Couleurs"
-      description="Une seule action primary par groupe. secondary pour l'alternative, tertiary pour une action discrète, danger pour une action destructive, warning pour une action d'administration, white-flat sur un fond foncé ou illustré. Les couleurs des pages éditoriales sont présentées à part, plus bas."
+      description="Une seule action primary par groupe. secondary pour l'alternative, tertiary pour une action discrète, danger pour confirmer une action destructive (le bouton qui ouvre la confirmation reste discret), warning pour une action d'administration visible sur les pages publiques, white-flat sur un fond foncé ou illustré. Les couleurs des pages éditoriales sont présentées à part, plus bas."
       :code="codes.colors"
     >
       <div class="flex flex-wrap items-center gap-4">
@@ -623,7 +623,7 @@ const codes = {
 
 const practices = [
   'Un bouton déclenche une action (enregistrer, publier, supprimer) ; un lien navigue. Pour naviguer, passer href : le bouton est alors rendu comme un lien. Quand plusieurs actions liées partagent une ligne, les regrouper dans un menu, comme le menu « Télécharger » des ressources.',
-  'Une seule action primary par groupe. secondary pour l\'alternative, tertiary pour une action discrète, danger pour une confirmation destructive. warning est réservé aux actions d\'administration visibles sur les pages publiques.',
+  'Une seule action primary par groupe. secondary pour l\'alternative, tertiary pour une action discrète, danger pour confirmer une action destructive, le bouton qui ouvre la confirmation restant discret. warning est réservé aux actions d\'administration visibles sur les pages publiques.',
   'Dans un formulaire, utiliser type="submit" et écouter l\'événement submit du formulaire, plutôt qu\'un clic : la touche Entrée dans un champ fonctionne alors aussi.',
   'Passer loading plutôt qu\'ajouter un indicateur maison ou changer le libellé (« Envoi en cours… ») : le bouton garde sa taille, donc la mise en page ne bouge pas, le libellé et le focus restent, aria-busy est posé et la double soumission est bloquée. Ne pas annoncer la réussite avant la réponse du serveur.',
   'Désactiver seulement quand l\'action est impossible maintenant (champ obligatoire vide, droits insuffisants), et dire pourquoi dans le contenu voisin : une infobulle au survol n\'est lue ni au clavier ni sur mobile.',

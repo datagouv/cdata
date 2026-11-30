@@ -89,8 +89,8 @@ import { useTranslation } from '../composables/useTranslation'
  * - `primary`: the main action of a group;
  * - `secondary`: an alternative action;
  * - `tertiary`: a low-emphasis action;
- * - `danger`: a destructive action;
- * - `warning`: an admin action, for now;
+ * - `danger`: the confirmation of a destructive action (the button that opens it stays discreet);
+ * - `warning`: an admin action shown on public pages;
  * - `white-flat`: a button on a dark or illustrated background.
  *
  * Editorial page colors, in place of `primary` on these pages only:
