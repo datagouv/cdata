@@ -141,8 +141,15 @@ describe('toolCalls', () => {
 })
 
 const query = (output: unknown, purpose?: unknown) => tool('query_data', 'output-available', output, purpose === undefined ? {} : { purpose })
+const chartOf = (type: string, description: string) => ({
+  title: 'Logements',
+  description,
+  x_axis: { column_x: 'region', type: 'discrete', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
+  y_axis: { label: null, unit: null, unit_position: null, min: null, max: null },
+  series: [{ type, column_y: 'logements', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }],
+})
 const chart = (type: string, description = 'Logements par région') =>
-  tool('create_chart', 'output-available', { status: 'ok', chart: { description, series: [{ type }] }, more_groups: false })
+  tool('create_chart', 'output-available', { status: 'ok', chart: chartOf(type, description), more_groups: false })
 const update = (patch: Record<string, unknown>) => tool('update_chart', 'output-available', { status: 'ok', patch })
 const rows = (count: number) => ({ ...OK_QUERY, rows: count, total: count })
 
@@ -154,13 +161,13 @@ describe('useTurnReasoning', () => {
 
   it('orders the sentences: intent, queries, chart', () => {
     expect(buildReasoning([query(rows(3), 'Compter les logements par région'), chart('histogram')])).toEqual([
-      'J’ai compris votre demande ainsi : Logements par région.',
+      'J’ai compris votre demande ainsi : Compter les logements par région.',
       'J’ai interrogé les données nécessaires à la réponse. Le résultat retenu contient 3 lignes.',
       'J’ai choisi un histogramme pour rendre ces résultats plus faciles à comparer.',
     ])
   })
 
-  it('takes the intent from the last query purpose without a chart, without doubling its final stop', () => {
+  it('takes the intent from the last query purpose, without doubling its final stop', () => {
     expect(buildReasoning([query(rows(1), 'Premier essai'), query(rows(1), 'Compter les logements par région.')])[0])
       .toBe('J’ai compris votre demande ainsi : Compter les logements par région.')
   })
@@ -170,8 +177,8 @@ describe('useTurnReasoning', () => {
       .toBe('J’ai compris votre demande ainsi : Combien de logements par région.')
   })
 
-  it('falls back to the last query purpose when the chart description is unusable', () => {
-    expect(buildReasoning([query(rows(1), 'Compter'), chart('line', '  ')])[0]).toBe('J’ai compris votre demande ainsi : Compter.')
+  it('falls back to the chart description when the query purpose is unusable', () => {
+    expect(buildReasoning([query(rows(1), '  '), chart('line')])[0]).toBe('J’ai compris votre demande ainsi : Logements par région.')
   })
 
   it('leaves the intent to the successful query purpose when the chart failed', () => {
@@ -213,6 +220,15 @@ describe('useTurnReasoning', () => {
     const sentence = 'J’ai appliqué les modifications demandées au graphique existant sans recalculer ses données.'
     expect(buildReasoning([update({ title: 'T', y_axis: { unit: '€' } })])).toEqual([sentence])
     expect(buildReasoning([update({ title: 'T' }), update({ description: 'd' })])).toEqual([sentence])
+  })
+
+  it('says nothing of a created chart that could not be applied, nor takes its description for the intent', () => {
+    const unapplied = tool('create_chart', 'output-available', { status: 'ok', chart: { ...chartOf('line', 'Logements par région'), x_axis: undefined } })
+    expect(buildReasoning([unapplied])).toEqual([])
+  })
+
+  it('says nothing of an update without a patch', () => {
+    expect(buildReasoning([tool('update_chart', 'output-available', { status: 'ok', patch: null })])).toEqual([])
   })
 
   it('leaves out the failed calls', () => {

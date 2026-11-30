@@ -5,9 +5,6 @@ type ToolCallStatus = 'running' | 'succeeded' | 'failed'
 export type ToolCall = {
   type: string
   status: ToolCallStatus
-  input: unknown
-  output: unknown
-  // The raw part, for the trace which reads fields this model leaves out.
   part: Record<string, unknown>
 }
 
@@ -26,8 +23,6 @@ export function toolCalls(parts: unknown[]): ToolCall[] {
   return parts.filter(isToolPart).map(part => ({
     type: part.type,
     status: toolStatus(part),
-    input: part.input,
-    output: part.output,
     part,
   }))
 }

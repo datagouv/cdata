@@ -56,33 +56,25 @@ export type ChartToolResult
  * running calls and malformed outputs are skipped.
  */
 export function chartToolResults(messages: unknown[]): ChartToolResult[] {
-  const results: ChartToolResult[] = []
+  return messages.flatMap(message =>
+    isRecord(message) && Array.isArray(message.parts) ? message.parts.flatMap(part => chartToolResult(part) ?? []) : [],
+  )
+}
 
-  for (const message of messages) {
-    if (!isRecord(message) || !Array.isArray(message.parts)) continue
+export function chartToolResult(part: unknown): ChartToolResult | null {
+  if (!isRecord(part) || part.state !== 'output-available' || typeof part.toolCallId !== 'string') return null
+  const output = part.output
+  if (!isRecord(output) || output.status !== 'ok') return null
 
-    for (const part of message.parts) {
-      if (!isRecord(part) || part.state !== 'output-available' || typeof part.toolCallId !== 'string') continue
-      const output = part.output
-      if (!isRecord(output) || output.status !== 'ok') continue
-
-      if (part.type === 'tool-create_chart') {
-        const chart = output.chart
-        // Turned into form fields right away: an axis or a series that is not an object would throw there.
-        if (!isRecord(chart) || !isRecord(chart.x_axis) || !isRecord(chart.y_axis)
-          || !Array.isArray(chart.series) || !chart.series.every(isRecord)) continue
-        results.push({
-          toolCallId: part.toolCallId,
-          kind: 'create',
-          chart: chart as unknown as ChartContent,
-        })
-      }
-      else if (part.type === 'tool-update_chart') {
-        if (!isRecord(output.patch)) continue
-        results.push({ toolCallId: part.toolCallId, kind: 'update', patch: output.patch as ChartUpdatePatch })
-      }
-    }
+  if (part.type === 'tool-create_chart') {
+    const chart = output.chart
+    // Turned into form fields right away: an axis or a series that is not an object would throw there.
+    if (!isRecord(chart) || !isRecord(chart.x_axis) || !isRecord(chart.y_axis)
+      || !Array.isArray(chart.series) || !chart.series.every(isRecord)) return null
+    return { toolCallId: part.toolCallId, kind: 'create', chart: chart as unknown as ChartContent }
   }
-
-  return results
+  if (part.type === 'tool-update_chart' && isRecord(output.patch)) {
+    return { toolCallId: part.toolCallId, kind: 'update', patch: output.patch as ChartUpdatePatch }
+  }
+  return null
 }
