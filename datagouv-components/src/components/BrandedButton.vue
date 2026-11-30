@@ -263,7 +263,7 @@ function sideClasses(side: SideClasses, hasIcon: boolean, isFlush: boolean) {
 
 const buttonClasses = computed(() => [
   // `bg-none`, `no-underline` and `after:content-none` override the DSFR rules on links
-  'relative inline-flex items-center justify-center gap-2 box-border border rounded-none bg-none font-marianne font-medium text-center no-underline whitespace-normal after:hidden after:content-none',
+  'relative inline-flex items-center justify-center gap-2 box-border border bg-none font-marianne font-medium text-center no-underline whitespace-normal after:hidden after:content-none',
   'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-new-focus',
   // Touch targets: an invisible 44px hit area centered on the button, so that compact
   // buttons keep their visual size and the layout does not change
