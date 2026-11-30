@@ -56,7 +56,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import type { PDFDocumentProxy } from 'pdfjs-dist'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import PreviewWrapper from './PreviewWrapper.vue'
 import PdfSkeleton from './PdfSkeleton.vue'
 import BrandedButton from '../BrandedButton.vue'
@@ -78,6 +78,7 @@ const config = useComponentsConfig()
 const { t } = useTranslation()
 
 const containerRef = ref<HTMLElement | null>(null)
+let loadingTask: PDFDocumentLoadingTask | null = null
 let pdfDoc: PDFDocumentProxy | null = null
 const canvasRefs = new Map<number, HTMLCanvasElement>()
 
@@ -104,20 +105,15 @@ async function renderPage(pageNum: number) {
   canvas.style.width = `${viewport.width}px`
   canvas.style.height = `${viewport.height}px`
 
-  const context = canvas.getContext('2d')!
-  context.scale(dpr, dpr)
-
   await page.render({
-    canvasContext: context,
+    canvas,
     viewport,
+    transform: [dpr, 0, 0, dpr, 0, 0],
   }).promise
 }
 
 const load = async () => {
-  const loadingTask = pdfjsLib.getDocument({
-    url: props.resource.url,
-    isEvalSupported: false,
-  })
+  loadingTask = pdfjsLib.getDocument({ url: props.resource.url })
   pdfDoc = await loadingTask.promise
   return pdfDoc
 }
@@ -130,6 +126,6 @@ const renderAllPages = async () => {
 }
 
 onBeforeUnmount(() => {
-  pdfDoc?.destroy()
+  loadingTask?.destroy()
 })
 </script>
