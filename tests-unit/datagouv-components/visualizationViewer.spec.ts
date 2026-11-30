@@ -22,10 +22,30 @@ const ChartViewerWrapperStub = defineComponent({
   },
 })
 
+const IndicatorViewerStub = defineComponent({
+  name: 'IndicatorViewer',
+  props: { indicator: { type: Object, required: true } },
+  setup: (props, { expose }) => {
+    expose({ capture: () => null })
+    return () => h('div', { 'class': 'indicator-viewer-stub', 'data-title': (props.indicator as Visualization).title })
+  },
+})
+
+const indicator = {
+  class: 'Indicator',
+  title: 'Mon chiffre clé',
+  resource_id: 'r',
+  column: 'n',
+  aggregate: 'sum',
+  filters: null,
+  unit: null,
+  unit_position: null,
+} as unknown as Visualization
+
 function mountViewer(visualization: Visualization) {
   return mount(VisualizationViewer, {
     props: { visualization },
-    global: { stubs: { ChartViewerWrapper: ChartViewerWrapperStub } },
+    global: { stubs: { ChartViewerWrapper: ChartViewerWrapperStub, IndicatorViewer: IndicatorViewerStub } },
   })
 }
 
@@ -51,6 +71,18 @@ describe('VisualizationViewer', () => {
 
   it('captures nothing for an unknown class', async () => {
     const wrapper = mountViewer({ ...chart, class: 'Map' } as unknown as Visualization)
+    expect(await wrapper.vm.capture()).toBeNull()
+  })
+
+  it('renders an indicator with the indicator viewer', () => {
+    const wrapper = mountViewer(indicator)
+    expect(wrapper.get('.indicator-viewer-stub').attributes('data-title')).toBe('Mon chiffre clé')
+    expect(wrapper.find('[data-testid="visualization-unsupported"]').exists()).toBe(false)
+    expect(wrapper.find('.chart-viewer-wrapper-stub').exists()).toBe(false)
+  })
+
+  it('captures no image for an indicator', async () => {
+    const wrapper = mountViewer(indicator)
     expect(await wrapper.vm.capture()).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { decodeTabularError, fetchTabularData, TabularApiError, tabularErrorMessage } from '~/datagouv-components/src/functions/tabularApi'
+import { canRetryTabularError, decodeTabularError, fetchTabularData, TabularApiError, tabularErrorMessage } from '~/datagouv-components/src/functions/tabularApi'
 import type { PluginConfig } from '~/datagouv-components/src/config'
 import type { TranslationFunction } from '~/datagouv-components/src/composables/useTranslation'
 
@@ -124,6 +124,18 @@ describe('decodeTabularError', () => {
   it('gives no readable message for an error that does not come from tabular-api', () => {
     expect(tabularErrorMessage(new Error('boom'), t)).toBeNull()
     expect(tabularErrorMessage(null, t)).toBeNull()
+  })
+})
+
+describe('canRetryTabularError', () => {
+  it('offers a retry on an error tabular-api may not repeat, never on a refused query', () => {
+    expect(canRetryTabularError(decodeTabularError(fetchError(502)))).toBe(true)
+    expect(canRetryTabularError(decodeTabularError(fetchError(undefined)))).toBe(true)
+    expect(canRetryTabularError(decodeTabularError(fetchError(400, databaseError('42703', 'column x does not exist'))))).toBe(false)
+  })
+
+  it('offers a retry on an error that does not come from tabular-api', () => {
+    expect(canRetryTabularError(new Error('profile unavailable'))).toBe(true)
   })
 })
 

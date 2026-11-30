@@ -654,7 +654,7 @@ test('filter groups are sent as or params to tabular-api with synced combinator 
 
 test('opens on the assistant panel with its suggestions and context once a resource is chosen', async ({ page }) => {
   await mockTabular(page)
-  await page.goto('/admin/beta/chart')
+  await page.goto('/admin/beta/visualization')
   await page.waitForLoadState('networkidle')
 
   await expect(page.getByRole('tab', { name: 'Assistant' })).toHaveAttribute('aria-selected', 'true')
@@ -1077,7 +1077,7 @@ test.describe('for users without organizations', () => {
     const me = await meResponse.json() as { organizations: Array<unknown> }
     expect(me.organizations).toHaveLength(0)
 
-    await page.goto('/admin/beta/chart')
+    await page.goto('/admin/beta/visualization')
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByTestId('producer-select')).toBeVisible()

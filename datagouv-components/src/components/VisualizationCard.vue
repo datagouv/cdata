@@ -5,7 +5,13 @@
     media-size="xl"
   >
     <template #media>
+      <IndicatorViewer
+        v-if="isIndicator(visualization)"
+        :indicator="visualization"
+        size="card"
+      />
       <CardMedia
+        v-else
         :src="visualization.image"
         :alt="visualization.title"
         kind="chart"
@@ -67,11 +73,12 @@ import {
 } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { getVisualizationStatus } from '../functions/objectStatus'
-import { isChart } from '../functions/visualizations'
+import { isChart, isIndicator, visualizationTypeIcon } from '../functions/visualizations'
 import type { Visualization } from '../types/visualizations'
 import { useTranslation } from '../composables/useTranslation'
 import CardMedia from './CardMedia.vue'
 import FormattedDate from './FormattedDate.vue'
+import IndicatorViewer from './Visualization/IndicatorViewer.vue'
 import ObjectCard from './ObjectCard.vue'
 import ObjectCardShortDescription from './ObjectCardShortDescription.vue'
 import ObjectCardMeta from './ObjectCardMeta.vue'
@@ -90,6 +97,7 @@ const { t } = useTranslation()
 
 // A class unknown to this version comes without series: it gets the default icon.
 const visualizationIcon = computed(() => {
+  if (isIndicator(props.visualization)) return visualizationTypeIcon('Indicator')
   return isChart(props.visualization) && props.visualization.series[0]?.type === 'line' ? RiLineChartLine : RiBarChartBoxLine
 })
 </script>

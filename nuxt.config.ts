@@ -294,6 +294,7 @@ export default defineNuxtConfig({
     '/*/posts/': { ssr: true },
     '/*/posts/**': { ssr: true },
     '/*/admin/**': { ssr: true },
+    '/admin/beta/chart': { redirect: { to: '/admin/beta/visualization', statusCode: 301 } },
     '/admin/beta/charts/**': { redirect: { to: '/admin/beta/visualizations/**', statusCode: 301 } },
     '/admin/site/charts': { redirect: { to: '/admin/site/visualizations', statusCode: 301 } },
   },

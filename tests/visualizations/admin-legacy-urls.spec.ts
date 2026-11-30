@@ -5,6 +5,7 @@ test('the old chart admin URLs land on the visualization ones', async ({ page, r
   const chart = await createChart(page.request, { title: `Legacy urls ${Date.now()}` })
   try {
     const redirects = [
+      { from: '/admin/beta/chart', to: '/admin/beta/visualization' },
       { from: `/admin/beta/charts/${chart.id}?foo=1`, to: `/admin/beta/visualizations/${chart.id}?foo=1` },
       { from: '/admin/site/charts', to: '/admin/site/visualizations' },
     ]

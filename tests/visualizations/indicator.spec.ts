@@ -1,0 +1,209 @@
+import { test, expect } from '../base'
+import { gotoHydrated } from '../helpers'
+import { createIndicator, deleteVisualization, mockIndicatorData, mockTabular, RESOURCE_ID, selectSource, setupChart } from './fixtures'
+
+test('edits a key figure and keeps its settings', async ({ page, request }) => {
+  const indicator = await createIndicator(request, { title: `Chiffre clé édité ${Date.now()}`, aggregate: 'sum', column: 'Nombre de logements', unit: 'logements' })
+  try {
+    await mockTabular(page)
+    await mockIndicatorData(page, { 'Nombre de logements__sum': 1234567 })
+    const resourceRequests: Array<string> = []
+    page.on('request', (pageRequest) => {
+      if (new URL(pageRequest.url()).pathname === `/api/2/datasets/resources/${RESOURCE_ID}/`) resourceRequests.push(pageRequest.url())
+    })
+    await page.goto(`/admin/beta/visualizations/${indicator.id}`)
+
+    await expect(page.getByTestId('indicator-value')).toHaveText(/^1\s234\s567\slogements$/)
+    await expect(page.getByLabel('Calcul')).toHaveValue('sum')
+    await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('Nombre de logements')
+    await expect(page.getByLabel('Choix de la ressource')).toHaveValue(indicator.resource_id)
+    await expect(page.getByText('Source: Logements sociaux et bailleurs par région')).toBeVisible()
+    expect(resourceRequests).toHaveLength(1)
+
+    await page.getByLabel('Unité').fill('lgts')
+    await expect(page.getByTestId('indicator-value')).toHaveText(/^1\s234\s567\slgts$/)
+
+    const responsePromise = page.waitForResponse(response =>
+      response.url().includes(`/api/1/visualizations/${indicator.id}/`) && response.request().method() === 'PATCH',
+    )
+    await page.getByRole('button', { name: 'Sauvegarder le chiffre clé' }).click()
+    const response = await responsePromise
+    expect(response.status()).toBe(200)
+    expect(response.request().postDataJSON()).toMatchObject({
+      class: 'Indicator',
+      resource_id: indicator.resource_id,
+      aggregate: 'sum',
+      column: 'Nombre de logements',
+      unit: 'lgts',
+      unit_position: 'suffix',
+    })
+    await expect(page.getByText('Chiffre clé mis à jour !')).toBeVisible()
+  }
+  finally {
+    await deleteVisualization(request, indicator.id)
+  }
+})
+
+test('asks for a column before saving a sum', async ({ page, request }) => {
+  const indicator = await createIndicator(request, { title: `Chiffre clé sans colonne ${Date.now()}`, aggregate: 'count', column: 'nom_region' })
+  try {
+    await mockTabular(page)
+    await mockIndicatorData(page, { nom_region__count: 18 })
+    let patched = false
+    await page.route(url => url.pathname === `/api/1/visualizations/${indicator.id}/`, async (route) => {
+      if (route.request().method() === 'PATCH') patched = true
+      await route.fallback()
+    })
+    await page.goto(`/admin/beta/visualizations/${indicator.id}`)
+    await expect(page.getByTestId('indicator-value')).toHaveText('18')
+
+    await page.getByLabel('Calcul').selectOption({ label: 'Somme' })
+    await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('')
+    await expect(page.getByText('Choisissez une colonne pour afficher le chiffre clé.')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Sauvegarder le chiffre clé' }).click()
+    await expect(page.getByText('Choisissez une colonne pour ce calcul.')).toBeVisible()
+    expect(patched).toBe(false)
+  }
+  finally {
+    await deleteVisualization(request, indicator.id)
+  }
+})
+
+test.describe('with the columns unavailable', () => {
+  test.use({ allowedConsoleMessages: ['status of 500', 'Failed to load columns'] })
+
+  test('keeps showing and saving the column of a key figure', async ({ page, request }) => {
+    const indicator = await createIndicator(request, { title: `Chiffre clé profil en panne ${Date.now()}`, aggregate: 'sum', column: 'Nombre de logements' })
+    try {
+      await mockTabular(page)
+      await page.route('**/api/resources/*/profile/', route => route.fulfill({ status: 500, body: 'down' }))
+      await mockIndicatorData(page, { 'Nombre de logements__sum': 12 })
+      await page.goto(`/admin/beta/visualizations/${indicator.id}`)
+
+      await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
+      await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('Nombre de logements')
+
+      const responsePromise = page.waitForResponse(response =>
+        response.url().includes(`/api/1/visualizations/${indicator.id}/`) && response.request().method() === 'PATCH',
+      )
+      await page.getByRole('button', { name: 'Sauvegarder le chiffre clé' }).click()
+      expect((await responsePromise).request().postDataJSON()).toMatchObject({ aggregate: 'sum', column: 'Nombre de logements' })
+    }
+    finally {
+      await deleteVisualization(request, indicator.id)
+    }
+  })
+})
+
+test('creates a key figure and reopens it', async ({ page, request }) => {
+  await mockTabular(page)
+  await mockIndicatorData(page, { 'Nombre de logements__sum': 1234567.5 })
+  const imageUploads: Array<string> = []
+  page.on('request', (pageRequest) => {
+    if (pageRequest.url().includes('/image/')) imageUploads.push(pageRequest.url())
+  })
+  let createdId: string | undefined
+  try {
+    await gotoHydrated(page, '/admin/beta/visualization')
+    await page.getByTestId('visualization-type').getByText('Chiffre clé', { exact: true }).click()
+    await selectSource(page)
+
+    const title = `Chiffre clé créé ${Date.now()}`
+    await page.getByLabel('Titre').fill(title)
+    await page.getByLabel('Description').fill('Description du chiffre clé.')
+    await page.getByLabel('Calcul').selectOption({ label: 'Somme' })
+    await page.getByTestId('searchable-select-colonne').click()
+    await page.getByRole('option', { name: 'Nombre de logements', exact: true }).click()
+    await page.getByLabel('Unité').fill('logements')
+    await expect(page.getByTestId('indicator-value')).toHaveText(/^1\s234\s567,5\slogements$/)
+
+    const responsePromise = page.waitForResponse(response =>
+      response.url().includes('/api/1/visualizations/') && response.request().method() === 'POST',
+    )
+    await page.getByRole('button', { name: 'Sauvegarder le chiffre clé' }).click()
+    const response = await responsePromise
+    expect(response.status()).toBe(201)
+    createdId = (await response.json()).id
+    expect(response.request().postDataJSON()).toMatchObject({
+      class: 'Indicator',
+      aggregate: 'sum',
+      column: 'Nombre de logements',
+      unit: 'logements',
+      unit_position: 'suffix',
+      resource_id: RESOURCE_ID,
+      filters: null,
+    })
+    await expect(page.getByText('Chiffre clé sauvegardé !')).toBeVisible()
+    expect(imageUploads).toEqual([])
+
+    // Playwright only sees a native control as disabled, never a <fieldset>: check its radios
+    await expect(page.getByRole('radio', { name: 'Chiffre clé' })).toBeDisabled()
+    await expect(page.getByRole('radio', { name: 'Graphique' })).toBeDisabled()
+    await expect(page.getByText('Le type ne peut plus être modifié après l’enregistrement.')).toBeVisible()
+
+    await page.goto(`/admin/beta/visualizations/${createdId}`)
+    await expect(page.getByTestId('visualization-type')).toHaveCount(0)
+    await expect(page.getByLabel('Calcul')).toHaveValue('sum')
+    await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('Nombre de logements')
+    await expect(page.getByLabel('Unité')).toHaveValue('logements')
+  }
+  finally {
+    if (createdId) await deleteVisualization(request, createdId)
+  }
+})
+
+test('counts the rows of the filtered resource', async ({ page }) => {
+  await mockTabular(page)
+  const dataRequests: Array<string> = []
+  await mockIndicatorData(page, { __id: 1 }, 42)
+  page.on('request', (pageRequest) => {
+    if (new URL(pageRequest.url()).pathname.endsWith('/data/')) dataRequests.push(pageRequest.url())
+  })
+  await gotoHydrated(page, '/admin/beta/visualization')
+  await page.getByTestId('visualization-type').getByText('Chiffre clé', { exact: true }).click()
+  await selectSource(page)
+
+  await page.getByLabel('Calcul').selectOption({ label: 'Compter les lignes' })
+  const filters = page.locator('fieldset', { hasText: 'Filtres' })
+  await page.getByRole('button', { name: 'Ajouter une règle' }).click()
+  await filters.getByRole('button').first().click()
+  await page.getByRole('option', { name: 'nom_region', exact: true }).click()
+  await filters.getByPlaceholder('Valeur').fill('Bretagne')
+
+  await expect(page.getByTestId('indicator-value')).toHaveText('42')
+  await expect.poll(() => dataRequests.at(-1) ?? '').toContain('nom_region__exact')
+  const lastRequest = decodeURIComponent(decodeURIComponent(dataRequests.at(-1) ?? ''))
+  expect(lastRequest).toContain('page_size=1')
+  expect(lastRequest).toContain('nom_region__exact=Bretagne')
+  expect(lastRequest).not.toContain('__count')
+})
+
+test('keeps the chart flow as the default', async ({ page }) => {
+  await setupChart(page)
+  await expect(page.getByRole('radio', { name: 'Graphique' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Chiffre clé' })).not.toBeChecked()
+})
+
+test('keeps the chart source when switching type back and forth', async ({ page }) => {
+  await setupChart(page)
+  const typeChooser = page.getByTestId('visualization-type')
+
+  await typeChooser.getByText('Chiffre clé', { exact: true }).click()
+  // The chart keeps its state but leaves the DOM: its source band must not answer for the key figure's
+  await expect(page.getByLabel('Choix de la ressource')).toHaveCount(0)
+  await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveCount(0)
+  await mockIndicatorData(page, { __id: 1 }, 7)
+  await selectSource(page)
+  await expect(page.getByLabel('Choix de la ressource')).toHaveCount(1)
+  await expect(page.getByPlaceholder('Rechercher une colonne...')).toBeVisible()
+
+  // A window resize while the chart is out of the DOM must not leave its canvas empty
+  await page.setViewportSize({ width: 1100, height: 800 })
+
+  await typeChooser.getByText('Graphique', { exact: true }).click()
+  await expect(page.getByLabel('Choix de la ressource')).toHaveCount(1)
+  await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveCount(0)
+  await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveValue('année_publication')
+  await expect.poll(() => page.locator('canvas').first().evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBeGreaterThan(0)
+})
