@@ -8,15 +8,22 @@
       {{ t('Visualisations') }}
     </h1>
 
-    <div
-      v-if="pageData"
-      class="flex flex-wrap gap-x-4 gap-y-2 items-center"
-    >
+    <div class="flex flex-wrap gap-x-4 gap-y-2 items-end mb-4">
       <div class="w-full flex-none md:flex-1">
-        <h2 class="text-sm font-bold uppercase m-0">
+        <h2
+          v-if="pageData"
+          class="text-sm font-bold uppercase m-0"
+        >
           {{ t('{n} visualisations | {n} visualisation | {n} visualisations', pageData.total) }}
         </h2>
       </div>
+      <SelectGroup
+        v-model="type"
+        class="w-full md:w-auto md:min-w-56"
+        :label="t('Type')"
+        :options="typeOptions"
+        hide-null-option
+      />
     </div>
 
     <LoadingBlock
@@ -26,11 +33,11 @@
     >
       <div v-if="visualizationsPage && visualizationsPage.total > 0">
         <div class="not-prose grid gap-4">
-          <ChartCard
+          <VisualizationCard
             v-for="visualization in visualizationsPage.data"
             :key="visualization.id"
-            :chart="visualization"
-            :chart-url="`/admin/beta/charts/${visualization.id}`"
+            :visualization
+            :visualization-url="`/admin/beta/visualizations/${visualization.id}`"
           >
             <p
               data-testid="visualization-type-label"
@@ -38,7 +45,7 @@
             >
               {{ visualizationTypeLabel(visualization, t) }}
             </p>
-          </ChartCard>
+          </VisualizationCard>
         </div>
         <Pagination
           :page="page"
@@ -59,17 +66,17 @@
         alt=""
       >
       <p class="fr-text--bold fr-my-3v">
-        {{ t(`Il n'y a pas encore de visualisation sur le site`) }}
+        {{ type ? t('Aucune visualisation de ce type.') : t(`Il n'y a pas encore de visualisation sur le site`) }}
       </p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ChartCard, LoadingBlock, Pagination, visualizationTypeLabel, type Visualization } from '@datagouv/components-next'
-import { ref } from 'vue'
-import AdminBreadcrumb from '../Breadcrumbs/AdminBreadcrumb.vue'
-import BreadcrumbItem from '../Breadcrumbs/BreadcrumbItem.vue'
+import { LoadingBlock, Pagination, SelectGroup, VisualizationCard, visualizationTypeLabel, visualizationTypeOptions, type Visualization } from '@datagouv/components-next'
+import { ref, watch } from 'vue'
+import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
+import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import type { PaginatedArray } from '~/types/types'
 
 const { t } = useTranslation()
@@ -77,10 +84,22 @@ const { t } = useTranslation()
 const page = ref(1)
 const pageSize = ref(20)
 
+const type = ref('')
+
+const typeOptions = [
+  { label: t('Tous les types'), value: '' },
+  ...visualizationTypeOptions(t).map(option => ({ label: option.pluralLabel, value: option.class })),
+]
+
+watch(type, () => {
+  page.value = 1
+})
+
 const params = computed(() => {
   return {
     page_size: pageSize.value,
     page: page.value,
+    ...(type.value ? { class: type.value } : {}),
   }
 })
 

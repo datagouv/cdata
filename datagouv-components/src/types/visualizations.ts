@@ -2,7 +2,9 @@ import type { TabularAggregateType } from '../functions/tabularApi'
 import type { Owned, OwnedWithId } from './owned'
 import type { ColumnType } from '../components/TabularExplorer/types'
 
-export type FilterCondition = 'exact' | 'differs' | 'is_null' | 'is_not_null' | 'greater' | 'less' | 'strictly_greater' | 'strictly_less'
+// Mirrors the choices of Filter.condition in udata (core/visualizations/models.py).
+export const FILTER_CONDITIONS = ['exact', 'differs', 'is_null', 'is_not_null', 'greater', 'less', 'strictly_greater', 'strictly_less'] as const
+export type FilterCondition = typeof FILTER_CONDITIONS[number]
 export type Filter = {
   _cls: 'Filter'
   column: string
@@ -90,18 +92,30 @@ export type Chart = VisualizationBase & {
   series: Array<DataSeries>
 }
 
+export type Indicator = VisualizationBase & {
+  class: 'Indicator'
+  resource_id: string
+  column: string | null
+  aggregate: TabularAggregateType
+  filters: GenericFilter | null
+  unit: string | null
+  unit_position: UnitPosition | null
+}
+
 // A class this version does not render yet: udata can ship a type before cdata.
 // `string & {}` keeps it apart from 'Chart', so a Chart is only reached through `isChart`.
 export type UnsupportedVisualization = VisualizationBase & { class: string & {} }
 
-export type Visualization = Chart | UnsupportedVisualization
+export type Visualization = Chart | Indicator | UnsupportedVisualization
 
 // The classes this version renders
-export type VisualizationClass = Chart['class']
+export type VisualizationClass = Chart['class'] | Indicator['class']
 
 export type ChartForApi = OwnedWithId & Pick<Chart, 'class' | 'title' | 'description' | 'private' | 'x_axis' | 'y_axis' | 'series' | 'extras'>
 
-export type VisualizationForApi = ChartForApi
+export type IndicatorForApi = OwnedWithId & Pick<Indicator, 'class' | 'title' | 'description' | 'private' | 'resource_id' | 'column' | 'aggregate' | 'filters' | 'unit' | 'unit_position' | 'extras'>
+
+export type VisualizationForApi = ChartForApi | IndicatorForApi
 
 export type ChartForm = Omit<ChartForApi, 'class' | 'x_axis' | 'series' | 'owner' | 'organization'> & {
   owned: OwnedWithId
@@ -110,6 +124,9 @@ export type ChartForm = Omit<ChartForApi, 'class' | 'x_axis' | 'series' | 'owner
   chart_type?: DataSeriesType | null
   filter: GenericFilter | null
 }
+
+/** `resource_id` is `''` until a resource is chosen, `unit` `''` without a unit. */
+export type IndicatorForm = Omit<IndicatorForApi, 'class' | 'owner' | 'organization' | 'unit'> & { owned: OwnedWithId, unit: string }
 
 /** `values`: distinct values in the profile, a missing value counting as one. */
 export type ColumnDefinition = { name: string, type: ColumnType, min?: number, max?: number, values?: number }

@@ -739,20 +739,36 @@ describe('ChartViewerWrapper load errors', () => {
     expect(wrapper.find('[data-testid="chart-retry"]').exists()).toBe(true)
   })
 
-  it('reloads the data on retry and shows the chart once it answers', async () => {
-    let failing = true
+  it('reloads the data on retry behind the first-load loader, never veiled, and shows the chart once it answers', async () => {
+    let phase: 'loads' | 'fails' | 'holds' = 'loads'
+    let resolveRetry: (v: unknown) => void = () => {}
     ofetchMock.mockImplementation(async (url: string) => {
       if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
-      if (failing) throw tabularError(undefined)
-      return rows(3)
+      if (phase === 'loads') return rows(3)
+      if (phase === 'fails') throw tabularError(undefined)
+      return new Promise((resolve) => {
+        resolveRetry = resolve
+      })
     })
-    const wrapper = mountWrapper(chartFixture())
+    // A chart that rendered once, then failed to reload: the retry has nothing left to keep on screen.
+    const chart = chartFixture()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    phase = 'fails'
+    await wrapper.setProps({ chart: { ...chart, x_axis: { ...chart.x_axis, column_x: 'reg' } } })
     await settle()
     expect(loaderStatus(wrapper)).toBe('error')
     const callsBefore = dataCalls().length
 
-    failing = false
+    phase = 'holds'
     await wrapper.find('[data-testid="chart-retry"]').trigger('click')
+    await flushPromises()
+    expect(loaderStatus(wrapper)).toBe('pending')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(loaderStatus(wrapper)).toBe('pending')
+    expect(wrapper.find('[data-testid="chart-reloading"]').exists()).toBe(false)
+
+    resolveRetry(rows(3))
     await settle()
     expect(dataCalls()).toHaveLength(callsBefore + 1)
     expect(loaderStatus(wrapper)).toBe('success')

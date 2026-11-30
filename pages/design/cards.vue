@@ -103,10 +103,10 @@
         :data="chart"
         class="bg-transparent"
       >
-        <ChartCard
+        <VisualizationCard
           v-if="data"
-          :chart="data"
-          :chart-url="`/visualizations/${data.slug}/`"
+          :visualization="data"
+          :visualization-url="`/visualizations/${data.slug}/`"
         />
       </LoadingBlock>
     </div>
@@ -190,7 +190,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChartCard, DatasetCard, DiscussionMessageCard, LoadingBlock, PostCard, ReuseCard, TopicCard, type DatasetV2, type PaginatedArray, type Post, type ReuseV2, type Thread, type TopicV2, type Visualization } from '@datagouv/components-next'
+import { DatasetCard, DiscussionMessageCard, LoadingBlock, PostCard, ReuseCard, TopicCard, VisualizationCard, type DatasetV2, type PaginatedArray, type Post, type ReuseV2, type Thread, type TopicV2, type Visualization } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const datasetQuery = useRoute().query.dataset

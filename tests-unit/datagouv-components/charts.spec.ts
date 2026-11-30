@@ -45,6 +45,13 @@ describe('toChartForm / toChartApi', () => {
     expect(api.x_axis.sort_x_direction).toBeNull()
   })
 
+  it('sends an empty or blank unit as null, a unit trimmed', () => {
+    const form = toChartForm(baseChart)
+    expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: '' } }).y_axis.unit).toBeNull()
+    expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: '  ' } }).y_axis.unit).toBeNull()
+    expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: ' € ' } }).y_axis.unit).toBe('€')
+  })
+
   it('maps ownership both ways', () => {
     expect(toChartForm(baseChart).owned).toEqual({ organization: 'org-1', owner: null })
     expect(toChartApi(toChartForm(baseChart))).toMatchObject({ organization: 'org-1', owner: null })
@@ -289,6 +296,11 @@ describe('buildColumnsFromProfile', () => {
     ])
   })
 
+  it('leaves out the row id column of api-tabular, so no picker or count sees it', () => {
+    const withRowId = { profile: { ...profile.profile, header: ['__id', ...profile.profile.header], columns: { ...profile.profile.columns, __id: { score: 1, format: 'int', python_type: 'int' } } } } as { profile: TabularProfile }
+    expect(buildColumnsFromProfile(withRowId).map(column => column.name)).toEqual(['year', 'rate', 'label', 'created_at'])
+  })
+
   it('counts a missing value as one more value', () => {
     const withMissing: { profile: TabularProfile } = {
       profile: { ...profile.profile, profile: { ...profile.profile.profile, label: { tops: [], nb_distinct: 3, nb_missing_values: 7 } } },
@@ -395,19 +407,22 @@ describe('formatYAxisValue', () => {
     expect(formatYAxisValue(999, 'fr', { unit: null, unit_position: null })).toBe('999')
   })
 
-  it('puts the unit after the value by default', () => {
-    expect(formatYAxisValue(2.5, 'fr', { unit: 'kg', unit_position: null })).toBe('2,5 kg')
+  it('puts the unit after the value by default, joined by a no-break space like a key figure', () => {
+    expect(formatYAxisValue(2.5, 'fr', { unit: 'kg', unit_position: null })).toBe(`2,5${NBSP}kg`)
   })
 
   it('puts a prefix unit before the value', () => {
-    expect(formatYAxisValue(1500, 'fr', { unit: '€', unit_position: 'prefix' })).toBe(`€ 1,5${NBSP}k`)
+    expect(formatYAxisValue(1500, 'fr', { unit: '€', unit_position: 'prefix' })).toBe(`€${NBSP}1,5${NBSP}k`)
+  })
+
+  it('shows no unit for a blank one', () => {
+    expect(formatYAxisValue(2.5, 'fr', { unit: ' ', unit_position: 'prefix' })).toBe('2,5')
   })
 })
 
 describe('defaultXColumn', () => {
   it('skips the columns with more values than a chart fetches, so the default chart is not truncated', () => {
     expect(defaultXColumn([
-      { name: '__id', type: 'number', values: 3 },
       { name: 'id', type: 'categorical', values: 1806 },
       { name: 'region', type: 'categorical', values: 18 },
     ])?.name).toBe('region')
@@ -415,7 +430,6 @@ describe('defaultXColumn', () => {
 
   it('falls back to the first column when none fits, or when the profile gives no counts', () => {
     expect(defaultXColumn([
-      { name: '__id', type: 'number' },
       { name: 'id', type: 'categorical', values: 1806 },
       { name: 'label', type: 'categorical' },
     ])?.name).toBe('id')

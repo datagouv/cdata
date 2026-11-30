@@ -18,8 +18,8 @@ function isFilter(f: GenericFilter | null): f is Filter {
  * list of groups, each group being a flat list of conditions combined with the
  * opposite operator (`or` groups under an `and` root, and vice versa).
  * The returned groups hold references to the original Filter objects, so
- * in-place edits to a filter stay visible in `form.filter` (the configurator
- * relies on its deep watcher for preview refresh).
+ * in-place edits to a filter stay visible in the model (the parents rely on
+ * their deep watchers for preview refresh).
  * The default root is `or`: conditions inside a group are `and`-combined by
  * default (a new rule is an `and`), so a single group serializes as
  * `AndFilters` and several groups as `OrFilters` of `AndFilters`.

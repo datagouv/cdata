@@ -82,15 +82,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, reactive, ref, shallowRef } from 'vue'
 import { RiAlertLine, RiErrorWarningLine, RiRefreshLine } from '@remixicon/vue'
 import BrandedButton from '../BrandedButton.vue'
 import ChartLoader from './ChartLoader.vue'
 import ChartViewer from './ChartViewer.vue'
 import LoadingBlock from '../../components/LoadingBlock.vue'
 import { useComponentsConfig } from '../../config'
-import { fetchTabularData, TabularApiError, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions } from '../../functions/tabularApi'
+import { canRetryTabularError, fetchTabularData, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions } from '../../functions/tabularApi'
 import type { Chart, ChartForApi, ColumnDefinition, ColumnsDefinition } from '../../types/visualizations'
+import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { until, watchDebounced } from '@vueuse/shared'
 import { buildColumnsFromProfile } from '../../functions/charts'
@@ -106,34 +107,16 @@ const chartViewerRef = ref<InstanceType<typeof ChartViewer> | null>(null)
 const config = useComponentsConfig()
 const getProfile = useGetProfile()
 
-const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
+const status = ref<LoadStatus>('idle')
 const error = ref<Error | null>(null)
 const errorMessage = computed(() => tabularErrorMessage(error.value, t))
-// Retrying a query tabular-api refused would only get the same refusal.
-const canRetry = computed(() => !(error.value instanceof TabularApiError) || error.value.retryable)
+const canRetry = computed(() => canRetryTabularError(error.value))
 
-// The full loader only covers the first load: reloads are short (debounced
-// form edits), so hiding the chart each time would flicker. A reload slower
-// than RELOAD_VEIL_DELAY dims the current chart instead.
-const RELOAD_VEIL_DELAY = 300
-const hasRendered = ref(false)
-const veiled = ref(false)
-let veilTimer: ReturnType<typeof setTimeout> | undefined
+const { hasRendered, veiled } = useReloadVeil(status)
 const blockStatus = computed(() => {
   if (status.value === 'error') return 'error'
   return hasRendered.value ? 'success' : 'pending'
 })
-watch(status, (value) => {
-  clearTimeout(veilTimer)
-  veiled.value = false
-  if (value === 'success') hasRendered.value = true
-  if (value === 'pending' && hasRendered.value) {
-    veilTimer = setTimeout(() => {
-      veiled.value = true
-    }, RELOAD_VEIL_DELAY)
-  }
-})
-onBeforeUnmount(() => clearTimeout(veilTimer))
 
 const moreGroups = ref(false)
 const someSeriesFailed = ref(false)

@@ -260,56 +260,10 @@
                 >
                   <template v-if="selectedResource">
                     <RequiredExplanation />
-                    <fieldset class="min-w-0 space-y-4">
-                      <legend class="mb-2 text-xs font-bold">
-                        {{ $t('Filtres') }}
-                      </legend>
-                      <div class="space-y-3">
-                        <template
-                          v-for="(group, groupIndex) in filterGroups.groups"
-                          :key="groupIndex"
-                        >
-                          <p
-                            v-if="groupIndex > 0"
-                            class="text-xs text-gray-600"
-                          >
-                            {{ filterGroups.rootCombinator === 'and' ? $t('et') : $t('ou') }}
-                          </p>
-                          <ChartFilterGroup
-                            :group="group"
-                            :combinator="innerCombinator"
-                            :can-remove-group="filterGroups.groups.length > 1"
-                            :bordered="totalRules > 1"
-                            :column-options="columnDetails"
-                            :condition-options="conditionOptions"
-                            @update:combinator="setInnerCombinator"
-                            @remove:filter="(i) => removeFilter(groupIndex, i)"
-                            @add-condition="addCondition(groupIndex)"
-                            @remove-group="removeGroup(groupIndex)"
-                          />
-                        </template>
-                      </div>
-                      <div class="flex flex-wrap gap-2">
-                        <BrandedButton
-                          v-if="totalRules === 0"
-                          size="sm"
-                          color="tertiary-blue"
-                          :icon="RiAddLine"
-                          @click="addGroup"
-                        >
-                          {{ $t('Ajouter une règle') }}
-                        </BrandedButton>
-                        <BrandedButton
-                          v-if="totalRules > 1"
-                          size="sm"
-                          color="tertiary-blue"
-                          :icon="RiAddLine"
-                          @click="addGroup"
-                        >
-                          {{ $t('Ajouter un groupe') }}
-                        </BrandedButton>
-                      </div>
-                    </fieldset>
+                    <VisualizationFilters
+                      v-model="form.filter"
+                      :columns="resourceColumns"
+                    />
 
                     <div class="min-w-0 border-t border-new-gray-light py-4">
                       <fieldset class="m-0 min-w-0 space-y-4">
@@ -537,14 +491,14 @@
                                 v-for="option in calculationOptions"
                                 :key="option.value"
                                 :value="option.value"
-                                :disabled="option.numeric && !hasNumberColumn"
+                                :disabled="option.disabled"
                               >
                                 {{ option.label }}
                               </option>
                             </select>
                           </div>
 
-                          <div v-if="getSerieCalculation(serie) !== 'count'">
+                          <div v-if="calculationNeedsColumn(getSerieCalculation(serie))">
                             <SearchableSelect
                               :id="`column-y-${index}`"
                               :model-value="resourceColumns.find(column => column.name === serie.column_y) ?? null"
@@ -741,19 +695,17 @@
 </template>
 
 <script setup lang="ts">
-import type { Resource, PaginatedArray, ChartForm, Chart, Filter, ColumnType, ColumnDefinition, DataSeriesType, FilterCondition, CombinedSort, Owned, XAxisType } from '@datagouv/components-next'
+import type { Resource, PaginatedArray, ChartForm, Chart, ColumnType, ColumnDefinition, DataSeriesType, CombinedSort, Owned, XAxisType } from '@datagouv/components-next'
 import { BlankState, CHART_PAGE_SIZE, buildTypeConfig, buildColumnsFromProfile, defaultXColumn, fitsInChart, useGetProfile, useHasTabularData, toast, BrandedButton, toChartApi, hasMixedSeries, humanJoin, SearchableSelect, SimpleBanner, Listbox, Tab, TabGroup, TabList, TabPanel, TabPanels, useTranslation } from '@datagouv/components-next'
 import type { Component } from 'vue'
 import { computed, defineAsyncComponent, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
-import { RiAddLine, RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine, RiBarChartBoxLine, RiBarChartLine, RiErrorWarningLine, RiInformationLine, RiLineChartLine, RiLoader4Line, RiSettings3Line, RiSparklingLine, RiText } from '@remixicon/vue'
+import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine, RiBarChartBoxLine, RiBarChartLine, RiErrorWarningLine, RiInformationLine, RiLineChartLine, RiLoader4Line, RiSettings3Line, RiSparklingLine, RiText } from '@remixicon/vue'
 import { isMeAdmin } from '~/utils/auth'
-import { applySerieCalculation, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
 import type { SerieCalculation } from '~/utils/charts'
-import { fromFilterGroups, toFilterGroups } from '~/utils/chartFilters'
-import type { FilterColumnOption, FilterGroupCombinator, FilterGroupsState } from '~/utils/chartFilters'
 import { toAssistantVisualization, type ChartToolResult } from '~/utils/assistant'
-import ChartFilterGroup from './ChartFilterGroup.vue'
+import VisualizationFilters from '~/components/Visualizations/VisualizationFilters.vue'
 import { applyChartToolResult } from './applyChartToolResult'
 import ProducerSelect from '../ProducerSelect.vue'
 import type { DatasetSuggest } from '~/types/types'
@@ -797,6 +749,8 @@ const VisualizationViewer = defineAsyncComponent(() => import('@datagouv/compone
 const form = defineModel<ChartForm>({
   required: true,
 })
+
+const emit = defineEmits<{ saved: [chart: Chart] }>()
 
 const props = defineProps<{
   /**
@@ -874,8 +828,6 @@ const chartTypeOptions = computed(() => [
   { value: 'line', label: t('Courbe'), icon: RiLineChartLine },
 ] satisfies Array<{ value: DataSeriesType, label: string, icon: Component }>)
 
-const conditionOptions = ['exact', 'differs', 'is_null', 'is_not_null', 'greater', 'less', 'strictly_greater', 'strictly_less'] satisfies Array<FilterCondition>
-
 // The resources of the current dataset, and the selected one when a chart reads another.
 const datasetResourceIds = ref<Array<string>>([])
 const resources = computed(() => {
@@ -920,16 +872,10 @@ const xAxisColumnOptions = computed<Array<XAxisColumnOption>>(() =>
   ),
 )
 
-const hasNumberColumn = computed(() => resourceColumns.value.some(column => column.type === 'number'))
-
 const calculationOptions = computed(() => [
-  { value: 'count', label: t('Compter les lignes'), numeric: false },
-  { value: 'sum', label: t('Somme'), numeric: true },
-  { value: 'avg', label: t('Moyenne'), numeric: true },
-  { value: 'min', label: t('Minimum'), numeric: true },
-  { value: 'max', label: t('Maximum'), numeric: true },
-  { value: 'none', label: t('Aucun (valeurs brutes)'), numeric: false },
-] satisfies Array<{ value: SerieCalculation, label: string, numeric: boolean }>)
+  ...aggregateOptions(t, resourceColumns.value),
+  { value: 'none', label: t('Aucun (valeurs brutes)'), disabled: false },
+] satisfies Array<{ value: SerieCalculation, label: string, disabled: boolean }>)
 
 const sortOptions = computed<SortOption[]>(() => {
   const xAxisColumn = form.value.x_axis.column_x
@@ -978,38 +924,6 @@ function onLimitInput(event: Event) {
   if (input.value !== String(limit)) input.value = String(limit)
 }
 
-const columnDetails = computed<Array<FilterColumnOption>>(() => [
-  { key: '', value: t('Colonne'), disabled: true },
-  ...resourceColumns.value.map(c => ({ key: c.name, value: c.name, disabled: false })),
-])
-
-const filterGroups = computed<FilterGroupsState>(() => toFilterGroups(form.value.filter))
-
-/** Conditions inside a group are combined with the opposite of the root combinator. */
-const innerCombinator = computed<FilterGroupCombinator>(() =>
-  filterGroups.value.rootCombinator === 'and' ? 'or' : 'and',
-)
-
-const totalRules = computed(() =>
-  filterGroups.value.groups.reduce((count, group) => count + group.length, 0),
-)
-
-/** All group combinator selects share one value: flip the root to its opposite. */
-function setInnerCombinator(combinator: FilterGroupCombinator) {
-  applyFilterGroups({
-    ...filterGroups.value,
-    rootCombinator: combinator === 'and' ? 'or' : 'and',
-  })
-}
-
-function applyFilterGroups(state: FilterGroupsState) {
-  form.value.filter = fromFilterGroups(state)
-}
-
-function newEmptyFilter(): Filter {
-  return { _cls: 'Filter', column: '', condition: 'exact', value: '' }
-}
-
 function getColumnTypeIcon(colType: ColumnType): Component {
   return typeConfig[colType]?.icon ?? RiText
 }
@@ -1055,9 +969,9 @@ function ensureSeriesHasColumnY() {
       form.value.series[0].aggregate_y = 'count'
     }
     else {
-      const nonIdColumns = resourceColumns.value.filter(c => c.name !== '__id')
-      if (nonIdColumns.length > 0) {
-        form.value.series[0].column_y = nonIdColumns[0].name
+      const firstColumn = resourceColumns.value[0]
+      if (firstColumn) {
+        form.value.series[0].column_y = firstColumn.name
       }
     }
   }
@@ -1192,6 +1106,8 @@ async function saveChart() {
       return
     }
 
+    emit('saved', savedChart.value)
+
     const image = await captureChartImage()
     if (image) {
       const formData = new FormData()
@@ -1211,25 +1127,6 @@ async function saveChart() {
   finally {
     saving.value = false
   }
-}
-
-function addGroup() {
-  applyFilterGroups({ ...filterGroups.value, groups: [...filterGroups.value.groups, [newEmptyFilter()]] })
-}
-
-function removeGroup(groupIndex: number) {
-  applyFilterGroups({ ...filterGroups.value, groups: filterGroups.value.groups.filter((_, i) => i !== groupIndex) })
-}
-
-function addCondition(groupIndex: number) {
-  const groups = filterGroups.value.groups.map((g, i) => (i === groupIndex ? [...g, newEmptyFilter()] : g))
-  applyFilterGroups({ ...filterGroups.value, groups })
-}
-
-function removeFilter(groupIndex: number, filterIndex: number) {
-  const groups = filterGroups.value.groups.map((g, i) =>
-    (i === groupIndex ? g.filter((_, j) => j !== filterIndex) : g))
-  applyFilterGroups({ ...filterGroups.value, groups })
 }
 
 watch(
