@@ -6,6 +6,9 @@ Sentry.init({
   release: useAppConfig().commitId,
   environment: useRuntimeConfig().public.apiBase.replace(/https?:\/\//, ''),
   tracesSampleRate: 0.1, // Adjust this value in production or use tracesSampler for finer control
+  // Our Sentry instance (24.8.0) accepts streamed spans, the Sentry 11 default, then drops
+  // them: transactions keep the traces in the Performance tab until we upgrade it.
+  traceLifecycle: 'static',
   dataCollection: sentryDataCollection,
   integrations: [
     // Browsers (Chrome on iOS for its translation, extensions…) inject scripts that WebKit

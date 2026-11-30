@@ -14,7 +14,7 @@ packageExtensionsChecksum: sha256-xZhNkuSwW7JP19BGdIwniKa6MkZ4o1xhoXealDmKcIo=
 
 patchedDependencies:
   geopf-extensions-openlayers@1.0.0-beta.16:
-    hash: 8c590aef05e78b86fef4b6ccca90f997b82515b28c994296273bd377df8cd889
+    hash: cc1e3649341a99da080dae1941b9d4a4a4b9148995c5571b41a25048200fffcf
     path: patches/geopf-extensions-openlayers@1.0.0-beta.16.patch
 
 importers:
@@ -315,7 +315,7 @@ importers:
         version: 6.1.0
       geopf-extensions-openlayers:
         specifier: 1.0.0-beta.16
-        version: 1.0.0-beta.16(patch_hash=8c590aef05e78b86fef4b6ccca90f997b82515b28c994296273bd377df8cd889)
+        version: 1.0.0-beta.16(patch_hash=cc1e3649341a99da080dae1941b9d4a4a4b9148995c5571b41a25048200fffcf)
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
@@ -13710,7 +13710,7 @@ snapshots:
 
   gensync@1.0.0-beta.2: {}
 
-  geopf-extensions-openlayers@1.0.0-beta.16(patch_hash=8c590aef05e78b86fef4b6ccca90f997b82515b28c994296273bd377df8cd889):
+  geopf-extensions-openlayers@1.0.0-beta.16(patch_hash=cc1e3649341a99da080dae1941b9d4a4a4b9148995c5571b41a25048200fffcf):
     dependencies:
       '@gouvfr/dsfr': 1.14.4
       '@xmldom/xmldom': 0.9.12

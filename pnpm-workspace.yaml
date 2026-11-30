@@ -39,6 +39,8 @@ packageExtensions:
         optional: true
 
 # GetCapabilities strings (layer title, abstract, attribution, metadata/legend URLs)
-# are rendered as HTML by the library: render them as text and only link http(s) URLs.
+# are rendered as HTML by the library, or for the layer list, run through DOMPurify then
+# written as text, which shows "a < b" as "a &lt; b": render them as text and only link
+# http(s) URLs.
 patchedDependencies:
   geopf-extensions-openlayers@1.0.0-beta.16: patches/geopf-extensions-openlayers@1.0.0-beta.16.patch

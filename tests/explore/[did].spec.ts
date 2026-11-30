@@ -144,9 +144,31 @@ test('only resources with a preview are labelled explorable in the sidebar', asy
   await expect(hoverCard.getByText('Explorable')).toHaveCount(0)
 })
 
+// A one-page PDF filled with a black square, written by hand: `page.pdf()` only runs on
+// Chromium.
+function blackSquarePdf(): Buffer {
+  const drawing = '0 0 0 rg 0 0 200 200 re f'
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>',
+    `<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`,
+  ]
+  let pdf = '%PDF-1.4\n'
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return offset
+  })
+  const xref = pdf.length
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  pdf += offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(pdf, 'latin1')
+}
+
 test('a PDF resource is drawn in the viewer, and left without errors', async ({ page, request }) => {
-  await page.setContent('<h1 style="font-size: 96px">Rapport</h1>')
-  const pdf = await page.pdf()
+  const pdf = blackSquarePdf()
   const dataset = await createDataset(request, `Test explore PDF preview ${Date.now()}`, 'Dataset de test E2E')
   createdDatasets.push(dataset.id)
   const other = await createRemoteResource(request, dataset.id, 'Autre fichier')
@@ -164,7 +186,7 @@ test('a PDF resource is drawn in the viewer, and left without errors', async ({ 
 
   const canvas = page.getByRole('region', { name: 'Détail de la ressource' }).locator('canvas')
   await expect(canvas).toHaveCount(1, { timeout: 30000 })
-  // A canvas sized for the page but never drawn stays transparent: the heading has to
+  // A canvas sized for the page but never drawn stays transparent: the square has to
   // leave dark pixels.
   await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
     const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
