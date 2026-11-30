@@ -136,7 +136,8 @@
         v-if="! showChecksum"
         color="tertiary"
         :icon="RiAddLine"
-        class="-mt-6 mb-6 -ms-3"
+        flush="start"
+        class="-mt-6 mb-6"
         @click="addChecksum = true"
       >
         {{ $t('Ajouter une somme de contrôle') }}

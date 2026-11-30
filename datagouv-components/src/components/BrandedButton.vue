@@ -2,15 +2,7 @@
   <component
     :is="href ? (isDisabled ? 'span' : AppLink) : 'button'"
     v-bind="$attrs"
-    class="branded-button"
-    :data-size="size"
-    :data-color="color"
-    :data-loading="loading ? 'true' : undefined"
-    :data-loading-overlay="isLoadingOverlay ? 'true' : undefined"
-    :data-icon-only="isIconOnly ? 'true' : undefined"
-    :data-icon-right="iconRight ? 'true' : undefined"
-    :data-icon-start="hasStartIcon ? 'true' : undefined"
-    :data-icon-end="hasEndIcon ? 'true' : undefined"
+    :class="buttonClasses"
     :to="href && !isDisabled ? href : undefined"
     :type="href ? undefined : (type || 'button')"
     :role="href && isDisabled ? 'link' : undefined"
@@ -23,11 +15,13 @@
   >
     <span
       v-if="icon || loading"
-      class="branded-button__symbol"
+      class="inline-flex flex-none items-center justify-center"
+      :class="[sizeClasses.symbol, { 'order-1': iconRight, 'absolute top-1/2 left-1/2 -translate-1/2': isLoadingOverlay }]"
     >
       <RiLoader4Line
         v-if="loading"
-        class="branded-button__icon branded-button__spinner"
+        class="flex-none animate-spin motion-reduce:animate-none"
+        :class="sizeClasses.icon"
         aria-hidden="true"
         focusable="false"
       />
@@ -35,22 +29,31 @@
         :is="icon"
         v-else
         v-bind="iconAttrs"
-        class="branded-button__icon"
+        class="flex-none"
+        :class="sizeClasses.icon"
         aria-hidden="true"
         focusable="false"
       />
     </span>
+    <!--
+      `wrap-break-word`: long labels wrap between words only, so a button squeezed by a flex
+      or table parent never gets narrower than its longest word. `-top-px`: Marianne sits low
+      in its line box, so the label is raised by 1px to be centered and level with the icon.
+    -->
     <span
       v-if="hasLabel"
-      class="branded-button__label"
+      class="wrap-break-word"
       :class="{
         'sr-only': iconOnly,
-        'branded-button__label--mobile-hidden': iconOnlyOnMobile && !!icon,
+        'relative -top-px': !iconOnly,
+        'max-sm:sr-only max-sm:top-auto': isIconOnlyOnMobile,
+        'text-transparent': isLoadingOverlay,
       }"
     ><slot /></span>
     <RiExternalLinkLine
       v-if="href && newTab && !isIconOnly"
-      class="branded-button__icon"
+      class="flex-none"
+      :class="[sizeClasses.icon, { invisible: isLoadingOverlay }]"
       aria-hidden="true"
       focusable="false"
     />
@@ -96,6 +99,8 @@ import { useTranslation } from '../composables/useTranslation'
  */
 export type ColorType = 'primary' | 'secondary' | 'tertiary' | 'warning' | 'danger' | 'brown-illustration' | 'green-illustration' | 'white-flat'
 
+type Size = '2xs' | 'xs' | 'sm' | 'lg'
+
 // `$attrs` is bound before the component's own attributes, so that the accessibility state
 // (`aria-*`, `role`, `tabindex`) cannot be overridden by the caller. `rel` and `target`
 // describe the destination, which only the caller knows (`ugc nofollow` on user links):
@@ -103,7 +108,7 @@ export type ColorType = 'primary' | 'secondary' | 'tertiary' | 'warning' | 'dang
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
-  size?: '2xs' | 'xs' | 'sm' | 'lg'
+  size?: Size
   color?: ColorType
   disabled?: boolean
   loading?: boolean
@@ -115,6 +120,11 @@ const props = withDefaults(defineProps<{
   iconOnlyOnMobile?: boolean
   iconRight?: boolean
   type?: 'submit' | 'button'
+  /**
+   * Aligns the content (icon or label) on the parent's edge instead of the button's frame,
+   * so that it lines up with the surrounding text. The frame then overflows on that side.
+   */
+  flush?: 'start' | 'end'
 }>(), {
   newTab: false,
   iconOnly: false,
@@ -126,7 +136,7 @@ const { t } = useTranslation()
 
 const bannerActionType = inject(bannerActionTypeKey, null)
 
-const size = computed(() => {
+const size = computed<Size>(() => {
   if (props.size) return props.size
   if (bannerActionType) return 'xs'
   return 'sm'
@@ -151,6 +161,8 @@ const hasLabel = computed(() => hasSlotContent(slots.default))
 // A button without a visible label is square, like an icon-only button.
 const isIconOnly = computed(() => props.iconOnly || !hasLabel.value)
 
+const isIconOnlyOnMobile = computed(() => props.iconOnlyOnMobile && !!props.icon && !isIconOnly.value)
+
 // Without an icon to replace, the spinner is centered over the hidden label, so that
 // the button keeps its size while loading.
 const isLoadingOverlay = computed(() => props.loading && !props.icon && !isIconOnly.value)
@@ -159,6 +171,113 @@ const isLoadingOverlay = computed(() => props.loading && !props.icon && !isIconO
 const hasSymbol = computed(() => !!props.icon || (props.loading && isIconOnly.value))
 const hasStartIcon = computed(() => hasSymbol.value && !props.iconRight)
 const hasEndIcon = computed(() => (hasSymbol.value && props.iconRight) || (!!props.href && props.newTab && !isIconOnly.value))
+
+type SideClasses = {
+  padding: string
+  // Smaller on the icon side: the icon's own inner space makes that side look wider
+  paddingIcon: string
+  // Flush offsets: the padding and the 1px border, or for an icon-only button the space
+  // around the icon centered in a square as wide as the height (border included)
+  flush: string
+  flushIcon: string
+  flushSquare: string
+}
+
+type SizeClasses = {
+  button: string
+  paddingY: string
+  square: string
+  mobileSquare: string
+  symbol: string
+  icon: string
+  start: SideClasses
+  end: SideClasses
+}
+
+const SIZES: Record<Size, SizeClasses> = {
+  'lg': {
+    button: 'min-h-12 text-base leading-6',
+    paddingY: 'py-1.5',
+    square: 'min-w-12 p-0',
+    mobileSquare: 'max-sm:min-w-12 max-sm:p-0',
+    symbol: 'w-5 min-h-5',
+    icon: 'size-5',
+    start: { padding: 'ps-5', paddingIcon: 'ps-4', flush: '-ms-[calc(--spacing(5)+1px)]', flushIcon: '-ms-[calc(--spacing(4)+1px)]', flushSquare: '-ms-3.5' },
+    end: { padding: 'pe-5', paddingIcon: 'pe-4', flush: '-me-[calc(--spacing(5)+1px)]', flushIcon: '-me-[calc(--spacing(4)+1px)]', flushSquare: '-me-3.5' },
+  },
+  'sm': {
+    button: 'min-h-10 text-sm leading-5',
+    paddingY: 'py-1.5',
+    square: 'min-w-10 p-0',
+    mobileSquare: 'max-sm:min-w-10 max-sm:p-0',
+    symbol: 'w-4 min-h-4',
+    icon: 'size-4',
+    start: { padding: 'ps-4', paddingIcon: 'ps-3', flush: '-ms-[calc(--spacing(4)+1px)]', flushIcon: '-ms-[calc(--spacing(3)+1px)]', flushSquare: '-ms-3' },
+    end: { padding: 'pe-4', paddingIcon: 'pe-3', flush: '-me-[calc(--spacing(4)+1px)]', flushIcon: '-me-[calc(--spacing(3)+1px)]', flushSquare: '-me-3' },
+  },
+  'xs': {
+    button: 'min-h-8 text-sm leading-5',
+    paddingY: 'py-1',
+    square: 'min-w-8 p-0',
+    mobileSquare: 'max-sm:min-w-8 max-sm:p-0',
+    symbol: 'w-4 min-h-4',
+    icon: 'size-4',
+    start: { padding: 'ps-3', paddingIcon: 'ps-2', flush: '-ms-[calc(--spacing(3)+1px)]', flushIcon: '-ms-[calc(--spacing(2)+1px)]', flushSquare: '-ms-2' },
+    end: { padding: 'pe-3', paddingIcon: 'pe-2', flush: '-me-[calc(--spacing(3)+1px)]', flushIcon: '-me-[calc(--spacing(2)+1px)]', flushSquare: '-me-2' },
+  },
+  '2xs': {
+    button: 'min-h-7 text-xs leading-4.5',
+    paddingY: 'py-0.5',
+    square: 'min-w-7 p-0',
+    mobileSquare: 'max-sm:min-w-7 max-sm:p-0',
+    symbol: 'w-4 min-h-4',
+    icon: 'size-4',
+    start: { padding: 'ps-2', paddingIcon: 'ps-1', flush: '-ms-[calc(--spacing(2)+1px)]', flushIcon: '-ms-[calc(--spacing(1)+1px)]', flushSquare: '-ms-1.5' },
+    end: { padding: 'pe-2', paddingIcon: 'pe-1', flush: '-me-[calc(--spacing(2)+1px)]', flushIcon: '-me-[calc(--spacing(1)+1px)]', flushSquare: '-me-1.5' },
+  },
+}
+
+// Hover only applies on devices that can hover (Tailwind's `hover:`), so that a tapped
+// button does not stay highlighted on touch screens.
+const COLORS: Record<ColorType, string> = {
+  'primary': 'border-transparent bg-new-primary text-white hover:bg-new-primary-hover active:bg-new-primary-clic',
+  'secondary': 'border-new-gray-dark bg-white text-new-gray-dark hover:bg-gray-some active:bg-gray-active',
+  'tertiary': 'border-transparent bg-transparent text-new-gray-dark hover:bg-gray-some active:bg-gray-active',
+  'warning': 'border-new-warning bg-white text-new-warning hover:bg-gray-some active:bg-gray-active',
+  'danger': 'border-new-error bg-white text-new-error hover:bg-gray-some active:bg-gray-active',
+  'white-flat': 'border-transparent bg-white text-new-primary hover:bg-gray-some active:bg-gray-active',
+  'brown-illustration': 'border-transparent bg-new-brown-illustration text-white hover:brightness-95 active:brightness-90',
+  'green-illustration': 'border-transparent bg-new-green-illustration text-white hover:brightness-95 active:brightness-90',
+}
+
+// Shared by every color, for disabled and loading buttons
+const DISABLED = 'border-gray-default bg-new-disabled-background text-new-disabled-text opacity-100'
+
+const sizeClasses = computed(() => SIZES[size.value])
+
+function sideClasses(side: SideClasses, hasIcon: boolean, isFlush: boolean) {
+  if (isIconOnly.value) return isFlush ? side.flushSquare : ''
+  return [
+    hasIcon ? side.paddingIcon : side.padding,
+    isFlush ? (hasIcon ? side.flushIcon : side.flush) : '',
+  ]
+}
+
+const buttonClasses = computed(() => [
+  // `bg-none`, `no-underline` and `after:content-none` override the DSFR rules on links
+  'relative inline-flex items-center justify-center gap-2 box-border max-w-full border rounded-none bg-none font-marianne font-medium text-center no-underline whitespace-normal after:hidden after:content-none',
+  'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-new-focus',
+  // Touch targets: an invisible 44px hit area centered on the button, so that compact
+  // buttons keep their visual size and the layout does not change
+  'pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-[max(100%,--spacing(11))] pointer-coarse:before:-translate-1/2',
+  sizeClasses.value.button,
+  isIconOnly.value ? sizeClasses.value.square : sizeClasses.value.paddingY,
+  sideClasses(sizeClasses.value.start, hasStartIcon.value, props.flush === 'start'),
+  sideClasses(sizeClasses.value.end, hasEndIcon.value, props.flush === 'end'),
+  isIconOnlyOnMobile.value ? sizeClasses.value.mobileSquare : '',
+  isDisabled.value ? DISABLED : COLORS[color.value],
+  props.loading ? 'cursor-wait' : (isDisabled.value ? 'cursor-default' : 'cursor-pointer'),
+])
 
 // The slot (visible or sr-only) is the accessible name. The `title` is only a fallback
 // when there is no slot at all, so that it does not replace a more precise label. An
@@ -197,292 +316,3 @@ function hasSlotContent(slot: Slot | undefined, slotProps = {}): boolean {
   })
 }
 </script>
-
-<style>
-/*
- * Unlayered and without `!important` on purpose:
- * - the `[data-size]` / `[data-color]` qualifiers outweigh the global DSFR rules on `a`, `[href]`
- *   and `button` (at most one class and one element, or two pseudo-classes and one element for
- *   `:hover` / `:active`);
- * - Tailwind runs in `important` mode, so the utility classes a parent sets on the button
- *   (margins, width, display, radius, text color…) still take precedence.
- */
-.branded-button[data-size] {
-  --branded-button-height: calc(var(--spacing) * 10);
-  --branded-button-padding-x: calc(var(--spacing) * 4);
-  /* Smaller on the icon side: the icon's own inner space makes that side look wider */
-  --branded-button-padding-x-icon: calc(var(--spacing) * 3);
-  --branded-button-padding-y: calc(var(--spacing) * 1.5);
-  --branded-button-font-size: var(--text-sm);
-  --branded-button-line-height: calc(var(--spacing) * 5);
-  --branded-button-icon: calc(var(--spacing) * 4);
-
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--spacing) * 2);
-  box-sizing: border-box;
-  min-height: var(--branded-button-height);
-  max-width: 100%;
-  margin: 0;
-  padding: var(--branded-button-padding-y) var(--branded-button-padding-x);
-  border: 1px solid transparent;
-  /* Square corners, like the DSFR buttons */
-  border-radius: 0;
-  background-color: var(--color-new-primary);
-  background-image: none;
-  color: var(--color-white);
-  font-family: var(--font-marianne);
-  font-size: var(--branded-button-font-size);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--branded-button-line-height);
-  text-align: center;
-  text-decoration: none;
-  white-space: normal;
-  cursor: pointer;
-}
-
-.branded-button[data-size]::after {
-  display: none;
-  content: none;
-}
-
-/* Sizes */
-.branded-button[data-size="xs"] {
-  --branded-button-height: calc(var(--spacing) * 8);
-  --branded-button-padding-x: calc(var(--spacing) * 3);
-  --branded-button-padding-x-icon: calc(var(--spacing) * 2);
-  --branded-button-padding-y: calc(var(--spacing) * 1);
-}
-
-.branded-button[data-size="2xs"] {
-  --branded-button-height: calc(var(--spacing) * 7);
-  --branded-button-padding-x: calc(var(--spacing) * 2);
-  --branded-button-padding-x-icon: calc(var(--spacing) * 1);
-  --branded-button-padding-y: calc(var(--spacing) * 0.5);
-  --branded-button-font-size: var(--text-xs);
-  --branded-button-line-height: calc(var(--spacing) * 4.5);
-}
-
-.branded-button[data-size="lg"] {
-  --branded-button-height: calc(var(--spacing) * 12);
-  --branded-button-padding-x: calc(var(--spacing) * 5);
-  --branded-button-padding-x-icon: calc(var(--spacing) * 4);
-  --branded-button-font-size: var(--text-base);
-  --branded-button-line-height: calc(var(--spacing) * 6);
-  --branded-button-icon: calc(var(--spacing) * 5);
-}
-
-/* Colors */
-.branded-button[data-color="secondary"] {
-  border-color: var(--color-new-gray-dark);
-  background-color: var(--color-white);
-  color: var(--color-new-gray-dark);
-}
-
-.branded-button[data-color="tertiary"] {
-  background-color: transparent;
-  color: var(--color-new-gray-dark);
-}
-
-.branded-button[data-color="warning"] {
-  border-color: var(--color-new-warning);
-  background-color: var(--color-white);
-  color: var(--color-new-warning);
-}
-
-.branded-button[data-color="danger"] {
-  border-color: var(--color-new-error);
-  background-color: var(--color-white);
-  color: var(--color-new-error);
-}
-
-.branded-button[data-color="white-flat"] {
-  background-color: var(--color-white);
-  color: var(--color-new-primary);
-}
-
-.branded-button[data-color="brown-illustration"] {
-  background-color: var(--color-new-brown-illustration);
-}
-
-.branded-button[data-color="green-illustration"] {
-  background-color: var(--color-new-green-illustration);
-}
-
-/*
- * Hover and press, without moving the control. Hover only on devices that can hover: a touch
- * screen keeps `:hover` on the last tapped element, which would leave the button highlighted.
- */
-@media (hover: hover) {
-  .branded-button[data-color="primary"]:not([aria-disabled="true"]):hover {
-    background-color: var(--color-new-primary-hover);
-  }
-
-  .branded-button:is([data-color="secondary"], [data-color="tertiary"], [data-color="warning"], [data-color="danger"], [data-color="white-flat"]):not([aria-disabled="true"]):hover {
-    background-color: var(--color-gray-some);
-  }
-
-  .branded-button:is([data-color="brown-illustration"], [data-color="green-illustration"]):not([aria-disabled="true"]):hover {
-    filter: brightness(0.95);
-  }
-}
-
-.branded-button[data-color="primary"]:not([aria-disabled="true"]):active {
-  background-color: var(--color-new-primary-clic);
-}
-
-.branded-button:is([data-color="secondary"], [data-color="tertiary"], [data-color="warning"], [data-color="danger"], [data-color="white-flat"]):not([aria-disabled="true"]):active {
-  background-color: var(--color-gray-active);
-}
-
-.branded-button:is([data-color="brown-illustration"], [data-color="green-illustration"]):not([aria-disabled="true"]):active {
-  filter: brightness(0.9);
-}
-
-.branded-button[data-size]:focus-visible {
-  outline: 2px solid var(--color-new-focus);
-  outline-offset: 3px;
-}
-
-/* Disabled and loading, shared by every color */
-.branded-button[data-size][aria-disabled="true"] {
-  border-color: var(--color-gray-default);
-  background-color: var(--color-new-disabled-background);
-  color: var(--color-new-disabled-text);
-  opacity: 1;
-  cursor: default;
-}
-
-.branded-button[data-size][data-loading="true"] {
-  cursor: wait;
-}
-
-/* Optical alignment: less padding on the side of an icon */
-.branded-button[data-size][data-icon-start="true"]:not([data-icon-only="true"]) {
-  padding-inline-start: var(--branded-button-padding-x-icon);
-}
-
-.branded-button[data-size][data-icon-end="true"]:not([data-icon-only="true"]) {
-  padding-inline-end: var(--branded-button-padding-x-icon);
-}
-
-/* Icon-only: square, as high as the size */
-.branded-button[data-size][data-icon-only="true"] {
-  min-width: var(--branded-button-height);
-  min-height: var(--branded-button-height);
-  padding: 0;
-}
-
-/*
- * Long labels may wrap, between words only: a button squeezed by a flex or table parent
- * never gets narrower than its longest word (no `min-width: 0`, and `break-word` rather
- * than `anywhere`). The label inherits `white-space` from the button, so a parent can
- * still keep it on one line with `whitespace-nowrap`.
- */
-.branded-button__label {
-  overflow-wrap: break-word;
-}
-
-/*
- * Optical alignment: Marianne sits low in its line box (the cap-height center is
- * 1.1 to 1.4px below the line center at every size), so the label is raised by 1px
- * to be centered in the button and level with the icon.
- */
-.branded-button__label:not(.sr-only) {
-  position: relative;
-  top: calc(var(--spacing) * -0.25);
-}
-
-.branded-button__symbol {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--branded-button-icon);
-  min-height: var(--branded-button-icon);
-}
-
-.branded-button[data-icon-right="true"] .branded-button__symbol {
-  order: 1;
-}
-
-.branded-button__icon {
-  flex: none;
-  width: var(--branded-button-icon);
-  height: var(--branded-button-icon);
-}
-
-/*
- * Loading without an icon: the label stays in the flow to keep the button's size, but
- * is transparent (still the accessible name), and the spinner is centered over it.
- */
-.branded-button[data-loading-overlay="true"] .branded-button__symbol {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.branded-button[data-loading-overlay="true"] .branded-button__label {
-  color: transparent;
-}
-
-.branded-button[data-loading-overlay="true"] .branded-button__icon:not(.branded-button__spinner) {
-  visibility: hidden;
-}
-
-.branded-button__spinner {
-  animation: branded-button-spin 1000ms linear infinite;
-}
-
-@keyframes branded-button-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Same breakpoint as Tailwind's `sm` in datagouv-components */
-@media (max-width: 575.98px) {
-  /* As specific as the optical padding rules, so that the icon stays centered */
-  .branded-button[data-size]:is([data-icon-start="true"], [data-icon-end="true"]):has(.branded-button__label--mobile-hidden) {
-    min-width: var(--branded-button-height);
-    padding: 0;
-  }
-
-  .branded-button .branded-button__label--mobile-hidden {
-    position: absolute;
-    top: auto;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-}
-
-/*
- * Touch targets: an invisible 44px hit area centered on the button, so that
- * compact buttons keep their visual size and the layout does not change.
- */
-@media (pointer: coarse) {
-  .branded-button[data-size]::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: max(100%, calc(var(--spacing) * 11));
-    height: max(100%, calc(var(--spacing) * 11));
-    transform: translate(-50%, -50%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .branded-button__spinner {
-    animation: none;
-  }
-}
-</style>

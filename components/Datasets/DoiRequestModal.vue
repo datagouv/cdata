@@ -10,7 +10,7 @@
         color="tertiary"
         size="xs"
         :icon="RiChatNewLine"
-        class="-ms-2"
+        flush="start"
         v-bind="attrs"
         v-on="listeners"
       >

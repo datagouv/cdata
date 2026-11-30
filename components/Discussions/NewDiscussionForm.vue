@@ -10,7 +10,7 @@
       <BrandedButton
         :icon="RiCloseLine"
         color="tertiary"
-        class="-me-3"
+        flush="end"
         size="xs"
         @click="$emit('close')"
       >

@@ -23,7 +23,7 @@
     <div class="fr-grid-row justify-between">
       <BrandedButton
         v-if="config.public.publishingDataserviceFeedbackUrl"
-        class="-ms-3"
+        flush="start"
         :href="config.public.publishingDataserviceFeedbackUrl"
         :icon="RiLightbulbLine"
         color="tertiary"

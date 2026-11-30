@@ -425,7 +425,7 @@
     <DocSection
       id="alignement"
       title="Alignement et classes du parent"
-      description="Un tertiaire n'a pas de marges négatives. Pour aligner son texte sur le bord du contenu, le parent ajoute un décalage égal au padding du côté concerné. Les classes de marge, de largeur ou d'affichage du parent s'appliquent toujours."
+      description="Par défaut, c'est le cadre du bouton (visible au survol) qui s'aligne sur le bord du contenu. Pour aligner son icône ou son texte sur le texte voisin, passer flush=&quot;start&quot; ou flush=&quot;end&quot; : le bouton compense son padding et sa bordure de ce côté, quelle que soit sa taille. Les classes de marge, de largeur ou d'affichage du parent s'appliquent toujours."
       :code="codes.alignment"
     >
       <div
@@ -440,7 +440,7 @@
             color="tertiary"
             size="xs"
             :icon="RiChatNewLine"
-            class="-ms-2"
+            flush="start"
           >
             Demander un DOI
           </BrandedButton>
@@ -616,8 +616,7 @@ const codes = {
   </template>
 </BannerAction>`,
   long: `<BrandedButton :icon="RiAddLine" icon-only-on-mobile>Publier sur data.gouv.fr</BrandedButton>`,
-  alignment: `<!-- -ms-2 : padding côté icône en xs (8 px) -->
-<BrandedButton color="tertiary" size="xs" :icon="RiChatNewLine" class="-ms-2">
+  alignment: `<BrandedButton color="tertiary" size="xs" :icon="RiChatNewLine" flush="start">
   Demander un DOI
 </BrandedButton>`,
 }

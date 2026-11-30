@@ -33,3 +33,15 @@ test('a loading submit button stays focusable and blocks the form submission', a
   await field.press('Enter')
   await expect(submitCount).toHaveText('Soumissions : 2')
 })
+
+test('a flush button lines its icon up with the surrounding text', async ({ page }) => {
+  const section = page.locator('#alignement')
+  const text = await section.getByText('Ce jeu de données n\'a pas de DOI.').boundingBox()
+  const button = section.getByRole('button', { name: 'Demander un DOI' })
+  const icon = await button.locator('svg').boundingBox()
+  const frame = await button.boundingBox()
+
+  expect(icon!.x).toBeCloseTo(text!.x, 1)
+  // The frame (visible on hover) overflows on the flush side
+  expect(frame!.x).toBeLessThan(text!.x)
+})

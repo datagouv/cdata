@@ -22,7 +22,7 @@
     <div class="flex justify-between">
       <BrandedButton
         v-if="config.public.publishingHarvesterFeedbackUrl"
-        class="-ms-3"
+        flush="start"
         :href="config.public.publishingHarvesterFeedbackUrl"
         color="tertiary"
         :icon="RiLightbulbLine"

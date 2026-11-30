@@ -28,7 +28,7 @@
     <div class="flex justify-between">
       <BrandedButton
         v-if="config.public.publishingReuseFeedbackUrl"
-        class="-ms-3"
+        flush="start"
         :href="config.public.publishingReuseFeedbackUrl"
         color="tertiary"
         :icon="RiLightbulbLine"
