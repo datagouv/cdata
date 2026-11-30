@@ -33,7 +33,6 @@ const props = defineProps<{
 
 const { t } = useTranslation()
 
-// Interpolated here: the $t mock of the tests ignores parameters.
 const title = computed(() => {
   const n = props.traces.length
   return props.running ? t('Outils en cours · {n}', { n }) : t('Outils utilisés · {n}', { n })
