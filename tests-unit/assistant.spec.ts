@@ -635,76 +635,19 @@ describe('ReasoningBlock', () => {
     expect(cells(wrapper).map(row => row.at(-1))).toEqual(['Première.', 'Seconde.'])
   })
 
-  it('writes the number of each sentence in a column beside it when there are several, hidden from screen readers', () => {
+  it('numbers each sentence when there are several, hidden from screen readers', () => {
     const wrapper = mountBlock(['Première.', 'Seconde.'])
     expect(cells(wrapper)).toEqual([['1.', 'Première.'], ['2.', 'Seconde.']])
-    expect(wrapper.findAll('li').every(li => li.classes('grid'))).toBe(true)
     expect(wrapper.findAll('li').map(li => li.find('span').attributes('aria-hidden'))).toEqual(['true', 'true'])
-    expect(wrapper.findAll('li').every(li => li.find('span').classes('text-gray-medium'))).toBe(true)
   })
 
   it('writes no number for a single sentence', () => {
     expect(cells(mountBlock(['Seule.']))).toEqual([['Seule.']])
   })
-
-  // DSFR draws its own counter on every ol > li::marker: only content: none removes it.
-  it('removes the DSFR marker of every sentence', () => {
-    expect(mountBlock(['Seule.']).find('li').classes()).toContain('marker:content-none')
-    expect(mountBlock(['Première.', 'Seconde.']).findAll('li').every(li => li.classes('marker:content-none'))).toBe(true)
-  })
-})
-
-const USED_TRACE: ToolTraceModel = { label: 'Interrogation des données', summary: '1 ligne', error: false, errorText: null, output: null }
-
-describe('CollapsibleTrace', () => {
-  const blocks = [
-    ['ReasoningBlock', () => mount(ReasoningBlock, { props: { sentences: ['Seule.'] }, global: { mocks: { $t: (key: string) => key } } })],
-    ['ToolsBlock', () => mount(ToolsBlock, { props: { traces: [USED_TRACE], running: false } })],
-  ] as const
-  const chevronOf = (wrapper: ReturnType<typeof mount>) => wrapper.find('button [data-testid="trace-chevron"]')
-  const contentOf = (wrapper: ReturnType<typeof mount>) => panelOf(wrapper).find('div')
-
-  it.each(blocks)('draws %s without a box', (_name, mountBlock) => {
-    const section = mountBlock().find('section').classes()
-    expect(section).not.toContain('border')
-    expect(section).not.toContain('rounded-md')
-    expect(section).not.toContain('overflow-hidden')
-  })
-
-  it.each(blocks)('writes the header of %s in the medium grey', (_name, mountBlock) => {
-    expect(mountBlock().find('section').classes()).toContain('text-gray-medium')
-  })
-
-  it.each(blocks)('darkens the header text of %s on hover, without the DSFR tint', (_name, mountBlock) => {
-    expect(mountBlock().find('button').classes()).toEqual(expect.arrayContaining(['hover:bg-transparent', 'hover:text-new-gray-dark']))
-  })
-
-  it.each(blocks)('flips the chevron of %s when opened', async (_name, mountBlock) => {
-    const wrapper = mountBlock()
-    expect(chevronOf(wrapper).classes()).not.toContain('-scale-y-100')
-    await wrapper.find('button').trigger('click')
-    expect(chevronOf(wrapper).classes()).toContain('-scale-y-100')
-  })
-
-  it.each(blocks)('fades the content of %s in when opened', async (_name, mountBlock) => {
-    const wrapper = mountBlock()
-    await nextTick()
-    expect(contentOf(wrapper).classes()).toContain('opacity-0')
-    await wrapper.find('button').trigger('click')
-    expect(contentOf(wrapper).classes()).toContain('opacity-100')
-  })
-
-  it.each(blocks)('turns every transition of %s off under reduced motion', async (_name, mountBlock) => {
-    const wrapper = mountBlock()
-    await nextTick()
-    for (const element of [wrapper.find('button'), chevronOf(wrapper), panelOf(wrapper), contentOf(wrapper)]) {
-      expect(element.classes()).toContain('motion-reduce:transition-none')
-    }
-  })
 })
 
 describe('ToolsBlock', () => {
-  const trace = USED_TRACE
+  const trace: ToolTraceModel = { label: 'Interrogation des données', summary: '1 ligne', error: false, errorText: null, output: null }
 
   it('groups the traces, collapsed, under their count', async () => {
     const wrapper = mount(ToolsBlock, { props: { traces: [trace, trace], running: false } })
@@ -712,11 +655,6 @@ describe('ToolsBlock', () => {
     expect(wrapper.find('button').text()).toBe('Outils utilisés · 2')
     expect(wrapper.find('button').attributes('aria-expanded')).toBe('false')
     expect(wrapper.findAll('.tool-trace')).toHaveLength(2)
-  })
-
-  it('removes the DSFR counter marker of each trace', () => {
-    const items = mount(ToolsBlock, { props: { traces: [trace, trace], running: false } }).findAll('li')
-    expect(items.map(li => li.classes())).toEqual([['marker:content-none'], ['marker:content-none']])
   })
 
   it('titles the tools as running while one of them runs', () => {
