@@ -5,7 +5,7 @@
         {{ $t('Système de design') }}
       </BreadcrumbItem>
       <BreadcrumbItem to="/design/buttons">
-        {{ $t('Buttons') }}
+        {{ $t('Boutons') }}
       </BreadcrumbItem>
     </Breadcrumb>
     <h1 class="mb-1">
