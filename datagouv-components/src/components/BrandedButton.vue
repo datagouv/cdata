@@ -34,16 +34,15 @@
     </span>
     <!--
       `wrap-break-word`: long labels wrap between words only, so a button squeezed by a flex
-      or table parent never gets narrower than its longest word. `-top-px`: Marianne sits low
-      in its line box, so the label is raised by 1px to be centered and level with the icon.
+      or table parent never gets narrower than its longest word. `text-box`: the line box is
+      trimmed to the capitals, so that they are centered in the button, like in the tags.
     -->
     <span
       v-if="hasLabel"
-      class="wrap-break-word"
+      class="wrap-break-word [text-box:trim-both_cap_alphabetic]"
       :class="{
         'sr-only': iconOnly,
-        'relative -top-px': !iconOnly,
-        'max-sm:sr-only max-sm:top-auto': isIconOnlyOnMobile,
+        'max-sm:sr-only': isIconOnlyOnMobile,
         'text-transparent': isLoadingOverlay,
       }"
     ><slot /></span>
