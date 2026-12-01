@@ -247,7 +247,6 @@
               v-if="getFirstWarning('title')"
               class="mt-2"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("title") }}
@@ -290,7 +289,6 @@
               v-if="getFirstWarning('description')"
               class="mt-2"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("description") }}

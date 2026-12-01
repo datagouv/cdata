@@ -35,7 +35,6 @@
             v-if="getFirstWarning('resources')"
             class="mt-2"
             type="warning"
-            size="sm"
             appearance="outline"
           >
             {{ getFirstWarning("resources") }}
@@ -63,7 +62,6 @@
             v-if="getFirstWarning('hasDocumentation')"
             class="mt-2"
             type="warning"
-            size="sm"
             appearance="outline"
           >
             {{ getFirstWarning('hasDocumentation') }}

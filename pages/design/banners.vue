@@ -82,7 +82,7 @@
             <tbody>
               <tr>
                 <td>Un message dans le contenu, à côté du champ, de la carte ou de la section qu’il concerne</td>
-                <td><code>SimpleBanner</code> ; <code>size="sm"</code> et <code>appearance="outline"</code> sous un champ de formulaire</td>
+                <td><code>SimpleBanner</code> ; <code>appearance="outline"</code> sous un champ de formulaire</td>
               </tr>
               <tr>
                 <td>Un message suivi d’une seule action</td>
@@ -115,6 +115,7 @@
           <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
           <li><strong>Toujours une icône et un bloc de texte</strong> : un contenu riche (liste, bouton, Markdown) va sous un <code>title</code> ; un panneau qui n’est pas un message prend <code>:icon="null"</code>.</li>
           <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale.</li>
+          <li><strong>Pas de taille à choisir</strong> : la bannière s’adapte à la largeur de son conteneur, pas à celle de l’écran ; elle se resserre d’elle-même dans une colonne, une modale ou sur un téléphone. <code>size</code> n’a plus d’effet.</li>
           <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
         </ul>
@@ -160,20 +161,51 @@
           <div class="space-y-2">
             <SimpleBanner
               type="warning"
-              size="sm"
               appearance="outline"
             >
               Il est recommandé d'avoir une description d'au moins 200 caractères.
             </SimpleBanner>
             <SimpleBanner
               type="neutral"
-              size="sm"
               appearance="outline"
             >
               Le nom est visible par tous.
             </SimpleBanner>
             <p class="example-source">
-              size="sm" et appearance="outline" · message discret sous un champ de formulaire
+              appearance="outline" · message discret sous un champ de formulaire
+            </p>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-start gap-4">
+              <div class="w-full max-w-[34rem]">
+                <BannerAction
+                  type="warning"
+                  title="Archiver le jeu de données"
+                >
+                  Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.
+                  <template #button>
+                    <BrandedButton :icon="RiArchiveLine">
+                      Archiver
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div class="w-full max-w-[20rem]">
+                <BannerAction
+                  type="warning"
+                  title="Archiver le jeu de données"
+                >
+                  Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.
+                  <template #button>
+                    <BrandedButton :icon="RiArchiveLine">
+                      Archiver
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+            </div>
+            <p class="example-source">
+              pas de taille à choisir · la même bannière s’adapte à la largeur qu’on lui donne : au-dessous de 420 px, marges et espacements se resserrent et l’action passe sous le texte
             </p>
           </div>
           <div>
@@ -466,14 +498,13 @@
           <div class="max-w-xl">
             <SimpleBanner
               type="warning"
-              size="sm"
               appearance="outline"
               class="mt-2"
             >
               Il est recommandé d'avoir une description d'au moins 200 caractères.
             </SimpleBanner>
             <p class="example-source">
-              components/Datasets/DescribeDataset.vue (et une vingtaine de champs de formulaire) · sous un champ : compacte et en contour
+              components/Datasets/DescribeDataset.vue (et une vingtaine de champs de formulaire) · sous un champ : en contour
             </p>
           </div>
           <div class="max-w-sm">

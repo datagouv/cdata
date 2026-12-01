@@ -89,9 +89,11 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
 <style scoped src="./banner.css"></style>
 
 <style scoped>
+/* The banner adapts to the width it is given, not to the screen: the same banner is
+   roomy in a page and compact in a sidebar, a modal or on a phone. */
 .banner-action-container {
   width: 100%;
-  container-type: inline-size;
+  container: banner / inline-size;
 }
 .banner-action {
   display: grid;
@@ -126,16 +128,23 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
 .banner-action__actions :deep(.banner-button) {
   translate: calc(var(--btn-pe) + 1px) 0;
 }
-/* Narrow banner: the actions go under the text, aligned with it rather than with the icon. */
-@container (max-width: 420px) {
+/* Narrow banner: tighter spacing, and the actions go under the text, aligned with it
+   rather than with the icon. */
+@container banner (max-width: 420px) {
   .banner-action {
     grid-template-columns: minmax(0, 1fr);
+    padding: calc(var(--spacing) * 3);
+    row-gap: calc(var(--spacing) * 2);
+  }
+  .banner-action__body {
+    gap: calc(var(--spacing) * 2);
   }
   .banner-action__actions {
     justify-self: start;
     justify-content: flex-start;
     box-sizing: border-box;
-    padding-left: calc(var(--spacing) * 7);
+    /* The icon and its gap */
+    padding-left: calc(var(--spacing) * 6);
   }
   /* The content of a tertiary button, not its padding and border, lines up with the text. */
   .banner-action__actions :deep(.banner-button) {

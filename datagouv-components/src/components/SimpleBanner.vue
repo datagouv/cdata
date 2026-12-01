@@ -1,47 +1,48 @@
 <template>
-  <div
-    class="simple-banner"
-    :class="{
-      'simple-banner--bar': variant === 'bar',
-      'simple-banner--sm': size === 'sm',
-      'simple-banner--outline': appearance === 'outline',
-    }"
-    :data-tone="tone"
-  >
-    <component
-      :is="resolvedIcon"
-      v-if="resolvedIcon"
-      class="simple-banner__icon"
-      aria-hidden="true"
-      focusable="false"
-    />
-    <div class="simple-banner__content">
-      <template v-if="title || $slots.title">
-        <div class="simple-banner__title">
-          <slot name="title">
-            {{ title }}
-          </slot>
-        </div>
-        <div
-          v-if="$slots.default"
-          class="simple-banner__description"
-        >
+  <div class="simple-banner-container">
+    <div
+      class="simple-banner"
+      :class="{
+        'simple-banner--bar': variant === 'bar',
+        'simple-banner--outline': appearance === 'outline',
+      }"
+      :data-tone="tone"
+    >
+      <component
+        :is="resolvedIcon"
+        v-if="resolvedIcon"
+        class="simple-banner__icon"
+        aria-hidden="true"
+        focusable="false"
+      />
+      <div class="simple-banner__content">
+        <template v-if="title || $slots.title">
+          <div class="simple-banner__title">
+            <slot name="title">
+              {{ title }}
+            </slot>
+          </div>
+          <div
+            v-if="$slots.default"
+            class="simple-banner__description"
+          >
+            <slot />
+          </div>
+        </template>
+        <template v-else>
+          <strong
+            v-if="label"
+            class="simple-banner__label"
+          >{{ label }}&nbsp;: </strong>
           <slot />
-        </div>
-      </template>
-      <template v-else>
-        <strong
-          v-if="label"
-          class="simple-banner__label"
-        >{{ label }}&nbsp;: </strong>
-        <slot />
-      </template>
-      <span
-        v-if="$slots.action"
-        class="simple-banner__action"
-      >
-        <slot name="action" />
-      </span>
+        </template>
+        <span
+          v-if="$slots.action"
+          class="simple-banner__action"
+        >
+          <slot name="action" />
+        </span>
+      </div>
     </div>
   </div>
 </template>
@@ -68,7 +69,9 @@ const props = withDefaults(defineProps<{
   // `card` sits in the content; `bar` spans its container (top of the site, top of a
   // preview), with its content centred and no rounded corners.
   variant?: 'card' | 'bar'
-  // `sm` for a message next to a form field.
+  /** @deprecated The banner adapts its spacing to the width it is given: this prop has no effect. */
+  // Kept so that projects still passing it keep compiling.
+  // eslint-disable-next-line vue/no-unused-properties
   size?: 'sm' | 'md'
   // `outline`: no surface, a border only, for a quieter message.
   appearance?: 'filled' | 'outline'
@@ -77,7 +80,7 @@ const props = withDefaults(defineProps<{
   label: undefined,
   icon: undefined,
   variant: 'card',
-  size: 'md',
+  size: undefined,
   appearance: 'filled',
 })
 
@@ -104,6 +107,12 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[tone.value]
 <style scoped src="./banner.css"></style>
 
 <style scoped>
+/* The banner adapts to the width it is given, not to the screen: the same banner is
+   roomy in a page and compact in a sidebar, a modal, under a form field or on a phone. */
+.simple-banner-container {
+  width: 100%;
+  container: banner / inline-size;
+}
 .simple-banner {
   display: flex;
   align-items: flex-start;
@@ -114,11 +123,6 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[tone.value]
 }
 .simple-banner__action {
   margin-inline-start: calc(var(--spacing) * 2);
-}
-/* Small: next to a form field. */
-.simple-banner--sm {
-  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
-  gap: calc(var(--spacing) * 2);
 }
 /* Outline: no surface, a stronger border. */
 .simple-banner--outline {
@@ -142,5 +146,21 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[tone.value]
 }
 .simple-banner--bar .simple-banner__description {
   margin-inline-start: var(--spacing);
+}
+/* Narrow banner: tighter spacing; a bar keeps its text left-aligned once it wraps. */
+@container banner (max-width: 420px) {
+  .simple-banner {
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 3);
+  }
+  .simple-banner--bar {
+    justify-content: flex-start;
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  }
+  /* The action takes its own line rather than starting a wrapped line with a gap. */
+  .simple-banner__action {
+    display: block;
+    margin: var(--spacing) 0 0;
+  }
 }
 </style>

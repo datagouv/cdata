@@ -258,7 +258,6 @@
             <SimpleBanner
               v-if="getFirstWarning('title')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("title") }}
@@ -294,7 +293,6 @@
             <SimpleBanner
               v-if="getFirstWarning('description')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("description") }}
@@ -320,7 +318,6 @@
             <SimpleBanner
               v-if="getFirstWarning('description_short')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("description_short") }}
@@ -438,7 +435,6 @@
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("tags") }}
@@ -529,7 +525,6 @@
             <SimpleBanner
               v-if="getFirstWarning('license')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning('license') }}
@@ -615,7 +610,6 @@
             <SimpleBanner
               v-if="getFirstWarning('frequency')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("frequency") }}
@@ -649,7 +643,6 @@
             <SimpleBanner
               v-if="getFirstWarning('temporal_coverage')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("temporal_coverage") }}
@@ -747,7 +740,6 @@
                 <SimpleBanner
                   v-if="getFirstWarning('spatial_granularity')"
                   type="warning"
-                  size="sm"
                   appearance="outline"
                 >
                   {{ getFirstWarning("spatial_granularity") }}

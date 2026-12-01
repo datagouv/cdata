@@ -198,7 +198,6 @@
             <SimpleBanner
               v-if="getFirstWarning('title')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("title") }}
@@ -242,7 +241,6 @@
             <SimpleBanner
               v-if="getFirstWarning('type')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("type") }}
@@ -269,7 +267,6 @@
             <SimpleBanner
               v-if="getFirstWarning('topic')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("topic") }}
@@ -295,7 +292,6 @@
             <SimpleBanner
               v-if="getFirstWarning('description')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("description") }}
@@ -363,7 +359,6 @@
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("tags") }}
@@ -403,7 +398,6 @@
               v-if="getFirstWarning('image')"
               class="mt-2"
               type="warning"
-              size="sm"
               appearance="outline"
             >
               {{ getFirstWarning("image") }}
