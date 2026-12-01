@@ -30,40 +30,13 @@
         />
       </div>
     </section>
-    <SectionCollapse
-      :title="$t('Informations techniques')"
-      :button-text="$t('Voir les informations techniques')"
-    >
-      <DescriptionList>
-        <div>
-          <DescriptionListTerm>{{ $t('Dernière mise à jour') }}</DescriptionListTerm>
-          <DescriptionListDetails>
-            <FormattedDate :date="dataservice.metadata_modified_at" />
-          </DescriptionListDetails>
-        </div>
-        <div>
-          <DescriptionListTerm>{{ $t('Identifiant') }}</DescriptionListTerm>
-          <DescriptionListDetails>
-            <TechnicalValue
-              :value="dataservice.id"
-              :label="$t(`Copier l'identifiant`)"
-              :copied-label="$t('Identifiant copié !')"
-            />
-          </DescriptionListDetails>
-        </div>
-        <div>
-          <DescriptionListTerm>{{ $t('Date de création') }}</DescriptionListTerm>
-          <DescriptionListDetails>
-            <FormattedDate :date="dataservice.created_at" />
-          </DescriptionListDetails>
-        </div>
-      </DescriptionList>
-    </SectionCollapse>
+    <DataserviceTechnicalSection :dataservice />
   </div>
 </template>
 
 <script setup lang="ts">
-import { FormattedDate, Pagination, TechnicalValue, type Dataservice, type DatasetV2 } from '@datagouv/components-next'
+import { Pagination, type Dataservice, type DatasetV2 } from '@datagouv/components-next'
+import DataserviceTechnicalSection from '~/components/Dataservices/DataserviceTechnicalSection.vue'
 import type { PaginatedArray } from '~/types/types'
 
 const props = defineProps<{ dataservice: Dataservice }>()

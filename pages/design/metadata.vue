@@ -69,7 +69,6 @@
         id="valeurs-absentes"
         title="Valeurs absentes"
         description="Deux cas différents selon l'endroit. Dans un onglet Informations, une métadonnée non renseignée affiche un tiret (MetadataEmptyValue), lu « Non renseigné » par les lecteurs d'écran : on voit ce qui manque. Une catégorie dont aucune métadonnée n'est renseignée (Temporalité, Couverture spatiale…) n'est pas affichée du tout. Dans les métadonnées latérales, une valeur absente fait disparaître la ligne : pas de tiret."
-        :code="codes.empty"
       >
         <div class="grid gap-6 md:grid-cols-2">
           <div>
@@ -107,7 +106,6 @@
         id="jeu-de-donnees"
         title="Onglet Informations d'un jeu de données"
         description="Sections Informations, Temporalité, Couverture spatiale, Schéma, Intégration et extras, séparées par un filet. L'identifiant vient en premier, suivi de la licence. Données réelles du serveur configuré."
-        :code="codes.dataset"
       >
         <LoadingBlock
           :status="datasetStatus"
@@ -154,7 +152,6 @@
         id="metadonnees-laterales"
         title="Métadonnées latérales"
         description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation (384 px à partir de md). Une seule colonne, les lignes absentes disparaissent. Le panneau d'accès et le bouton de demande d'accès viennent à la fin, avant la bannière. Ces exemples réunissent volontairement tous les cas ; les statistiques sont masquées."
-        :code="codes.sidebars"
       >
         <div class="grid items-start gap-6 xl:grid-cols-3">
           <article class="min-w-0 border border-gray-default bg-white p-6">
@@ -221,7 +218,6 @@
         id="ressource"
         title="Métadonnées d'une ressource"
         description="Dans l'accordéon d'une ressource : URL, URL stable, identifiant, somme de contrôle, dates, taille, type, format et extras, sur deux colonnes. Les valeurs techniques sont en police mono avec copie adjacente."
-        :code="codes.resource"
       >
         <Metadata :resource="exampleResource" />
       </DocSection>
@@ -230,22 +226,28 @@
         id="organisation"
         title="Onglet Informations d'une organisation"
         description="Informations techniques (identifiant en premier, puis dates) et code d'intégration, dans des accordéons fermés par défaut comme sur la page. Les statistiques, téléchargements et membres sont hors de cette page."
-        :code="codes.organization"
       >
-        <div
-          v-if="organization"
-          class="border-x border-gray-default px-6"
-        >
+        <div v-if="organization">
           <OrganizationTechnicalSection :organization />
           <OrganizationEmbedSection :organization />
         </div>
       </DocSection>
 
       <DocSection
+        id="api"
+        title="Onglet Informations d'une API"
+        description="Informations techniques dans un accordéon fermé par défaut, comme pour une organisation : identifiant en premier, puis dates."
+      >
+        <DataserviceTechnicalSection
+          v-if="dataservice"
+          :dataservice
+        />
+      </DocSection>
+
+      <DocSection
         id="copie"
         title="Copie"
         description="CopyButton copie une valeur dans le presse-papiers. Après une copie réussie : coche et confirmation pendant deux secondes, annoncées aux lecteurs d'écran. Choisir la variante selon la place disponible et ce que l'on copie."
-        :code="codes.copy"
       >
         <div class="overflow-x-auto">
           <table class="text-sm border-collapse">
@@ -300,7 +302,6 @@
         id="valeurs-techniques"
         title="Valeurs techniques"
         description="TechnicalValue affiche un identifiant, une URL ou une somme de contrôle en Geist Mono 13/18 : lien éventuel, troncature visuelle si la place manque (la valeur complète reste copiée), copie adjacente."
-        :code="codes.technical"
       >
         <DescriptionList>
           <div>
@@ -331,7 +332,6 @@
         id="qualite"
         title="Qualité des métadonnées"
         description="DatasetQuality et DataserviceQuality fonctionnent de la même façon : score et jauge, icône d'information à gauche qui ouvre le détail des critères. La liste des problèmes n'est plus affichée en dessous (hideWarnings vaut true par défaut)."
-        :code="codes.quality"
       >
         <div class="grid gap-6 md:grid-cols-2">
           <div v-if="dataset?.quality">
@@ -353,7 +353,6 @@
         id="producteur"
         title="Producteur et contacts"
         description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut), en 14 px (sm) ou 12 px (xs) ailleurs. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
-        :code="codes.owner"
       >
         <div class="grid gap-6 md:grid-cols-2">
           <div
@@ -386,7 +385,6 @@
         id="description-list"
         title="Liste de description"
         description="DescriptionList pose la grille : une colonne sur mobile, deux à partir de sm, 20 px entre les lignes et 24 px entre les colonnes. Chaque paire terme / valeur est dans un div. Pour une colonne unique (panneaux étroits), ajouter la classe !grid-cols-1."
-        :code="codes.list"
       >
         <DescriptionList>
           <div>
@@ -407,6 +405,136 @@
           </div>
         </DescriptionList>
       </DocSection>
+      <DocSection
+        id="cas-valeurs-absentes"
+        title="Cas limite : métadonnées peu renseignées"
+        description="Jeu de données sans mots-clés, licence, fréquence, couverture temporelle ni couverture spatiale : tirets dans les sections, catégorie Couverture spatiale masquée. Ressource sans somme de contrôle, taille, type MIME ni extras."
+      >
+        <div
+          v-if="sparseDataset"
+          class="divide-y divide-gray-default"
+        >
+          <DatasetInformationSection :dataset="sparseDataset" />
+          <DatasetTemporalitySection :dataset="sparseDataset" />
+          <DatasetSpatialSection :dataset="sparseDataset" />
+        </div>
+        <div class="mt-8 border-t border-gray-default pt-8">
+          <Metadata :resource="sparseResource" />
+        </div>
+      </DocSection>
+
+      <DocSection
+        id="cas-laterales-minimales"
+        title="Cas limite : métadonnées latérales minimales"
+        description="Jeu de données publié par un utilisateur, sans contact ; API sans URL de base, limite d'appels, disponibilité ni documentation ; réutilisation sans mot-clé. Les lignes absentes disparaissent, sauf deux exceptions existantes : « Non communiqué » pour le taux de disponibilité et « Aucun mot clé » pour les mots-clés d'une réutilisation."
+      >
+        <div class="grid items-start gap-6 xl:grid-cols-3">
+          <article class="min-w-0 border border-gray-default bg-white p-6">
+            <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
+              Jeu de données
+            </h3>
+            <DatasetSidebar
+              v-if="userDataset"
+              :dataset="userDataset"
+              :show-metrics="false"
+            />
+          </article>
+          <article class="min-w-0 border border-gray-default bg-white p-6">
+            <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
+              API
+            </h3>
+            <DataserviceSidebar
+              v-if="sparseDataservice"
+              :dataservice="sparseDataservice"
+            />
+          </article>
+          <article class="min-w-0 border border-gray-default bg-white p-6">
+            <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
+              Réutilisation
+            </h3>
+            <ReuseSidebar
+              v-if="sparseReuse"
+              :reuse="sparseReuse"
+              :show-metrics="false"
+            />
+          </article>
+        </div>
+      </DocSection>
+
+      <DocSection
+        id="cas-valeurs-longues"
+        title="Cas limite : valeurs longues dans une colonne étroite"
+        description="Colonne de 343 px, la largeur utile d'un écran de 375 px. Licence, URL et sommes de contrôle sont tronquées sur une ligne (la valeur complète reste copiée et lisible au survol) ; les noms de producteur et de contact reviennent à la ligne. Aucun débordement horizontal."
+      >
+        <div class="max-w-[343px] border border-dashed border-gray-default p-4">
+          <DescriptionList class="!grid-cols-1">
+            <div v-if="longOrganization">
+              <DescriptionListTerm>Producteur</DescriptionListTerm>
+              <DescriptionListDetails>
+                <OrganizationOwner :organization="longOrganization" />
+              </DescriptionListDetails>
+            </div>
+            <div>
+              <DescriptionListTerm>Contacts</DescriptionListTerm>
+              <DescriptionListDetails>
+                <ContactPoint :contact="longContact" />
+              </DescriptionListDetails>
+            </div>
+            <div>
+              <DescriptionListTerm>Licence</DescriptionListTerm>
+              <DescriptionListDetails>
+                <TechnicalValue
+                  value="Licence Ouverte / Open Licence version 2.0 avec mention obligatoire de la source et de la date"
+                  href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+                  label="Copier la licence"
+                  copied-label="Licence copiée !"
+                />
+              </DescriptionListDetails>
+            </div>
+            <div>
+              <DescriptionListTerm>URL</DescriptionListTerm>
+              <DescriptionListDetails>
+                <TechnicalValue
+                  :value="longUrl"
+                  :href="longUrl"
+                  label="Copier l’URL"
+                  copied-label="URL copiée !"
+                />
+              </DescriptionListDetails>
+            </div>
+            <div>
+              <DescriptionListTerm>sha256</DescriptionListTerm>
+              <DescriptionListDetails>
+                <TechnicalValue
+                  value="a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+                  label="Copier la somme de contrôle"
+                  copied-label="Somme de contrôle copiée !"
+                />
+              </DescriptionListDetails>
+            </div>
+          </DescriptionList>
+        </div>
+      </DocSection>
+
+      <section
+        id="bonnes-pratiques"
+        class="scroll-mt-4"
+      >
+        <h2 class="text-xl font-bold mb-4">
+          <a
+            href="#bonnes-pratiques"
+            class="bg-none text-inherit no-underline hover:underline"
+          >Bonnes pratiques</a>
+        </h2>
+        <ul class="space-y-3 text-sm max-w-3xl list-disc pl-5">
+          <li
+            v-for="(practice, index) in practices"
+            :key="index"
+          >
+            {{ practice }}
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>
@@ -439,6 +567,7 @@ import {
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
 import DataserviceSidebar from '~/components/Dataservices/DataserviceSidebar.vue'
+import DataserviceTechnicalSection from '~/components/Dataservices/DataserviceTechnicalSection.vue'
 import DatasetSidebar from '~/components/Datasets/DatasetSidebar.vue'
 import OrganizationEmbedSection from '~/components/Organization/OrganizationEmbedSection.vue'
 import OrganizationTechnicalSection from '~/components/Organization/OrganizationTechnicalSection.vue'
@@ -456,11 +585,14 @@ const sections = [
   { id: 'metadonnees-laterales', title: 'Métadonnées latérales' },
   { id: 'ressource', title: 'Ressource' },
   { id: 'organisation', title: 'Organisation' },
+  { id: 'api', title: 'API' },
   { id: 'copie', title: 'Copie' },
   { id: 'valeurs-techniques', title: 'Valeurs techniques' },
   { id: 'qualite', title: 'Qualité' },
   { id: 'producteur', title: 'Producteur' },
   { id: 'description-list', title: 'Liste de description' },
+  { id: 'cas-valeurs-absentes', title: 'Cas limites' },
+  { id: 'bonnes-pratiques', title: 'Bonnes pratiques' },
 ]
 
 const principles = [
@@ -487,46 +619,6 @@ const copyVariants: Array<{ variant: CopyButtonVariant, text: string, usage: str
   { variant: 'icon', text: 'demo-dataset', usage: 'Icône seule, libellé en infobulle (tooltip=false si le libellé est déjà visible à côté). Dans les titres, les en-têtes et les barres d\'outils denses.' },
   { variant: 'inline', text: '5c4ae55a634f4117716d5656', usage: 'La valeur elle-même est le bouton, l\'icône apparaît au survol. Pour les valeurs techniques courtes affichées seules (extras).' },
 ]
-
-const codes = {
-  empty: `<DescriptionListDetails>
-  <MetadataEmptyValue />
-</DescriptionListDetails>`,
-  dataset: `<DatasetInformationSection :dataset="dataset" />
-<DatasetTemporalitySection :dataset="dataset" />
-<DatasetSpatialSection :dataset="dataset" />
-<DatasetSchemaSection :dataset="dataset" />
-<DatasetEmbedSection :dataset="dataset" />`,
-  sidebars: `<DatasetSidebar :dataset="dataset" />
-<DataserviceSidebar :dataservice="dataservice" />
-<ReuseSidebar :reuse="reuse" />`,
-  resource: `<Metadata :resource="resource" />`,
-  organization: `<OrganizationTechnicalSection :organization="organization" />
-<OrganizationEmbedSection :organization="organization" />`,
-  copy: `<CopyButton
-  :text="dataset.id"
-  :label="t('Copier l’identifiant')"
-  :copied-label="t('Identifiant copié !')"
-  variant="reveal"
-/>`,
-  technical: `<TechnicalValue
-  :value="resource.url"
-  :href="resource.url"
-  :label="t('Copier l’URL')"
-  :copied-label="t('URL copiée !')"
-/>`,
-  quality: `<DatasetQuality :quality="dataset.quality" />
-<DataserviceQuality :quality="dataservice.quality" />`,
-  owner: `<OrganizationOwner :organization="dataset.organization" />
-<OrganizationOwner :organization="organization" name-size="xs" />
-<ContactPoint :contact="contact" />`,
-  list: `<DescriptionList>
-  <div>
-    <DescriptionListTerm>{{ t('Licence') }}</DescriptionListTerm>
-    <DescriptionListDetails>Licence Ouverte 2.0</DescriptionListDetails>
-  </div>
-</DescriptionList>`,
-}
 
 const { data: dataset, status: datasetStatus } = await useAPI<DatasetV2WithFullObject>('/api/2/datasets/repertoire-national-des-elus-1/', {
   headers: { 'X-Get-Datasets-Full-Objects': 'True' },
@@ -661,4 +753,109 @@ const exampleResource: Resource = {
   schema: null,
   url: 'https://files.example.org/territoires/population-par-commune-2025.csv',
 }
+const practices = [
+  'Mettre l\'identifiant en premier, puis la licence, puis le reste du plus utile au plus technique. Garder le même ordre d\'un objet à l\'autre : un utilisateur qui a appris où trouver la licence d\'un jeu de données la cherche au même endroit sur une API.',
+  'Utiliser les composants partagés (DatasetSidebar, DataserviceSidebar, ReuseSidebar, sections d\'informations techniques) plutôt que recomposer une liste dans la page : la page de design et les fiches affichent alors le même composant et ne peuvent pas diverger.',
+  'Dans un onglet Informations, afficher un tiret (MetadataEmptyValue) pour une métadonnée non renseignée : on voit ce qui manque. Masquer une catégorie entière si aucune de ses métadonnées n\'est renseignée. Dans les métadonnées latérales, masquer la ligne : la colonne doit rester courte.',
+  'Ne pas inventer de valeur par défaut (« Inconnu », « 0 », « Aucune ») quand la donnée est absente : un zéro et une absence ne disent pas la même chose. Exception : une donnée attendue dont l\'absence est une information (« Non communiqué » pour la disponibilité d\'une API).',
+  'Afficher identifiants, URL et sommes de contrôle avec TechnicalValue : police mono, troncature sur une ligne, valeur complète copiée et lisible au survol. Ne jamais couper une valeur technique en plein milieu sur deux lignes, elle ne serait plus recopiable à la main.',
+  'Placer la copie à côté de la valeur copiée, avec un libellé qui nomme l\'objet (« Copier l\'identifiant », « Copier le lien du DOI ») et une confirmation qui reprend les mêmes mots (« Identifiant copié ! »).',
+  'Libellés courts, sans deux-points, avec une majuscule en début : « Licence », « Dernière mise à jour ». Une date se lit en toutes lettres (« 1 octobre 2026 »), pas en format technique.',
+  'Liens explicites : « Consulter la documentation technique » plutôt que « ici » ou une URL nue. Un lien externe s\'ouvre dans l\'onglet courant, sauf s\'il ferait perdre un travail en cours.',
+  'Deux colonnes au maximum dans un onglet, une seule dans une colonne latérale ou un panneau étroit. Chaque paire terme / valeur dans son propre div, pour que la grille et les lecteurs d\'écran gardent les paires ensemble.',
+  'Mettre dans un accordéon fermé ce qui sert rarement (informations techniques, intégration, extras), pas les informations attendues en premier comme le producteur ou la licence.',
+]
+
+const sparseDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
+  ? ({
+      ...dataset.value,
+      tags: [],
+      license: null,
+      frequency: null,
+      frequency_date: null,
+      temporal_coverage: null,
+      last_update: null,
+      spatial: null,
+    }) as unknown as DatasetV2WithFullObject
+  : null)
+
+const userDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
+  ? ({
+      ...dataset.value,
+      organization: null,
+      owner: {
+        id: 'demo-user',
+        slug: 'camille-martin',
+        first_name: 'Camille',
+        last_name: 'Martin',
+        page: 'https://www.data.gouv.fr/users/camille-martin/',
+        uri: '',
+        avatar: null,
+        avatar_thumbnail: null,
+      },
+      contact_points: [],
+      access_type: 'open',
+      badges: [],
+    }) as unknown as DatasetV2WithFullObject
+  : null)
+
+const sparseDataservice = computed<Dataservice | null>(() => dataservice.value
+  ? ({
+      ...dataservice.value,
+      contact_points: [],
+      access_type: 'open',
+      base_api_url: null,
+      rate_limiting: '',
+      rate_limiting_url: null,
+      availability: null,
+      business_documentation_url: null,
+      technical_documentation_url: null,
+      machine_documentation_url: null,
+    }) as unknown as Dataservice
+  : null)
+
+const sparseReuse = computed<Reuse | null>(() => reuse.value
+  ? ({ ...reuse.value, tags: [] }) as Reuse
+  : null)
+
+const longOrganization = computed<Organization | null>(() => dataset.value?.organization
+  ? ({
+      ...dataset.value.organization,
+      name: 'Direction interministérielle du numérique et du système d\'information et de communication de l\'État',
+      logo: '',
+      logo_thumbnail: '',
+    }) as unknown as Organization
+  : null)
+
+const longContact: ContactPointType = {
+  id: 'demo-long-contact',
+  name: 'Bureau de la diffusion des données statistiques territoriales et des référentiels géographiques',
+  email: 'bureau.diffusion.donnees.territoriales@example.org',
+  role: 'contact',
+}
+
+const longUrl = 'https://files.example.org/territoires/2026/population-legale-par-commune-et-arrondissement-municipal-millesime-2023.csv'
+
+const sparseResource: Resource = {
+  id: 'demo-sparse-resource',
+  title: 'Fichier sans métadonnées',
+  type: 'documentation',
+  checksum: null,
+  created_at: '2026-01-12T12:00:00+00:00',
+  description: null,
+  extras: {},
+  metrics: { views: 0 },
+  harvest: null,
+  geopf: null,
+  filesize: null,
+  filetype: 'remote',
+  format: 'pdf',
+  mime: null,
+  internal: {},
+  last_modified: '2026-01-12T12:00:00+00:00',
+  latest: 'https://www.data.gouv.fr/fr/datasets/r/demo-sparse-resource',
+  preview_url: '',
+  schema: null,
+  url: 'https://example.org/documentation.pdf',
+} as unknown as Resource
 </script>
