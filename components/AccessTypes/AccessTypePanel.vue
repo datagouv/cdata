@@ -23,7 +23,7 @@
     <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
       <ul
         v-if="accessAudiences.length"
-        class="m-0 list-none space-y-1 p-0"
+        class="m-0 grid list-none gap-1 p-0 [&>li]:p-0"
       >
         <DataservicesAccessAudienceCondition
           v-for="audience in accessAudiences"

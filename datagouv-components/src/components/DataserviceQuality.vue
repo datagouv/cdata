@@ -24,7 +24,7 @@
       </template>
     </Toggletip>
     <template v-if="!hideWarnings">
-      <ul class="m-0 list-none space-y-1 p-0">
+      <ul class="m-0 grid list-none gap-1 p-0 [&>li]:p-0">
         <QualityItemWarning
           :quality-item="quality.has_description"
           :message="t('Description non renseignée')"
