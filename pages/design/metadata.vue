@@ -92,12 +92,12 @@
             <p class="text-xs text-gray-medium mb-3">
               Métadonnées latérales
             </p>
-            <DescriptionList class="!grid-cols-1">
+            <dl class="m-0 grid grid-cols-1 gap-y-4 p-0">
               <div>
                 <DescriptionListTerm>Fréquence de mise à jour</DescriptionListTerm>
                 <DescriptionListDetails>Annuelle</DescriptionListDetails>
               </div>
-            </DescriptionList>
+            </dl>
           </div>
         </div>
       </DocSection>
@@ -384,7 +384,7 @@
       <DocSection
         id="description-list"
         title="Liste de description"
-        description="DescriptionList pose la grille : une colonne sur mobile, deux à partir de sm, 20 px entre les lignes et 24 px entre les colonnes. Chaque paire terme / valeur est dans un div. Pour une colonne unique (panneaux étroits), ajouter la classe !grid-cols-1."
+        description="DescriptionList pose la grille : une colonne sur mobile, deux à partir de sm, 20 px entre les lignes et 24 px entre les colonnes. Chaque paire terme / valeur est dans un div. Pour une colonne unique (vues latérales, panneaux étroits), utiliser un dl simple sur une colonne avec 16 px entre les lignes, comme les vues latérales : la classe !grid-cols-1 ne suffit pas, la variante sm:grid-cols-2 de DescriptionList l'emporte."
       >
         <DescriptionList>
           <div>
@@ -467,7 +467,7 @@
         description="Colonne de 343 px, la largeur utile d'un écran de 375 px. Licence, URL et sommes de contrôle sont tronquées sur une ligne (la valeur complète reste copiée et lisible au survol) ; les noms de producteur et de contact reviennent à la ligne. Aucun débordement horizontal."
       >
         <div class="max-w-[343px] border border-dashed border-gray-default p-4">
-          <DescriptionList class="!grid-cols-1">
+          <dl class="m-0 grid grid-cols-1 gap-y-4 p-0">
             <div v-if="longOrganization">
               <DescriptionListTerm>Producteur</DescriptionListTerm>
               <DescriptionListDetails>
@@ -512,7 +512,7 @@
                 />
               </DescriptionListDetails>
             </div>
-          </DescriptionList>
+          </dl>
         </div>
       </DocSection>
 
