@@ -61,10 +61,11 @@
 :is(.simple-banner__title, .banner-action__title) + :is(.simple-banner__description, .banner-action__description) {
   margin-top: var(--spacing);
 }
-/* A button starting a row under the text: its label, not its padding, lines up with the text. */
-:is(.simple-banner__content, .banner-action__description) :deep(.branded-button:first-child) {
+/* A tertiary button starting a row under the text: its content, not its padding and
+   border, lines up with the text. */
+:is(.simple-banner__content, .banner-action__description) :deep(.banner-button:first-child) {
   /* A visual shift: a negative margin would make the row too narrow for the label. */
-  translate: calc(var(--spacing) * -2) 0;
+  translate: calc(-1 * var(--btn-ps) - 1px) 0;
 }
 
 /* DSFR gives paragraphs and lists their own size and margins: keep the banner's text

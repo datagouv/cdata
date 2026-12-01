@@ -2,7 +2,6 @@
   <div class="banner-action-container">
     <div
       class="group banner-action"
-      :class="{ 'banner-action--with-actions': $slots.button }"
       :data-tone="type"
       :data-banner-action-type="type"
       :data-disabled="disabled || undefined"
@@ -106,11 +105,6 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
   --banner-accent: var(--color-gray-medium);
   --banner-surface: var(--color-gray-lower);
 }
-/* With an action on the right, the right padding makes room for the padding of the
-   tertiary button, so that its label sits as far from the edge as the text does. */
-.banner-action--with-actions {
-  padding-right: calc(var(--spacing) * 2);
-}
 .banner-action__body {
   display: flex;
   align-items: flex-start;
@@ -127,13 +121,15 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
   min-width: 0;
   max-width: 100%;
 }
+/* Tertiary buttons on the right go into the padding by their own padding and border, so
+   that their content sits as far from the edge as the text does on the left. */
+.banner-action__actions :deep(.banner-button) {
+  translate: calc(var(--btn-pe) + 1px) 0;
+}
 /* Narrow banner: the actions go under the text, aligned with it rather than with the icon. */
 @container (max-width: 420px) {
   .banner-action {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .banner-action--with-actions {
-    padding-right: calc(var(--spacing) * 4);
   }
   .banner-action__actions {
     justify-self: start;
@@ -141,10 +137,10 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
     box-sizing: border-box;
     padding-left: calc(var(--spacing) * 7);
   }
-  /* The label of a tertiary button, not its padding, lines up with the text. */
-  .banner-action__actions :deep(.branded-button) {
+  /* The content of a tertiary button, not its padding and border, lines up with the text. */
+  .banner-action__actions :deep(.banner-button) {
     /* A visual shift: a negative margin would make the row too narrow for the label. */
-    translate: calc(var(--spacing) * -2) 0;
+    translate: calc(-1 * var(--btn-ps) - 1px) 0;
   }
 }
 </style>
