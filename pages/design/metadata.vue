@@ -9,306 +9,405 @@
       </BreadcrumbItem>
     </Breadcrumb>
 
-    <h1 class="mb-3">
+    <h1 class="mb-1">
       Métadonnées
     </h1>
-    <p class="max-w-3xl">
-      Référence des métadonnées détaillées affichées dans les fiches de jeux de données,
-      de ressources, d’API et d’organisations. Les statbox, avatars et téléchargements sont hors périmètre.
+    <p class="text-gray-medium mb-6 max-w-3xl">
+      Décrire un jeu de données, une ressource, une API, une réutilisation ou une organisation :
+      qui la produit, sous quelle licence, quand, où et comment y accéder. Les statistiques,
+      les avatars et les téléchargements sont documentés ailleurs.
     </p>
 
     <nav
       aria-label="Sections de la page"
-      class="my-6 flex flex-wrap gap-x-6 gap-y-3"
+      class="mb-10 flex flex-wrap gap-x-6 gap-y-2 text-sm"
     >
-      <a href="#principes">Principes</a>
-      <a href="#jeu-de-donnees">Jeu de données</a>
-      <a href="#metadonnees-laterales">Métadonnées latérales</a>
-      <a href="#ressource">Ressource</a>
-      <a href="#organisation">Organisation</a>
-      <a href="#briques">Briques transverses</a>
+      <a
+        v-for="section in sections"
+        :key="section.id"
+        :href="`#${section.id}`"
+      >{{ section.title }}</a>
     </nav>
 
-    <section
-      id="principes"
-      class="scroll-mt-8"
-    >
-      <h2 class="mb-3">
-        Principes
-      </h2>
-      <DescriptionList class="rounded border border-gray-default bg-white p-6">
-        <div>
-          <DescriptionListTerm>Titre de section</DescriptionListTerm>
-          <DescriptionListDetails>14 px / 20 px · graisse 500 · capitales</DescriptionListDetails>
-        </div>
-        <div>
-          <DescriptionListTerm>Libellé et valeur</DescriptionListTerm>
-          <DescriptionListDetails>14 px · libellé gris · valeur noire régulière</DescriptionListDetails>
-        </div>
-        <div>
-          <DescriptionListTerm>Grille</DescriptionListTerm>
-          <DescriptionListDetails>Deux colonnes maximum · une colonne dans les panneaux étroits</DescriptionListDetails>
-        </div>
-        <div>
-          <DescriptionListTerm>Rythme</DescriptionListTerm>
-          <DescriptionListDetails>20 px entre les lignes · 24 px entre les colonnes</DescriptionListDetails>
-        </div>
-        <div>
-          <DescriptionListTerm>Données techniques</DescriptionListTerm>
-          <DescriptionListDetails class="font-mono text-[13px]/[18px]">
-            mono · chiffres tabulaires · troncature visuelle
-          </DescriptionListDetails>
-        </div>
-        <div>
-          <DescriptionListTerm>Actions</DescriptionListTerm>
-          <DescriptionListDetails>Liens explicites · copie adjacente · focus visible</DescriptionListDetails>
-        </div>
-      </DescriptionList>
-    </section>
-
-    <section
-      id="jeu-de-donnees"
-      class="mt-12 scroll-mt-8"
-    >
-      <h2 class="mb-3">
-        Métadonnées du jeu de données
-      </h2>
-      <p>Les composants ci-dessous utilisent les données du serveur configuré.</p>
-      <LoadingBlock
-        :status="datasetStatus"
-        :data="dataset"
-        class="bg-transparent"
+    <div class="space-y-14">
+      <DocSection
+        id="principes"
+        title="Principes"
+        description="Les mêmes règles s'appliquent à toutes les métadonnées, quel que soit l'objet décrit."
       >
-        <template #default="{ data }">
-          <div class="divide-y divide-gray-default rounded border border-gray-default bg-white px-6">
-            <DatasetInformationSection :dataset="data">
-              <div v-if="data.doi">
-                <DescriptionListTerm>DOI</DescriptionListTerm>
+        <div class="overflow-x-auto">
+          <table class="text-sm border-collapse">
+            <thead>
+              <tr class="text-left text-gray-medium">
+                <th class="font-normal pr-6 pb-1 whitespace-nowrap">
+                  Élément
+                </th>
+                <th class="font-normal pb-1">
+                  Règle
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="rule in principles"
+                :key="rule.name"
+                class="border-t border-gray-default align-top"
+              >
+                <td class="pr-6 py-2 whitespace-nowrap font-medium">
+                  {{ rule.name }}
+                </td>
+                <td class="py-2 min-w-64">
+                  {{ rule.rule }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection
+        id="valeurs-absentes"
+        title="Valeurs absentes"
+        description="Deux cas différents selon l'endroit. Dans un onglet Informations, une métadonnée non renseignée affiche un tiret (MetadataEmptyValue), lu « Non renseigné » par les lecteurs d'écran : on voit ce qui manque. Une catégorie dont aucune métadonnée n'est renseignée (Temporalité, Couverture spatiale…) n'est pas affichée du tout. Dans les métadonnées latérales, une valeur absente fait disparaître la ligne : pas de tiret."
+        :code="codes.empty"
+      >
+        <div class="grid gap-6 md:grid-cols-2">
+          <div>
+            <p class="text-xs text-gray-medium mb-3">
+              Onglet Informations
+            </p>
+            <DescriptionList>
+              <div>
+                <DescriptionListTerm>Fréquence de mise à jour</DescriptionListTerm>
+                <DescriptionListDetails>Annuelle</DescriptionListDetails>
+              </div>
+              <div>
+                <DescriptionListTerm>Granularité</DescriptionListTerm>
                 <DescriptionListDetails>
-                  <TechnicalValue
-                    :value="data.doi"
-                    :href="`https://doi.org/${data.doi}`"
-                    :copy-text="`https://doi.org/${data.doi}`"
-                    label="Copier le lien du DOI"
-                    copied-label="Lien du DOI copié !"
-                  />
+                  <MetadataEmptyValue />
                 </DescriptionListDetails>
               </div>
-            </DatasetInformationSection>
-            <DatasetTemporalitySection :dataset="data" />
-            <DatasetSpatialSection :dataset="data">
-              <template #map>
-                <span>Géométrie disponible</span>
-              </template>
-            </DatasetSpatialSection>
-            <DatasetSchemaSection :dataset="data" />
-            <DatasetEmbedSection :dataset="data" />
-            <MetadataExtras
-              class="border-b border-gray-default py-4"
-              button-text="Voir les extras"
-              title-text="Extras du jeu de données"
-              :extra="data.extras"
-              title-level="h3"
+            </DescriptionList>
+          </div>
+          <div>
+            <p class="text-xs text-gray-medium mb-3">
+              Métadonnées latérales
+            </p>
+            <DescriptionList class="!grid-cols-1">
+              <div>
+                <DescriptionListTerm>Fréquence de mise à jour</DescriptionListTerm>
+                <DescriptionListDetails>Annuelle</DescriptionListDetails>
+              </div>
+            </DescriptionList>
+          </div>
+        </div>
+      </DocSection>
+
+      <DocSection
+        id="jeu-de-donnees"
+        title="Onglet Informations d'un jeu de données"
+        description="Sections Informations, Temporalité, Couverture spatiale, Schéma, Intégration et extras, séparées par un filet. L'identifiant vient en premier, suivi de la licence. Données réelles du serveur configuré."
+        :code="codes.dataset"
+      >
+        <LoadingBlock
+          :status="datasetStatus"
+          :data="dataset"
+          class="bg-transparent"
+        >
+          <template #default="{ data }">
+            <div class="divide-y divide-gray-default">
+              <DatasetInformationSection :dataset="data">
+                <div v-if="data.doi">
+                  <DescriptionListTerm>DOI</DescriptionListTerm>
+                  <DescriptionListDetails>
+                    <TechnicalValue
+                      :value="data.doi"
+                      :href="`https://doi.org/${data.doi}`"
+                      :copy-text="`https://doi.org/${data.doi}`"
+                      label="Copier le lien du DOI"
+                      copied-label="Lien du DOI copié !"
+                    />
+                  </DescriptionListDetails>
+                </div>
+              </DatasetInformationSection>
+              <DatasetTemporalitySection :dataset="data" />
+              <DatasetSpatialSection :dataset="data">
+                <template #map>
+                  <span>Géométrie disponible</span>
+                </template>
+              </DatasetSpatialSection>
+              <DatasetSchemaSection :dataset="data" />
+              <DatasetEmbedSection :dataset="data" />
+              <MetadataExtras
+                class="border-b border-gray-default py-4"
+                button-text="Voir les extras"
+                title-text="Extras du jeu de données"
+                :extra="data.extras"
+                title-level="h3"
+              />
+            </div>
+          </template>
+        </LoadingBlock>
+      </DocSection>
+
+      <DocSection
+        id="metadonnees-laterales"
+        title="Métadonnées latérales"
+        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation (384 px à partir de md). Une seule colonne, les lignes absentes disparaissent. Le panneau d'accès et le bouton de demande d'accès viennent à la fin, avant la bannière. Ces exemples réunissent volontairement tous les cas ; les statistiques sont masquées."
+        :code="codes.sidebars"
+      >
+        <div class="grid items-start gap-6 xl:grid-cols-3">
+          <article class="min-w-0 border border-gray-default bg-white p-6">
+            <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
+              Jeu de données
+            </h3>
+            <DatasetSidebar
+              v-if="richDataset"
+              :dataset="richDataset"
+              :show-metrics="false"
+            />
+          </article>
+          <article class="min-w-0 border border-gray-default bg-white p-6">
+            <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
+              API
+            </h3>
+            <DataserviceSidebar
+              v-if="richDataservice"
+              :dataservice="richDataservice"
+            />
+          </article>
+          <article class="min-w-0 border border-gray-default bg-white p-6">
+            <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
+              Réutilisation
+            </h3>
+            <ReuseSidebar
+              v-if="richReuse"
+              :reuse="richReuse"
+              :show-metrics="false"
+            />
+          </article>
+        </div>
+        <div class="overflow-x-auto mt-6">
+          <table class="text-sm border-collapse">
+            <thead>
+              <tr class="text-left text-gray-medium">
+                <th class="font-normal pr-6 pb-1">
+                  Fiche
+                </th>
+                <th class="font-normal pb-1">
+                  Ordre des métadonnées
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in sidebarOrder"
+                :key="row.object"
+                class="border-t border-gray-default align-top"
+              >
+                <td class="pr-6 py-2 whitespace-nowrap font-medium">
+                  {{ row.object }}
+                </td>
+                <td class="py-2 min-w-64">
+                  {{ row.order }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </DocSection>
+
+      <DocSection
+        id="ressource"
+        title="Métadonnées d'une ressource"
+        description="Dans l'accordéon d'une ressource : URL, URL stable, identifiant, somme de contrôle, dates, taille, type, format et extras, sur deux colonnes. Les valeurs techniques sont en police mono avec copie adjacente."
+        :code="codes.resource"
+      >
+        <Metadata :resource="exampleResource" />
+      </DocSection>
+
+      <DocSection
+        id="organisation"
+        title="Onglet Informations d'une organisation"
+        description="Informations techniques (identifiant en premier, puis dates) et code d'intégration, dans des accordéons fermés par défaut comme sur la page. Les statistiques, téléchargements et membres sont hors de cette page."
+        :code="codes.organization"
+      >
+        <div
+          v-if="organization"
+          class="border-x border-gray-default px-6"
+        >
+          <OrganizationTechnicalSection :organization />
+          <OrganizationEmbedSection :organization />
+        </div>
+      </DocSection>
+
+      <DocSection
+        id="copie"
+        title="Copie"
+        description="CopyButton copie une valeur dans le presse-papiers. Après une copie réussie : coche et confirmation pendant deux secondes, annoncées aux lecteurs d'écran. Choisir la variante selon la place disponible et ce que l'on copie."
+        :code="codes.copy"
+      >
+        <div class="overflow-x-auto">
+          <table class="text-sm border-collapse">
+            <thead>
+              <tr class="text-left text-gray-medium">
+                <th class="font-normal pr-6 pb-1">
+                  Variante
+                </th>
+                <th class="font-normal pr-6 pb-1">
+                  Exemple
+                </th>
+                <th class="font-normal pb-1">
+                  Usage
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in copyVariants"
+                :key="row.variant"
+                class="border-t border-gray-default align-middle"
+              >
+                <td class="pr-6 py-3 whitespace-nowrap">
+                  <code>{{ row.variant }}</code>
+                </td>
+                <td class="pr-6 py-3 whitespace-nowrap">
+                  <CopyButton
+                    :text="row.text"
+                    label="Copier l’identifiant"
+                    copied-label="Identifiant copié !"
+                    :variant="row.variant"
+                  >
+                    <template v-if="row.variant === 'inline'">
+                      {{ row.text }}
+                    </template>
+                  </CopyButton>
+                </td>
+                <td class="py-3 min-w-64">
+                  {{ row.usage }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-sm text-gray-medium mt-4 mb-0">
+          <code>hideLabel</code> et <code>iconOnly</code> sont dépréciés : utiliser <code>variant="icon"</code>.
+          <code>size="sm"</code> retire le padding pour une icône placée dans une ligne de texte.
+        </p>
+      </DocSection>
+
+      <DocSection
+        id="valeurs-techniques"
+        title="Valeurs techniques"
+        description="TechnicalValue affiche un identifiant, une URL ou une somme de contrôle en Geist Mono 13/18 : lien éventuel, troncature visuelle si la place manque (la valeur complète reste copiée), copie adjacente."
+        :code="codes.technical"
+      >
+        <DescriptionList>
+          <div>
+            <DescriptionListTerm>Identifiant</DescriptionListTerm>
+            <DescriptionListDetails>
+              <TechnicalValue
+                value="5c4ae55a634f4117716d5656"
+                label="Copier l’identifiant"
+                copied-label="Identifiant copié !"
+              />
+            </DescriptionListDetails>
+          </div>
+          <div>
+            <DescriptionListTerm>URL</DescriptionListTerm>
+            <DescriptionListDetails>
+              <TechnicalValue
+                :value="exampleResource.url"
+                :href="exampleResource.url"
+                label="Copier l’URL"
+                copied-label="URL copiée !"
+              />
+            </DescriptionListDetails>
+          </div>
+        </DescriptionList>
+      </DocSection>
+
+      <DocSection
+        id="qualite"
+        title="Qualité des métadonnées"
+        description="DatasetQuality et DataserviceQuality fonctionnent de la même façon : score et jauge, icône d'information à gauche qui ouvre le détail des critères. La liste des problèmes n'est plus affichée en dessous (hideWarnings vaut true par défaut)."
+        :code="codes.quality"
+      >
+        <div class="grid gap-6 md:grid-cols-2">
+          <div v-if="dataset?.quality">
+            <p class="text-xs text-gray-medium mb-3">
+              DatasetQuality
+            </p>
+            <DatasetQuality :quality="dataset.quality" />
+          </div>
+          <div v-if="dataservice?.quality">
+            <p class="text-xs text-gray-medium mb-3">
+              DataserviceQuality
+            </p>
+            <DataserviceQuality :quality="dataservice.quality" />
+          </div>
+        </div>
+      </DocSection>
+
+      <DocSection
+        id="producteur"
+        title="Producteur et contacts"
+        description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut), en 14 px (sm) ou 12 px (xs) ailleurs. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
+        :code="codes.owner"
+      >
+        <div class="grid gap-6 md:grid-cols-2">
+          <div
+            v-if="dataset?.organization"
+            class="space-y-4"
+          >
+            <p class="text-xs text-gray-medium m-0">
+              OrganizationOwner (base, sm, xs)
+            </p>
+            <OrganizationOwner :organization="dataset.organization" />
+            <OrganizationOwner
+              :organization="dataset.organization"
+              name-size="sm"
+            />
+            <OrganizationOwner
+              :organization="dataset.organization"
+              name-size="xs"
             />
           </div>
-        </template>
-      </LoadingBlock>
-    </section>
+          <div>
+            <p class="text-xs text-gray-medium mb-3">
+              ContactPoint
+            </p>
+            <ContactPoint :contact="exampleContact" />
+          </div>
+        </div>
+      </DocSection>
 
-    <section
-      id="metadonnees-laterales"
-      class="mt-12 scroll-mt-8"
-    >
-      <h2 class="mb-3">
-        Métadonnées latérales des objets
-      </h2>
-      <p class="max-w-3xl">
-        Colonnes affichées à côté de la description principale sur les fiches de jeu de données,
-        d’API et de réutilisation. Ces exemples composites réunissent volontairement tous les cas
-        afin de rendre visibles les sous-composants. Les statistiques sont exclues de la démonstration.
-      </p>
-      <div class="grid items-start gap-6 xl:grid-cols-3">
-        <article class="min-w-0 rounded border border-gray-default bg-white p-6">
-          <h3 class="mt-0 mb-6 border-b border-gray-default pb-4">
-            Jeu de données
-          </h3>
-          <DatasetSidebar
-            v-if="richDataset"
-            :dataset="richDataset"
-            :show-metrics="false"
-          />
-        </article>
-        <article class="min-w-0 rounded border border-gray-default bg-white p-6">
-          <h3 class="mt-0 mb-6 border-b border-gray-default pb-4">
-            API
-          </h3>
-          <DataserviceSidebar
-            v-if="richDataservice"
-            :dataservice="richDataservice"
-          />
-        </article>
-        <article class="min-w-0 rounded border border-gray-default bg-white p-6">
-          <h3 class="mt-0 mb-6 border-b border-gray-default pb-4">
-            Réutilisation
-          </h3>
-          <ReuseSidebar
-            v-if="richReuse"
-            :reuse="richReuse"
-            :show-metrics="false"
-          />
-        </article>
-      </div>
-    </section>
-
-    <section
-      id="ressource"
-      class="mt-12 scroll-mt-8"
-    >
-      <h2 class="mb-3">
-        Métadonnées de la ressource
-      </h2>
-      <p>URLs, valeurs techniques, dates, taille, type et extras dans une grille commune.</p>
-      <div class="rounded border border-gray-default bg-white p-6">
-        <Metadata :resource="exampleResource" />
-      </div>
-    </section>
-
-    <section
-      id="organisation"
-      class="mt-12 scroll-mt-8"
-    >
-      <h2 class="mb-3">
-        Métadonnées de l’organisation
-      </h2>
-      <p class="max-w-3xl">
-        Métadonnées présentes dans l’onglet Informations d’une organisation, hors statistiques,
-        téléchargements et membres avec avatars.
-      </p>
-      <!-- The same sections as the organization page: closed accordions, as there. -->
-      <div
-        v-if="organization"
-        class="border-x border-gray-default bg-white px-6"
+      <DocSection
+        id="description-list"
+        title="Liste de description"
+        description="DescriptionList pose la grille : une colonne sur mobile, deux à partir de sm, 20 px entre les lignes et 24 px entre les colonnes. Chaque paire terme / valeur est dans un div. Pour une colonne unique (panneaux étroits), ajouter la classe !grid-cols-1."
+        :code="codes.list"
       >
-        <OrganizationTechnicalSection :organization />
-        <OrganizationEmbedSection :organization />
-      </div>
-    </section>
-
-    <section
-      id="briques"
-      class="mt-12 scroll-mt-8"
-    >
-      <h2 class="mb-3">
-        Briques transverses
-      </h2>
-      <div class="grid gap-6 xl:grid-cols-2">
-        <article class="rounded border border-gray-default bg-white p-6">
-          <h3 class="mt-0 mb-5">
-            DescriptionList
-          </h3>
-          <DescriptionList>
-            <div>
-              <DescriptionListTerm>Producteur</DescriptionListTerm>
-              <DescriptionListDetails>Observatoire des territoires</DescriptionListDetails>
-            </div>
-            <div>
-              <DescriptionListTerm>Licence</DescriptionListTerm>
-              <DescriptionListDetails>Licence Ouverte 2.0</DescriptionListDetails>
-            </div>
-          </DescriptionList>
-        </article>
-
-        <article class="rounded border border-gray-default bg-white p-6">
-          <h3 class="mt-0 mb-5">
-            CopyButton
-          </h3>
-          <DescriptionList>
-            <div>
-              <DescriptionListTerm>variant="reveal" (par défaut) : libellé au survol</DescriptionListTerm>
-              <DescriptionListDetails>
-                <CopyButton
-                  text="demo-dataset"
-                  label="Copier l’identifiant"
-                  copied-label="Identifiant copié !"
-                />
-              </DescriptionListDetails>
-            </div>
-            <div>
-              <DescriptionListTerm>variant="label" : libellé toujours visible</DescriptionListTerm>
-              <DescriptionListDetails>
-                <CopyButton
-                  text="demo-dataset"
-                  label="Copier l’identifiant"
-                  copied-label="Identifiant copié !"
-                  variant="label"
-                />
-              </DescriptionListDetails>
-            </div>
-            <div>
-              <DescriptionListTerm>variant="icon"</DescriptionListTerm>
-              <DescriptionListDetails>
-                <CopyButton
-                  text="demo-dataset"
-                  label="Copier l’identifiant"
-                  copied-label="Identifiant copié !"
-                  variant="icon"
-                />
-              </DescriptionListDetails>
-            </div>
-            <div>
-              <DescriptionListTerm>variant="inline"</DescriptionListTerm>
-              <DescriptionListDetails>
-                <CopyButton
-                  text="5c4ae55a634f4117716d5656"
-                  label="Copier l’identifiant"
-                  copied-label="Identifiant copié !"
-                  variant="inline"
-                >
-                  5c4ae55a634f4117716d5656
-                </CopyButton>
-              </DescriptionListDetails>
-            </div>
-          </DescriptionList>
-        </article>
-
-        <article
-          v-if="dataset?.quality"
-          class="rounded border border-gray-default bg-white p-6"
-        >
-          <h3 class="mt-0 mb-5">
-            DatasetQuality
-          </h3>
-          <DatasetQuality :quality="dataset.quality" />
-        </article>
-
-        <article
-          v-if="dataservice?.quality"
-          class="rounded border border-gray-default bg-white p-6"
-        >
-          <h3 class="mt-0 mb-5">
-            DataserviceQuality
-          </h3>
-          <DataserviceQuality :quality="dataservice.quality" />
-        </article>
-
-        <article class="rounded border border-gray-default bg-white p-6">
-          <h3 class="mt-0 mb-5">
-            ContactPoint
-          </h3>
-          <ContactPoint :contact="exampleContact" />
-        </article>
-
-        <article
-          v-if="dataset?.organization"
-          class="rounded border border-gray-default bg-white p-6"
-        >
-          <h3 class="mt-0 mb-5">
-            OrganizationOwner
-          </h3>
-          <OrganizationOwner :organization="dataset.organization" />
-        </article>
-      </div>
-    </section>
+        <DescriptionList>
+          <div>
+            <DescriptionListTerm>Producteur</DescriptionListTerm>
+            <DescriptionListDetails>Observatoire des territoires</DescriptionListDetails>
+          </div>
+          <div>
+            <DescriptionListTerm>Licence</DescriptionListTerm>
+            <DescriptionListDetails>Licence Ouverte 2.0</DescriptionListDetails>
+          </div>
+          <div>
+            <DescriptionListTerm>Dernière mise à jour</DescriptionListTerm>
+            <DescriptionListDetails>1 octobre 2026</DescriptionListDetails>
+          </div>
+          <div>
+            <DescriptionListTerm>Fréquence</DescriptionListTerm>
+            <DescriptionListDetails>Annuelle</DescriptionListDetails>
+          </div>
+        </DescriptionList>
+      </DocSection>
+    </div>
   </div>
 </template>
 
@@ -324,11 +423,13 @@ import {
   DatasetTemporalitySection,
   DescriptionListDetails,
   DescriptionListTerm,
+  MetadataEmptyValue,
   MetadataExtras,
   LoadingBlock,
   Metadata,
   TechnicalValue,
   type ContactPoint as ContactPointType,
+  type CopyButtonVariant,
   type Dataservice,
   type DatasetV2WithFullObject,
   type Organization,
@@ -344,8 +445,88 @@ import OrganizationTechnicalSection from '~/components/Organization/Organization
 import ReuseSidebar from '~/components/Reuses/ReuseSidebar.vue'
 import DescriptionList from '~/components/DescriptionList/DescriptionList.vue'
 import OrganizationOwner from '~/components/OrganizationOwner.vue'
+import DocSection from '~/design-system/DocSection.vue'
 
 const { t } = useTranslation()
+
+const sections = [
+  { id: 'principes', title: 'Principes' },
+  { id: 'valeurs-absentes', title: 'Valeurs absentes' },
+  { id: 'jeu-de-donnees', title: 'Jeu de données' },
+  { id: 'metadonnees-laterales', title: 'Métadonnées latérales' },
+  { id: 'ressource', title: 'Ressource' },
+  { id: 'organisation', title: 'Organisation' },
+  { id: 'copie', title: 'Copie' },
+  { id: 'valeurs-techniques', title: 'Valeurs techniques' },
+  { id: 'qualite', title: 'Qualité' },
+  { id: 'producteur', title: 'Producteur' },
+  { id: 'description-list', title: 'Liste de description' },
+]
+
+const principles = [
+  { name: 'Titre de section', rule: '14/20 px, graisse 500, capitales, gris foncé (MetadataSection). 32 px au-dessus et en dessous, 24 px avant la liste.' },
+  { name: 'Libellé et valeur', rule: '14 px. Libellé gris, valeur noire régulière. Un libellé court et explicite, sans deux-points.' },
+  { name: 'Grille', rule: 'Deux colonnes au maximum dans les onglets, une seule dans les métadonnées latérales et les panneaux étroits.' },
+  { name: 'Rythme', rule: '20 px entre les lignes, 24 px entre les colonnes.' },
+  { name: 'Ordre', rule: 'L\'identifiant en premier, puis la licence, puis le reste du plus utile au plus technique.' },
+  { name: 'Données techniques', rule: 'Identifiants, URL, sommes de contrôle : Geist Mono 13/18, chiffres tabulaires, troncature visuelle, copie adjacente (TechnicalValue).' },
+  { name: 'Valeur absente', rule: 'Tiret dans les onglets Informations, ligne masquée dans les métadonnées latérales, catégorie masquée si elle est entièrement vide.' },
+  { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), copie adjacente à la valeur, focus visible.' },
+  { name: 'Accordéons', rule: 'Fermés par défaut pour les informations secondaires (techniques, intégration, extras), 16 px de padding vertical.' },
+]
+
+const sidebarOrder = [
+  { object: 'Jeu de données', order: 'Producteur (ou Diffuseur), Contacts (ou Attributions), Licence (si l\'accès est ouvert), Dernière mise à jour, panneau d\'accès (si l\'accès n\'est pas ouvert), statistiques, qualité, labels.' },
+  { object: 'API', order: 'Producteur, Contact, panneau d\'accès, URL de base, Limite d\'appels, Taux de disponibilité, documentations métier, technique et machine, qualité, bouton de demande d\'accès.' },
+  { object: 'Réutilisation', order: 'Thématique, Type, Mots clés (cliquables), Dernière mise à jour, Date de création, statistiques.' },
+]
+
+const copyVariants: Array<{ variant: CopyButtonVariant, text: string, usage: string }> = [
+  { variant: 'reveal', text: 'demo-dataset', usage: 'Par défaut. Icône seule au repos, libellé révélé au survol et au focus. À côté d\'une valeur dans une liste de métadonnées.' },
+  { variant: 'label', text: 'demo-dataset', usage: 'Libellé toujours visible. Quand la copie est l\'action principale du bloc (code d\'intégration, par exemple).' },
+  { variant: 'icon', text: 'demo-dataset', usage: 'Icône dans un cadre, libellé en infobulle. Dans les en-têtes et les barres d\'outils denses.' },
+  { variant: 'inline', text: '5c4ae55a634f4117716d5656', usage: 'La valeur elle-même est le bouton, l\'icône apparaît au survol. Pour les valeurs techniques courtes affichées seules (extras).' },
+]
+
+const codes = {
+  empty: `<DescriptionListDetails>
+  <MetadataEmptyValue />
+</DescriptionListDetails>`,
+  dataset: `<DatasetInformationSection :dataset="dataset" />
+<DatasetTemporalitySection :dataset="dataset" />
+<DatasetSpatialSection :dataset="dataset" />
+<DatasetSchemaSection :dataset="dataset" />
+<DatasetEmbedSection :dataset="dataset" />`,
+  sidebars: `<DatasetSidebar :dataset="dataset" />
+<DataserviceSidebar :dataservice="dataservice" />
+<ReuseSidebar :reuse="reuse" />`,
+  resource: `<Metadata :resource="resource" />`,
+  organization: `<OrganizationTechnicalSection :organization="organization" />
+<OrganizationEmbedSection :organization="organization" />`,
+  copy: `<CopyButton
+  :text="dataset.id"
+  :label="t('Copier l’identifiant')"
+  :copied-label="t('Identifiant copié !')"
+  variant="reveal"
+/>`,
+  technical: `<TechnicalValue
+  :value="resource.url"
+  :href="resource.url"
+  :label="t('Copier l’URL')"
+  :copied-label="t('URL copiée !')"
+/>`,
+  quality: `<DatasetQuality :quality="dataset.quality" />
+<DataserviceQuality :quality="dataservice.quality" />`,
+  owner: `<OrganizationOwner :organization="dataset.organization" />
+<OrganizationOwner :organization="organization" name-size="xs" />
+<ContactPoint :contact="contact" />`,
+  list: `<DescriptionList>
+  <div>
+    <DescriptionListTerm>{{ t('Licence') }}</DescriptionListTerm>
+    <DescriptionListDetails>Licence Ouverte 2.0</DescriptionListDetails>
+  </div>
+</DescriptionList>`,
+}
 
 const { data: dataset, status: datasetStatus } = await useAPI<DatasetV2WithFullObject>('/api/2/datasets/repertoire-national-des-elus-1/', {
   headers: { 'X-Get-Datasets-Full-Objects': 'True' },
