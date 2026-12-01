@@ -32,7 +32,8 @@
           <code class="text-sm break-all">{{ createdToken }}</code>
           <CopyButton
             :label="$t('Copier le token')"
-            :copied-label="$t('Token copié')"
+            :copied-label="$t('Token copié !')"
+            variant="label"
             :text="createdToken"
           />
         </div>

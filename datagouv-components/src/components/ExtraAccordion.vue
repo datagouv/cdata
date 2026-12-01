@@ -51,7 +51,7 @@
               class="max-w-full"
               :text="display(value)"
               :label="t('Copier {key}', { key })"
-              :copied-label="t('Copié')"
+              :copied-label="t('Valeur copiée !')"
               variant="inline"
             >
               <span class="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">

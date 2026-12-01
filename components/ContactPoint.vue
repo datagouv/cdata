@@ -1,5 +1,5 @@
 <template>
-  <div class="proposal-contact">
+  <div class="contact-point">
     <component
       :is="link ? 'a' : 'span'"
       :href="link"
@@ -11,7 +11,7 @@
     </component>
     <span
       v-if="role"
-      class="proposal-contact-role"
+      class="contact-point__role"
     >{{ role }}</span>
   </div>
 </template>
@@ -49,7 +49,7 @@ const role = computed(() => ({
 </script>
 
 <style scoped>
-.proposal-contact {
+.contact-point {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -62,8 +62,8 @@ const role = computed(() => ({
   overflow-wrap: anywhere;
 }
 
-.proposal-contact a,
-.proposal-contact a:visited {
+.contact-point a,
+.contact-point a:visited {
   color: var(--color-gray-title);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -73,18 +73,18 @@ const role = computed(() => ({
   --underline-img: none;
 }
 
-.proposal-contact a:hover,
-.proposal-contact a:active,
-.proposal-contact a:focus-visible {
+.contact-point a:hover,
+.contact-point a:active,
+.contact-point a:focus-visible {
   color: var(--color-new-primary);
 }
 
-.proposal-contact a:focus-visible {
+.contact-point a:focus-visible {
   outline: 2px solid var(--color-new-focus);
   outline-offset: 2px;
 }
 
-.proposal-contact-role {
+.contact-point__role {
   color: var(--color-gray-secondary);
   font-size: 12px;
   line-height: 18px;

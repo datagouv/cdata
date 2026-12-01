@@ -8,9 +8,9 @@
         />
         <span class="flex-1">{{ thread.title }}</span>
         <CopyButton
-          class="max-w-6/12"
           :label="$t('Copier le lien vers cette discussion')"
-          :copied-label="$t('Lien copié')"
+          :copied-label="$t('Lien copié !')"
+          variant="icon"
           :text="getDiscussionUrl(thread.id, subject)"
         />
       </h3>

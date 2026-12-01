@@ -134,7 +134,7 @@ const { t } = useTranslation()
     </dl>
     <MetadataExtras
       v-if="hasExtras"
-      class="border-y border-gray-default py-4 sm:col-span-2"
+      class="mt-3 border-y border-gray-default py-4 sm:col-span-2"
       :button-text="t('Voir les extras')"
       :title-text="t('Extras de la ressource')"
       title-level="h5"
