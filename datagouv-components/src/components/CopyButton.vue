@@ -244,14 +244,13 @@ async function copy() {
 .copy-button[data-variant="inline"] .copy-button__action {
   max-width: 100%;
   min-width: 0;
-  min-height: 18px;
+  min-height: var(--text-technical--line-height);
   padding: 0;
   border: 0;
   color: var(--color-gray-title);
   font-family: var(--font-mono);
-  /* No token for the 13 px / 18 px size of technical values yet (see /design/metadata). */
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--text-technical);
+  line-height: var(--text-technical--line-height);
   font-weight: 400;
 }
 .copy-button[data-variant="inline"] .copy-button__action:hover {

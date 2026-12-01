@@ -35,31 +35,31 @@
       class="pt-6"
     >
       <div>
-        <div
-          class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2"
-          data-testid="extra-list"
-        >
+        <!-- Keys are terms of a list, not headings: they would flood the outline of the page. -->
+        <DescriptionList data-testid="extra-list">
           <div
             v-for="(value, key) in extra"
             :key="key"
             class="min-w-0"
           >
-            <h3 class="m-0 mb-1 text-sm/5 font-normal text-gray-secondary [overflow-wrap:anywhere]">
+            <DescriptionListTerm class="[overflow-wrap:anywhere]">
               {{ key }}
-            </h3>
-            <CopyButton
-              class="max-w-full"
-              :text="display(value)"
-              :label="t('Copier {key}', { key })"
-              :copied-label="t('Valeur copiée !')"
-              variant="inline"
-            >
-              <span class="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-                {{ display(value) }}
-              </span>
-            </CopyButton>
+            </DescriptionListTerm>
+            <DescriptionListDetails>
+              <CopyButton
+                class="max-w-full"
+                :text="display(value)"
+                :label="t('Copier {key}', { key })"
+                :copied-label="t('Valeur copiée !')"
+                variant="inline"
+              >
+                <span class="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
+                  {{ display(value) }}
+                </span>
+              </CopyButton>
+            </DescriptionListDetails>
           </div>
-        </div>
+        </DescriptionList>
       </div>
     </DisclosurePanel>
   </Disclosure>
@@ -75,6 +75,9 @@ import {
 import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import BrandedButton from './BrandedButton.vue'
 import CopyButton from './CopyButton.vue'
+import DescriptionList from './DescriptionList.vue'
+import DescriptionListDetails from './DescriptionListDetails.vue'
+import DescriptionListTerm from './DescriptionListTerm.vue'
 import { useTranslation } from '../composables/useTranslation'
 
 const accordionId = useId()

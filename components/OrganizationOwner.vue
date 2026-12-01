@@ -147,17 +147,17 @@ const resolvedLogoSizeClass = computed(() => props.logoSizeClass || (hasBadges.v
 .organization-owner__name {
   min-width: 0;
   font-size: var(--text-base);
-  line-height: 24px;
+  line-height: var(--text-base--line-height);
   font-weight: 400;
   overflow-wrap: anywhere;
 }
 .organization-owner[data-size="sm"] .organization-owner__name {
   font-size: var(--text-sm);
-  line-height: 22px;
+  line-height: calc(var(--spacing) * 5.5);
 }
 .organization-owner[data-size="xs"] .organization-owner__name {
   font-size: var(--text-xs);
-  line-height: 18px;
+  line-height: calc(var(--spacing) * 4.5);
 }
 .organization-owner__name.is-linked {
   background-image: none;

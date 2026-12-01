@@ -31,10 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { FormattedDate, TechnicalValue, type Dataservice } from '@datagouv/components-next'
-import DescriptionList from '~/components/DescriptionList/DescriptionList.vue'
-import DescriptionListDetails from '~/components/DescriptionList/DescriptionListDetails.vue'
-import DescriptionListTerm from '~/components/DescriptionList/DescriptionListTerm.vue'
+import { DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, TechnicalValue, type Dataservice } from '@datagouv/components-next'
 import SectionCollapse from '~/components/SectionCollapse.vue'
 
 // Section of the Informations tab of an API. Also shown on /design/metadata: the design page and

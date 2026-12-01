@@ -6,7 +6,7 @@
     <DescriptionListTerm :class="{ 'sr-only': hideAccessLabel }">
       {{ $t('Accès') }}
     </DescriptionListTerm>
-    <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+    <DescriptionListDetails>
       <AccessTypeBadge
         v-if="object.access_type"
         :access-type="object.access_type"
@@ -14,15 +14,14 @@
       <template v-else>
         {{ $t('Non spécifié') }}
       </template>
-    </dd>
+    </DescriptionListDetails>
   </div>
-  <div v-if="object.access_type === 'restricted'">
+  <div v-if="object.access_type === 'restricted' && accessAudiences.length">
     <DescriptionListTerm>
       {{ $t('Publics éligibles') }}
     </DescriptionListTerm>
-    <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+    <DescriptionListDetails>
       <ul
-        v-if="accessAudiences.length"
         class="m-0 grid list-none gap-1 p-0 [&>li]:p-0"
       >
         <DataservicesAccessAudienceCondition
@@ -32,16 +31,12 @@
           :audience="audience.role"
         />
       </ul>
-      <template v-else>
-        {{ $t('Non spécifiés') }}
-      </template>
-    </dd>
+    </DescriptionListDetails>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AccessTypeBadge, type AccessAudience, type AccessAudienceType, type WithAccessType } from '@datagouv/components-next'
-import DescriptionListTerm from '~/components/DescriptionList/DescriptionListTerm.vue'
+import { AccessTypeBadge, DescriptionListDetails, DescriptionListTerm, type AccessAudience, type AccessAudienceType, type WithAccessType } from '@datagouv/components-next'
 
 const props = withDefaults(defineProps<{
   object: WithAccessType

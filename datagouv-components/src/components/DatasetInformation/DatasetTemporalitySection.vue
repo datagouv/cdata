@@ -5,7 +5,7 @@
   >
     <DescriptionList>
       <div>
-        <DescriptionListTerm>{{ t('Création') }}</DescriptionListTerm>
+        <DescriptionListTerm>{{ t('Date de création') }}</DescriptionListTerm>
         <DescriptionListDetails>
           <FormattedDate :date="dataset.created_at" />
         </DescriptionListDetails>

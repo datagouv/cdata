@@ -54,6 +54,7 @@ import DatasetCard from './components/DatasetCard.vue'
 import DataStructure from './components/ResourceAccordion/DataStructure.vue'
 import Downloads from './components/ResourceAccordion/Downloads.vue'
 import Metadata from './components/ResourceAccordion/Metadata.vue'
+import DescriptionList from './components/DescriptionList.vue'
 import DescriptionListTerm from './components/DescriptionListTerm.vue'
 import DescriptionListDetails from './components/DescriptionListDetails.vue'
 import DiscussionMessageCard from './components/DiscussionMessageCard.vue'
@@ -405,6 +406,7 @@ export {
   DatasetSpatialSection,
   DatasetSchemaSection,
   DatasetEmbedSection,
+  DescriptionList,
   DescriptionListTerm,
   DescriptionListDetails,
   DiscussionMessageCard,

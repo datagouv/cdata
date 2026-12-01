@@ -11,7 +11,7 @@
           {{ $t("Producteur") }}
         </template>
       </DescriptionListTerm>
-      <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+      <DescriptionListDetails>
         <OrganizationOwner
           v-if="dataset.organization"
           :organization="dataset.organization"
@@ -19,11 +19,9 @@
           name-size="base"
           name-color="text-gray-title"
         />
-        <AvatarWithName
+        <UserOwner
           v-if="dataset.owner"
-          :size="32"
           :user="dataset.owner"
-          class="space-x-2"
         />
         <SimpleBanner
           v-if="dataset.owner"
@@ -39,7 +37,7 @@
             )
           }}
         </SimpleBanner>
-      </dd>
+      </DescriptionListDetails>
     </div>
 
     <div v-if="dataset.contact_points.length">
@@ -51,13 +49,13 @@
           {{ $t("Contacts") }}
         </template>
       </DescriptionListTerm>
-      <dd class="m-0 space-y-1 p-0 text-sm/[22px] text-gray-title">
+      <DescriptionListDetails class="space-y-1">
         <ContactPoint
           v-for="contact in dataset.contact_points"
           :key="contact.id"
           :contact
         />
-      </dd>
+      </DescriptionListDetails>
     </div>
 
     <div
@@ -66,7 +64,7 @@
       <DescriptionListTerm>
         {{ $t("Licence") }}
       </DescriptionListTerm>
-      <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+      <DescriptionListDetails>
         <TechnicalValue
           :value="dataset.license.title"
           :href="dataset.license.url"
@@ -74,16 +72,16 @@
           :label="$t('Copier la licence')"
           :copied-label="$t('Licence copiée !')"
         />
-      </dd>
+      </DescriptionListDetails>
     </div>
 
     <div>
       <DescriptionListTerm>
         {{ $t("Dernière mise à jour") }}
       </DescriptionListTerm>
-      <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+      <DescriptionListDetails>
         <FormattedDate :date="dataset.last_update" />
-      </dd>
+      </DescriptionListDetails>
     </div>
 
     <AccessTypePanel
@@ -194,8 +192,8 @@
         </Toggletip>
         {{ $t("Label") }}
       </dt>
-      <dd
-        class="p-0 text-sm flex flex-wrap gap-1"
+      <DescriptionListDetails
+        class="flex flex-wrap gap-1"
         data-testid="label-list"
       >
         <LabelTag
@@ -204,7 +202,7 @@
           :badge
           :url="`/datasets/search?badge=${badge.kind}`"
         />
-      </dd>
+      </DescriptionListDetails>
     </div>
 
     <AccessRequestButton
@@ -275,13 +273,13 @@
 </template>
 
 <script setup lang="ts">
-import { AvatarWithName, DatasetQuality, FormattedDate, LabelTag, SimpleBanner, StatBox, TechnicalValue, Toggletip, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { DatasetQuality, DescriptionListDetails, DescriptionListTerm, FormattedDate, LabelTag, SimpleBanner, StatBox, TechnicalValue, Toggletip, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import { RiExternalLinkLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
-import DescriptionListTerm from '~/components/DescriptionList/DescriptionListTerm.vue'
 import OrganizationOwner from '~/components/OrganizationOwner.vue'
+import UserOwner from '~/components/UserOwner.vue'
 
 // Side metadata of a dataset page. Also shown on /design/metadata: the design page and
 // the dataset pages render this same component, so they cannot drift apart.

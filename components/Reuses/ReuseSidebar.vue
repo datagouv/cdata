@@ -2,19 +2,19 @@
   <dl class="m-0 space-y-4 p-0">
     <div>
       <DescriptionListTerm>{{ $t('Thématique') }}</DescriptionListTerm>
-      <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+      <DescriptionListDetails>
         {{ topic }}
-      </dd>
+      </DescriptionListDetails>
     </div>
     <div>
       <DescriptionListTerm>{{ $t('Type') }}</DescriptionListTerm>
-      <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+      <DescriptionListDetails>
         {{ label }}
-      </dd>
+      </DescriptionListDetails>
     </div>
-    <div>
-      <DescriptionListTerm>{{ $t('Mots clés') }}</DescriptionListTerm>
-      <dd class="m-0 flex flex-wrap gap-2 p-0 text-sm/[22px] text-gray-title">
+    <div v-if="reuse.tags?.length">
+      <DescriptionListTerm>{{ $t('Mots-clés') }}</DescriptionListTerm>
+      <DescriptionListDetails class="flex flex-wrap gap-2">
         <Tag
           v-for="tag in reuse.tags"
           :key="tag"
@@ -22,20 +22,19 @@
         >
           {{ tag }}
         </Tag>
-        <span v-if="!reuse.tags?.length">{{ $t('Aucun mot clé') }}</span>
-      </dd>
+      </DescriptionListDetails>
     </div>
     <div>
       <DescriptionListTerm>{{ $t('Dernière mise à jour') }}</DescriptionListTerm>
-      <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+      <DescriptionListDetails>
         <FormattedDate :date="reuse.last_modified" />
-      </dd>
+      </DescriptionListDetails>
     </div>
     <div>
       <DescriptionListTerm>{{ $t('Date de création') }}</DescriptionListTerm>
-      <dd class="m-0 p-0 text-sm/[22px] text-gray-title">
+      <DescriptionListDetails>
         <FormattedDate :date="reuse.created_at" />
-      </dd>
+      </DescriptionListDetails>
     </div>
     <div v-if="showMetrics && !metricsError">
       <!-- ClientOnly: the loading skeletons of StatBox get their ids from
@@ -57,8 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { FormattedDate, getTopic, StatBox, Tag, useMetrics, useReuseType, type Reuse, type ReuseTopic } from '@datagouv/components-next'
-import DescriptionListTerm from '~/components/DescriptionList/DescriptionListTerm.vue'
+import { DescriptionListDetails, DescriptionListTerm, FormattedDate, getTopic, StatBox, Tag, useMetrics, useReuseType, type Reuse, type ReuseTopic } from '@datagouv/components-next'
 
 // Side metadata of a reuse page. Also shown on /design/metadata: the design page and
 // the reuse pages render this same component, so they cannot drift apart.

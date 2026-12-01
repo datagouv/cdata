@@ -301,7 +301,7 @@
       <DocSection
         id="valeurs-techniques"
         title="Valeurs techniques"
-        description="TechnicalValue affiche un identifiant, une URL ou une somme de contrôle en Geist Mono 13/18 : lien éventuel, troncature visuelle si la place manque (la valeur complète reste copiée), copie adjacente."
+        description="TechnicalValue affiche un identifiant, une URL ou une somme de contrôle en Geist Mono 13/18 (classe text-technical, variables --text-technical de main.css) : lien éventuel, troncature visuelle si la place manque (la valeur complète reste copiée), copie adjacente."
       >
         <DescriptionList>
           <div>
@@ -352,7 +352,7 @@
       <DocSection
         id="producteur"
         title="Producteur et contacts"
-        description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut), en 14 px (sm) ou 12 px (xs) ailleurs. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
+        description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut), en 14 px (sm) ou 12 px (xs) ailleurs. Un producteur utilisateur (UserOwner) suit la même mise en page, avec un avatar rond. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
       >
         <div class="grid gap-6 md:grid-cols-2">
           <div
@@ -372,6 +372,15 @@
               name-size="xs"
             />
           </div>
+          <div
+            v-if="userDataset?.owner"
+            class="space-y-4"
+          >
+            <p class="text-xs text-gray-medium m-0">
+              UserOwner
+            </p>
+            <UserOwner :user="userDataset.owner" />
+          </div>
           <div>
             <p class="text-xs text-gray-medium mb-3">
               ContactPoint
@@ -384,7 +393,7 @@
       <DocSection
         id="description-list"
         title="Liste de description"
-        description="DescriptionList pose la grille : une colonne sur mobile, deux à partir de sm, 20 px entre les lignes et 24 px entre les colonnes. Chaque paire terme / valeur est dans un div. Pour une colonne unique (vues latérales, panneaux étroits), utiliser un dl simple sur une colonne avec 16 px entre les lignes, comme les vues latérales : la classe !grid-cols-1 ne suffit pas, la variante sm:grid-cols-2 de DescriptionList l'emporte."
+        description="DescriptionList pose la grille : une colonne sur mobile, deux à partir de sm, 16 px entre les lignes et 24 px entre les colonnes. Chaque paire terme / valeur est dans un div. Pour une colonne unique (vues latérales, panneaux étroits), utiliser un dl simple sur une colonne avec 16 px entre les lignes, comme les vues latérales : la classe !grid-cols-1 ne suffit pas, la variante sm:grid-cols-2 de DescriptionList l'emporte."
       >
         <DescriptionList>
           <div>
@@ -426,7 +435,7 @@
       <DocSection
         id="cas-laterales-minimales"
         title="Cas limite : métadonnées latérales minimales"
-        description="Jeu de données publié par un utilisateur, sans contact ; API sans URL de base, limite d'appels, disponibilité ni documentation ; réutilisation sans mot-clé. Les lignes absentes disparaissent, sauf deux exceptions existantes : « Non communiqué » pour le taux de disponibilité et « Aucun mot clé » pour les mots-clés d'une réutilisation."
+        description="Jeu de données publié par un utilisateur, sans contact ; API sans URL de base, limite d'appels, disponibilité ni documentation ; réutilisation sans mot-clé. Les lignes absentes disparaissent, y compris le taux de disponibilité, les publics éligibles et les mots-clés."
       >
         <div class="flex flex-wrap items-start gap-6">
           <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
@@ -503,10 +512,10 @@
               </DescriptionListDetails>
             </div>
             <div>
-              <DescriptionListTerm>sha256</DescriptionListTerm>
+              <DescriptionListTerm>Somme de contrôle</DescriptionListTerm>
               <DescriptionListDetails>
                 <TechnicalValue
-                  value="a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+                  value="sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
                   label="Copier la somme de contrôle"
                   copied-label="Somme de contrôle copiée !"
                 />
@@ -540,30 +549,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-  CopyButton,
-  DataserviceQuality,
-  DatasetEmbedSection,
-  DatasetInformationSection,
-  DatasetQuality,
-  DatasetSchemaSection,
-  DatasetSpatialSection,
-  DatasetTemporalitySection,
-  DescriptionListDetails,
-  DescriptionListTerm,
-  MetadataEmptyValue,
-  MetadataExtras,
-  LoadingBlock,
-  Metadata,
-  TechnicalValue,
-  type ContactPoint as ContactPointType,
-  type CopyButtonVariant,
-  type Dataservice,
-  type DatasetV2WithFullObject,
-  type Organization,
-  type Resource,
-  type Reuse,
-} from '@datagouv/components-next'
+import { CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, LoadingBlock, Metadata, MetadataEmptyValue, MetadataExtras, TechnicalValue, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
 import DataserviceSidebar from '~/components/Dataservices/DataserviceSidebar.vue'
@@ -572,8 +558,8 @@ import DatasetSidebar from '~/components/Datasets/DatasetSidebar.vue'
 import OrganizationEmbedSection from '~/components/Organization/OrganizationEmbedSection.vue'
 import OrganizationTechnicalSection from '~/components/Organization/OrganizationTechnicalSection.vue'
 import ReuseSidebar from '~/components/Reuses/ReuseSidebar.vue'
-import DescriptionList from '~/components/DescriptionList/DescriptionList.vue'
 import OrganizationOwner from '~/components/OrganizationOwner.vue'
+import UserOwner from '~/components/UserOwner.vue'
 import DocSection from '~/design-system/DocSection.vue'
 
 const { t } = useTranslation()
@@ -599,10 +585,10 @@ const principles = [
   { name: 'Titre de section', rule: '14/20 px, graisse 500, capitales, gris foncé (MetadataSection). 32 px au-dessus et en dessous, 24 px avant la liste.' },
   { name: 'Libellé et valeur', rule: '14 px. Libellé gris, valeur noire régulière. Un libellé court et explicite, sans deux-points.' },
   { name: 'Grille', rule: 'Deux colonnes au maximum dans les onglets, une seule dans les métadonnées latérales et les panneaux étroits.' },
-  { name: 'Rythme', rule: '20 px entre les lignes, 24 px entre les colonnes.' },
+  { name: 'Rythme', rule: '16 px entre les lignes partout (onglets, vues latérales, ressource, extras), 24 px entre les colonnes.' },
   { name: 'Ordre', rule: 'L\'identifiant en premier, puis la licence, puis le reste du plus utile au plus technique.' },
-  { name: 'Données techniques', rule: 'Identifiants, URL, sommes de contrôle : Geist Mono 13/18, chiffres tabulaires, troncature visuelle, copie adjacente (TechnicalValue).' },
-  { name: 'Valeur absente', rule: 'Tiret dans les onglets Informations, ligne masquée dans les métadonnées latérales, catégorie masquée si elle est entièrement vide.' },
+  { name: 'Données techniques', rule: 'Identifiants, URL, sommes de contrôle : Geist Mono 13/18 (text-technical), chiffres tabulaires, troncature visuelle, copie adjacente (TechnicalValue).' },
+  { name: 'Valeur absente', rule: 'Tiret dans les onglets Informations, ligne masquée dans les métadonnées latérales, catégorie masquée si elle est entièrement vide. Seul l\'accès garde une valeur (« Non spécifié »), car son absence est une information.' },
   { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), ouverts dans l\'onglet courant, copie adjacente à la valeur, focus visible.' },
   { name: 'Accordéons', rule: 'Fermés par défaut pour les informations secondaires (techniques, intégration, extras), 16 px de padding vertical.' },
 ]
@@ -757,10 +743,10 @@ const practices = [
   'Mettre l\'identifiant en premier, puis la licence, puis le reste du plus utile au plus technique. Garder le même ordre d\'un objet à l\'autre : un utilisateur qui a appris où trouver la licence d\'un jeu de données la cherche au même endroit sur une API.',
   'Utiliser les composants partagés (DatasetSidebar, DataserviceSidebar, ReuseSidebar, sections d\'informations techniques) plutôt que recomposer une liste dans la page : la page de design et les fiches affichent alors le même composant et ne peuvent pas diverger.',
   'Dans un onglet Informations, afficher un tiret (MetadataEmptyValue) pour une métadonnée non renseignée : on voit ce qui manque. Masquer une catégorie entière si aucune de ses métadonnées n\'est renseignée. Dans les métadonnées latérales, masquer la ligne : la colonne doit rester courte.',
-  'Ne pas inventer de valeur par défaut (« Inconnu », « 0 », « Aucune ») quand la donnée est absente : un zéro et une absence ne disent pas la même chose. Exception : une donnée attendue dont l\'absence est une information (« Non communiqué » pour la disponibilité d\'une API).',
+  'Ne pas inventer de valeur par défaut (« Inconnu », « 0 », « Aucune ») quand la donnée est absente : un zéro et une absence ne disent pas la même chose. Seule exception : le type d\'accès, toujours affiché (« Non spécifié »), car son absence est une information.',
   'Afficher identifiants, URL et sommes de contrôle avec TechnicalValue : police mono, troncature sur une ligne, valeur complète copiée et lisible au survol. Ne jamais couper une valeur technique en plein milieu sur deux lignes, elle ne serait plus recopiable à la main.',
   'Placer la copie à côté de la valeur copiée, avec un libellé qui nomme l\'objet (« Copier l\'identifiant », « Copier le lien du DOI ») et une confirmation qui reprend les mêmes mots (« Identifiant copié ! »).',
-  'Libellés courts, sans deux-points, avec une majuscule en début : « Licence », « Dernière mise à jour ». Une date se lit en toutes lettres (« 1 octobre 2026 »), pas en format technique.',
+  'Libellés courts, sans deux-points, avec une majuscule en début, et le même libellé pour la même donnée sur tous les objets : « Mots-clés », « Date de création », « Dernière mise à jour », « Somme de contrôle » (le type, sha256 par exemple, va dans la valeur). Une date se lit en toutes lettres (« 1 octobre 2026 »), pas en format technique.',
   'Liens explicites : « Consulter la documentation technique » plutôt que « ici » ou une URL nue.',
   'Pas de nouvel onglet dans les métadonnées (ni target="_blank", ni new-tab), même pour un lien externe comme une documentation, un contact, un schéma ou une demande d\'accès : c\'est à l\'utilisateur de choisir d\'ouvrir un nouvel onglet, et le bouton Retour doit le ramener à la fiche. L\'ouverture dans un nouvel onglet est réservée aux liens qui feraient sinon quitter un formulaire en cours de saisie ou l\'administration, et donc perdre un travail non enregistré ; elle passe alors par new-tab, qui l\'annonce par une icône et la mention « nouvel onglet ».',
   'Deux colonnes au maximum dans un onglet, une seule dans une colonne latérale ou un panneau étroit. Chaque paire terme / valeur dans son propre div, pour que la grille et les lecteurs d\'écran gardent les paires ensemble.',
@@ -784,15 +770,17 @@ const userDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
   ? ({
       ...dataset.value,
       organization: null,
-      owner: {
+      // A real user when the demo reuse has one, so the avatar loads; otherwise a fictitious one.
+      owner: reuse.value?.owner ?? {
         id: 'demo-user',
         slug: 'camille-martin',
         first_name: 'Camille',
         last_name: 'Martin',
         page: 'https://www.data.gouv.fr/users/camille-martin/',
         uri: '',
-        avatar: null,
-        avatar_thumbnail: null,
+        // Fictitious user: an inline picture, the API has no avatar for this identifier.
+        avatar: 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 56 56%27%3E%3Crect width=%2756%27 height=%2756%27 fill=%27%23e8edff%27/%3E%3Ctext x=%2728%27 y=%2735%27 font-family=%27Marianne,Arial%27 font-size=%2720%27 text-anchor=%27middle%27 fill=%27%23000091%27%3ECM%3C/text%3E%3C/svg%3E',
+        avatar_thumbnail: 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 56 56%27%3E%3Crect width=%2756%27 height=%2756%27 fill=%27%23e8edff%27/%3E%3Ctext x=%2728%27 y=%2735%27 font-family=%27Marianne,Arial%27 font-size=%2720%27 text-anchor=%27middle%27 fill=%27%23000091%27%3ECM%3C/text%3E%3C/svg%3E',
       },
       contact_points: [],
       access_type: 'open',

@@ -24,9 +24,9 @@ const { t } = useTranslation()
 </script>
 
 <template>
-  <div class="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-5 sm:grid-cols-2">
+  <div class="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-4 sm:grid-cols-2">
     <!-- One column per list: the two lists make the two columns of the grid. -->
-    <dl class="m-0 grid min-w-0 grid-cols-1 gap-y-5 p-0">
+    <dl class="m-0 grid min-w-0 grid-cols-1 gap-y-4 p-0">
       <div class="min-w-0">
         <DescriptionListTerm>{{ t('URL') }}</DescriptionListTerm>
         <DescriptionListDetails>
@@ -77,11 +77,12 @@ const { t } = useTranslation()
         </DescriptionListDetails>
       </div>
       <div class="min-w-0">
-        <DescriptionListTerm>{{ resource.checksum?.type ?? t('Somme de contrôle') }}</DescriptionListTerm>
+        <DescriptionListTerm>{{ t('Somme de contrôle') }}</DescriptionListTerm>
         <DescriptionListDetails>
           <TechnicalValue
             v-if="resource.checksum"
-            :value="resource.checksum.value"
+            :value="`${resource.checksum.type}:${resource.checksum.value}`"
+            :copy-text="resource.checksum.value"
             :label="t('Copier la somme de contrôle')"
             :copied-label="t('Somme de contrôle copiée !')"
           />
@@ -90,15 +91,15 @@ const { t } = useTranslation()
       </div>
     </dl>
     <!-- One column per list: the two lists make the two columns of the grid. -->
-    <dl class="m-0 grid min-w-0 grid-cols-1 gap-y-5 p-0">
+    <dl class="m-0 grid min-w-0 grid-cols-1 gap-y-4 p-0">
       <div class="min-w-0">
-        <DescriptionListTerm>{{ t('Créée le') }}</DescriptionListTerm>
+        <DescriptionListTerm>{{ t('Date de création') }}</DescriptionListTerm>
         <DescriptionListDetails>
           <FormattedDate :date="resource.created_at" />
         </DescriptionListDetails>
       </div>
       <div class="min-w-0">
-        <DescriptionListTerm>{{ t('Modifiée le') }}</DescriptionListTerm>
+        <DescriptionListTerm>{{ t('Dernière mise à jour') }}</DescriptionListTerm>
         <DescriptionListDetails>
           <FormattedDate :date="resource.last_modified" />
         </DescriptionListDetails>
@@ -126,7 +127,7 @@ const { t } = useTranslation()
         <DescriptionListDetails>
           <code
             v-if="resource.mime"
-            class="font-mono text-[13px]/[18px]"
+            class="font-mono text-technical"
           >{{ resource.mime }}</code>
           <MetadataEmptyValue v-else />
         </DescriptionListDetails>
@@ -134,10 +135,10 @@ const { t } = useTranslation()
     </dl>
     <MetadataExtras
       v-if="hasExtras"
-      class="mt-3 border-y border-gray-default py-4 sm:col-span-2"
+      class="mt-4 border-y border-gray-default py-4 sm:col-span-2"
       :button-text="t('Voir les extras')"
       :title-text="t('Extras de la ressource')"
-      title-level="h5"
+      title-level="h4"
       :extra="resource.extras"
     />
   </div>

@@ -26,8 +26,8 @@ test('sidebar displays correct metadata values', async ({ page }) => {
   await expect(
     page.locator('aside a[href="https://opendata.caissedesdepots.fr/api/explore/v2.1/"]'),
   ).toBeVisible()
-  await expect(page.getByText('Taux de disponibilité')).toBeVisible()
-  await expect(page.getByText('Non communiqué')).toBeVisible()
+  // Availability is not filled in for this API: the row is hidden, as any empty side metadata.
+  await expect(page.getByText('Taux de disponibilité')).toHaveCount(0)
 })
 
 test('sidebar Swagger button reveals the viewer', async ({ page }) => {

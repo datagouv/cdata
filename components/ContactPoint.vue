@@ -85,7 +85,7 @@ const role = computed(() => ({
 
 .contact-point__role {
   color: var(--color-gray-secondary);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--text-xs);
+  line-height: calc(var(--spacing) * 4.5);
 }
 </style>

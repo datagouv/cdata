@@ -60,7 +60,7 @@ const visibleCopiedLabel = computed(() => props.copiedLabel || t('Copié'))
   color: var(--color-gray-secondary);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  line-height: 18px;
+  line-height: calc(var(--spacing) * 4.5);
   text-transform: uppercase;
 }
 .code-block__code {
@@ -73,7 +73,7 @@ const visibleCopiedLabel = computed(() => props.copiedLabel || t('Copié'))
   color: var(--color-gray-secondary);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  line-height: 20px;
+  line-height: calc(var(--spacing) * 5);
   white-space: pre;
 }
 .code-block__code code {
