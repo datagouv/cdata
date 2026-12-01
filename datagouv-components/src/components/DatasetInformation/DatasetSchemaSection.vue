@@ -20,8 +20,6 @@
               <AppLink
                 v-if="config.schemasSiteUrl"
                 :to="config.schemasSiteUrl"
-                target="_blank"
-                rel="noopener noreferrer"
                 class="text-current underline underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
               >
                 {{ t('En savoir plus sur schema.data.gouv.fr') }}
@@ -52,8 +50,6 @@
             v-if="schema.url || schema.name"
             :to="schemaDocumentationUrl(schema)"
             class="bg-none text-gray-title underline underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
-            target="_blank"
-            rel="noopener noreferrer"
           >
             {{ t('Lire la documentation du schéma') }}
           </AppLink>
@@ -61,8 +57,6 @@
             v-if="schema.name"
             :to="`${config.baseUrl}/datasets/search?schema=${encodeURIComponent(schema.name)}`"
             class="bg-none text-gray-title underline underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
-            target="_blank"
-            rel="noopener noreferrer"
           >
             {{ t('Explorer les fichiers sur data.gouv.fr') }}
           </AppLink>

@@ -3,8 +3,6 @@
     <AppLink
       v-if="href"
       :to="href"
-      target="_blank"
-      rel="noopener noreferrer"
       class="technical-value__link"
       :title="value"
     >

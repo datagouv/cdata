@@ -86,7 +86,6 @@
           <CdataLink
             :href="dataservice.business_documentation_url"
             external
-            target="_blank"
             rel="ugc nofollow noopener"
             class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
           >
@@ -103,7 +102,6 @@
           <CdataLink
             :href="dataservice.technical_documentation_url"
             external
-            target="_blank"
             rel="ugc nofollow noopener"
             class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
           >
@@ -120,7 +118,6 @@
           <CdataLink
             :href="dataservice.machine_documentation_url"
             external
-            target="_blank"
             rel="ugc nofollow noopener"
             class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
           >

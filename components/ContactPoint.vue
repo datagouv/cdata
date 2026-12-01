@@ -4,7 +4,6 @@
       :is="link ? 'a' : 'span'"
       :href="link"
       :rel="link ? 'ugc nofollow noopener' : undefined"
-      :target="link ? '_blank' : undefined"
       :title="label"
     >
       {{ label || t('Contact non renseigné') }}

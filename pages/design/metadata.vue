@@ -151,10 +151,10 @@
       <DocSection
         id="metadonnees-laterales"
         title="Métadonnées latérales"
-        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation (384 px à partir de md). Une seule colonne, les lignes absentes disparaissent. Le panneau d'accès et le bouton de demande d'accès viennent à la fin, avant la bannière. Ces exemples réunissent volontairement tous les cas ; les statistiques sont masquées."
+        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation, montrée ici à sa largeur réelle (384 px au maximum, à partir de md). Une seule colonne, les lignes absentes disparaissent. Le panneau d'accès et le bouton de demande d'accès viennent à la fin, avant la bannière. Ces exemples réunissent volontairement tous les cas ; les statistiques sont masquées."
       >
-        <div class="grid items-start gap-6 xl:grid-cols-3">
-          <article class="min-w-0 border border-gray-default bg-white p-6">
+        <div class="flex flex-wrap items-start gap-6">
+          <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
             <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
               Jeu de données
             </h3>
@@ -164,7 +164,7 @@
               :show-metrics="false"
             />
           </article>
-          <article class="min-w-0 border border-gray-default bg-white p-6">
+          <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
             <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
               API
             </h3>
@@ -173,7 +173,7 @@
               :dataservice="richDataservice"
             />
           </article>
-          <article class="min-w-0 border border-gray-default bg-white p-6">
+          <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
             <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
               Réutilisation
             </h3>
@@ -428,8 +428,8 @@
         title="Cas limite : métadonnées latérales minimales"
         description="Jeu de données publié par un utilisateur, sans contact ; API sans URL de base, limite d'appels, disponibilité ni documentation ; réutilisation sans mot-clé. Les lignes absentes disparaissent, sauf deux exceptions existantes : « Non communiqué » pour le taux de disponibilité et « Aucun mot clé » pour les mots-clés d'une réutilisation."
       >
-        <div class="grid items-start gap-6 xl:grid-cols-3">
-          <article class="min-w-0 border border-gray-default bg-white p-6">
+        <div class="flex flex-wrap items-start gap-6">
+          <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
             <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
               Jeu de données
             </h3>
@@ -439,7 +439,7 @@
               :show-metrics="false"
             />
           </article>
-          <article class="min-w-0 border border-gray-default bg-white p-6">
+          <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
             <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
               API
             </h3>
@@ -448,7 +448,7 @@
               :dataservice="sparseDataservice"
             />
           </article>
-          <article class="min-w-0 border border-gray-default bg-white p-6">
+          <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
             <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
               Réutilisation
             </h3>
@@ -603,7 +603,7 @@ const principles = [
   { name: 'Ordre', rule: 'L\'identifiant en premier, puis la licence, puis le reste du plus utile au plus technique.' },
   { name: 'Données techniques', rule: 'Identifiants, URL, sommes de contrôle : Geist Mono 13/18, chiffres tabulaires, troncature visuelle, copie adjacente (TechnicalValue).' },
   { name: 'Valeur absente', rule: 'Tiret dans les onglets Informations, ligne masquée dans les métadonnées latérales, catégorie masquée si elle est entièrement vide.' },
-  { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), copie adjacente à la valeur, focus visible.' },
+  { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), ouverts dans l\'onglet courant, copie adjacente à la valeur, focus visible.' },
   { name: 'Accordéons', rule: 'Fermés par défaut pour les informations secondaires (techniques, intégration, extras), 16 px de padding vertical.' },
 ]
 
@@ -761,7 +761,8 @@ const practices = [
   'Afficher identifiants, URL et sommes de contrôle avec TechnicalValue : police mono, troncature sur une ligne, valeur complète copiée et lisible au survol. Ne jamais couper une valeur technique en plein milieu sur deux lignes, elle ne serait plus recopiable à la main.',
   'Placer la copie à côté de la valeur copiée, avec un libellé qui nomme l\'objet (« Copier l\'identifiant », « Copier le lien du DOI ») et une confirmation qui reprend les mêmes mots (« Identifiant copié ! »).',
   'Libellés courts, sans deux-points, avec une majuscule en début : « Licence », « Dernière mise à jour ». Une date se lit en toutes lettres (« 1 octobre 2026 »), pas en format technique.',
-  'Liens explicites : « Consulter la documentation technique » plutôt que « ici » ou une URL nue. Un lien externe s\'ouvre dans l\'onglet courant, sauf s\'il ferait perdre un travail en cours.',
+  'Liens explicites : « Consulter la documentation technique » plutôt que « ici » ou une URL nue.',
+  'Pas de nouvel onglet dans les métadonnées (ni target="_blank", ni new-tab), même pour un lien externe comme une documentation, un contact, un schéma ou une demande d\'accès : c\'est à l\'utilisateur de choisir d\'ouvrir un nouvel onglet, et le bouton Retour doit le ramener à la fiche. L\'ouverture dans un nouvel onglet est réservée aux liens qui feraient sinon quitter un formulaire en cours de saisie ou l\'administration, et donc perdre un travail non enregistré ; elle passe alors par new-tab, qui l\'annonce par une icône et la mention « nouvel onglet ».',
   'Deux colonnes au maximum dans un onglet, une seule dans une colonne latérale ou un panneau étroit. Chaque paire terme / valeur dans son propre div, pour que la grille et les lecteurs d\'écran gardent les paires ensemble.',
   'Mettre dans un accordéon fermé ce qui sert rarement (informations techniques, intégration, extras), pas les informations attendues en premier comme le producteur ou la licence.',
 ]

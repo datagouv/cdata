@@ -5,7 +5,6 @@
       color="primary"
       size="sm"
       :href="object.authorization_request_url"
-      new-tab
     >
       {{ $t("Demander un accès") }}
     </BrandedButton>

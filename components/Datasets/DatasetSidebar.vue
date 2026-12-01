@@ -185,7 +185,6 @@
             <div
               v-if="config.public.guidesLabelsUrl"
               class="w-full text-right py-2 px-4"
-              target="_blank"
             >
               <a :href="config.public.guidesLabelsUrl">{{
                 $t("Voir les labels de données")
@@ -222,7 +221,6 @@
       <CdataLink
         :to="dataset.harvest.remote_url as string"
         rel="ugc nofollow noopener"
-        target="_blank"
         external
         class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
       >
