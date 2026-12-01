@@ -239,6 +239,9 @@ const COLORS: Record<ColorType, string> = {
 
 // Tertiary in a banner: the banner's text colour, and a hover tinted with it
 const BANNER_TERTIARY = 'banner-button border-transparent text-current hover:bg-current/10 active:bg-current/15'
+// Disabled tertiary in a banner: still a tertiary, greyed, so that a disabled banner does
+// not get a heavier button than an active one
+const BANNER_TERTIARY_DISABLED = 'banner-button border-transparent text-new-disabled-text opacity-100'
 
 // Shared by every color, for disabled and loading buttons
 const DISABLED = 'border-gray-default bg-new-disabled-background text-new-disabled-text opacity-100'
@@ -273,7 +276,9 @@ const buttonClasses = computed(() => [
   sideClasses(START, hasStartIcon.value, props.flush === 'start'),
   sideClasses(END, hasEndIcon.value, props.flush === 'end'),
   isIconOnlyOnMobile.value ? 'max-sm:min-w-(--btn-h) max-sm:p-0' : '',
-  isDisabled.value ? DISABLED : (insideBanner && color.value === 'tertiary' ? BANNER_TERTIARY : COLORS[color.value]),
+  insideBanner && color.value === 'tertiary'
+    ? (isDisabled.value ? BANNER_TERTIARY_DISABLED : BANNER_TERTIARY)
+    : (isDisabled.value ? DISABLED : COLORS[color.value]),
   props.loading ? 'cursor-wait' : (isDisabled.value ? 'cursor-default' : 'cursor-pointer'),
 ])
 
