@@ -28,6 +28,16 @@ const { t } = useTranslation()
     <!-- One column per list: the two lists make the two columns of the grid. -->
     <dl class="m-0 grid min-w-0 grid-cols-1 gap-y-4 p-0">
       <div class="min-w-0">
+        <DescriptionListTerm>{{ t('Identifiant') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <TechnicalValue
+            :value="resource.id"
+            :label="t(`Copier l'identifiant`)"
+            :copied-label="t('Identifiant copié !')"
+          />
+        </DescriptionListDetails>
+      </div>
+      <div class="min-w-0">
         <DescriptionListTerm>{{ t('URL') }}</DescriptionListTerm>
         <DescriptionListDetails>
           <!-- No copy: this URL changes with each update, the stable URL below is the one to reuse. -->
@@ -62,16 +72,6 @@ const { t } = useTranslation()
             :href="resource.latest"
             :label="t(`Copier l'URL stable`)"
             :copied-label="t('URL stable copiée !')"
-          />
-        </DescriptionListDetails>
-      </div>
-      <div class="min-w-0">
-        <DescriptionListTerm>{{ t('Identifiant') }}</DescriptionListTerm>
-        <DescriptionListDetails>
-          <TechnicalValue
-            :value="resource.id"
-            :label="t(`Copier l'identifiant`)"
-            :copied-label="t('Identifiant copié !')"
           />
         </DescriptionListDetails>
       </div>

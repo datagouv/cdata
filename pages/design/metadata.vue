@@ -217,7 +217,7 @@
       <DocSection
         id="ressource"
         title="Métadonnées d'une ressource"
-        description="Dans l'accordéon d'une ressource : URL, URL stable, identifiant, somme de contrôle, dates, taille, type, format et extras, sur deux colonnes. Les valeurs techniques sont en police mono ; seules l'URL stable, l'identifiant et la somme de contrôle ont une copie, l'URL du fichier changeant à chaque mise à jour. Les extras sont en texte simple, sélectionnable."
+        description="Dans l'accordéon d'une ressource : identifiant en premier, puis URL, URL stable, somme de contrôle, dates, taille, type, format et extras, sur deux colonnes. Les valeurs techniques sont en police mono ; seules l'URL stable, l'identifiant et la somme de contrôle ont une copie, l'URL du fichier changeant à chaque mise à jour. Les extras sont en texte simple, sélectionnable."
       >
         <Metadata :resource="exampleResource" />
       </DocSection>
@@ -598,7 +598,7 @@ const principles = [
   { name: 'Libellé et valeur', rule: '14 px. Libellé gris, valeur noire régulière. Un libellé court et explicite, sans deux-points.' },
   { name: 'Grille', rule: 'Deux colonnes au maximum dans les onglets, une seule dans les métadonnées latérales et les panneaux étroits.' },
   { name: 'Rythme', rule: '16 px entre les lignes partout (onglets, vues latérales, ressource, extras), 24 px entre les colonnes.' },
-  { name: 'Ordre', rule: 'L\'identifiant en premier, puis la licence, puis le reste du plus utile au plus technique.' },
+  { name: 'Ordre', rule: 'L\'identifiant toujours en premier (jeu de données, ressource, API, organisation), puis la licence, puis le reste du plus utile au plus technique.' },
   { name: 'Données techniques', rule: 'Identifiants, URL, sommes de contrôle : Geist Mono 13/18 (text-technical), chiffres tabulaires, troncature visuelle, copie adjacente quand la valeur est réutilisée ailleurs (TechnicalValue).' },
   { name: 'Valeur absente', rule: 'Tiret dans les onglets Informations, ligne masquée dans les métadonnées latérales, catégorie masquée si elle est entièrement vide. Seul l\'accès garde une valeur (« Non spécifié »), car son absence est une information.' },
   { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), ouverts dans l\'onglet courant, copie seulement pour une valeur réutilisée ailleurs, focus visible.' },
