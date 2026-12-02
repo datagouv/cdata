@@ -40,8 +40,8 @@
           Aperçu : les cinq types de SimpleBanner
         </h2>
         <p class="text-sm">
-          Les tons de statut de <code>Badge</code>, avec les mêmes couleurs, et les mêmes pour <code>BannerAction</code>. Les anciens noms restent acceptés :
-          <code>primary-frame</code> devient <code>primary</code>, <code>gray</code> et <code>pink</code> deviennent <code>neutral</code>.
+          Les tons de <code>Badge</code>, avec les mêmes couleurs, et les mêmes pour <code>BannerAction</code>. <code>pink</code> est réservé à l’accès restreint, avec l’icône du cadenas. Les anciens noms restent acceptés :
+          <code>primary-frame</code> devient <code>primary</code>, <code>gray</code> devient <code>neutral</code>.
         </p>
         <div class="space-y-4">
           <div
@@ -107,7 +107,7 @@
           Règles
         </h3>
         <ul class="text-sm max-w-3xl space-y-1">
-          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> pour une invitation à faire quelque chose d’utile, sans urgence : sécuriser son compte, personnaliser sa page, donner son avis, demander une validation. L’information, les états et les actions de gestion restent en <code>neutral</code> ; une action définitive (créer un DOI) n’est jamais mise en avant.</li>
+          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> pour une invitation à faire quelque chose d’utile, sans urgence : sécuriser son compte, personnaliser sa page, donner son avis, demander une validation. L’information, les états et les actions de gestion restent en <code>neutral</code> ; une action définitive (créer un DOI) n’est jamais mise en avant. <code>pink</code> est un cas particulier, réservé aux données en accès restreint.</li>
           <li><strong>Un sujet, une bannière</strong> : trois bannières empilées signalent un problème d’organisation de la page, pas de rédaction.</li>
           <li><strong>Une seule action</strong> par bannière ; une action secondaire devient un lien dans le texte.</li>
           <li><strong>Pas de bouton de fermeture</strong> : la bannière disparaît quand la situation change.</li>
@@ -117,7 +117,7 @@
           <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale.</li>
           <li><strong>Un seul gras</strong> : le titre et le libellé, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
           <li><strong>Une idée par paragraphe</strong> : chaque idée dans un <code>&lt;p&gt;</code>, espacés de 8 px ; des phrases liées restent dans le même paragraphe ; pas de <code>&lt;div class="mt-1"&gt;</code> ni de <code>&lt;br&gt;</code>. Le titre est à 4 px du texte.</li>
-          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : cadenas de l’accès restreint, envoi du transfert, œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Aucune icône dans les boutons d’une bannière.</li>
+          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : envoi du transfert, œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Aucune icône dans les boutons d’une bannière.</li>
           <li><strong>Une seule taille</strong> : toutes les bannières ont les mêmes marges, le même texte (14 px) et la même icône, sauf le bandeau pleine largeur (<code>variant="bar"</code>). Pas de classe de taille de texte dans une bannière. Seule la largeur du conteneur, pas celle de l’écran, les fait varier : au-dessous de 420 px, marges et espacements se resserrent ; au-dessous de 560 px, une BannerAction passe son action sous le texte. <code>size</code> n’a plus d’effet.</li>
           <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
@@ -147,9 +147,9 @@
           <div class="space-y-2">
             <SimpleBanner
               type="neutral"
-              :icon="RiLockLine"
+              :icon="RiEyeOffLine"
             >
-              Ces données ne sont accessibles que sur habilitation.
+              Ce jeu de données est en brouillon : seuls les membres de l’organisation le voient.
             </SimpleBanner>
             <SimpleBanner
               type="neutral"
@@ -739,7 +739,7 @@
           SimpleBanner · neutral
         </h2>
         <p class="text-sm">
-          Contenus structurés en gris : réponse de la page support, accès restreint (passé en BannerAction avec une icône de cadenas).
+          Réponse de la page support, et l’accès restreint : une BannerAction rose (<code>pink</code>), son cas particulier.
         </p>
         <div class="space-y-6">
           <div class="max-w-2xl">
@@ -763,8 +763,7 @@
           </div>
           <div>
             <BannerAction
-              type="neutral"
-              :icon="RiLockLine"
+              type="pink"
               title="Ces données ne sont accessibles que sur habilitation"
             >
               Ces données contiennent des informations protégées par le secret statistique.
@@ -1850,10 +1849,10 @@
 
 <script setup lang="ts">
 import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiLockLine, RiSendPlaneLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiSendPlaneLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
-const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
+const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger', 'pink'] as const
 
 const summary = [
   { id: 'apercu', label: 'Aperçu' },

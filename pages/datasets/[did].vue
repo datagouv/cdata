@@ -344,8 +344,7 @@
           class="container"
         >
           <BannerAction
-            type="neutral"
-            :icon="RiLockLine"
+            type="pink"
             :title="$t('Ces données ne sont accessibles que sur habilitation')"
           >
             <template v-if="dataset.access_type_reason">
@@ -420,7 +419,7 @@
 
 <script setup lang="ts">
 import { ReadMore, AvatarWithName, type DatasetV2WithFullObject, SimpleBanner, DatasetQuality, isOrganizationCertified, LoadingBlock, BrandedButton, FormattedDate, StatBox, Toggletip, type TranslatedBadge, LabelTag, LicenseBadge, AppLink, BannerAction, MarkdownViewer, useMetrics, TranslationT, getDescriptionShort, type Resource, RESOURCE_EXPLORER_PAGE_SIZE, DatasetBadge, getDatasetStatus } from '@datagouv/components-next'
-import { RiLockLine, RiFullscreenLine } from '@remixicon/vue'
+import { RiFullscreenLine } from '@remixicon/vue'
 import EditButton from '~/components/Buttons/EditButton.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
