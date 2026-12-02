@@ -66,7 +66,7 @@
             <td>
               <NuxtLink
                 class="fr-link fr-reset-link"
-                :to="editUrl(page)"
+                :to="pageUrl(page)"
               >
                 <TextClamp
                   :text="page.draft?.name ?? page.name"
@@ -111,22 +111,22 @@
               <FormattedDate :date="page.last_modified" />
             </td>
             <td>
+              <!-- Le contenu se modifie sur la page elle-même, comme la présentation d’organisation -->
               <BrandedButton
-                v-if="page.published"
                 size="xs"
                 color="tertiary"
-                :href="`/organizations/${page.organization.slug}/pages/${page.slug}`"
-                :icon="RiEyeLine"
-                :title="$t('Voir la version en ligne')"
+                :href="`${pageUrl(page)}?edit=true`"
+                :icon="RiPencilLine"
+                :title="$t('Modifier le contenu')"
                 icon-only
                 keep-margins-even-without-borders
               />
               <BrandedButton
                 size="xs"
                 color="tertiary"
-                :href="editUrl(page)"
-                :icon="RiPencilLine"
-                :title="$t('Modifier')"
+                :href="settingsUrl(page)"
+                :icon="RiSettings3Line"
+                :title="$t('Paramètres')"
                 icon-only
                 keep-margins-even-without-borders
               />
@@ -148,7 +148,7 @@
 
 <script setup lang="ts">
 import { Badge, BrandedButton, FormattedDate, SimpleBanner } from '@datagouv/components-next'
-import { RiAddLine, RiEyeLine, RiPencilLine } from '@remixicon/vue'
+import { RiAddLine, RiPencilLine, RiSettings3Line } from '@remixicon/vue'
 import Breadcrumb from '~/components/Breadcrumb/Breadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
@@ -165,7 +165,11 @@ const isMember = computed(() => store.isMemberOf(route.params.oid as string))
 // Vue membre : brouillons compris (RG-3)
 const pages = computed(() => store.listPages(route.params.oid as string, { includeDrafts: true }))
 
-function editUrl(page: OrgPage) {
+function pageUrl(page: OrgPage) {
+  return `/organizations/${page.organization.slug}/pages/${page.slug}`
+}
+
+function settingsUrl(page: OrgPage) {
   return `/prototype/organizations/${page.organization.id}/pages/${page.id}`
 }
 </script>

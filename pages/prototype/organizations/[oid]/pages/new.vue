@@ -1,5 +1,5 @@
 <!-- PROTOTYPE pages-playlists : création d’une page (P2.1-2, RG-3, RG-13, CL-7).
-     La page naît en brouillon avec son titre et son URL ; ses blocs se composent ensuite dans l’éditeur. -->
+     La page naît en brouillon avec son titre et son URL ; ses blocs se composent ensuite sur la page elle-même, comme la présentation d’organisation. -->
 <template>
   <div>
     <Breadcrumb>
@@ -71,6 +71,7 @@ function create() {
   if (Object.keys(errors.value).length) return
   const page = store.createPage(org, cleanPage(content.value))
   toast.success(t('Page « {name} » créée en brouillon.', { name: page.name }))
-  navigateTo(`/prototype/organizations/${org.id}/pages/${page.id}`)
+  // Comme une présentation pas encore configurée : on arrive directement dans l’édition
+  navigateTo(`/organizations/${org.slug}/pages/${page.slug}?edit=true`)
 }
 </script>

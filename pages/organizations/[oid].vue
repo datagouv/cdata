@@ -161,8 +161,7 @@ const canEditPresentation = computed(() => isUserOrgAdmin(me.value, organization
 // Hidden from non-admins until configured; always available to org admins so they
 // can create it.
 const showPresentationTab = computed(() => hasPresentation.value || canEditPresentation.value)
-// PROTOTYPE pages-playlists : une page d’organisation occupe toute la largeur, comme la présentation (ligne d’origine : endsWith('/presentation') seul)
-const isPresentationTab = computed(() => route.path.endsWith('/presentation') || /\/organizations\/[^/]+\/pages\/[^/]+\/?$/.test(route.path))
+const isPresentationTab = computed(() => route.path.endsWith('/presentation'))
 
 // The presentation page saves the org on its own fetch and hands back the saved
 // version; swap it in so the header CTA, tabs… update without a reload.

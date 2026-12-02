@@ -1,5 +1,6 @@
-<!-- PROTOTYPE pages-playlists : éditeur d’une page d’organisation (P2.2-4, P5, RG-3, RG-4, RG-10, RG-13, CL-7, écart RG-18),
-     avec l’éditeur de blocs des pages éditoriales. Les modifications d’une page publiée vont dans son brouillon de version (RG-4). -->
+<!-- PROTOTYPE pages-playlists : paramètres d’une page d’organisation (P2.2, P5, RG-3, RG-4, RG-10, RG-13, CL-7, écart RG-18).
+     Comme pour un article : titre, URL et description ici ; le contenu se modifie sur la page elle-même, comme la présentation d’organisation.
+     Les modifications d’une page publiée vont dans son brouillon de version (RG-4). -->
 <template>
   <div class="pb-24">
     <Breadcrumb>
@@ -8,7 +9,7 @@
       <BreadcrumbItem :to="listUrl">
         {{ $t('Pages') }}
       </BreadcrumbItem>
-      <BreadcrumbItem>{{ page?.name }}</BreadcrumbItem>
+      <BreadcrumbItem>{{ page ? store.pageContent(page).name : '' }}</BreadcrumbItem>
     </Breadcrumb>
 
     <SimpleBanner
@@ -22,7 +23,7 @@
       <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div class="flex flex-wrap items-center gap-3">
           <h1 class="font-extrabold text-2xl text-gray-title m-0">
-            {{ page.name }}
+            {{ $t('Paramètres de la page') }}
           </h1>
           <!-- RG-3 : brouillon ou publiée ; RG-4 : brouillon de version -->
           <Badge
@@ -40,21 +41,20 @@
           </Badge>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-          <SegmentedControl
-            v-model="mode"
-            :options="[
-              { value: 'edit', label: $t('Modifier'), icon: RiEditLine },
-              { value: 'preview', label: $t('Prévisualiser'), icon: RiEyeLine },
-            ]"
-          />
           <BrandedButton
-            v-if="page.published"
             size="xs"
             color="secondary"
-            :icon="RiExternalLinkLine"
-            :href="publicUrl"
+            :icon="RiEyeLine"
+            :href="pageUrl"
           >
-            {{ $t('Voir la version en ligne') }}
+            {{ $t('Voir la page') }}
+          </BrandedButton>
+          <BrandedButton
+            size="xs"
+            :icon="RiEditLine"
+            :href="`${pageUrl}?edit=true`"
+          >
+            {{ $t('Modifier le contenu') }}
           </BrandedButton>
         </div>
       </div>
@@ -69,7 +69,7 @@
           {{ $t('Modifications non publiées') }}
         </p>
         <p class="mb-3 text-sm">
-          {{ $t('Les visiteurs voient toujours la version en ligne, publiée le {date}. Vos modifications ne la remplaceront qu’une fois publiées : activez « Publier les modifications » dans la barre du bas, puis sauvegardez.', { date: formatDate(page.published) }) }}
+          {{ $t('Les visiteurs voient toujours la version en ligne, publiée le {date}. Pour publier vos modifications, ouvrez la page, cliquez sur « Modifier », activez « Publier les modifications » dans la barre du bas, puis sauvegardez.', { date: formatDate(page.published) }) }}
         </p>
         <BrandedButton
           size="xs"
@@ -84,64 +84,27 @@
         type="gray"
         class="mb-6"
       >
-        {{ $t('Brouillon : seuls les membres de l’organisation voient cette page. Pour la publier, activez « Publier la page » dans la barre du bas, puis sauvegardez.') }}
+        {{ $t('Brouillon : seuls les membres de l’organisation voient cette page. Elle se publie depuis la page elle-même, dans la barre de sauvegarde.') }}
       </SimpleBanner>
 
-      <!-- Aperçu : la page telle que les visiteurs la verront, d’après la dernière version enregistrée -->
-      <template v-if="mode === 'preview'">
-        <p class="text-sm text-gray-medium mb-3">
-          {{ page.published && page.draft
-            ? $t('Aperçu des modifications enregistrées, telles qu’elles apparaîtront une fois publiées.')
-            : page.published ? $t('Aperçu de la version en ligne.') : $t('Aperçu du brouillon enregistré, tel qu’il apparaîtra une fois publié.') }}
-        </p>
-        <div
-          class="border border-gray-default bg-gray-some"
-          data-testid="page-preview"
-        >
-          <ProtoPageView
-            :content="store.pageContent(page)"
-            :organization
-            :date="page.published && !page.draft ? page.published : null"
-          />
-        </div>
-      </template>
-
-      <template v-else>
+      <form
+        class="space-y-6 mb-8"
+        novalidate
+        @submit.prevent="save"
+      >
         <ProtoPageMetaForm
           :key="`meta-${page.id}-${version}`"
           v-model="content"
           :organization
           :errors
           :slug-locked="!!page.published"
-          class="mb-6"
         />
-
-        <h2 class="text-sm font-bold uppercase mb-3">
-          {{ $t('Contenu de la page') }}
-        </h2>
-        <div class="bg-white mb-8">
-          <!-- RG-11, écart : mêmes exclusions que la présentation d’organisation (pas de sections colorées) -->
-          <EditoBlocs
-            :key="`${page.id}-${version}`"
-            :blocs="content.blocs"
-            edit
-            hide-edit-button
-            for-organization
-            :on-save="onSave"
-            @cancel="load"
-          >
-            <template #save-extra>
-              <!-- P2.4 : publication depuis la barre de sauvegarde, comme la présentation d’organisation -->
-              <ToggleSwitch
-                v-model="wantPublished"
-                :label="page.published ? $t('Publier les modifications') : $t('Publier la page')"
-                :label-true="page.published ? $t('Remplaceront la version en ligne') : $t('Sera publiée')"
-                :label-false="page.published ? $t('Resteront non publiées') : $t('Restera en brouillon')"
-              />
-            </template>
-          </EditoBlocs>
+        <div class="flex justify-end">
+          <BrandedButton type="submit">
+            {{ $t('Enregistrer') }}
+          </BrandedButton>
         </div>
-      </template>
+      </form>
 
       <!-- P5.3, P5.4 -->
       <div class="flex flex-wrap gap-2 border-t border-gray-default pt-6">
@@ -166,19 +129,15 @@
 </template>
 
 <script setup lang="ts">
-import { Badge, BrandedButton, SegmentedControl, SimpleBanner, useFormatDate } from '@datagouv/components-next'
-import { RiDeleteBinLine, RiEditLine, RiExternalLinkLine, RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
+import { Badge, BrandedButton, SimpleBanner, useFormatDate } from '@datagouv/components-next'
+import { RiDeleteBinLine, RiEditLine, RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import { toast } from 'vue-sonner'
 import Breadcrumb from '~/components/Breadcrumb/Breadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
-import ToggleSwitch from '~/components/Form/ToggleSwitch.vue'
-import EditoBlocs from '~/components/Pages/EditoBlocs.vue'
 import ProtoPageMetaForm from '~/prototype/components/ProtoPageMetaForm.vue'
-import ProtoPageView from '~/prototype/components/ProtoPageView.vue'
 import { checkPage, cleanPage, type PageErrors } from '~/prototype/pageRules'
-import { clone, findProtoOrganization, usePrototypeStore } from '~/prototype/store'
+import { findProtoOrganization, usePrototypeStore } from '~/prototype/store'
 import type { OrgPageContent } from '~/prototype/types'
-import type { PageBloc } from '~/types/pages'
 
 const route = useRoute()
 const { t } = useTranslation()
@@ -189,15 +148,11 @@ const organization = computed(() => findProtoOrganization(route.params.oid as st
 const isMember = computed(() => store.isMemberOf(route.params.oid as string))
 const page = computed(() => store.getPageById(route.params.id as string))
 const listUrl = computed(() => `/prototype/organizations/${route.params.oid}/pages`)
-const publicUrl = computed(() => page.value ? `/organizations/${page.value.organization.slug}/pages/${page.value.slug}` : '')
-
-// Comme la présentation d’organisation : passer à l’aperçu quitte l’édition, les changements non sauvegardés sont perdus.
-const mode = ref<'edit' | 'preview'>('edit')
+const pageUrl = computed(() => page.value ? `/organizations/${page.value.organization.slug}/pages/${page.value.slug}` : '')
 
 const content = ref<OrgPageContent>({ name: '', slug: '', headline: '', blocs: [] })
 const errors = ref<PageErrors>({})
-const wantPublished = ref(false)
-// Change à chaque rechargement du contenu, pour repartir d’une copie fraîche dans l’éditeur de blocs
+// Change à chaque rechargement du contenu, pour repartir d’une copie fraîche dans le formulaire
 const version = ref(0)
 
 function load() {
@@ -207,33 +162,19 @@ function load() {
   version.value++
 }
 watch(() => page.value?.id, load, { immediate: true })
-watch(mode, load)
 
-async function onSave(blocs: Array<PageBloc>) {
+// Enregistrer : un titre et une URL libre suffisent (RG-10, CL-7) ; la description n’est exigée qu’à la publication
+function save() {
   const current = page.value
   if (!current) return
-  const value = { ...content.value, blocs: clone(blocs) }
-  // RG-10 : titre, URL et description obligatoires pour publier ; CL-7 : URL libre dans l’organisation
-  errors.value = checkPage(value, { forPublish: wantPublished.value }, { t, isSlugTaken: slug => store.isPageSlugTaken(current.organization.id, slug, current.id) })
-  if (Object.keys(errors.value).length) {
-    // Pas de toast : il masquerait la barre de sauvegarde. Les erreurs s’affichent sous les champs, en haut de la page.
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    // Les blocs restent en édition
-    throw new Error('invalid')
-  }
-  const cleaned = cleanPage(value)
-  if (wantPublished.value) {
-    const wasPublished = !!current.published
-    store.publishPage(current.id, cleaned)
-    toast.success(wasPublished ? t('Modifications publiées : elles remplacent la version en ligne.') : t('Page publiée.'))
-    wantPublished.value = false
-  }
-  else {
-    store.savePage(current.id, cleaned)
-    toast.success(current.published
-      ? t('Modifications enregistrées. La version en ligne reste inchangée jusqu’à leur publication.')
-      : t('Brouillon enregistré.'))
-  }
+  // Les blocs ne changent pas ici : ceux de la dernière version enregistrée
+  const value = { ...content.value, blocs: store.pageContent(current).blocs }
+  errors.value = checkPage(value, { forPublish: false }, { t, isSlugTaken: slug => store.isPageSlugTaken(current.organization.id, slug, current.id) })
+  if (Object.keys(errors.value).length) return
+  store.savePage(current.id, cleanPage(value))
+  toast.success(current.published
+    ? t('Modifications enregistrées. La version en ligne reste inchangée jusqu’à leur publication.')
+    : t('Paramètres enregistrés.'))
   load()
 }
 
