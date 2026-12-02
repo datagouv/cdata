@@ -65,7 +65,7 @@
         type="primary"
         class="mb-4 text-sm"
       >
-        {{ $t('Prototype : les playlists et les pages sont simulées dans votre navigateur. Rien n’est enregistré sur data.gouv.fr.') }}
+        {{ $t('Prototype : les pages sont simulées dans votre navigateur. Rien n’est enregistré sur data.gouv.fr.') }}
       </SimpleBanner>
       <ClientOnly>
         <NuxtPage v-if="store.ready.value" />
@@ -87,7 +87,7 @@ definePageMeta({
   matomoIgnore: true,
 })
 
-useSeoMeta({ title: 'Prototype pages et playlists', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Prototype pages des organisations', robots: 'noindex, nofollow' })
 
 const store = usePrototypeStore()
 const member = computed(() => store.state.value.memberOf ? findProtoOrganization(store.state.value.memberOf) : null)
@@ -106,7 +106,7 @@ function onMemberChange(event: Event) {
   const value = (event.target as HTMLSelectElement).value || null
   store.setMemberOf(value)
   const organization = value ? findProtoOrganization(value) : null
-  navigateTo(organization ? `/prototype/organizations/${organization.id}/playlists` : '/prototype')
+  navigateTo(organization ? `/prototype/organizations/${organization.id}/pages` : '/prototype')
 }
 </script>
 

@@ -103,13 +103,6 @@
               :to="`/admin/organizations/${organization.id}/reuses`"
               @click="$emit('click')"
             />
-            <!-- PROTOTYPE pages-playlists : playlists de l’organisation, gérées dans l’administration simulée (P1) -->
-            <AdminSidebarLink
-              :icon="RiBookShelfLine"
-              :label="$t('Playlists')"
-              :to="`/prototype/organizations/${organization.id}/playlists`"
-              @click="$emit('click')"
-            />
             <!-- PROTOTYPE pages-playlists : pages de l’organisation, gérées dans l’administration simulée (P2) ; icône des articles, dont elles reprennent la forme -->
             <AdminSidebarLink
               :icon="RiArticleLine"

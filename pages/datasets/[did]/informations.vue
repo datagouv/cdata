@@ -32,11 +32,6 @@
           <DoiRequestModal :dataset="dataset" />
         </DescriptionListDetails>
       </div>
-      <!-- PROTOTYPE pages-playlists : lien inverse « Présent dans… » (P4, RG-14) -->
-      <ProtoPresentIn
-        object-class="Dataset"
-        :object-id="dataset.id"
-      />
     </DatasetInformationSection>
     <DatasetTemporalitySection :dataset="dataset" />
     <DatasetSpatialSection :dataset="dataset">
@@ -84,7 +79,6 @@
 import { BrandedButton, CopyButton, DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, DescriptionListDetails, DescriptionListTerm, ExtraAccordion, LeafletMap, type DatasetV2WithFullObject } from '@datagouv/components-next'
 import { RiServerLine } from '@remixicon/vue'
 import DoiRequestModal from '~/components/Datasets/DoiRequestModal.vue'
-import ProtoPresentIn from '~/prototype/components/ProtoPresentIn.vue' // PROTOTYPE pages-playlists
 
 const props = defineProps<{ dataset: DatasetV2WithFullObject }>()
 

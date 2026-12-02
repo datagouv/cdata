@@ -3,10 +3,10 @@
   <article class="pb-8 lg:pb-24">
     <div class="container pt-5">
       <NuxtLink
-        :to="`/organizations/${organization.slug}/playlists`"
+        :to="`/organizations/${organization.slug}/pages`"
         class="fr-link fr-icon-arrow-left-line fr-link--icon-left text-sm"
       >
-        {{ $t('Pages et playlists') }}
+        {{ $t('Pages') }}
       </NuxtLink>
       <header class="mt-4">
         <p class="text-sm font-bold uppercase text-gray-medium mb-1">

@@ -87,21 +87,6 @@
         {{ $t('Brouillon : seuls les membres de l’organisation voient cette page. Pour la publier, activez « Publier la page » dans la barre du bas, puis sauvegardez.') }}
       </SimpleBanner>
 
-      <!-- RG-17, CL-4 : une playlist intégrée n’est plus publiée ; son bloc est masqué aux visiteurs -->
-      <SimpleBanner
-        v-if="hiddenPlaylistBlocs"
-        type="warning"
-        class="mb-6"
-        data-testid="hidden-playlist-blocs"
-      >
-        <p class="font-bold mb-1">
-          {{ $t('{n} blocs playlist masqués aux visiteurs | {n} bloc playlist masqué aux visiteurs | {n} blocs playlist masqués aux visiteurs', hiddenPlaylistBlocs) }}
-        </p>
-        <p class="mb-0 text-sm">
-          {{ $t('Une playlist intégrée à cette page a été dépubliée ou supprimée par son organisation. Son bloc réapparaîtra si elle est publiée de nouveau ; vous pouvez aussi choisir une autre playlist ou supprimer le bloc.') }}
-        </p>
-      </SimpleBanner>
-
       <!-- Aperçu : la page telle que les visiteurs la verront, d’après la dernière version enregistrée -->
       <template v-if="mode === 'preview'">
         <p class="text-sm text-gray-medium mb-3">
@@ -190,7 +175,7 @@ import ToggleSwitch from '~/components/Form/ToggleSwitch.vue'
 import EditoBlocs from '~/components/Pages/EditoBlocs.vue'
 import ProtoPageMetaForm from '~/prototype/components/ProtoPageMetaForm.vue'
 import ProtoPageView from '~/prototype/components/ProtoPageView.vue'
-import { checkPage, cleanPage, playlistBlocsWithoutPublishedPlaylist, type PageErrors } from '~/prototype/pageRules'
+import { checkPage, cleanPage, type PageErrors } from '~/prototype/pageRules'
 import { clone, findProtoOrganization, usePrototypeStore } from '~/prototype/store'
 import type { OrgPageContent } from '~/prototype/types'
 import type { PageBloc } from '~/types/pages'
@@ -205,9 +190,6 @@ const isMember = computed(() => store.isMemberOf(route.params.oid as string))
 const page = computed(() => store.getPageById(route.params.id as string))
 const listUrl = computed(() => `/prototype/organizations/${route.params.oid}/pages`)
 const publicUrl = computed(() => page.value ? `/organizations/${page.value.organization.slug}/pages/${page.value.slug}` : '')
-
-// Compté sur la dernière version enregistrée de la page
-const hiddenPlaylistBlocs = computed(() => page.value ? playlistBlocsWithoutPublishedPlaylist(store.pageContent(page.value).blocs, id => !!store.getPublishedPlaylistById(id)) : 0)
 
 // Comme la présentation d’organisation : passer à l’aperçu quitte l’édition, les changements non sauvegardés sont perdus.
 const mode = ref<'edit' | 'preview'>('edit')

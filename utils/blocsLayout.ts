@@ -19,8 +19,7 @@ const LEAF_BLOCS: Array<BlocClass> = ['TitleBloc', 'MarkdownBloc', 'LinksListBlo
 // The explorer is too wide for a column, a share of a row, or for an accordion.
 const COLUMN_BLOCS = LEAF_BLOCS.filter(name => name !== 'ExploreBloc')
 export const ACCEPTED_BLOCS: Record<BlocsLevel, Array<BlocClass>> = {
-  // PROTOTYPE pages-playlists : le bloc playlist prend toute la largeur d’une section
-  section: [...LEAF_BLOCS, 'AccordionListBloc', 'ColumnBloc', 'PlaylistBloc' as BlocClass],
+  section: [...LEAF_BLOCS, 'AccordionListBloc', 'ColumnBloc'],
   accordion: [...COLUMN_BLOCS, 'ColumnBloc'],
   column: COLUMN_BLOCS,
 }
