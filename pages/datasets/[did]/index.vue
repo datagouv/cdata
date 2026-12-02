@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <BannerAction
-      type="neutral"
+      type="primary"
       :title="newExplorerEnabled ? $t('Vous utilisez la nouvelle navigation dans les ressources') : $t('Vous utilisez l\'ancienne navigation dans les ressources')"
     >
       <a

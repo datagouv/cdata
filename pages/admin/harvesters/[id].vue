@@ -66,7 +66,7 @@
         <BannerAction
           v-if="harvester.validation.state === 'pending'"
           class="mt-4"
-          type="neutral"
+          type="primary"
           :icon="RiTimeLine"
           :title="$t('Moissonneur en attente de validation')"
         >

@@ -107,7 +107,7 @@
           Règles
         </h3>
         <ul class="text-sm max-w-3xl space-y-1">
-          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> pour une recommandation qu’on veut mettre en avant, comme la sécurité du compte ; l’information courante passe par <code>neutral</code>.</li>
+          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> pour une invitation à faire quelque chose d’utile, sans urgence : sécuriser son compte, personnaliser sa page, donner son avis, demander une validation. L’information, les états et les actions de gestion restent en <code>neutral</code> ; une action définitive (créer un DOI) n’est jamais mise en avant.</li>
           <li><strong>Un sujet, une bannière</strong> : trois bannières empilées signalent un problème d’organisation de la page, pas de rédaction.</li>
           <li><strong>Une seule action</strong> par bannière ; une action secondaire devient un lien dans le texte.</li>
           <li><strong>Pas de bouton de fermeture</strong> : la bannière disparaît quand la situation change.</li>
@@ -276,7 +276,7 @@
             <a href="#liens">Réinitialiser votre mot de passe</a>
           </SimpleBanner>
           <BannerAction
-            type="neutral"
+            type="primary"
             title="Vous utilisez la nouvelle navigation dans les ressources"
           >
             Votre avis nous aide à l’améliorer : <a href="#liens">donner votre avis</a>.
@@ -867,7 +867,7 @@
           </div>
           <div>
             <BannerAction
-              type="neutral"
+              type="primary"
               :title="newExplorer ? 'Vous utilisez la nouvelle navigation dans les ressources' : 'Vous utilisez l\'ancienne navigation dans les ressources'"
             >
               <a
@@ -898,7 +898,7 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              components/Datasets/AdminUpdateDatasetPage.vue (et restauration, publication d’article, profil) · warning
+              components/Datasets/AdminUpdateDatasetPage.vue (et API, réutilisation, restaurations) · warning
             </p>
           </div>
           <div>
@@ -914,7 +914,7 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              pages/admin/me/notifications.vue · warning, petit bouton secondaire
+              pages/admin/me/notifications.vue · warning
             </p>
           </div>
           <div class="max-w-xl">
@@ -999,7 +999,36 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              components/User/AdminUserProfilePage.vue (et « Se connecter uniquement avec ProConnect ») · primary : une recommandation de sécurité mise en avant
+              components/User/AdminUserProfilePage.vue (et « Se connecter uniquement avec ProConnect ») · primary : une invitation : sécuriser son compte
+            </p>
+          </div>
+          <div>
+            <BannerAction
+              type="primary"
+              title="Personnalisez votre page de présentation"
+            >
+              Ajoutez des blocs de texte, des liens ou des images pour présenter votre organisation au public.
+              <template #button>
+                <BrandedButton>Personnaliser la page</BrandedButton>
+              </template>
+            </BannerAction>
+            <p class="example-source">
+              pages/admin/organizations/[oid]/profile/index.vue · primary : une invitation, tant que la page n’est pas publiée
+            </p>
+          </div>
+          <div>
+            <BannerAction
+              type="primary"
+              :icon="RiTimeLine"
+              title="Moissonneur en attente de validation"
+            >
+              Si vous souhaitez que nous validions votre moissonneur, dites-le-nous avec le formulaire de contact. Vous serez notifié de notre décision.
+              <template #button>
+                <BrandedButton>Demander la validation</BrandedButton>
+              </template>
+            </BannerAction>
+            <p class="example-source">
+              pages/admin/harvesters/[id].vue · primary avec une icône propre : l’étape suivante proposée
             </p>
           </div>
         </div>
@@ -1821,7 +1850,7 @@
 
 <script setup lang="ts">
 import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiLockLine, RiSendPlaneLine, RiShieldCheckLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiLockLine, RiSendPlaneLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const

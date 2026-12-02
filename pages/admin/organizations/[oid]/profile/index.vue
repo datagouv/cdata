@@ -26,7 +26,7 @@
         <BannerAction
           v-if="organization.permissions.edit && !isOrganizationPresentationPublished(organization.presentation_blocs_published_at)"
           class="mb-4"
-          type="neutral"
+          type="primary"
           :title="$t('Personnalisez votre page de présentation')"
         >
           {{ $t('Ajoutez des blocs de texte, des liens ou des images pour présenter votre organisation au public.') }}
