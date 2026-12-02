@@ -300,7 +300,7 @@
                 </p>
                 <TranslationT
                   v-if="'transport:url' in dataset.extras && dataset.extras['transport:url']"
-                  keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
+                  keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
                   tag="p"
                 >
                   <template #link>
@@ -311,7 +311,7 @@
                 </TranslationT>
                 <TranslationT
                   v-if="ecologieUrl"
-                  keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
+                  keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
                   tag="p"
                 >
                   <template #link>
