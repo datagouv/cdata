@@ -9,7 +9,9 @@
       </div>
       <BrandedButton
         :icon="RiCloseLine"
+        icon-right
         color="tertiary"
+        flush="end"
         size="xs"
         @click="$emit('close')"
       >

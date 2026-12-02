@@ -75,16 +75,17 @@
         </div>
       </div>
       <!-- Mobile: persistent edit button -->
-      <BrandedButton
-        class="sm:hidden absolute bottom-3 right-3"
-        color="secondary"
-        size="sm"
-        icon-only
-        :icon="RiEditLine"
-        :title="$t('Modifier la bannière')"
-        :aria-label="$t('Modifier la bannière')"
-        @click="$emit('open-flyout')"
-      />
+      <div class="sm:hidden absolute bottom-3 right-3">
+        <BrandedButton
+          color="secondary"
+          size="sm"
+          icon-only
+          :icon="RiEditLine"
+          :title="$t('Modifier la bannière')"
+          :aria-label="$t('Modifier la bannière')"
+          @click="$emit('open-flyout')"
+        />
+      </div>
     </template>
   </div>
 </template>

@@ -8,8 +8,9 @@
     <template #button="{ attrs, listeners }">
       <BrandedButton
         color="tertiary"
-        size="2xs"
+        size="xs"
         :icon="RiChatNewLine"
+        flush="start"
         v-bind="attrs"
         v-on="listeners"
       >

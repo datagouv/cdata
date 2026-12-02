@@ -257,7 +257,7 @@
           <div class="fr-header__tools">
             <div class="fr-header__tools-links">
               <ClientOnly v-if="me">
-                <ul class="list-none flex space-x-7">
+                <ul class="list-none flex">
                   <li class="flex gap-2 items-center">
                     <BrandedButton
                       :href="me.page"
@@ -378,6 +378,7 @@
                       type="button"
                       color="tertiary"
                       :icon="RiLogoutBoxRLine"
+                      flush="end"
                       @click="logout"
                     >
                       {{ $t('Se déconnecter') }}
@@ -387,7 +388,7 @@
               </ClientOnly>
               <ul
                 v-else
-                class="list-none flex space-x-7"
+                class="list-none flex"
               >
                 <li>
                   <BrandedButton
@@ -403,6 +404,7 @@
                     color="tertiary"
                     :href="{ path: '/register', query: { next: nextAfterAuth } }"
                     :icon="RiAccountCircleLine"
+                    flush="end"
                   >
                     {{ $t("S'enregistrer") }}
                   </BrandedButton>
@@ -630,6 +632,9 @@ onMounted(() => {
     proconnect_reauth_identity_mismatch: { type: 'error', text: t('Vous vous êtes identifié sur ProConnect avec une autre adresse email que celle de ce compte ({email}).', { email: me.value?.email ?? '' }) },
     proconnect_identity_mismatch: { type: 'error', text: t('Ce compte est protégé par la double authentification d\'une autre identité ProConnect : connectez-vous avec celle-ci, ou contactez-nous si vous en avez changé.') },
     proconnect_second_factor_required: { type: 'error', text: t('Ce compte est protégé par la double authentification de ProConnect : connectez-vous avec votre clé ou votre application d\'authentification. Un code reçu par email ne suffit pas.') },
+    proconnect_other_account: { type: 'error', text: t('Votre identité ProConnect correspond à une autre adresse email que celle de ce compte : configurez une application d\'authentification sur cette page.') },
+    proconnect_failed: { type: 'error', text: t('La connexion avec ProConnect n’a pas abouti : réessayez, ou configurez une application d’authentification sur cette page.') },
+    proconnect_second_factor_missing: { type: 'error', text: t('ProConnect ne nous a pas transmis de double authentification : connectez-vous à ProConnect avec une clé ou une application d\'authentification, ou configurez une application d\'authentification sur cette page.') },
     proconnect_only_available: { type: 'info', text: t('Vous êtes maintenant connecté. Pour mieux protéger votre compte, vous pouvez vous connecter uniquement avec ProConnect depuis votre profil.') },
   }
 
