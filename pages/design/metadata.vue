@@ -473,7 +473,7 @@
       <DocSection
         id="cas-valeurs-longues"
         title="Cas limite : valeurs longues dans une colonne étroite"
-        description="Colonne de 343 px, la largeur utile d'un écran de 375 px. Licence, URL et sommes de contrôle sont tronquées sur une ligne (la valeur complète reste copiée et lisible au survol) ; les noms de producteur et de contact reviennent à la ligne. Aucun débordement horizontal."
+        description="Colonne de 343 px, la largeur utile d'un écran de 375 px. Mots-clés, licence, URL et sommes de contrôle restent sur une ligne et sont tronqués s'ils ne rentrent pas (la valeur complète reste copiée et lisible au survol) ; les noms de producteur et de contact reviennent à la ligne. Aucun débordement horizontal."
       >
         <div class="max-w-[343px] border border-dashed border-gray-default p-4">
           <dl class="m-0 grid grid-cols-1 gap-y-4 p-0">
@@ -487,6 +487,18 @@
               <DescriptionListTerm>Contacts</DescriptionListTerm>
               <DescriptionListDetails>
                 <ContactPoint :contact="longContact" />
+              </DescriptionListDetails>
+            </div>
+            <div>
+              <DescriptionListTerm>Mots-clés</DescriptionListTerm>
+              <DescriptionListDetails class="flex flex-wrap gap-2">
+                <Tag
+                  v-for="tag in longTags"
+                  :key="tag"
+                  to="#cas-valeurs-longues"
+                >
+                  {{ tag }}
+                </Tag>
               </DescriptionListDetails>
             </div>
             <div>
@@ -549,7 +561,7 @@
 </template>
 
 <script setup lang="ts">
-import { CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, LoadingBlock, Metadata, MetadataEmptyValue, MetadataExtras, TechnicalValue, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse } from '@datagouv/components-next'
+import { CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, LoadingBlock, Metadata, MetadataEmptyValue, MetadataExtras, Tag, TechnicalValue, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
 import DataserviceSidebar from '~/components/Dataservices/DataserviceSidebar.vue'
@@ -822,6 +834,8 @@ const longContact: ContactPointType = {
   email: 'bureau.diffusion.donnees.territoriales@example.org',
   role: 'contact',
 }
+
+const longTags = ['membre-de-lassemblee-des-francais-de-letranger-et-des-conseillers-consulaires', 'elus', 'conseillers-departementaux', 'repertoire-national-des-elus-municipaux-et-communautaires']
 
 const longUrl = 'https://files.example.org/territoires/2026/population-legale-par-commune-et-arrondissement-municipal-millesime-2023.csv'
 

@@ -143,7 +143,9 @@
               data-testid="dataset-label-link"
             />
           </div>
-          <div class="space-y-2">
+          <!-- min-w-0 max-w-full: a tag stays on one line and is cut with an ellipsis, so its
+               container must not grow with it. -->
+          <div class="min-w-0 max-w-full space-y-2">
             <p class="text-sm font-bold">
               Libellé long
             </p>
