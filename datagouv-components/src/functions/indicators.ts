@@ -1,16 +1,16 @@
 import type { PluginConfig } from '../config'
-import type { GenericFilter, Indicator, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
+import type { GenericFilter, Indicator, IndicatorContent, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
 import { aggregateNeedsColumn, fetchTabularData } from './tabularApi'
 import { normalizeUnit, unitParts } from './visualizations'
 
-type IndicatorQuery = Pick<Indicator, 'resource_id' | 'column' | 'aggregate' | 'filters'>
+type IndicatorQuery = Pick<IndicatorContent, 'resource_id' | 'column' | 'aggregate' | 'filters'>
 
 // Unit, position and title are left out: changing them must not refetch the value.
 export function indicatorDataKey({ resource_id, column, aggregate, filters }: IndicatorQuery): string {
   return JSON.stringify({ resource_id, column, aggregate, filters })
 }
 
-export function isIndicatorComplete({ resource_id, column, aggregate }: Pick<Indicator, 'resource_id' | 'column' | 'aggregate'>): boolean {
+export function isIndicatorComplete({ resource_id, column, aggregate }: Pick<IndicatorContent, 'resource_id' | 'column' | 'aggregate'>): boolean {
   return Boolean(resource_id) && (!aggregateNeedsColumn(aggregate) || Boolean(column))
 }
 
@@ -38,34 +38,37 @@ export function indicatorValueParts(value: number, locale: string, unit: string 
 }
 
 export function toIndicatorForm(indicator: Indicator): IndicatorForm {
+  const content = indicator.content
   return {
     title: indicator.title,
     description: indicator.description,
     private: indicator.private,
     owned: indicator.organization ? { organization: indicator.organization.id, owner: null } : { owner: indicator.owner.id, organization: null },
     extras: indicator.extras,
-    resource_id: indicator.resource_id,
-    column: indicator.column,
-    aggregate: indicator.aggregate,
-    filters: indicator.filters ? JSON.parse(JSON.stringify(indicator.filters)) as GenericFilter : null,
-    unit: indicator.unit ?? '',
-    unit_position: indicator.unit_position ?? 'suffix',
+    resource_id: content.resource_id,
+    column: content.column,
+    aggregate: content.aggregate,
+    filters: content.filters ? JSON.parse(JSON.stringify(content.filters)) as GenericFilter : null,
+    unit: content.unit ?? '',
+    unit_position: content.unit_position ?? 'suffix',
   }
 }
 
 export function toIndicatorApi(form: IndicatorForm): IndicatorForApi {
   return {
-    class: 'Indicator',
     ...form.owned,
     title: form.title,
     description: form.description,
     private: form.private,
     extras: form.extras,
-    resource_id: form.resource_id,
-    column: form.column,
-    aggregate: form.aggregate,
-    filters: form.filters ?? null,
-    unit: normalizeUnit(form.unit),
-    unit_position: form.unit_position ?? null,
+    content: {
+      class: 'Indicator',
+      resource_id: form.resource_id,
+      column: form.column,
+      aggregate: form.aggregate,
+      filters: form.filters ?? null,
+      unit: normalizeUnit(form.unit),
+      unit_position: form.unit_position ?? null,
+    },
   }
 }

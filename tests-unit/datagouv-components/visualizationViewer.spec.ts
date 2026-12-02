@@ -6,11 +6,13 @@ import VisualizationViewer from '~/datagouv-components/src/components/Visualizat
 import type { Visualization } from '~/datagouv-components/src/types/visualizations'
 
 const chart = {
-  class: 'Chart',
   title: 'Mon graphique',
-  x_axis: { column_x: 'annee', type: 'discrete', sort_x_by: null, sort_x_direction: null, limit: null },
-  y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
-  series: [{ type: 'line', column_y: 'n', aggregate_y: null, resource_id: 'r', column_x_name_override: null, filters: null }],
+  content: {
+    class: 'Chart',
+    x_axis: { column_x: 'annee', type: 'discrete', sort_x_by: null, sort_x_direction: null, limit: null },
+    y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
+    series: [{ type: 'line', column_y: 'n', aggregate_y: null, resource_id: 'r', column_x_name_override: null, filters: null }],
+  },
 } as unknown as Visualization
 
 const ChartViewerWrapperStub = defineComponent({
@@ -32,14 +34,16 @@ const IndicatorViewerStub = defineComponent({
 })
 
 const indicator = {
-  class: 'Indicator',
   title: 'Mon chiffre clé',
-  resource_id: 'r',
-  column: 'n',
-  aggregate: 'sum',
-  filters: null,
-  unit: null,
-  unit_position: null,
+  content: {
+    class: 'Indicator',
+    resource_id: 'r',
+    column: 'n',
+    aggregate: 'sum',
+    filters: null,
+    unit: null,
+    unit_position: null,
+  },
 } as unknown as Visualization
 
 function mountViewer(visualization: Visualization) {
@@ -62,7 +66,7 @@ describe('VisualizationViewer', () => {
   })
 
   it('says an unknown class is not supported', () => {
-    const wrapper = mountViewer({ ...chart, class: 'Map', series: undefined } as unknown as Visualization)
+    const wrapper = mountViewer({ ...chart, content: { class: 'Map' } } as unknown as Visualization)
     const unsupported = wrapper.get('[data-testid="visualization-unsupported"]')
     expect(unsupported.text()).toContain('Cette visualisation ne peut pas être affichée')
     expect(unsupported.text()).toContain('Ce type de visualisation n’est pas encore pris en charge.')
@@ -70,7 +74,7 @@ describe('VisualizationViewer', () => {
   })
 
   it('captures nothing for an unknown class', async () => {
-    const wrapper = mountViewer({ ...chart, class: 'Map' } as unknown as Visualization)
+    const wrapper = mountViewer({ ...chart, content: { ...chart.content, class: 'Map' } } as unknown as Visualization)
     expect(await wrapper.vm.capture()).toBeNull()
   })
 

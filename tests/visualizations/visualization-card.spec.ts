@@ -1,4 +1,4 @@
-import type { Chart } from '@datagouv/components-next'
+import type { Chart, Indicator } from '@datagouv/components-next'
 import { test, expect } from '../base'
 import { createChart, deleteVisualization, RESOURCE_ID } from './fixtures'
 
@@ -94,19 +94,20 @@ test.describe('chart cards', () => {
   })
 
   test('shows the value of a key figure instead of an image', async ({ page }) => {
-    const { x_axis: _x, y_axis: _y, series: _series, ...chartFields } = histogramChart as Chart & Record<string, unknown>
-    const indicator = {
-      ...chartFields,
+    const indicator: Indicator = {
+      ...histogramChart,
       id: 'indicator-e2e',
-      class: 'Indicator',
       title: `Chiffre clé E2E ${Date.now()}`,
       image: null,
-      resource_id: RESOURCE_ID,
-      column: 'Nombre de logements',
-      aggregate: 'sum',
-      filters: null,
-      unit: 'logements',
-      unit_position: 'suffix',
+      content: {
+        class: 'Indicator',
+        resource_id: RESOURCE_ID,
+        column: 'Nombre de logements',
+        aggregate: 'sum',
+        filters: null,
+        unit: 'logements',
+        unit_position: 'suffix',
+      },
     }
     // Later routes win: this list replaces the one of beforeEach.
     await page.route(url => url.pathname === '/api/1/visualizations/', route => route.fulfill({

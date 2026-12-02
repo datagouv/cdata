@@ -41,19 +41,22 @@ const DATA: Record<string, Array<Record<string, unknown>>> = {
 }
 
 type SerieSpec = { column_y: string, type: DataSeriesType }
-type XAxisOverrides = Partial<ChartForApi['x_axis']>
+type XAxisOverrides = Partial<ChartForApi['content']['x_axis']>
 
 function chartConfig(series: Array<SerieSpec>, xAxis: XAxisOverrides = {}): ChartForApi {
   return {
-    x_axis: { column_x: 'year', sort_x_by: null, sort_x_direction: null, type: 'discrete', limit: null, ...xAxis },
-    y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
-    series: series.map(s => ({
-      ...s,
-      resource_id: RESOURCE_ID,
-      aggregate_y: null,
-      column_x_name_override: null,
-      filters: null,
-    })),
+    content: {
+      class: 'Chart',
+      x_axis: { column_x: 'year', sort_x_by: null, sort_x_direction: null, type: 'discrete', limit: null, ...xAxis },
+      y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
+      series: series.map(s => ({
+        ...s,
+        resource_id: RESOURCE_ID,
+        aggregate_y: null,
+        column_x_name_override: null,
+        filters: null,
+      })),
+    },
   } as unknown as ChartForApi
 }
 
@@ -71,7 +74,7 @@ async function mountViewer(
   filtered = false,
 ) {
   const chart = chartConfig(series, xAxis)
-  if (filtered) chart.series.forEach(serie => serie.filters = { _cls: 'Filter', column: 'nb', condition: 'greater', value: '0' })
+  if (filtered) chart.content.series.forEach(serie => serie.filters = { _cls: 'Filter', column: 'nb', condition: 'greater', value: '0' })
   const wrapper = mount(ChartViewer, {
     props: { chart, series: { data: perSeries(series.length, data), columns } },
   })
@@ -108,7 +111,7 @@ describe('ChartViewer limit', () => {
       { year: 2020, year__count: 2 }, { year: 2021, year__count: 8 }, { year: 2022, year__count: 5 },
     ] }
     const chart = chartConfig([{ column_y: 'year', type: 'histogram' }], { sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 2 })
-    chart.series[0]!.aggregate_y = 'count'
+    chart.content.series[0]!.aggregate_y = 'count'
     const wrapper = mount(ChartViewer, { props: { chart, series: { data: perSeries(1, data), columns: COLUMNS } } })
     await flushPromises()
     const option = setOptionMock.mock.calls.at(-1)![0]
@@ -183,9 +186,9 @@ describe('ChartViewer rendering', () => {
 
   it('names aggregated series with the calculation and the column', async () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'line' }, { column_y: 'nb', type: 'line' }, { column_y: 'year', type: 'line' }])
-    chart.series[0]!.aggregate_y = 'sum'
-    chart.series[1]!.aggregate_y = 'avg'
-    chart.series[2]!.aggregate_y = 'count'
+    chart.content.series[0]!.aggregate_y = 'sum'
+    chart.content.series[1]!.aggregate_y = 'avg'
+    chart.content.series[2]!.aggregate_y = 'count'
     const data = { 0: [{ year: 2020, nb__sum: 3 }], 1: [{ year: 2020, nb__avg: 1.5 }], 2: [{ year: 2020, year__count: 2 }] }
     const wrapper = mount(ChartViewer, { props: { chart, series: { data, columns: COLUMNS } } })
     await flushPromises()
@@ -203,8 +206,8 @@ describe('ChartViewer rendering', () => {
 
   it('shows the series label and the value of its Y column in the tooltip', async () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'line' }, { column_y: 'nb', type: 'line' }])
-    chart.series[0]!.aggregate_y = 'sum'
-    chart.series[1]!.aggregate_y = 'max'
+    chart.content.series[0]!.aggregate_y = 'sum'
+    chart.content.series[1]!.aggregate_y = 'max'
     const data = { 0: [{ year: 2020, nb__sum: 3 }], 1: [{ year: 2020, nb__max: 2 }] }
     const wrapper = mount(ChartViewer, { props: { chart, series: { data, columns: COLUMNS } } })
     await flushPromises()
@@ -267,7 +270,7 @@ describe('ChartViewer rendering', () => {
 
   it('counts the values kept by the limit', async () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'line' }])
-    chart.x_axis.limit = 1
+    chart.content.x_axis.limit = 1
     const wrapper = mount(ChartViewer, { props: { chart, series: { data: { 0: DATA[RESOURCE_ID]! }, columns: COLUMNS } } })
     await flushPromises()
     expect(wrapper.find('[role="img"]').attributes('aria-label')).toContain('nb en ordonnée, 1 valeur.')
@@ -288,8 +291,8 @@ describe('ChartViewer rendering', () => {
 
   it('plots each series on the same resource from its own data', async () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'histogram' }, { column_y: 'rate', type: 'histogram' }])
-    chart.series[0]!.aggregate_y = 'max'
-    chart.series[1]!.aggregate_y = 'max'
+    chart.content.series[0]!.aggregate_y = 'max'
+    chart.content.series[1]!.aggregate_y = 'max'
     const data = {
       0: [{ year: 2020, nb__max: 3 }, { year: 2021, nb__max: 5 }],
       1: [{ year: 2020, rate__max: 1.5 }, { year: 2021, rate__max: 2.5 }],

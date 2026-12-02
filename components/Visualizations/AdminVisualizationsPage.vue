@@ -99,7 +99,7 @@ const params = computed(() => {
   return {
     page_size: pageSize.value,
     page: page.value,
-    ...(type.value ? { class: type.value } : {}),
+    ...(type.value ? { type: type.value } : {}),
   }
 })
 

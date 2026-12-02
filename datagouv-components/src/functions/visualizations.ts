@@ -3,12 +3,14 @@ import type { Component } from 'vue'
 import type { TranslationFunction } from '../composables/useTranslation'
 import type { Chart, Indicator, UnitPosition, VisualizationClass } from '../types/visualizations'
 
-export function isChart<T extends { class: string }>(visualization: T): visualization is Extract<T, Pick<Chart, 'class'>> {
-  return visualization.class === 'Chart'
+type WithContent = { content: { class: string } }
+
+export function isChart<T extends WithContent>(visualization: T): visualization is Extract<T, Pick<Chart, 'content'>> {
+  return visualization.content.class === 'Chart'
 }
 
-export function isIndicator<T extends { class: string }>(visualization: T): visualization is Extract<T, Pick<Indicator, 'class'>> {
-  return visualization.class === 'Indicator'
+export function isIndicator<T extends WithContent>(visualization: T): visualization is Extract<T, Pick<Indicator, 'content'>> {
+  return visualization.content.class === 'Indicator'
 }
 
 export type VisualizationTypeOption = {
@@ -35,9 +37,10 @@ export function visualizationTypeOptions(t: TranslationFunction): Array<Visualiz
 }
 
 // Names the raw class it does not support, so that an admin can tell which type udata ships.
-export function visualizationTypeLabel(visualization: { class: string }, t: TranslationFunction): string {
-  const option = visualizationTypeOptions(t).find(({ class: optionClass }) => optionClass === visualization.class)
-  return option?.label ?? t('Type non pris en charge ({class})', { class: visualization.class })
+export function visualizationTypeLabel(visualization: WithContent, t: TranslationFunction): string {
+  const visualizationClass = visualization.content.class
+  const option = visualizationTypeOptions(t).find(({ class: optionClass }) => optionClass === visualizationClass)
+  return option?.label ?? t('Type non pris en charge ({class})', { class: visualizationClass })
 }
 
 export function normalizeUnit(unit: string | null): string | null {

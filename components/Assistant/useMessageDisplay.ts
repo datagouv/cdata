@@ -38,14 +38,29 @@ function truncateAt(value: string, limit: number): string {
 // Translated when shown: the catalog may still be loading when the composable starts.
 type PatchField = { label: (t: TranslationFunction) => string, feminine?: boolean, plural?: boolean, changed: (patch: Record<string, unknown>) => boolean }
 
+// The patch of `update_chart` follows the visualization: the Y axis and the series under `content`.
+function yAxisOf(patch: Record<string, unknown>): Record<string, unknown> | null {
+  return isRecord(patch.content) && isRecord(patch.content.y_axis) ? patch.content.y_axis : null
+}
+
+function changesASeriesType(patch: Record<string, unknown>): boolean {
+  const series = isRecord(patch.content) ? patch.content.series : null
+  return Array.isArray(series) && series.some(serie => isRecord(serie) && 'type' in serie)
+}
+
+function yAxisHas(patch: Record<string, unknown>, ...keys: string[]): boolean {
+  const yAxis = yAxisOf(patch)
+  return yAxis !== null && keys.some(key => key in yAxis)
+}
+
 const PATCH_FIELDS: PatchField[] = [
   { label: t => t('titre'), changed: patch => 'title' in patch },
   { label: t => t('description'), feminine: true, changed: patch => 'description' in patch },
-  { label: t => t('type'), changed: patch => 'type' in patch },
-  { label: t => t('libellé de l’axe Y'), changed: patch => isRecord(patch.y_axis) && 'label' in patch.y_axis },
-  { label: t => t('unité'), feminine: true, changed: patch => isRecord(patch.y_axis) && 'unit' in patch.y_axis },
-  { label: t => t('position de l’unité'), feminine: true, changed: patch => isRecord(patch.y_axis) && 'unit_position' in patch.y_axis },
-  { label: t => t('bornes'), feminine: true, plural: true, changed: patch => isRecord(patch.y_axis) && ('min' in patch.y_axis || 'max' in patch.y_axis) },
+  { label: t => t('type'), changed: changesASeriesType },
+  { label: t => t('libellé de l’axe Y'), changed: patch => yAxisHas(patch, 'label') },
+  { label: t => t('unité'), feminine: true, changed: patch => yAxisHas(patch, 'unit') },
+  { label: t => t('position de l’unité'), feminine: true, changed: patch => yAxisHas(patch, 'unit_position') },
+  { label: t => t('bornes'), feminine: true, plural: true, changed: patch => yAxisHas(patch, 'min', 'max') },
 ]
 
 export function useMessageDisplay() {

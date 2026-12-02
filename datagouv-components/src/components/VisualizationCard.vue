@@ -98,6 +98,6 @@ const { t } = useTranslation()
 // A class unknown to this version comes without series: it gets the default icon.
 const visualizationIcon = computed(() => {
   if (isIndicator(props.visualization)) return visualizationTypeIcon('Indicator')
-  return isChart(props.visualization) && props.visualization.series[0]?.type === 'line' ? RiLineChartLine : RiBarChartBoxLine
+  return isChart(props.visualization) && props.visualization.content.series[0]?.type === 'line' ? RiLineChartLine : RiBarChartBoxLine
 })
 </script>

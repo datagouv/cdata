@@ -141,13 +141,13 @@ describe('toolCalls', () => {
 })
 
 const query = (output: unknown, purpose?: unknown) => tool('query_data', 'output-available', output, purpose === undefined ? {} : { purpose })
-const chartOf = (type: string, description: string) => ({
-  title: 'Logements',
-  description,
+const contentOf = (type: string) => ({
+  class: 'Chart',
   x_axis: { column_x: 'region', type: 'discrete', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
   y_axis: { label: null, unit: null, unit_position: null, min: null, max: null },
   series: [{ type, column_y: 'logements', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }],
 })
+const chartOf = (type: string, description: string) => ({ title: 'Logements', description, content: contentOf(type) })
 const chart = (type: string, description = 'Logements par région') =>
   tool('create_chart', 'output-available', { status: 'ok', chart: chartOf(type, description), more_groups: false })
 const update = (patch: Record<string, unknown>) => tool('update_chart', 'output-available', { status: 'ok', patch })
@@ -218,12 +218,12 @@ describe('useTurnReasoning', () => {
 
   it('says once that the chart was updated without recomputing its data', () => {
     const sentence = 'J’ai appliqué les modifications demandées au graphique existant sans recalculer ses données.'
-    expect(buildReasoning([update({ title: 'T', y_axis: { unit: '€' } })])).toEqual([sentence])
+    expect(buildReasoning([update({ title: 'T', content: { y_axis: { unit: '€' } } })])).toEqual([sentence])
     expect(buildReasoning([update({ title: 'T' }), update({ description: 'd' })])).toEqual([sentence])
   })
 
   it('says nothing of a created chart that could not be applied, nor takes its description for the intent', () => {
-    const unapplied = tool('create_chart', 'output-available', { status: 'ok', chart: { ...chartOf('line', 'Logements par région'), x_axis: undefined } })
+    const unapplied = tool('create_chart', 'output-available', { status: 'ok', chart: { ...chartOf('line', 'Logements par région'), content: { ...contentOf('line'), x_axis: undefined } } })
     expect(buildReasoning([unapplied])).toEqual([])
   })
 

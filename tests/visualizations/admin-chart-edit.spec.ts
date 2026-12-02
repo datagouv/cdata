@@ -6,7 +6,7 @@ test('the edit page of another visualization type shows the unsupported state', 
   try {
     await page.route(url => url.pathname === `/api/1/visualizations/${chart.id}/`, async (route) => {
       if (route.request().method() !== 'GET') return route.continue()
-      await route.fulfill({ json: { ...chart, class: 'Map' } })
+      await route.fulfill({ json: { ...chart, content: { class: 'Map' } } })
     })
     await page.goto(`/admin/beta/visualizations/${chart.id}`)
 

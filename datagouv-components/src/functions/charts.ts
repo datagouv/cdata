@@ -12,8 +12,8 @@ import { normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualizations'
 export const CHART_IMAGE_WIDTH = 448
 export const CHART_IMAGE_HEIGHT = 320
 
-/** What a chart shows, without its owner, privacy or extras: what the assistant creates too. */
-export type ChartContent = Pick<Chart, 'title' | 'description' | 'x_axis' | 'y_axis' | 'series'>
+/** A chart without its owner, privacy or extras: what the assistant creates too. */
+export type ChartDraft = Pick<Chart, 'title' | 'description' | 'content'>
 
 /**
  * Whether the series differ in type or filters. The form edits one type and one filter,
@@ -32,12 +32,13 @@ export function hasMixedSeries(chart: { series: Array<Pick<DataSeries, 'type' | 
  * keep theirs only to tell a chart with mixed series. A count series counts the X
  * column by convention: its column_y is pointed at it.
  */
-export function chartContentToForm(chart: ChartContent) {
+export function chartDraftToForm(draft: ChartDraft) {
+  const chart = draft.content
   const seriesFilter: GenericFilter | null = chart.series[0]?.filters ?? null
 
   return {
-    title: chart.title,
-    description: chart.description,
+    title: draft.title,
+    description: draft.description,
     x_axis: {
       column_x: chart.x_axis.column_x,
       type: chart.x_axis.type,
@@ -69,7 +70,7 @@ export function chartContentToForm(chart: ChartContent) {
 
 export function toChartForm(chart: Chart) {
   return {
-    ...chartContentToForm(chart),
+    ...chartDraftToForm(chart),
     private: chart.private,
     owned: chart.organization ? { organization: chart.organization.id, owner: null } : { owner: chart.owner.id, organization: null },
     extras: chart.extras,
@@ -90,25 +91,27 @@ export function toChartApi(chartForm: ChartForm): ChartForApi {
   }
 
   return {
-    class: 'Chart',
     ...chartForm.owned,
     title: chartForm.title,
     description: chartForm.description,
     private: chartForm.private,
-    x_axis: xAxis,
-    y_axis: {
-      label: chartForm.y_axis.label ?? null,
-      min: chartForm.y_axis.min ?? null,
-      max: chartForm.y_axis.max ?? null,
-      unit: normalizeUnit(chartForm.y_axis.unit),
-      unit_position: chartForm.y_axis.unit_position ?? null,
+    content: {
+      class: 'Chart',
+      x_axis: xAxis,
+      y_axis: {
+        label: chartForm.y_axis.label ?? null,
+        min: chartForm.y_axis.min ?? null,
+        max: chartForm.y_axis.max ?? null,
+        unit: normalizeUnit(chartForm.y_axis.unit),
+        unit_position: chartForm.y_axis.unit_position ?? null,
+      },
+      series: chartForm.series.map(serie => ({
+        ...serie,
+        type: chartForm.chart_type ?? serie.type,
+        aggregate_y: serie.aggregate_y || null,
+        filters: chartForm.filter ?? null,
+      })),
     },
-    series: chartForm.series.map(serie => ({
-      ...serie,
-      type: chartForm.chart_type ?? serie.type,
-      aggregate_y: serie.aggregate_y || null,
-      filters: chartForm.filter ?? null,
-    })),
     extras: chartForm.extras,
   }
 }

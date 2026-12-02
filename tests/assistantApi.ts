@@ -32,22 +32,25 @@ export function createChartOutput(resourceId: string) {
     chart: {
       title: 'Premières doses par département',
       description: 'Les 5 départements ayant le plus de premières doses cumulées.',
-      x_axis: { column_x: 'dep', type: 'discrete', sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 5 },
-      y_axis: { label: null, unit: null, unit_position: 'suffix', min: null, max: null },
-      series: [{
-        type: 'histogram',
-        column_y: 'n_cum_dose1',
-        aggregate_y: 'max',
-        resource_id: resourceId,
-        column_x_name_override: null,
-        filters: null,
-      }],
+      content: {
+        class: 'Chart',
+        x_axis: { column_x: 'dep', type: 'discrete', sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 5 },
+        y_axis: { label: null, unit: null, unit_position: 'suffix', min: null, max: null },
+        series: [{
+          type: 'histogram',
+          column_y: 'n_cum_dose1',
+          aggregate_y: 'max',
+          resource_id: resourceId,
+          column_x_name_override: null,
+          filters: null,
+        }],
+      },
     },
     more_groups: false,
   }
 }
 
-const UPDATE_CHART_OUTPUT = { status: 'ok', patch: { y_axis: { unit: 'doses' } } }
+const UPDATE_CHART_OUTPUT = { status: 'ok', patch: { content: { y_axis: { unit: 'doses' } } } }
 
 function toolCallChunks(toolName: string, input: unknown, output: unknown, text: string, usage?: AssistantUsage): Array<Chunk> {
   const toolCallId = `call-${randomUUID()}`

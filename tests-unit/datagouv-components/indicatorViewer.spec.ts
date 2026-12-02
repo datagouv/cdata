@@ -6,29 +6,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import IndicatorViewer from '~/datagouv-components/src/components/Visualization/IndicatorViewer.vue'
 import { configKey, type PluginConfig } from '~/datagouv-components/src/config'
 import type { TabularDataResponse } from '~/datagouv-components/src/functions/tabularApi'
-import type { IndicatorForApi } from '~/datagouv-components/src/types/visualizations'
+import type { IndicatorContent, IndicatorForApi } from '~/datagouv-components/src/types/visualizations'
 
 const { ofetchMock } = vi.hoisted(() => ({ ofetchMock: vi.fn() }))
 vi.mock('ofetch', () => ({ ofetch: ofetchMock }))
 
 const RESOURCE_ID = '847057e0-4c03-4099-85aa-9796fb6003bf'
 
-function indicatorFixture(overrides: Partial<IndicatorForApi> = {}): IndicatorForApi {
+function indicatorFixture({ title = 'Habitants de Bretagne', ...content }: Partial<Omit<IndicatorContent, 'class'>> & { title?: string } = {}): IndicatorForApi {
   return {
-    class: 'Indicator',
-    title: 'Habitants de Bretagne',
+    title,
     description: '',
     private: false,
     extras: {},
-    owner: null,
+    owner: 'user-1',
     organization: null,
-    resource_id: RESOURCE_ID,
-    column: 'habitants',
-    aggregate: 'sum',
-    filters: null,
-    unit: '€',
-    unit_position: 'suffix',
-    ...overrides,
+    content: {
+      class: 'Indicator',
+      resource_id: RESOURCE_ID,
+      column: 'habitants',
+      aggregate: 'sum',
+      filters: null,
+      unit: '€',
+      unit_position: 'suffix',
+      ...content,
+    },
   } as IndicatorForApi
 }
 

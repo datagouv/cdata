@@ -3,9 +3,9 @@ import { test, expect } from '../base'
 import { gotoHydrated } from '../helpers'
 import { createChart, createIndicator, deleteVisualization, mockIndicatorData, setupAndSaveChart } from './fixtures'
 
-function listRequestOfClass(url: string, visualizationClass: string): boolean {
+function listRequestOfType(url: string, visualizationClass: string): boolean {
   const { pathname, searchParams } = new URL(url)
-  return pathname.endsWith('/api/1/visualizations/') && searchParams.get('class') === visualizationClass
+  return pathname.endsWith('/api/1/visualizations/') && searchParams.get('type') === visualizationClass
 }
 
 test.describe('with charts', () => {
@@ -116,19 +116,19 @@ test.describe('with charts', () => {
   test('filters the list on the key figures class', async ({ page }) => {
     const typeFilter = page.getByLabel('Type', { exact: true })
     const chartLabels = page.getByTestId('visualization-type-label').filter({ hasText: /^Graphique$/ })
-    const request = page.waitForRequest(r => listRequestOfClass(r.url(), 'Indicator'))
+    const request = page.waitForRequest(r => listRequestOfType(r.url(), 'Indicator'))
     await typeFilter.selectOption({ label: 'Chiffres clés' })
     await request
     await expect(chartLabels).toHaveCount(0)
     await expect(page.getByRole('link', { name: indicator.title })).toBeVisible()
-    const allRequest = page.waitForRequest(r => r.url().includes('/api/1/visualizations/') && !new URL(r.url()).searchParams.has('class'))
+    const allRequest = page.waitForRequest(r => r.url().includes('/api/1/visualizations/') && !new URL(r.url()).searchParams.has('type'))
     await typeFilter.selectOption({ label: 'Tous les types' })
     await allRequest
     await expect(chartLabels.first()).toBeVisible()
   })
 
   test('filters the list on the charts class', async ({ page }) => {
-    const request = page.waitForRequest(r => listRequestOfClass(r.url(), 'Chart'))
+    const request = page.waitForRequest(r => listRequestOfType(r.url(), 'Chart'))
     await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Graphiques' })
     await request
     await expect(page.getByRole('link', { name: histogramChart.title })).toBeVisible()
@@ -136,7 +136,7 @@ test.describe('with charts', () => {
   })
 
   test('labels the type of a key figure', async ({ page }) => {
-    const request = page.waitForRequest(r => listRequestOfClass(r.url(), 'Indicator'))
+    const request = page.waitForRequest(r => listRequestOfType(r.url(), 'Indicator'))
     await page.getByLabel('Type', { exact: true }).selectOption({ label: 'Chiffres clés' })
     await request
     const card = page.locator('article').filter({ hasText: indicator.title })
@@ -144,7 +144,7 @@ test.describe('with charts', () => {
   })
 
   test('says when no visualization has the selected type', async ({ page }) => {
-    await page.route(url => listRequestOfClass(url.href, 'Indicator'), async (route) => {
+    await page.route(url => listRequestOfType(url.href, 'Indicator'), async (route) => {
       await route.fulfill({ json: { data: [], next_page: null, page: 1, page_size: 20, previous_page: null, total: 0 } })
     })
     const typeFilter = page.getByLabel('Type', { exact: true })

@@ -85,14 +85,16 @@ export type VisualizationBase = Owned & {
   }
 }
 
-export type Chart = VisualizationBase & {
+// What a visualization shows: its `content`, typed by `class` (`ChartContent` and
+// `IndicatorContent` in udata, served as `Chart` and `Indicator`).
+export type ChartContent = {
   class: 'Chart'
   x_axis: XAxis
   y_axis: YAxis
   series: Array<DataSeries>
 }
 
-export type Indicator = VisualizationBase & {
+export type IndicatorContent = {
   class: 'Indicator'
   resource_id: string
   column: string | null
@@ -104,29 +106,42 @@ export type Indicator = VisualizationBase & {
 
 // A class this version does not render yet: udata can ship a type before cdata.
 // `string & {}` keeps it apart from 'Chart', so a Chart is only reached through `isChart`.
-export type UnsupportedVisualization = VisualizationBase & { class: string & {} }
+export type UnsupportedContent = { class: string & {} }
+
+export type VisualizationContent = ChartContent | IndicatorContent | UnsupportedContent
+
+export type Chart = VisualizationBase & { content: ChartContent }
+
+export type Indicator = VisualizationBase & { content: IndicatorContent }
+
+export type UnsupportedVisualization = VisualizationBase & { content: UnsupportedContent }
 
 export type Visualization = Chart | Indicator | UnsupportedVisualization
 
 // The classes this version renders
-export type VisualizationClass = Chart['class'] | Indicator['class']
+export type VisualizationClass = ChartContent['class'] | IndicatorContent['class']
 
-export type ChartForApi = OwnedWithId & Pick<Chart, 'class' | 'title' | 'description' | 'private' | 'x_axis' | 'y_axis' | 'series' | 'extras'>
+type ForApi<T extends VisualizationBase> = OwnedWithId & Pick<T, 'title' | 'description' | 'private' | 'extras'> & { content: T extends { content: infer C } ? C : never }
 
-export type IndicatorForApi = OwnedWithId & Pick<Indicator, 'class' | 'title' | 'description' | 'private' | 'resource_id' | 'column' | 'aggregate' | 'filters' | 'unit' | 'unit_position' | 'extras'>
+export type ChartForApi = ForApi<Chart>
+
+export type IndicatorForApi = ForApi<Indicator>
 
 export type VisualizationForApi = ChartForApi | IndicatorForApi
 
-export type ChartForm = Omit<ChartForApi, 'class' | 'x_axis' | 'series' | 'owner' | 'organization'> & {
-  owned: OwnedWithId
+// The forms edit the fields of the content next to those of the visualization.
+type FormBase = Omit<ForApi<Chart>, 'content' | 'owner' | 'organization'> & { owned: OwnedWithId }
+
+export type ChartForm = FormBase & {
   x_axis: XAxisForm
+  y_axis: YAxis
   series: Array<DataSeriesForm>
   chart_type?: DataSeriesType | null
   filter: GenericFilter | null
 }
 
 /** `resource_id` is `''` until a resource is chosen, `unit` `''` without a unit. */
-export type IndicatorForm = Omit<IndicatorForApi, 'class' | 'owner' | 'organization' | 'unit'> & { owned: OwnedWithId, unit: string }
+export type IndicatorForm = FormBase & Omit<IndicatorContent, 'class' | 'unit'> & { unit: string }
 
 /** `values`: distinct values in the profile, a missing value counting as one. */
 export type ColumnDefinition = { name: string, type: ColumnType, min?: number, max?: number, values?: number }

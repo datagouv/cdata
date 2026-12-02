@@ -101,7 +101,7 @@ const { t, locale } = useTranslation()
 const config = useComponentsConfig()
 
 const isCard = computed(() => props.size === 'card')
-const complete = computed(() => isIndicatorComplete(props.indicator))
+const complete = computed(() => isIndicatorComplete(props.indicator.content))
 
 const status = ref<LoadStatus>('idle')
 const error = ref<unknown>(null)
@@ -112,7 +112,7 @@ const errorMessage = computed(() => tabularErrorMessage(error.value, t))
 const canRetry = computed(() => canRetryTabularError(error.value))
 const valueParts = computed(() => value.value === null
   ? null
-  : indicatorValueParts(value.value, locale, props.indicator.unit, props.indicator.unit_position))
+  : indicatorValueParts(value.value, locale, props.indicator.content.unit, props.indicator.content.unit_position))
 
 let latestRequest = 0
 
@@ -125,7 +125,7 @@ async function load() {
   status.value = 'pending'
   error.value = null
   try {
-    const result = await fetchIndicatorValue(config, props.indicator)
+    const result = await fetchIndicatorValue(config, props.indicator.content)
     if (request !== latestRequest) return
     value.value = result
     status.value = 'success'
@@ -146,5 +146,5 @@ defineExpose({ capture })
 
 // On mount only: a server render would send the request and throw its answer away.
 onMounted(load)
-watchDebounced(() => indicatorDataKey(props.indicator), load, { debounce: config.searchDebounce ?? 300 })
+watchDebounced(() => indicatorDataKey(props.indicator.content), load, { debounce: config.searchDebounce ?? 300 })
 </script>
