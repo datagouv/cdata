@@ -131,8 +131,9 @@ const props = withDefaults(defineProps<{
 const slots = useSlots()
 const { t } = useTranslation()
 
-// In a banner (`SimpleBanner`, `BannerAction`), buttons are compact tertiary buttons in
-// the colour of the banner's text, and a disabled `BannerAction` disables them.
+// In a banner (`SimpleBanner`, `BannerAction`), buttons are compact secondary buttons, and
+// a disabled `BannerAction` disables them. A tertiary button asked for in a banner takes the
+// colour of the banner's text.
 const insideBanner = inject(insideBannerKey, false)
 const bannerDisabled = inject(bannerDisabledKey, null)
 
@@ -144,7 +145,7 @@ const size = computed<Size>(() => {
 
 const color = computed<ColorType>(() => {
   if (props.color) return props.color
-  if (insideBanner) return 'tertiary'
+  if (insideBanner) return 'secondary'
   return 'primary'
 })
 

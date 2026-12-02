@@ -134,23 +134,23 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
 }
 /* Below 560px the actions go under the text, aligned with it rather than with the icon:
    the text shares the width with the actions, and would otherwise be squeezed into a thin
-   column. */
+   column. Buttons then take the whole width of the text, one per line. */
 @container banner (max-width: 560px) {
   .banner-action {
     grid-template-columns: minmax(0, 1fr);
   }
   .banner-action__actions {
-    justify-self: start;
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+    justify-self: stretch;
     box-sizing: border-box;
     max-width: 100%;
     /* The icon and its gap */
     padding-left: calc(var(--spacing) * 7);
   }
-  /* The content of a tertiary button, not its padding and border, lines up with the text. */
-  .banner-action__actions :deep(.banner-button) {
-    /* A visual shift: a negative margin would make the row too narrow for the label. */
-    translate: calc(-1 * var(--btn-ps) - 1px) 0;
+  .banner-action__actions :deep(.branded-button) {
+    width: 100%;
+    translate: none;
   }
 }
 /* Below 420px, the same tighter spacing as every banner (`SimpleBanner` included). */
