@@ -1,14 +1,11 @@
 <template>
   <ModalWithButton
     v-model="isOpen"
-    :title="$t('Êtes-vous sûrs de vouloir supprimer ce compte utilisateur ?')"
+    :title="$t('Êtes-vous sûr de vouloir supprimer ce compte utilisateur ?')"
     size="lg"
   >
     <template #button="{ attrs, listeners }">
       <BrandedButton
-        color="danger"
-        size="xs"
-        :icon="RiDeleteBin6Line"
         v-bind="attrs"
         v-on="listeners"
       >
@@ -96,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiCheckLine, RiDeleteBin6Line } from '@remixicon/vue'
+import { RiCheckLine } from '@remixicon/vue'
 import { BrandedButton, type User, toast } from '@datagouv/components-next'
 import { isMeAdmin, useLogout } from '~/utils/auth'
 import { useDeleteMailto } from '~/composables/useDeleteMailto'

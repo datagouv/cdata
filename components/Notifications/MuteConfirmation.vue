@@ -13,15 +13,12 @@
         {{ t('Garder mes réglages') }}
       </button>
     </template>
-    <template #button>
+    <!-- Nothing left to stop: the banner only says so, with no button to close it -->
+    <template
+      v-if="!nothingToStop"
+      #button
+    >
       <BrandedButton
-        v-if="nothingToStop"
-        @click="dismiss"
-      >
-        {{ t('Fermer') }}
-      </BrandedButton>
-      <BrandedButton
-        v-else
         :loading="saving"
         @click="confirm"
       >
