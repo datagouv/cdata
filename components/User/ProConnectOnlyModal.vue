@@ -11,7 +11,7 @@
         v-bind="attrs"
         v-on="listeners"
       >
-        {{ $t('Se connecter uniquement avec ProConnect') }}
+        {{ $t('Activer') }}
       </BrandedButton>
     </template>
 

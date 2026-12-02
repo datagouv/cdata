@@ -13,7 +13,7 @@
         v-bind="attrs"
         v-on="listeners"
       >
-        {{ isConfigured ? $t("Gérer l'authentification deux facteurs") : $t("Configurer l'authentification deux facteurs") }}
+        {{ isConfigured ? $t('Gérer') : $t('Configurer') }}
       </BrandedButton>
     </template>
 

@@ -370,7 +370,7 @@
                 rel="ugc nofollow noopener"
                 new-tab
               >
-                {{ $t('Faire une demande d\'habilitation') }}
+                {{ $t('Demander l\'accès') }}
               </BrandedButton>
             </template>
           </BannerAction>

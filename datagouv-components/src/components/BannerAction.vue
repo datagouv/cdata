@@ -121,7 +121,9 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
   gap: calc(var(--spacing) * 2);
   justify-self: end;
   min-width: 0;
-  max-width: 100%;
+  /* On the right, the actions never take more than 40 % of the banner: a long label wraps
+     rather than squeezing the text into a thin column. */
+  max-width: 40cqi;
 }
 /* Tertiary buttons on the right go into the padding by their own padding and border, so
    that their content sits as far from the edge as the text does on the left. */
@@ -139,6 +141,7 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
     justify-self: start;
     justify-content: flex-start;
     box-sizing: border-box;
+    max-width: 100%;
     /* The icon and its gap */
     padding-left: calc(var(--spacing) * 7);
   }
