@@ -58,28 +58,22 @@
           :error-text="getFirstError('business_number_id')"
         />
         <ClientOnly>
-          <div
-            v-if="checkOrga.exists !== null"
-            class="fr-col mx-2 mb-2 bg-gray-lower text-center p-4"
+          <!-- The result of the check on annuaire-entreprises.data.gouv.fr, under the field -->
+          <SimpleBanner
+            v-if="checkOrga.exists"
+            class="mt-2"
+            type="success"
+            :title="t('Le SIRET n°{number} correspond', { number: organization.business_number_id ?? '' })"
           >
-            <div v-if="checkOrga.exists">
-              <p class="m-0 text-sm font-bold">
-                {{ t('Le SIRET n°{number} correspond', { number: organization.business_number_id ?? '' }) }}
-              </p>
-              <p class="m-0 text-xs">
-                {{ checkOrga.name }}
-              </p>
-              <OwnerType
-                class="justify-center"
-                :type="checkOrga.type"
-                color="black"
-                size="xs"
-              />
-            </div>
-            <div v-else>
-              <p>{{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr') }}</p>
-            </div>
-          </div>
+            {{ checkOrga.name }} · {{ findOrganizationType(checkOrga.type).label }}
+          </SimpleBanner>
+          <SimpleBanner
+            v-else-if="checkOrga.exists === false"
+            class="mt-2"
+            type="warning"
+          >
+            {{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr') }}
+          </SimpleBanner>
         </ClientOnly>
         <template #warning>
           <SimpleBanner
@@ -240,7 +234,7 @@
 </template>
 
 <script setup lang="ts">
-import { ASSOCIATION, COMPANY, LOCAL_AUTHORITY, PUBLIC_SERVICE, BrandedButton, OwnerType, SimpleBanner, OrganizationNameWithCertificate } from '@datagouv/components-next'
+import { ASSOCIATION, COMPANY, LOCAL_AUTHORITY, PUBLIC_SERVICE, BrandedButton, findOrganizationType, SimpleBanner, OrganizationNameWithCertificate } from '@datagouv/components-next'
 import type { Badge, NewOrganization, Organization, OrganizationTypes } from '@datagouv/components-next'
 import { asyncComputed } from '@vueuse/core'
 import { computed, ref, watchEffect } from 'vue'
