@@ -5,8 +5,11 @@
       ref="selectedResourceBannerRef"
       class="space-y-4"
     >
-      <BannerAction type="neutral">
-        {{ $t('Vous consultez une ressource spécifique.') }}
+      <BannerAction
+        type="neutral"
+        :title="$t('Vous consultez une seule ressource')"
+      >
+        {{ $t('Les autres ressources de ce jeu de données sont masquées.') }}
         <template #button>
           <BrandedButton
             :href="{ name: route.name, params: route.params, query: { ...route.query, resource_id: undefined } }"

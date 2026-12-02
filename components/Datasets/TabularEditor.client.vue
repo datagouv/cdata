@@ -137,9 +137,9 @@
       role="alert"
       class="my-4"
     >
-      <template #title>
-        {{ $t('Corrigez ce point pour continuer | Corrigez ces {n} points pour continuer', { n: customErrors.length }) }}
-      </template>
+      <p v-if="customErrors.length > 1">
+        {{ $t('Corrigez ces {n} points pour continuer :', { n: customErrors.length }) }}
+      </p>
       <ul v-if="customErrors.length > 1">
         <li
           v-for="error in customErrors"

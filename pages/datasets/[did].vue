@@ -289,7 +289,6 @@
               <SimpleBanner
                 v-if="hideWarnings || (dataset.harvest && 'remote_url' in dataset.harvest) || dataset.extras['transport:url'] || ecologieUrl"
                 type="neutral"
-                :title="$t('Provenance')"
               >
                 <p v-if="dataset.harvest && 'remote_url' in dataset.harvest">
                   {{ $t("Ce jeu de données provient d'un portail externe.") }}

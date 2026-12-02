@@ -8,9 +8,6 @@
       type="neutral"
       class="mb-4"
     >
-      <template #title>
-        {{ t(`Qu'est-ce qu'une organisation ?`) }}
-      </template>
       {{ t(`Une organisation est une entité dans laquelle de nombreux utilisateurs peuvent collaborer. Les jeux de données publiés sous l'organisation peuvent être édités par ses membres.`) }}
     </SimpleBanner>
 
@@ -63,9 +60,8 @@
             v-if="checkOrga.exists"
             class="mt-2"
             type="success"
-            :title="t('Le SIRET n°{number} correspond', { number: organization.business_number_id ?? '' })"
           >
-            {{ checkOrga.name }} · {{ findOrganizationType(checkOrga.type).label }}
+            {{ t('Le SIRET n°{number} correspond à {name} ({type}).', { number: organization.business_number_id ?? '', name: checkOrga.name, type: findOrganizationType(checkOrga.type).label }) }}
           </SimpleBanner>
           <SimpleBanner
             v-else-if="checkOrga.exists === false"
@@ -81,9 +77,9 @@
             class="mt-2"
             type="warning"
           >
-            <template #title>
-              {{ t('Une organisation avec ce SIRET existe déjà sur {site} | {n} organisations avec ce SIRET existent déjà sur {site}', { site: config.public.title, n: organizationsWithSameSiret.total }) }}
-            </template>
+            <p>
+              {{ t('Une organisation avec ce SIRET existe déjà sur {site} | {n} organisations avec ce SIRET existent déjà sur {site}', { site: config.public.title, n: organizationsWithSameSiret.total }) }}&nbsp;:
+            </p>
             <ul class="list-none !p-0">
               <li
                 v-for="org in organizationsWithSameSiret.data"
@@ -194,9 +190,9 @@
       role="alert"
       class="mb-4"
     >
-      <template #title>
-        {{ t('Corrigez ce point pour continuer | Corrigez ces {n} points pour continuer', { n: errors.length }) }}
-      </template>
+      <p v-if="errors.length > 1">
+        {{ t('Corrigez ces {n} points pour continuer :', { n: errors.length }) }}
+      </p>
       <ul v-if="errors.length > 1">
         <li
           v-for="error in errors"

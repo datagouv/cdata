@@ -32,10 +32,9 @@
           v-if="!dataset.permissions.edit"
           class="mb-4"
           type="neutral"
-          :label="$t('Lecture seule')"
         >
           <template v-if="dataset.organization">
-            {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
+            {{ $t('Vous êtes en lecture seule.') }} {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
           </template>
           <template v-else>
             {{ $t("Vous n'avez pas la permission de modifier ce jeu de données.") }}

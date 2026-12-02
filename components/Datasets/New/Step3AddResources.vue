@@ -75,9 +75,6 @@
           type="neutral"
           class="mb-4"
         >
-          <template #title>
-            {{ $t('Qu\'est-ce qu\'un fichier ?') }}
-          </template>
           {{ $t('Un jeu de données peut contenir plusieurs types de fichiers (mises à jour, historique, documentation, code source, API, lien, etc.)') }}
         </SimpleBanner>
 
@@ -135,9 +132,9 @@
           role="alert"
           class="mb-4"
         >
-          <template #title>
-            {{ $t('Corrigez ce point pour continuer | Corrigez ces {n} points pour continuer', { n: errors.length }) }}
-          </template>
+          <p v-if="errors.length > 1">
+            {{ $t('Corrigez ces {n} points pour continuer :', { n: errors.length }) }}
+          </p>
           <ul v-if="errors.length > 1">
             <li
               v-for="error in errors"

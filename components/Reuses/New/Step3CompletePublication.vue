@@ -3,9 +3,7 @@
     <SimpleBanner
       type="success"
     >
-      <template #title>
-        {{ $t('Votre réutilisation a été créée !') }}
-      </template>
+      {{ $t('Votre réutilisation a été créée !') }}
       {{ $t('Vous pouvez maintenant la publier ou la sauvegarder en brouillon.') }}
     </SimpleBanner>
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">

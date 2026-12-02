@@ -3,9 +3,7 @@
     <SimpleBanner
       type="success"
     >
-      <template #title>
-        {{ $t('Votre jeu de données a été créé !') }}
-      </template>
+      {{ $t('Votre jeu de données a été créé !') }}
       {{ $t('Vous pouvez maintenant le publier ou le sauvegarder en brouillon.') }}
     </SimpleBanner>
     <DatasetCardLg :dataset="publicDataset" />

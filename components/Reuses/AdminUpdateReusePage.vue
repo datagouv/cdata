@@ -28,10 +28,9 @@
           v-if="!reuse.permissions.edit"
           class="mb-4"
           type="neutral"
-          :label="$t('Lecture seule')"
         >
           <template v-if="reuse.organization">
-            {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
+            {{ $t('Vous êtes en lecture seule.') }} {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
           </template>
           <template v-else>
             {{ $t("Vous n'avez pas la permission de modifier cette réutilisation.") }}

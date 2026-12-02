@@ -3,9 +3,7 @@
     <SimpleBanner
       type="success"
     >
-      <template #title>
-        {{ $t("Votre moissonneur a été créé, il est en attente de validation par l’équipe d’administration.") }}
-      </template>
+      {{ $t("Votre moissonneur a été créé, il est en attente de validation par l’équipe d’administration.") }}
       {{ $t("Si vous souhaitez que nous validions votre moissonneur, dites-le-nous avec le formulaire de contact. Vous serez notifié de notre décision.") }}
     </SimpleBanner>
     <div class="flex justify-between">

@@ -3,9 +3,7 @@
     <SimpleBanner
       type="success"
     >
-      <template #title>
-        {{ $t('Votre organisation a été créée !') }}
-      </template>
+      {{ $t('Votre organisation a été créée !') }}
       {{ $t('Vous pouvez maintenant publier du contenu ou inviter des membres à rejoindre votre organisation.') }}
     </SimpleBanner>
     <article class="my-6 p-6 !border border-neutral-200 fr-enlarge-link">
@@ -61,9 +59,9 @@
       role="alert"
       class="my-4"
     >
-      <template #title>
-        {{ $t('Corrigez ce point pour continuer | Corrigez ces {n} points pour continuer', { n: errors.length }) }}
-      </template>
+      <p v-if="errors.length > 1">
+        {{ $t('Corrigez ces {n} points pour continuer :', { n: errors.length }) }}
+      </p>
       <ul v-if="errors.length > 1">
         <li
           v-for="error in errors"

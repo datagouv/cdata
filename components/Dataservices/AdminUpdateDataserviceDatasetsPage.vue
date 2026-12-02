@@ -8,10 +8,7 @@
         type="neutral"
         class="mb-4"
       >
-        <template #title>
-          {{ t(`Trop de jeux de données associés`) }}
-        </template>
-        {{ t('La liste est trop longue pour être modifiée ici. Pour la changer, contactez') }}
+        {{ t('Cette API a trop de jeux de données associés pour modifier la liste ici. Pour la changer, contactez') }}
         <a :href="config.public.supportUrl">{{ t('le support') }}</a>.
       </SimpleBanner>
     </div>

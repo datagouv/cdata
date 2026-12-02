@@ -8,9 +8,6 @@
       type="neutral"
       class="mb-4"
     >
-      <template #title>
-        {{ $t(`Qu'est-ce que le moissonnage ?`) }}
-      </template>
       {{ $t('Le moissonnage est un mécanisme permettant de collecter les métadonnées sur un catalogue distant et de les stocker sur une autre plateforme afin de proposer un second point d’accès aux données.') }}
     </SimpleBanner>
 

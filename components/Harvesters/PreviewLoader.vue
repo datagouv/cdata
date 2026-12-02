@@ -3,9 +3,8 @@
     <SimpleBanner
       type="neutral"
       class="mb-4"
-      :title="$t('La prévisualisation de votre moissonneur est en cours.')"
     >
-      {{ $t('Cela peut prendre quelques instants.') }}
+      {{ $t('La prévisualisation de votre moissonneur est en cours.') }} {{ $t('Cela peut prendre quelques instants.') }}
     </SimpleBanner>
     <div class="animate-pulse-placeholder space-y-8 mt-3.5">
       <div class="space-y-1.5 mb-5">

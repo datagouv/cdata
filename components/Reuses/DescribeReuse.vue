@@ -114,9 +114,6 @@
           type="neutral"
           class="mb-4"
         >
-          <template #title>
-            {{ t(`Qu'est-ce qu'une réutilisation ?`) }}
-          </template>
           {{ t("Une réutilisation est un exemple d'utilisation de données publiques.") }} {{ t('Publier une réutilisation peut vous permettre de gagner en visibilité et de démarrer un dialogue avec le producteur du jeu de données.') }}
         </SimpleBanner>
 

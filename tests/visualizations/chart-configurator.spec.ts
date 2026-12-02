@@ -509,7 +509,7 @@ test('saving from the assistant tab leads to the missing field', async ({ page }
   await page.getByRole('button', { name: 'Publier la visualisation' }).click()
 
   const warning = page.getByTestId('chart-publish-warnings').getByRole('alert')
-  await expect(warning).toContainText('Le titre et la description sont obligatoires pour publier la visualisation.')
+  await expect(warning).toContainText('Titre et description obligatoires pour publier')
   await expect(page.getByTestId('form-panel')).toBeVisible()
   await expect(page.getByLabel('Description')).toBeFocused()
 
@@ -546,7 +546,7 @@ test('saving without a description warns above the preview and leads to the fiel
 
   const warnings = page.getByTestId('chart-publish-warnings')
   const warning = warnings.getByRole('alert')
-  await expect(warning).toContainText('Le titre et la description sont obligatoires pour publier la visualisation.')
+  await expect(warning).toContainText('Titre et description obligatoires pour publier')
   await expect(warning).toContainText('Description')
   await expect(warning).not.toContainText('Titre')
   expect(posts).toHaveLength(0)

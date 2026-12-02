@@ -5,8 +5,11 @@
       ref="selectedDiscussionBannerRef"
       class="space-y-4"
     >
-      <BannerAction type="neutral">
-        {{ $t('Vous consultez une discussion spécifique sur {subject}.', { subject: translatedType }) }}
+      <BannerAction
+        type="neutral"
+        :title="$t('Vous consultez une seule discussion')"
+      >
+        {{ $t('Les autres discussions sur {subject} sont masquées.', { subject: translatedType }) }}
         <template #button>
           <BrandedButton
             :href="hrefWithoutDiscussionId"

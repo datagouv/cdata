@@ -175,8 +175,8 @@
               v-if="missingFieldsWarning"
               type="danger"
               role="alert"
+              :title="$t('Titre et description obligatoires pour publier')"
             >
-              {{ $t('Le titre et la description sont obligatoires pour publier la visualisation.') }}
               {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
               <template #button>
                 <BrandedButton @click="focusFirstMissingField">

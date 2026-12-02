@@ -7,9 +7,6 @@
       type="neutral"
       class="mb-4"
     >
-      <template #title>
-        {{ $t('Publication structurée') }}
-      </template>
       {{ $t('Sélectionnez le producteur et le schéma de données que vous souhaitez utiliser pour structurer votre jeu de données.') }}
     </SimpleBanner>
 

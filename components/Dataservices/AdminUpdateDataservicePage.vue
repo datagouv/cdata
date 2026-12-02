@@ -28,10 +28,9 @@
           v-if="!dataservice.permissions.edit"
           class="mb-4"
           type="neutral"
-          :label="$t('Lecture seule')"
         >
           <template v-if="dataservice.organization">
-            {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
+            {{ $t('Vous êtes en lecture seule.') }} {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
           </template>
           <template v-else>
             {{ $t("Vous n'avez pas la permission de modifier cette API.") }}

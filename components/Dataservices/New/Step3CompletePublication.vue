@@ -3,9 +3,7 @@
     <SimpleBanner
       type="success"
     >
-      <template #title>
-        {{ $t('Votre API a été créée !') }}
-      </template>
+      {{ $t('Votre API a été créée !') }}
       {{ $t('Vous pouvez maintenant la publier ou la sauvegarder en brouillon.') }}
     </SimpleBanner>
     <DataserviceCard :dataservice />

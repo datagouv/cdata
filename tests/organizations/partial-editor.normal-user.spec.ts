@@ -32,7 +32,7 @@ test.describe('Partial editor without assignment', () => {
     try {
       await page.goto(`/admin/datasets/${dataset.id}/`)
 
-      await expect(page.getByText('Lecture seule')).toBeVisible()
+      await expect(page.getByText('Vous êtes en lecture seule.')).toBeVisible()
       await expect(page.getByText('Vous n\'avez pas la permission de modifier ce jeu de données.').first()).toBeVisible()
       await expect(page.getByLabel('Titre *', { exact: true })).toBeDisabled()
       await expect(page.getByRole('button', { name: 'Sauvegarder' })).toBeDisabled()

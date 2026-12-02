@@ -10,9 +10,6 @@
       type="neutral"
       class="mb-4"
     >
-      <template #title>
-        {{ $t('Qu\'est-ce qu\'une ressource communautaire ?') }}
-      </template>
       {{ $t('Une ressource communautaire est un contenu ajouté par un utilisateur, un recoupement de données par exemple, pour enrichir ou compléter une ressource communautaire publique.') }}
     </SimpleBanner>
 

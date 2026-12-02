@@ -163,9 +163,6 @@
           type="neutral"
           class="mb-4"
         >
-          <template #title>
-            {{ t(`Qu'est-ce qu'une API ?`) }}
-          </template>
           {{ t('Une API est un outil informatique qui permet à un site internet ou à un logiciel de communiquer avec un autre ordinateur et échanger de la donnée.') }}
         </SimpleBanner>
 

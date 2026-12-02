@@ -466,7 +466,7 @@ test.describe('preview date banner', () => {
 
     await expect(page.getByTestId('data-table')).toBeVisible({ timeout: 30000 })
     await expect(page.getByText(/Dernière mise à jour le/)).toBeVisible()
-    await expect(page.getByText('Prévisualisation non actualisée')).toHaveCount(0)
+    await expect(page.getByText('Les données affichées ici peuvent différer de la dernière version.')).toHaveCount(0)
   })
 
   test('warns when the remote file changed after the last analysis', async ({ page, request }) => {
@@ -478,7 +478,7 @@ test.describe('preview date banner', () => {
     })
 
     await expect(page.getByTestId('data-table')).toBeVisible({ timeout: 30000 })
-    await expect(page.getByText('Prévisualisation non actualisée')).toBeVisible()
+    await expect(page.getByText('Les données affichées ici peuvent différer de la dernière version.')).toBeVisible()
     await expect(page.getByText(/Dernière mise à jour le/)).toHaveCount(0)
   })
 
