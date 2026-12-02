@@ -226,6 +226,17 @@
             </p>
           </div>
           <div>
+            <SimpleBanner
+              type="primary"
+              variant="bar"
+            >
+              Aidez-nous à améliorer data.gouv.fr en répondant à notre <a href="#options">enquête annuelle</a>.
+            </SimpleBanner>
+            <p class="example-source">
+              components/SiteHeader/SiteHeader.vue · annonce de tout le site, réglée dans la configuration : un bandeau primary (avant, un bloc bleu plein fait à la main)
+            </p>
+          </div>
+          <div>
             <BannerAction
               type="neutral"
               :icon="RiFingerprintLine"
@@ -392,6 +403,20 @@
             </SimpleBanner>
             <p class="example-source">
               components/Datasets/New/Step4CompletePublication.vue (et fins de parcours API, réutilisation, moissonneur) · confirmation de création : passe en <code>success</code>
+            </p>
+          </div>
+          <div class="max-w-xl space-y-2">
+            <SimpleBanner
+              type="success"
+              title="Le SIRET n°13002526500013 correspond"
+            >
+              Direction interministérielle du numérique · Service public
+            </SimpleBanner>
+            <SimpleBanner type="warning">
+              Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr
+            </SimpleBanner>
+            <p class="example-source">
+              components/Organization/New/Step2DescribeOrganization.vue · résultat de la vérification du SIRET, sous le champ (avant, un bloc gris centré fait à la main)
             </p>
           </div>
           <div>
@@ -1013,6 +1038,25 @@
             </BannerAction>
             <p class="example-source">
               pages/admin/organizations/[oid]/profile/index.vue · primary : une invitation, tant que la page n’est pas publiée
+            </p>
+          </div>
+          <div>
+            <BannerAction
+              type="primary"
+              title="Vous cherchez votre numéro SIRET ?"
+            >
+              L’Annuaire des Entreprises vous permet de retrouver facilement des numéros de SIRET depuis la base de l’Insee.
+              <template #button>
+                <BrandedButton
+                  href="https://annuaire-entreprises.data.gouv.fr"
+                  new-tab
+                >
+                  Consulter l’Annuaire
+                </BrandedButton>
+              </template>
+            </BannerAction>
+            <p class="example-source">
+              components/RecommendationExternal.vue · recommandation d’un autre service, sous certaines fiches (Sirene) : primary (avant, un grand bloc bleu fait à la main)
             </p>
           </div>
           <div>
