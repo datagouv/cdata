@@ -117,6 +117,7 @@
           <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale.</li>
           <li><strong>Un seul gras</strong> : le titre et le libellé, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
           <li><strong>Une idée par paragraphe</strong> : chaque idée dans un <code>&lt;p&gt;</code>, espacés de 8 px ; des phrases liées restent dans le même paragraphe ; pas de <code>&lt;div class="mt-1"&gt;</code> ni de <code>&lt;br&gt;</code>. Le titre est à 4 px du texte.</li>
+          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire (cadenas de l’accès restreint, envoi du transfert) ; aucune icône dans les boutons d’une bannière.</li>
           <li><strong>Une seule taille</strong> : toutes les bannières ont les mêmes marges, le même texte (14 px) et la même icône, sauf le bandeau pleine largeur (<code>variant="bar"</code>). Pas de classe de taille de texte dans une bannière. Seule la largeur du conteneur, pas celle de l’écran, les fait varier : au-dessous de 420 px, marges et espacements se resserrent ; au-dessous de 560 px, une BannerAction passe son action sous le texte. <code>size</code> n’a plus d’effet.</li>
           <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
@@ -778,7 +779,7 @@
                   rel="ugc nofollow noopener"
                   new-tab
                 >
-                  Faire une demande d'habilitation
+                  Demander l'accès
                 </BrandedButton>
               </template>
             </BannerAction>
@@ -989,7 +990,7 @@
               Protégez votre compte avec un code en plus de votre mot de passe.
               <template #button>
                 <BrandedButton>
-                  Configurer l'authentification deux facteurs
+                  Configurer
                 </BrandedButton>
               </template>
             </BannerAction>
@@ -1571,13 +1572,239 @@
           </article>
         </div>
       </section>
+      <!-- Bonnes pratiques -->
+      <section
+        id="bonnes-pratiques"
+        data-testid="banner-practices"
+      >
+        <h2 class="!mb-1">
+          Bonnes pratiques
+        </h2>
+        <p class="text-sm max-w-3xl">
+          Adaptées des bonnes pratiques de la <a href="https://vercel.com/geist/note">Note de Geist</a> (Vercel) à data.gouv.fr. Chaque pratique montre une bannière à faire et une à éviter.
+        </p>
+        <div class="space-y-10">
+          <article class="practice">
+            <h3 class="practice__title">
+              Placer la bannière à côté de ce qu’elle concerne
+            </h3>
+            <p class="practice__why">
+              Sous le champ, dans la carte ou en tête de la section qu’elle décrit. Un message de toute la page ou de tout le site est un bandeau ; une confirmation passagère, un toast ; la confirmation d’une suppression, une modale.
+            </p>
+          </article>
+
+          <article class="practice">
+            <h3 class="practice__title">
+              Choisir le type selon le sens
+            </h3>
+            <p class="practice__why">
+              <code>danger</code> pour un problème à corriger, <code>warning</code> pour une conséquence à prendre en compte, <code>success</code> pour une réussite, <code>neutral</code> pour une information. La couleur ne sert pas à attirer l’œil.
+            </p>
+            <div class="practice__pair">
+              <div>
+                <p class="practice__do">
+                  À faire
+                </p>
+                <SimpleBanner type="warning">
+                  Archiver retire le jeu de données des résultats de recherche.
+                </SimpleBanner>
+              </div>
+              <div>
+                <p class="practice__dont">
+                  À éviter
+                </p>
+                <SimpleBanner type="warning">
+                  Ce jeu de données est mis à jour chaque semaine.
+                </SimpleBanner>
+                <p class="practice__note">
+                  Une information, pas une conséquence : <code>neutral</code>.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="practice">
+            <h3 class="practice__title">
+              Une phrase, à la voix active, qui dit la conséquence
+            </h3>
+            <p class="practice__why">
+              Le texte dit ce qui se passe et pour qui, sans formule de précaution (« Attention », « Merci de », « Veuillez ») ni excuse.
+            </p>
+            <div class="practice__pair">
+              <div>
+                <p class="practice__do">
+                  À faire
+                </p>
+                <SimpleBanner type="neutral">
+                  Changer la licence modifie les conditions de réutilisation des données.
+                </SimpleBanner>
+              </div>
+              <div>
+                <p class="practice__dont">
+                  À éviter
+                </p>
+                <SimpleBanner type="neutral">
+                  Attention, merci de bien vouloir noter qu’un changement de licence peut avoir des conséquences.
+                </SimpleBanner>
+              </div>
+            </div>
+          </article>
+
+          <article class="practice">
+            <h3 class="practice__title">
+              Un libellé qui nomme le sujet
+            </h3>
+            <p class="practice__why">
+              Un ou deux mots qui disent de quoi parle la bannière, sans point. « Attention », « Info » ou « Note » ne nomment rien : l’icône et la couleur le disent déjà.
+            </p>
+            <div class="practice__pair">
+              <div>
+                <p class="practice__do">
+                  À faire
+                </p>
+                <SimpleBanner
+                  type="neutral"
+                  label="Lecture seule"
+                >
+                  Demandez à un administrateur de l’organisation de vous donner accès à ce jeu de données.
+                </SimpleBanner>
+              </div>
+              <div>
+                <p class="practice__dont">
+                  À éviter
+                </p>
+                <SimpleBanner
+                  type="neutral"
+                  label="Information"
+                >
+                  Vous ne pouvez pas modifier ce jeu de données.
+                </SimpleBanner>
+              </div>
+            </div>
+          </article>
+
+          <article class="practice">
+            <h3 class="practice__title">
+              Une seule action, au libellé court
+            </h3>
+            <p class="practice__why">
+              Un seul bouton par bannière ; une action secondaire devient un lien dans le texte. Le libellé tient en un à trois mots et ne répète pas le titre. Pas d’icône dans le bouton : l’icône est celle de la bannière.
+            </p>
+            <div class="practice__pair">
+              <div>
+                <p class="practice__do">
+                  À faire
+                </p>
+                <BannerAction
+                  type="primary"
+                  title="Authentification deux facteurs"
+                >
+                  Protégez votre compte avec un code en plus de votre mot de passe. <a href="#bonnes-pratiques">En savoir plus</a>
+                  <template #button>
+                    <BrandedButton>Configurer</BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="practice__dont">
+                  À éviter
+                </p>
+                <BannerAction
+                  type="primary"
+                  title="Authentification deux facteurs"
+                >
+                  Protégez votre compte avec un code en plus de votre mot de passe.
+                  <template #button>
+                    <BrandedButton :icon="RiInformationLine">
+                      En savoir plus
+                    </BrandedButton>
+                    <BrandedButton :icon="RiShieldCheckLine">
+                      Configurer l’authentification deux facteurs
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+                <p class="practice__note">
+                  Deux boutons, des icônes, un libellé qui répète le titre.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="practice">
+            <h3 class="practice__title">
+              Un sujet, une bannière
+            </h3>
+            <p class="practice__why">
+              Trois bannières empilées sur une même carte signalent un problème d’organisation de la page, pas de rédaction : on les regroupe sous un titre, ou on déplace l’information dans la page.
+            </p>
+            <div class="practice__pair">
+              <div>
+                <p class="practice__do">
+                  À faire
+                </p>
+                <SimpleBanner
+                  type="neutral"
+                  title="Provenance"
+                >
+                  <p>Ce jeu de données provient d’un portail externe. <a href="#bonnes-pratiques">Voir la source originale.</a></p>
+                  <p>Consulter ce jeu de données sur <a href="#bonnes-pratiques">ecologie.data.gouv.fr</a> pour bénéficier d’informations supplémentaires.</p>
+                </SimpleBanner>
+              </div>
+              <div class="space-y-2">
+                <p class="practice__dont">
+                  À éviter
+                </p>
+                <SimpleBanner type="neutral">
+                  Ce jeu de données provient d’un portail externe. <a href="#bonnes-pratiques">Voir la source originale.</a>
+                </SimpleBanner>
+                <SimpleBanner type="warning">
+                  La qualité des métadonnées peut être trompeuse.
+                </SimpleBanner>
+                <SimpleBanner type="neutral">
+                  Consulter ce jeu de données sur <a href="#bonnes-pratiques">ecologie.data.gouv.fr</a>.
+                </SimpleBanner>
+              </div>
+            </div>
+          </article>
+
+          <article class="practice">
+            <h3 class="practice__title">
+              Pas de bouton de fermeture
+            </h3>
+            <p class="practice__why">
+              La bannière reste tant que la situation dure et disparaît quand elle change. Un bouton « Fermer » entre en concurrence avec le message, et le message revient au prochain chargement.
+            </p>
+            <div class="practice__pair">
+              <div>
+                <p class="practice__do">
+                  À faire
+                </p>
+                <SimpleBanner type="warning">
+                  Ce jeu de données n’a pas de licence : ses données ne peuvent pas être réutilisées.
+                </SimpleBanner>
+              </div>
+              <div>
+                <p class="practice__dont">
+                  À éviter
+                </p>
+                <BannerAction type="warning">
+                  Ce jeu de données n’a pas de licence : ses données ne peuvent pas être réutilisées.
+                  <template #button>
+                    <BrandedButton>Fermer</BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArrowDownSLine, RiArrowUpSLine, RiLockLine, RiSendPlaneLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiArrowUpSLine, RiInformationLine, RiLockLine, RiSendPlaneLine, RiShieldCheckLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
@@ -1595,6 +1822,7 @@ const summary = [
   { id: 'gray-pink', label: 'Contenus structurés' },
   { id: 'banner-action', label: 'BannerAction' },
   { id: 'chargees', label: 'Les plus chargées' },
+  { id: 'bonnes-pratiques', label: 'Bonnes pratiques' },
 ]
 
 const supportAnswer = `Pour publier des données, créez d’abord un compte, puis rejoignez ou créez votre organisation.
@@ -1641,6 +1869,44 @@ const tabularOpen = ref(true)
 .heavy__notes ul {
   margin: 0;
   padding-left: calc(var(--spacing) * 5);
+}
+.practice {
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+  max-width: 64rem;
+}
+.practice__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.practice__why {
+  margin: 0;
+  max-width: 48rem;
+  font-size: var(--text-sm);
+}
+.practice__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: calc(var(--spacing) * 6);
+}
+.practice__do,
+.practice__dont {
+  margin: 0 0 calc(var(--spacing) * 2);
+  padding-left: calc(var(--spacing) * 2);
+  border-left: 3px solid var(--color-new-success);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.practice__dont {
+  border-left-color: var(--color-new-error);
+}
+.practice__note {
+  margin: calc(var(--spacing) * 2) 0 0;
+  color: var(--color-gray-medium);
+  font-size: var(--text-xs);
 }
 .example-source {
   margin: calc(var(--spacing) * 1.5) 0 0;
