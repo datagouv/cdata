@@ -510,7 +510,7 @@ const principles = [
   { name: 'Liens', rule: 'Texte noir (gray-title), souligné de 1 px à 3 px du texte, bleu (new-primary) au survol et au focus. Même règle pour le producteur, les contacts, la licence, les documentations et les valeurs techniques avec lien.' },
   { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), ouverts dans l\'onglet courant, copie seulement pour une valeur réutilisée ailleurs, focus visible.' },
   { name: 'Aide contextuelle', rule: 'Icône d\'information 16 px à gauche du libellé, dans le même bouton ; l\'infobulle donne un titre, une explication et un lien pour en savoir plus (qualité, labels).' },
-  { name: 'Accordéons', rule: 'Fermés par défaut pour les informations secondaires (techniques, intégration, extras), 16 px de padding vertical.' },
+  { name: 'Accordéons', rule: 'Fermés par défaut pour les informations secondaires (techniques, intégration, extras).' },
 ]
 
 const sidebarOrder = [
