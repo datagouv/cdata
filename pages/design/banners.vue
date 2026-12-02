@@ -40,7 +40,7 @@
           Aperçu : les six types
         </h2>
         <p class="text-sm">
-          Les tons de <code>Badge</code>, avec les mêmes couleurs, et les mêmes pour <code>BannerAction</code>. <code>pink</code> est réservé à l’accès restreint, avec l’icône du cadenas. Les anciens noms restent acceptés :
+          Les tons de <code>Badge</code>, avec les mêmes couleurs, et les mêmes pour <code>BannerAction</code>, sauf <code>neutral</code>, sur fond blanc pour alléger les nombreuses bannières d’information. <code>pink</code> est réservé à l’accès restreint, avec l’icône du cadenas. Les anciens noms restent acceptés :
           <code>primary-frame</code> devient <code>primary</code>, <code>gray</code> devient <code>neutral</code>.
         </p>
         <div class="space-y-4">
@@ -311,7 +311,7 @@
           SimpleBanner · neutral (information)
         </h2>
         <p class="text-sm">
-          L’information, en gris avec l’icône d’information : aide contextuelle, droits insuffisants, textes d’aide des parcours de publication, attente d’un traitement.
+          L’information, en gris sur fond blanc avec l’icône d’information : aide contextuelle, droits insuffisants, textes d’aide des parcours de publication, attente d’un traitement.
         </p>
         <div class="space-y-6">
           <div>

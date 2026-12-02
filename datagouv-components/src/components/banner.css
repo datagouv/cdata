@@ -2,10 +2,11 @@
    surface, tones, icon, text and links. Each component keeps its own layout. */
 
 /* Same colours as `Badge`: the tone colour for the text, its light colour for the
-   surface and the tone colour at 20 % for the border. */
+   surface and the tone colour at 20 % for the border. Neutral, the most frequent, sits
+   on white: a quieter surface, with its grey border. */
 :is(.simple-banner, .banner-action) {
   --banner-accent: var(--color-gray-plain);
-  --banner-surface: var(--color-gray-lower);
+  --banner-surface: var(--color-white, #fff);
   box-sizing: border-box;
   width: 100%;
   padding: calc(var(--spacing) * 4);
