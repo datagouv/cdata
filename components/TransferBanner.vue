@@ -1,7 +1,7 @@
 <template>
+  <!-- Definitive: a consequence to take into account, so warning, with its own icon -->
   <BannerAction
-    type="neutral"
-    :icon="RiSendPlaneLine"
+    type="warning"
     :title="label"
   >
     {{ $t("Cette action est définitive.") }}

@@ -296,11 +296,7 @@
                   <a :href="dataset.harvest.remote_url as string" rel="ugc nofollow noopener" target="_blank">{{ $t("Voir la source originale") }}</a>.
                 </p>
                 <p v-if="hideWarnings">
-                  {{
-                    $t(
-                      "La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.",
-                    )
-                  }}
+                  {{ $t("Certaines métadonnées de la source originale ont pu être perdues lors de leur récupération.") }}
                 </p>
                 <TranslationT
                   v-if="'transport:url' in dataset.extras && dataset.extras['transport:url']"

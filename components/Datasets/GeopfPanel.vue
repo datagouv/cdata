@@ -53,7 +53,7 @@ const geopfLoginUrl = computed(() => `${config.public.apiBase}/api/1/geopf/login
 
 const bannerType = computed(() => {
   if (props.reauthRequired) return 'danger'
-  return props.connected === true ? 'neutral' : 'warning'
+  return props.connected === true ? 'neutral' : 'primary'
 })
 const bannerTitle = computed(() => {
   if (props.reauthRequired) return t('Reconnexion à cartes.gouv.fr requise')

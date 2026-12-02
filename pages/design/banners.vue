@@ -109,7 +109,7 @@
         <ul class="text-sm max-w-3xl space-y-1">
           <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> pour une invitation à faire quelque chose d’utile, sans urgence : sécuriser son compte, personnaliser sa page, donner son avis, demander une validation. L’information, les états et les actions de gestion restent en <code>neutral</code> ; une action définitive (créer un DOI) n’est jamais mise en avant. <code>pink</code> est un cas particulier, réservé aux données en accès restreint.</li>
           <li><strong>Un sujet, une bannière</strong> : trois bannières empilées signalent un problème d’organisation de la page, pas de rédaction.</li>
-          <li><strong>Une seule action</strong> par bannière, un bouton <code>secondary</code> sans icône ; une action secondaire devient un lien dans le texte. Quand l’action passe sous le texte, le bouton prend toute la largeur de la bannière, sous l’icône aussi.</li>
+          <li><strong>Une seule action</strong> par bannière, un bouton <code>secondary</code> teinté de la couleur de la bannière, sans icône ; une action secondaire devient un lien dans le texte. Quand l’action passe sous le texte, le bouton prend toute la largeur de la bannière, sous l’icône aussi.</li>
           <li><strong>Pas de bouton de fermeture</strong> : la bannière disparaît quand la situation change.</li>
           <li><strong>Deux formes, pas plus</strong> : un message est un texte simple (une ou deux phrases, sans gras, un lien éventuel à la fin) ; une action est un titre en gras, un texte et un bouton. Le gras et les deux lignes annoncent toujours une action.</li>
           <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
@@ -119,7 +119,7 @@
           <li><strong>Ponctuation</strong> : une phrase finit par un point, un libellé ou un titre court n’en a pas ; espace insécable avant « : », « ? » et « ! » ; apostrophe droite.</li>
           <li><strong>Un seul gras</strong> : le titre d’une action, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
           <li><strong>Une idée par paragraphe</strong> : chaque idée dans un <code>&lt;p&gt;</code>, espacés de 8 px ; des phrases liées restent dans le même paragraphe ; pas de <code>&lt;div class="mt-1"&gt;</code> ni de <code>&lt;br&gt;</code>. Le titre est à 4 px du texte.</li>
-          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : envoi du transfert, œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Aucune icône dans les boutons d’une bannière.</li>
+          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Aucune icône dans les boutons d’une bannière.</li>
           <li><strong>Une seule taille</strong> : toutes les bannières ont les mêmes marges, le même texte (14 px) et la même icône, sauf le bandeau pleine largeur (<code>variant="bar"</code>). Pas de classe de taille de texte dans une bannière. Seule la largeur du conteneur, pas celle de l’écran, les fait varier : au-dessous de 420 px, marges et espacements se resserrent ; au-dessous de 560 px, une BannerAction passe son action sous le texte. <code>size</code> n’a plus d’effet.</li>
           <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
@@ -268,7 +268,7 @@
         </h2>
         <p class="text-sm max-w-3xl">
           Le lien garde la couleur du texte et se distingue par sa graisse medium et un soulignement plus clair, qui fonce au survol (d’après les bannières de projet de Geist).
-          Les boutons d’une bannière sont des <code>secondary</code> compacts, sans icône ; quand l’action passe sous le texte, le bouton prend toute la largeur de la bannière, sous l’icône aussi. Le texte d’un lien ne contient pas le point final, et un lien qui ouvre un nouvel onglet le dit (icône et mention pour les lecteurs d’écran).
+          Les boutons d’une bannière sont des <code>secondary</code> compacts, teintés de la couleur de la bannière, sans icône ; quand l’action passe sous le texte, le bouton prend toute la largeur de la bannière, sous l’icône aussi. Le texte d’un lien ne contient pas le point final, et un lien qui ouvre un nouvel onglet le dit (icône et mention pour les lecteurs d’écran).
         </p>
         <div class="space-y-4">
           <SimpleBanner type="neutral">
@@ -434,7 +434,7 @@
                 >Voir la source originale</a>.
               </p>
               <p>
-                La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
+                Certaines métadonnées de la source originale ont pu être perdues lors de leur récupération.
               </p>
               <TranslationT
                 keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
@@ -760,7 +760,7 @@
           Cas particuliers
         </h2>
         <p class="text-sm">
-          Une réponse en Markdown suivie d’un lien (la page support), et l’accès restreint : une BannerAction rose (<code>pink</code>) sur fond blanc, le seul usage de ce type.
+          Une réponse en Markdown suivie d’un bouton (la page support), et l’accès restreint : une BannerAction rose (<code>pink</code>) sur fond blanc, le seul usage de ce type.
         </p>
         <div class="space-y-6">
           <div class="max-w-2xl">
@@ -769,12 +769,14 @@
                 :content="supportAnswer"
                 follow-links
               />
-              <p class="mt-2">
-                <a href="#contenus-structures">Publier des données</a>
-              </p>
+              <div class="mt-2">
+                <BrandedButton href="#contenus-structures">
+                  Publier des données
+                </BrandedButton>
+              </div>
             </SimpleBanner>
             <p class="example-source">
-              components/Support/Choices.vue · réponse de la page support : un message, la réponse puis un lien
+              components/Support/Choices.vue · réponse de la page support : la réponse, puis un bouton pour continuer
             </p>
           </div>
           <div>
@@ -835,14 +837,13 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              components/Datasets/AdminUpdateDatasetPage.vue (et API, réutilisation) · neutral ; passe en disabled quand un DOI la verrouille
+              components/Datasets/AdminUpdateDatasetPage.vue (et API, réutilisation) · neutral ; verrouillée par un DOI, un simple message sans action
             </p>
           </div>
           <div>
             <BannerAction
-              type="neutral"
+              type="warning"
               class="mb-4"
-              :icon="RiSendPlaneLine"
               title="Transférer le jeu de données"
             >
               Cette action est définitive.
@@ -853,7 +854,7 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              components/TransferBanner.vue · icône d’envoi
+              components/TransferBanner.vue · warning : un transfert est définitif
             </p>
           </div>
           <div>
@@ -1051,7 +1052,7 @@
               :icon="RiTimeLine"
               title="Moissonneur en attente de validation"
             >
-              Si vous souhaitez que nous validions votre moissonneur, dites-le-nous avec le formulaire de contact. Vous serez notifié de notre décision.
+              Un administrateur doit valider votre moissonneur avant que ses données soient publiées. Vous serez notifié de sa décision.
               <template #button>
                 <BrandedButton>Demander la validation</BrandedButton>
               </template>
@@ -1206,9 +1207,6 @@
                   <p>
                     <a href="#chargees">Voir les 3 signalements en attente</a>
                   </p>
-                  <p>
-                    Porteur d’un DOI : ce jeu de données ne peut être ni caché ni supprimé, seulement archivé.
-                  </p>
                   <div class="mt-2 flex flex-wrap gap-x-2">
                     <span>Autres actions&nbsp;:</span>
                     <button
@@ -1260,7 +1258,6 @@
                   <li>le message de la personne qui signale</li>
                   <li>la date et l’auteur, avec son avatar</li>
                   <li>un lien vers les autres signalements</li>
-                  <li>une ligne sur le verrou du DOI</li>
                   <li>deux actions secondaires en liens : cacher, supprimer</li>
                   <li>l’action « Rejeter le signalement »</li>
                 </ul>
@@ -1269,7 +1266,6 @@
                 <h4>À trancher</h4>
                 <ul>
                   <li>Cacher et supprimer : rester dans la bannière, ou seulement sur la page de modération ?</li>
-                  <li>La ligne sur le DOI : utile ici, ou suffit-il que « Cacher » et « Supprimer » n’apparaissent pas ?</li>
                   <li>Plusieurs signalements : n’afficher que le lien, sans le détail du premier ?</li>
                 </ul>
               </div>
@@ -1282,7 +1278,7 @@
               3. Visibilité du jeu de données
             </h3>
             <p class="example-source">
-              components/Datasets/AdminUpdateDatasetPage.vue (et API, réutilisation) · BannerAction neutral, désactivée quand un DOI la verrouille
+              components/Datasets/AdminUpdateDatasetPage.vue (et API, réutilisation) · BannerAction neutral ; verrouillée par un DOI, un simple message
             </p>
             <div class="heavy__states">
               <div>
@@ -1323,22 +1319,12 @@
                 <p class="heavy__state">
                   Public, verrouillé par un DOI
                 </p>
-                <BannerAction
+                <SimpleBanner
                   type="neutral"
                   :icon="RiEyeLine"
-                  title="Jeu de données public"
-                  disabled
                 >
-                  <p>
-                    N'importe qui sur Internet peut voir ce jeu de données.
-                  </p>
-                  <p>
-                    Un jeu de données porteur d’un DOI ne peut plus repasser en brouillon.
-                  </p>
-                  <template #button>
-                    <BrandedButton>Passer en brouillon</BrandedButton>
-                  </template>
-                </BannerAction>
+                  Ce jeu de données est public : n’importe qui sur Internet peut le voir.
+                </SimpleBanner>
               </div>
             </div>
             <div class="heavy__notes">
@@ -1347,15 +1333,13 @@
                 <ul>
                   <li>un titre qui dit l’état (public ou brouillon), avec l’œil ou l’œil barré</li>
                   <li>la conséquence de l’état, en une phrase</li>
-                  <li>la raison du verrou, quand il y a un DOI</li>
+                  <li>verrouillé par un DOI : seulement l’état, sans action ; le DOI dit pourquoi</li>
                   <li>l’action, dont le libellé change avec l’état</li>
                 </ul>
               </div>
               <div>
                 <h4>À trancher</h4>
-                <ul>
-                  <li>Verrouillé par un DOI, faut-il encore montrer une action désactivée, ou seulement l’état et la raison ?</li>
-                </ul>
+                <ul />
               </div>
             </div>
           </article>
@@ -1470,7 +1454,6 @@
               <div>
                 <h4>À trancher</h4>
                 <ul>
-                  <li>Le verrou du DOI est expliqué dans 3 bannières de la même page (visibilité, DOI, signalement) : n’en garder qu’une ?</li>
                   <li>Un lien et un badge dans le titre : déplacer le DOI dans le texte ?</li>
                 </ul>
               </div>
@@ -1502,7 +1485,7 @@
                     >Voir la source originale</a>.
                   </p>
                   <p>
-                    La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
+                    Certaines métadonnées de la source originale ont pu être perdues lors de leur récupération.
                   </p>
                   <p>
                     Consulter ce jeu de données sur <a href="https://transport.data.gouv.fr">le Point d’Accès National aux données de mobilités</a> pour bénéficier d’informations supplémentaires : validations, visualisations, etc.
@@ -1540,7 +1523,6 @@
               <div>
                 <h4>À trancher</h4>
                 <ul>
-                  <li>La phrase sur la qualité des métadonnées (« Nous travaillons actuellement… ») : la garder, la raccourcir ou la retirer ?</li>
                   <li>Les deux « Consulter ce jeu de données sur… » : une bannière, ou des liens dans les informations du jeu de données ?</li>
                 </ul>
               </div>
@@ -1558,10 +1540,10 @@
             <div class="heavy__states">
               <div>
                 <p class="heavy__state">
-                  Non connecté (warning)
+                  Non connecté (primary)
                 </p>
                 <BannerAction
-                  type="warning"
+                  type="primary"
                   title="Non connecté à cartes.gouv.fr"
                 >
                   Connectez-vous pour envoyer des fichiers et récupérer les services publiés sur cartes.gouv.fr.
@@ -1611,13 +1593,12 @@
                 <ul>
                   <li>un titre et un texte selon l’état</li>
                   <li>une action selon l’état</li>
-                  <li>trois types : warning, neutral, danger</li>
+                  <li>trois types : primary, neutral, danger</li>
                 </ul>
               </div>
               <div>
                 <h4>À trancher</h4>
                 <ul>
-                  <li>Non connecté en orange : est-ce une conséquence à prendre en compte, ou une simple information (neutral) ?</li>
                   <li>Connecté : faut-il encore une bannière, ou un simple état avec « Se déconnecter » dans l’en-tête de la liste ?</li>
                 </ul>
               </div>
@@ -1878,33 +1859,20 @@
         </p>
         <div class="open-questions">
           <div>
-            <h3>Les boutons</h3>
+            <h3>Encore ouvert</h3>
             <ul>
-              <li><strong>Secondary ou tertiary ?</strong> Les boutons de bannière sont en essai en <code>secondary</code> (bordure noire, fond blanc), plus visibles que les <code>tertiary</code> dans la couleur du texte. Voir les <a href="#banner-action">exemples</a>.</li>
-              <li><strong>Sur une bannière colorée</strong>, le secondary garde sa bordure noire : faut-il le teinter de la couleur de la bannière ?</li>
-              <li><strong>Une bannière désactivée</strong> affiche son bouton avec le style désactivé commun (fond et bordure gris) : est-ce assez discret ?</li>
+              <li><strong>Rapport du tableur</strong> : le tableau d’erreurs dans la bannière ou sous elle ; un titre qui sert de dépliant ou un lien « Voir les erreurs ». Voir <a href="#chargees">les bannières les plus chargées</a>.</li>
+              <li><strong>Provenance</strong> : les liens vers d’autres sites restent dans la bannière pour l’instant.</li>
             </ul>
           </div>
           <div>
-            <h3>Les bannières les plus chargées</h3>
+            <h3>Décidé</h3>
             <ul>
-              <li><strong>Rapport du tableur</strong> : le tableau d’erreurs dans la bannière ou sous elle ; un titre qui sert de dépliant ou un lien « Voir les erreurs ».</li>
-              <li><strong>Signalement</strong> : cacher et supprimer dans la bannière ou seulement sur la page de modération ; la ligne sur le DOI ; plusieurs signalements.</li>
-              <li><strong>Visibilité verrouillée par un DOI</strong> : montrer l’action désactivée, ou seulement l’état et la raison.</li>
-              <li><strong>DOI</strong> : le verrou expliqué dans trois bannières de la même page ; un lien et un badge dans le titre.</li>
-              <li><strong>Provenance</strong> : la phrase sur la qualité des métadonnées ; les liens vers d’autres sites dans une bannière ou dans les informations du jeu de données.</li>
-              <li><strong>cartes.gouv.fr</strong> : « non connecté » en orange ou en gris ; une bannière quand on est connecté.</li>
-            </ul>
-            <p class="text-sm mt-3">
-              Le détail, avec chaque état : <a href="#chargees">les bannières les plus chargées</a>.
-            </p>
-          </div>
-          <div>
-            <h3>Les textes</h3>
-            <ul>
-              <li><strong>Moissonneur en attente de validation</strong> : le texte (« dites-le-nous avec le formulaire de contact ») répète le bouton « Demander la validation ».</li>
-              <li><strong>Réponse de la page support</strong> : le bouton vers la suite est devenu un lien, pour suivre la forme d’un message.</li>
-              <li><strong>Recommandation externe et annonce du site</strong> : elles ont perdu leur style éditorial (grand titre, bleu plein) pour devenir des bannières primary.</li>
+              <li>Les boutons de bannière sont des <code>secondary</code> teintés de la couleur de la bannière ; en gris dans une bannière désactivée.</li>
+              <li>Le verrou du DOI n’est expliqué que dans la bannière du DOI ; la visibilité verrouillée montre l’état, sans action.</li>
+              <li>« Non connecté à cartes.gouv.fr » passe en <code>primary</code> ; le transfert, définitif, en <code>warning</code>.</li>
+              <li>La réponse de la page support garde son bouton ; la recommandation externe et l’annonce du site restent des bannières <code>primary</code>.</li>
+              <li>Le signalement, réservé aux administrateurs du site, reste chargé pour l’instant.</li>
             </ul>
           </div>
           <div>
@@ -1924,7 +1892,7 @@
 
 <script setup lang="ts">
 import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiSendPlaneLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger', 'pink'] as const

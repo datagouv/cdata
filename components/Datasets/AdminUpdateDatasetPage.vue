@@ -41,19 +41,13 @@
           </template>
         </SimpleBanner>
         <BannerAction
-          v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
+          v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived && !isDatasetLockedByDoi(dataset)"
           class="mb-4"
           type="neutral"
           :icon="dataset.private ? RiEyeOffLine : RiEyeLine"
           :title="dataset.private ? $t('Jeu de données en brouillon') : $t('Jeu de données public')"
-          :disabled="isDatasetLockedByDoi(dataset)"
         >
-          <p>
-            {{ dataset.private ? $t("Seuls vous et les membres de votre organisation pouvez le voir et y contribuer.") : $t("N'importe qui sur Internet peut voir ce jeu de données.") }}
-          </p>
-          <p v-if="isDatasetLockedByDoi(dataset)">
-            {{ $t("Un jeu de données porteur d'un DOI ne peut plus repasser en brouillon.") }}
-          </p>
+          {{ dataset.private ? $t("Seuls vous et les membres de votre organisation pouvez le voir et y contribuer.") : $t("N'importe qui sur Internet peut voir ce jeu de données.") }}
 
           <template #button>
             <BrandedButton
@@ -64,6 +58,15 @@
             </BrandedButton>
           </template>
         </BannerAction>
+        <!-- Locked by a DOI: the state only, the DOI banner says why it cannot change -->
+        <SimpleBanner
+          v-else-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
+          class="mb-4"
+          type="neutral"
+          :icon="RiEyeLine"
+        >
+          {{ $t("Ce jeu de données est public : n'importe qui sur Internet peut le voir.") }}
+        </SimpleBanner>
         <BannerAction
           v-if="dataset.permissions.edit && dataset.deleted"
           class="mb-4"

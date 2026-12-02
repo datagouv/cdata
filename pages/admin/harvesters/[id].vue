@@ -70,7 +70,7 @@
           :icon="RiTimeLine"
           :title="$t('Moissonneur en attente de validation')"
         >
-          {{ $t("Si vous souhaitez que nous validions votre moissonneur, dites-le-nous avec le formulaire de contact. Vous serez notifié de notre décision.") }}
+          {{ $t("Un administrateur doit valider votre moissonneur avant que ses données soient publiées. Vous serez notifié de sa décision.") }}
 
           <template #button>
             <BrandedButton
