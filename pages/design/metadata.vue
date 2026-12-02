@@ -151,12 +151,21 @@
       <DocSection
         id="metadonnees-laterales"
         title="Métadonnées latérales"
-        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation, montrée ici à sa largeur réelle (384 px au maximum, à partir de md). Une seule colonne, les lignes absentes disparaissent. Le panneau d'accès et le bouton de demande d'accès viennent à la fin, avant la bannière. Ces exemples réunissent volontairement tous les cas ; les statistiques sont masquées."
+        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation, montrée ici à sa largeur réelle (384 px au maximum, à partir de md). Une seule colonne, les lignes absentes disparaissent. Le panneau d'accès et le bouton de demande d'accès viennent à la fin, avant la bannière. Ces exemples remplissent toutes les métadonnées possibles. Licence, statistiques, qualité et labels n'existent qu'en accès ouvert, le panneau d'accès et le bouton de demande qu'en accès restreint : le jeu de données a donc deux exemples. Les statistiques sont réelles et disparaissent si l'API de statistiques ne répond pas."
       >
         <div class="flex flex-wrap items-start gap-6">
           <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
             <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
-              Jeu de données
+              Jeu de données, accès ouvert
+            </h3>
+            <DatasetSidebar
+              v-if="openDataset"
+              :dataset="openDataset"
+            />
+          </article>
+          <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
+            <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
+              Jeu de données, accès restreint
             </h3>
             <DatasetSidebar
               v-if="richDataset"
@@ -180,7 +189,6 @@
             <ReuseSidebar
               v-if="richReuse"
               :reuse="richReuse"
-              :show-metrics="false"
             />
           </article>
         </div>
@@ -606,9 +614,9 @@ const principles = [
 ]
 
 const sidebarOrder = [
-  { object: 'Jeu de données', order: 'Producteur (ou Diffuseur), Contacts (ou Attributions), Licence (si l\'accès est ouvert), Dernière mise à jour, panneau d\'accès (si l\'accès n\'est pas ouvert), statistiques, qualité, labels.' },
+  { object: 'Jeu de données', order: 'Producteur (ou Diffuseur), Contacts (ou Attributions), Licence (si l\'accès est ouvert), Dernière mise à jour, panneau d\'accès (si l\'accès n\'est pas ouvert), statistiques, qualité et labels (si l\'accès est ouvert), bouton de demande d\'accès (si l\'accès n\'est pas ouvert), puis les bannières : avertissement sur la qualité, portail externe, Point d\'Accès National, ecologie.data.gouv.fr.' },
   { object: 'API', order: 'Producteur, Contact, panneau d\'accès, URL de base, Limite d\'appels, Taux de disponibilité, documentations métier, technique et machine, qualité, bouton de demande d\'accès.' },
-  { object: 'Réutilisation', order: 'Thématique, Type, Mots clés (cliquables), Dernière mise à jour, Date de création, statistiques.' },
+  { object: 'Réutilisation', order: 'Thématique, Type, Mots-clés (cliquables), Dernière mise à jour, Date de création, statistiques.' },
 ]
 
 const copyVariants: Array<{ variant: CopyButtonVariant, text: string, usage: string }> = [
@@ -647,6 +655,20 @@ const richContacts: Array<ContactPointType> = [
   },
 ]
 
+const richDatasetQuality = {
+  all_resources_available: true,
+  dataset_description_quality: true,
+  has_open_format: true,
+  has_resources: true,
+  license: true,
+  resources_documentation: false,
+  score: 0.78,
+  spatial: true,
+  temporal_coverage: false,
+  update_frequency: true,
+  update_fulfilled_in_time: false,
+}
+
 const richDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
   ? ({
       ...dataset.value,
@@ -664,19 +686,29 @@ const richDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
         ...(dataset.value.harvest ?? {}),
         remote_url: 'https://data.example.org/datasets/repertoire-national-des-elus',
       },
-      quality: {
-        all_resources_available: true,
-        dataset_description_quality: true,
-        has_open_format: true,
-        has_resources: true,
-        license: true,
-        resources_documentation: false,
-        score: 0.78,
-        spatial: true,
-        temporal_coverage: false,
-        update_frequency: true,
-        update_fulfilled_in_time: false,
+      quality: richDatasetQuality,
+    }) as DatasetV2WithFullObject
+  : null)
+
+// Open access: everything that only exists in open access (license, statistics, quality, labels)
+// and every banner (harvested from a CSW-ISO-19139 portal, so the quality warning shows too).
+const openDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
+  ? ({
+      ...dataset.value,
+      contact_points: richContacts,
+      access_type: 'open',
+      badges: [{ kind: 'hvd' }, { kind: 'spd' }, { kind: 'inspire' }],
+      harvest: {
+        ...(dataset.value.harvest ?? {}),
+        backend: 'CSW-ISO-19139',
+        remote_url: 'https://data.example.org/datasets/repertoire-national-des-elus',
       },
+      extras: {
+        ...dataset.value.extras,
+        'transport:url': 'https://transport.data.gouv.fr/',
+        'ecologie:universe': true,
+      },
+      quality: richDatasetQuality,
     }) as DatasetV2WithFullObject
   : null)
 
