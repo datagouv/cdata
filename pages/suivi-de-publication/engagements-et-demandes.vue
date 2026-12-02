@@ -266,7 +266,7 @@ const { data: orgsData, status: orgsStatus, error: orgsError } = useFetch<{ reco
 
 const loading = computed(() => recordsStatus.value === 'pending' || orgsStatus.value === 'pending')
 const error = computed<string | null>(() =>
-  recordsError.value || orgsError.value ? t('Erreur lors du chargement des données') : null,
+  recordsError.value || orgsError.value ? t('Les données n\'ont pas pu être chargées.') : null,
 )
 
 const enrichedRecords = computed<Array<OuvertureRecord>>(() => {

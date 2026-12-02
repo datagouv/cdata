@@ -57,7 +57,7 @@
       {{ $t("Cette action est définitive.") }}
       <template #button>
         <ModalWithButton
-          :title="$t('Êtes-vous sûrs de vouloir supprimer ce moissonneur ?')"
+          :title="$t('Êtes-vous sûr de vouloir supprimer ce moissonneur ?')"
           size="lg"
         >
           <template #button="{ attrs, listeners }">

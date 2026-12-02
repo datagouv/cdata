@@ -12,7 +12,6 @@
       type="danger"
       role="alert"
       class="mb-4"
-      :title="$t('Erreur lors du chargement des données')"
     >
       {{ error }}
     </SimpleBanner>
@@ -59,7 +58,7 @@
         type="neutral"
         class="mb-4"
       >
-        {{ $t('Aucun résultat ne correspond aux filtres sélectionnés') }}
+        {{ $t('Aucun résultat ne correspond aux filtres sélectionnés.') }}
       </SimpleBanner>
       <div
         v-else

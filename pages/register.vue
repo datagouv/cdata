@@ -125,7 +125,7 @@
           v-if="success"
           type="success"
         >
-          {{ $t('Un email vous a été envoyé afin de confirmer votre adresse email.') }}
+          {{ $t('Nous vous avons envoyé un e-mail pour confirmer votre adresse.') }}
         </SimpleBanner>
         <div
           v-else

@@ -26,7 +26,7 @@
         type="warning"
       >
         <template #title>
-          {{ $t("Copiez ce token maintenant, il ne sera plus affiché.") }}
+          {{ $t("Copiez ce token maintenant : il ne sera plus affiché.") }}
         </template>
         <div class="flex items-center gap-2">
           <code class="text-sm break-all">{{ createdToken }}</code>

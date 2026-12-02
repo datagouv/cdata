@@ -72,7 +72,7 @@
             class="mt-2"
             type="warning"
           >
-            {{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr') }}
+            {{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.') }}
           </SimpleBanner>
         </ClientOnly>
         <template #warning>

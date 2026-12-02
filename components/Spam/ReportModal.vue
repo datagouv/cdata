@@ -39,11 +39,8 @@
         class="mb-4"
       >
         {{ $t("Ne signalez qu’en cas d’inquiétude sérieuse.") }}
-        <CdataLink
-          to="/pages/legal/cgu/"
-        >
-          {{ $t("Voir nos modalités d'utilisation.") }}
-        </CdataLink>
+        <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
+        <CdataLink to="/pages/legal/cgu/">{{ $t("Voir nos modalités d'utilisation") }}</CdataLink>.
       </SimpleBanner>
 
       <SelectGroup

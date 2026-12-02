@@ -35,7 +35,7 @@
           v-if="success"
           type="success"
         >
-          {{ $t('Un email vous a été renvoyé afin de confirmer votre adresse email.') }}
+          {{ $t('Nous vous avons renvoyé un e-mail pour confirmer votre adresse.') }}
         </SimpleBanner>
         <div
           v-else

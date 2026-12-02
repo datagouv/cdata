@@ -35,7 +35,7 @@
           :label="$t('Lecture seule')"
         >
           <template v-if="dataset.organization">
-            {{ $t("Demandez à un administrateur de {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
+            {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
           </template>
           <template v-else>
             {{ $t("Vous n'avez pas la permission de modifier ce jeu de données.") }}
@@ -46,27 +46,12 @@
           class="mb-4"
           type="neutral"
           :icon="dataset.private ? RiEyeOffLine : RiEyeLine"
-          :title="$t('Modifier la visibilité du jeu de données')"
+          :title="dataset.private ? $t('Jeu de données en brouillon') : $t('Jeu de données public')"
           :disabled="isDatasetLockedByDoi(dataset)"
         >
-          <TranslationT
-            v-if="dataset.private"
-            tag="p"
-            keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer."
-          >
-            <template #status>
-              <span>{{ $t('privé') }}</span>
-            </template>
-          </TranslationT>
-          <TranslationT
-            v-else
-            tag="p"
-            keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
-          >
-            <template #status>
-              <span>{{ $t('public') }}</span>
-            </template>
-          </TranslationT>
+          <p>
+            {{ dataset.private ? $t("Seuls vous et les membres de votre organisation pouvez le voir et y contribuer.") : $t("N'importe qui sur Internet peut voir ce jeu de données.") }}
+          </p>
           <p v-if="isDatasetLockedByDoi(dataset)">
             {{ $t("Un jeu de données porteur d'un DOI ne peut plus repasser en brouillon.") }}
           </p>
@@ -191,7 +176,7 @@
             type="warning"
             :title="dataset.archived ? $t('Désarchiver le jeu de données') : $t('Archiver le jeu de données')"
           >
-            {{ $t("Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.") }}
+            {{ dataset.archived ? $t("Ce jeu de données est archivé : il n'apparaît plus dans les résultats de recherche, mais reste accessible avec un lien direct.") : $t("Archiver retire le jeu de données des résultats de recherche ; il reste accessible avec un lien direct.") }}
 
             <template #button>
               <BrandedButton
@@ -242,7 +227,7 @@
 
 <script setup lang="ts">
 // Badge is both the component and the udata badge type
-import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
 import { RiEyeLine, RiEyeOffLine, RiFingerprintLine } from '@remixicon/vue'
 import type { DatasetV2WithFullObject } from '@datagouv/components-next'
 

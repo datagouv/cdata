@@ -68,7 +68,7 @@
           {{ t("Cette action est définitive.") }}
           <template #button>
             <AdminDeleteModal
-              :title="t('Êtes-vous sûrs de vouloir supprimer cette organisation ?')"
+              :title="t('Êtes-vous sûr de vouloir supprimer cette organisation ?')"
               :delete-url="`/api/1/organizations/${organization.id}/`"
               :delete-button-label="t(`Supprimer l'organisation`)"
               :deletable-object="organization"

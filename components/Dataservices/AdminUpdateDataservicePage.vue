@@ -31,7 +31,7 @@
           :label="$t('Lecture seule')"
         >
           <template v-if="dataservice.organization">
-            {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
+            {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
           </template>
           <template v-else>
             {{ $t("Vous n'avez pas la permission de modifier cette API.") }}
@@ -42,26 +42,11 @@
           class="mb-4"
           type="neutral"
           :icon="dataservice.private ? RiEyeOffLine : RiEyeLine"
-          :title="$t(`Modifier la visibilité de l'API`)"
+          :title="dataservice.private ? $t('API en brouillon') : $t('API publique')"
         >
-          <TranslationT
-            v-if="dataservice.private"
-            tag="p"
-            keypath="Cette API est actuellement {status}. Seul vous ou les membres de votre organisation pouvez la voir et y contribuer."
-          >
-            <template #status>
-              <span>{{ $t('privée') }}</span>
-            </template>
-          </TranslationT>
-          <TranslationT
-            v-else
-            tag="p"
-            keypath="Cette API est actuellement {status}. N'importe qui sur Internet peut voir cette API."
-          >
-            <template #status>
-              <span>{{ $t('publique') }}</span>
-            </template>
-          </TranslationT>
+          <p>
+            {{ dataservice.private ? $t("Seuls vous et les membres de votre organisation pouvez la voir et y contribuer.") : $t("N'importe qui sur Internet peut voir cette API.") }}
+          </p>
 
           <template #button>
             <BrandedButton
@@ -119,7 +104,7 @@
             type="warning"
             :title="dataservice.archived_at ? $t(`Désarchiver l'API`) : $t(`Archiver l'API`)"
           >
-            {{ $t("Une API archivée n'est plus indexée mais reste accessible aux utilisateurs avec un lien direct.") }}
+            {{ dataservice.archived_at ? $t("Cette API est archivée : elle n'apparaît plus dans les résultats de recherche, mais reste accessible avec un lien direct.") : $t("Archiver retire l'API des résultats de recherche ; elle reste accessible avec un lien direct.") }}
 
             <template #button>
               <BrandedButton
@@ -167,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
 import { RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import type { Dataservice } from '@datagouv/components-next'
 

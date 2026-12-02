@@ -4,7 +4,7 @@
       type="neutral"
       class="mb-4"
     >
-      {{ t('Il est important d’associer tous les jeux de données utilisés, car cela permet de comprendre les croisements qui ont été nécessaires et d’améliorer la visibilité de votre réutilisation.') }}
+      {{ t('Associez tous les jeux de données utilisés : cela aide à comprendre les croisements nécessaires et améliore la visibilité de votre réutilisation.') }}
     </SimpleBanner>
 
     <div class="space-y-16">

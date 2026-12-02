@@ -175,9 +175,9 @@
           class="mb-4"
         >
           <template #title>
-            {{ $t('Qu’est-ce qu’un jeu de données ?') }}
+            {{ $t(`Qu'est-ce qu'un jeu de données ?`) }}
           </template>
-          {{ $t('Sur {site} un jeu de données est un ensemble de fichiers.', { site: config.public.title }) }}
+          {{ $t('Sur {site}, un jeu de données est un ensemble de fichiers.', { site: config.public.title }) }}
         </SimpleBanner>
 
         <slot name="top" />

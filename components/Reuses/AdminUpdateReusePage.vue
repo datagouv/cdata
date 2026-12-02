@@ -31,7 +31,7 @@
           :label="$t('Lecture seule')"
         >
           <template v-if="reuse.organization">
-            {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
+            {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
           </template>
           <template v-else>
             {{ $t("Vous n'avez pas la permission de modifier cette réutilisation.") }}
@@ -42,26 +42,11 @@
           class="mb-4"
           type="neutral"
           :icon="reuse.private ? RiEyeOffLine : RiEyeLine"
-          :title="$t('Modifier la visibilité de la réutilisation')"
+          :title="reuse.private ? $t('Réutilisation en brouillon') : $t('Réutilisation publique')"
         >
-          <TranslationT
-            v-if="reuse.private"
-            tag="p"
-            keypath="Cette réutilisation est actuellement {status}. Seul vous ou les membres de votre organisation pouvez la voir et y contribuer."
-          >
-            <template #status>
-              <span>{{ $t('privée') }}</span>
-            </template>
-          </TranslationT>
-          <TranslationT
-            v-else
-            tag="p"
-            keypath="Cette réutilisation est actuellement {status}. N'importe qui sur Internet peut voir cette réutilisation."
-          >
-            <template #status>
-              <span>{{ $t('publique') }}</span>
-            </template>
-          </TranslationT>
+          <p>
+            {{ reuse.private ? $t("Seuls vous et les membres de votre organisation pouvez la voir et y contribuer.") : $t("N'importe qui sur Internet peut voir cette réutilisation.") }}
+          </p>
 
           <template #button>
             <BrandedButton
@@ -119,7 +104,7 @@
             type="warning"
             :title="reuse.archived ? $t('Désarchiver la réutilisation') : $t('Archiver la réutilisation')"
           >
-            {{ $t("Une réutilisation archivée n'est plus indexée mais reste accessible aux utilisateurs avec un lien direct.") }}
+            {{ reuse.archived ? $t("Cette réutilisation est archivée : elle n'apparaît plus dans les résultats de recherche, mais reste accessible avec un lien direct.") : $t("Archiver retire la réutilisation des résultats de recherche ; elle reste accessible avec un lien direct.") }}
 
             <template #button>
               <BrandedButton
@@ -167,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
 import { RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import type { Reuse, ReuseTopic, ReuseType } from '@datagouv/components-next'
 

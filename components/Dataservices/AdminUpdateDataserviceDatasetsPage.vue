@@ -11,7 +11,7 @@
         <template #title>
           {{ t(`Trop de jeux de données associés`) }}
         </template>
-        {{ t('Cette API a de nombreux jeux de données associés. La liste des jeux de données n\'est pas éditable manuellement par interface. Au besoin, vous pouvez nous contacter via ') }}
+        {{ t('La liste est trop longue pour être modifiée ici. Pour la changer, contactez') }}
         <a :href="config.public.supportUrl">{{ t('le support') }}</a>.
       </SimpleBanner>
     </div>

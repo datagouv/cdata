@@ -293,13 +293,8 @@
               >
                 <p v-if="dataset.harvest && 'remote_url' in dataset.harvest">
                   {{ $t("Ce jeu de données provient d'un portail externe.") }}
-                  <a
-                    :href="dataset.harvest.remote_url as string"
-                    rel="ugc nofollow noopener"
-                    target="_blank"
-                  >
-                    {{ $t("Voir la source originale.") }}
-                  </a>
+                  <!-- eslint-disable-next-line vue/singleline-html-element-content-newline, vue/max-attributes-per-line -->
+                  <a :href="dataset.harvest.remote_url as string" rel="ugc nofollow noopener" target="_blank">{{ $t("Voir la source originale") }}</a>.
                 </p>
                 <p v-if="hideWarnings">
                   {{

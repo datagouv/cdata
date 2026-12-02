@@ -162,7 +162,7 @@
                 class="fr-mt-4w"
               >
                 <p>
-                  {{ $t('Attention : cette ressource est exposée via une') }}
+                  {{ $t('Cette ressource est exposée via une') }}
                   <CdataLink
                     :to="`/dataservices/${runtimeConfig.public.tabularApiDataserviceId}`"
                     target="_blank"
