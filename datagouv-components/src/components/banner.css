@@ -92,6 +92,14 @@
 :is(.simple-banner, .banner-action) :deep(li) {
   padding: 0;
 }
+/* A table keeps whole words and scrolls sideways in a narrow banner, rather than breaking
+   its words to fit. */
+:is(.simple-banner, .banner-action) :deep(.fr-table) {
+  overflow-x: auto;
+}
+:is(.simple-banner, .banner-action) :deep(table) {
+  overflow-wrap: normal;
+}
 
 /* Links keep the colour of the text and stand out by their weight, with a lighter
    underline that darkens on hover (after Geist project banners).

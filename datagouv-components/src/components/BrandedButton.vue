@@ -131,7 +131,8 @@ const props = withDefaults(defineProps<{
 const slots = useSlots()
 const { t } = useTranslation()
 
-// In a banner (`SimpleBanner`, `BannerAction`), buttons are compact secondary buttons, and
+// In a banner (`SimpleBanner`, `BannerAction`), buttons are compact secondary buttons tinted
+// with the banner's text colour, and
 // a disabled `BannerAction` disables them. A tertiary button asked for in a banner takes the
 // colour of the banner's text.
 const insideBanner = inject(insideBannerKey, false)
@@ -240,6 +241,8 @@ const COLORS: Record<ColorType, string> = {
 
 // Tertiary in a banner: the banner's text colour, and a hover tinted with it
 const BANNER_TERTIARY = 'banner-button border-transparent text-current hover:bg-current/10 active:bg-current/15'
+// Secondary in a banner: tinted with the banner's text colour, on white
+const BANNER_SECONDARY = 'border-current bg-white text-current hover:bg-[color-mix(in_oklab,currentColor_8%,white)] active:bg-[color-mix(in_oklab,currentColor_14%,white)]'
 // Disabled tertiary in a banner: still a tertiary, greyed, so that a disabled banner does
 // not get a heavier button than an active one
 const BANNER_TERTIARY_DISABLED = 'banner-button border-transparent text-new-disabled-text opacity-100'
@@ -279,7 +282,9 @@ const buttonClasses = computed(() => [
   isIconOnlyOnMobile.value ? 'max-sm:min-w-(--btn-h) max-sm:p-0' : '',
   insideBanner && color.value === 'tertiary'
     ? (isDisabled.value ? BANNER_TERTIARY_DISABLED : BANNER_TERTIARY)
-    : (isDisabled.value ? DISABLED : COLORS[color.value]),
+    : (isDisabled.value
+        ? DISABLED
+        : (insideBanner && color.value === 'secondary' ? BANNER_SECONDARY : COLORS[color.value])),
   props.loading ? 'cursor-wait' : (isDisabled.value ? 'cursor-default' : 'cursor-pointer'),
 ])
 
