@@ -14,13 +14,13 @@
     </template>
 
     <template #button>
-      <a
+      <BrandedButton
         v-if="connected !== true || reauthRequired"
-        class="fr-btn fr-btn--sm"
+        :icon="RiLoginBoxLine"
         :href="geopfLoginUrl"
       >
         {{ t('Se connecter') }}
-      </a>
+      </BrandedButton>
       <BrandedButton
         v-else
         :icon="RiLogoutBoxLine"
@@ -35,7 +35,7 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
-import { RiLogoutBoxLine } from '@remixicon/vue'
+import { RiLoginBoxLine, RiLogoutBoxLine } from '@remixicon/vue'
 
 const props = defineProps<{
   // Id, not slug: /geopf/login/ only resolves by id.
