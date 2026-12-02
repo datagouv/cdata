@@ -72,25 +72,19 @@
       </form>
     </template>
     <template v-else-if="'answer' in question">
-      <SimpleBanner
-        type="neutral"
-        title="Explication"
-      >
+      <!-- A message: the answer, then where to go next as a link -->
+      <SimpleBanner type="neutral">
         <MarkdownViewer
           v-if="answerResponse"
           :content="answerResponse"
           follow-links
         />
-        <div
+        <p
           v-if="'button_link' in question"
           class="mt-2"
         >
-          <BrandedButton
-            :href="question.button_link"
-          >
-            {{ question.button_text }}
-          </BrandedButton>
-        </div>
+          <a :href="question.button_link">{{ question.button_text }}</a>
+        </p>
       </SimpleBanner>
     </template>
   </div>

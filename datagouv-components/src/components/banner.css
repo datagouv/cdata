@@ -33,10 +33,11 @@
   --banner-accent: var(--color-new-error);
   --banner-surface: var(--color-new-error-light);
 }
-/* Reserved for restricted access, like the pink tone of `Badge`. */
+/* Reserved for restricted access: the pink of `Badge` for the text, the icon and the
+   border, on white like neutral. */
 :is(.simple-banner, .banner-action)[data-tone="pink"] {
   --banner-accent: var(--color-pink);
-  --banner-surface: var(--color-pink-soft);
+  --banner-surface: var(--color-white, #fff);
 }
 
 :is(.simple-banner__icon, .banner-action__icon) {

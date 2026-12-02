@@ -40,7 +40,7 @@
           Aperçu : les six types
         </h2>
         <p class="text-sm">
-          Les tons de <code>Badge</code>, avec les mêmes couleurs, et les mêmes pour <code>BannerAction</code>, sauf <code>neutral</code>, sur fond blanc pour alléger les nombreuses bannières d’information. <code>pink</code> est réservé à l’accès restreint, avec l’icône du cadenas. Les anciens noms restent acceptés :
+          Les tons de <code>Badge</code>, avec les mêmes couleurs, et les mêmes pour <code>BannerAction</code>, sauf <code>neutral</code> et <code>pink</code>, sur fond blanc pour alléger les bannières d’information et d’accès restreint. <code>pink</code> est réservé à l’accès restreint, avec l’icône du cadenas. Les anciens noms restent acceptés :
           <code>primary-frame</code> devient <code>primary</code>, <code>gray</code> devient <code>neutral</code>.
         </p>
         <div class="space-y-4">
@@ -760,26 +760,21 @@
           Cas particuliers
         </h2>
         <p class="text-sm">
-          Un contenu riche sous un titre (la réponse de la page support), et l’accès restreint : une BannerAction rose (<code>pink</code>), le seul usage de ce type.
+          Une réponse en Markdown suivie d’un lien (la page support), et l’accès restreint : une BannerAction rose (<code>pink</code>) sur fond blanc, le seul usage de ce type.
         </p>
         <div class="space-y-6">
           <div class="max-w-2xl">
-            <SimpleBanner
-              type="neutral"
-              title="Explication"
-            >
+            <SimpleBanner type="neutral">
               <MarkdownViewer
                 :content="supportAnswer"
                 follow-links
               />
-              <div class="mt-2">
-                <BrandedButton href="#contenus-structures">
-                  Publier des données
-                </BrandedButton>
-              </div>
+              <p class="mt-2">
+                <a href="#contenus-structures">Publier des données</a>
+              </p>
             </SimpleBanner>
             <p class="example-source">
-              components/Support/Choices.vue · réponse de la page support : le titre passe dans <code>title</code>
+              components/Support/Choices.vue · réponse de la page support : un message, la réponse puis un lien
             </p>
           </div>
           <div>
