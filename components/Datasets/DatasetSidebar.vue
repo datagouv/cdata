@@ -142,60 +142,58 @@
     </SimpleBanner>
 
     <div v-if="badges.length > 0">
-      <dt
-        class="text-sm text-gray-plain font-bold flex items-center pb-0"
-      >
+      <!-- Same trigger and content as the quality toggletip: the icon and the term in one button,
+           a title, the text and a link in the panel. -->
+      <DescriptionListTerm>
         <Toggletip
+          class="flex"
+          :styled-button="false"
+          button-class="-m-1.5 inline-flex items-center gap-1 rounded-sm border-transparent p-1.5 text-left -outline-offset-2 transition-colors hover:bg-gray-some"
           :button-props="{
-            'class': '-ml-2 mt-px px-2',
             'title': $t('Label'),
             'data-testid': 'label-toggletip-button',
           }"
-          no-margin
         >
-          <template #toggletip="{ close }">
-            <div class="flex justify-between border-b">
-              <h5 class="fr-text--sm fr-my-0 fr-p-2v">
-                {{ $t("Label") }}
-              </h5>
-              <button
-                type="button"
-                :title="$t('Fermer')"
-                class="border-l border-gray-default w-10 text-[1.2rem] flex items-center justify-center"
-                data-testid="label-toggletip-close-button"
-                @click="close"
-              >
-                &times;
-              </button>
-            </div>
-            <div
-              class="py-2 px-4"
+          <RiInformationLine
+            class="size-4 shrink-0 text-gray-secondary"
+            aria-hidden="true"
+          />
+          <span class="text-sm/5 font-normal text-gray-secondary">{{ $t("Label") }}</span>
+          <template #toggletip>
+            <section
+              class="flex flex-col gap-3"
               data-testid="label-toggletip-content"
             >
-              {{
-                $t(
-                  "Certains jeux de données bénéficient d’un ou plusieurs labels reconnus au niveau national, européen ou international.",
-                )
-              }}
-              <br>
-              {{
-                $t(
-                  "Ces labels peuvent signaler une valeur réglementaire ou une importance stratégique.",
-                )
-              }}
-            </div>
-            <div
-              v-if="config.public.guidesLabelsUrl"
-              class="w-full text-right py-2 px-4"
-            >
-              <a :href="config.public.guidesLabelsUrl">{{
-                $t("Voir les labels de données")
-              }}</a>
-            </div>
+              <p class="m-0 text-sm/[22px] font-semibold text-gray-title">
+                {{ $t("Label") }}
+              </p>
+              <p class="m-0 text-sm/[22px] text-gray-title">
+                {{
+                  $t(
+                    "Certains jeux de données bénéficient d’un ou plusieurs labels reconnus au niveau national, européen ou international.",
+                  )
+                }}
+                {{
+                  $t(
+                    "Ces labels peuvent signaler une valeur réglementaire ou une importance stratégique.",
+                  )
+                }}
+              </p>
+              <p
+                v-if="config.public.guidesLabelsUrl"
+                class="m-0 text-sm/[22px] font-medium"
+              >
+                <a
+                  :href="config.public.guidesLabelsUrl"
+                  class="text-gray-title bg-none underline underline-offset-3"
+                >
+                  {{ $t("Voir les labels de données") }}
+                </a>
+              </p>
+            </section>
           </template>
         </Toggletip>
-        {{ $t("Label") }}
-      </dt>
+      </DescriptionListTerm>
       <DescriptionListDetails
         class="flex flex-wrap gap-1"
         data-testid="label-list"
@@ -269,6 +267,7 @@
 
 <script setup lang="ts">
 import { DatasetQuality, DescriptionListDetails, DescriptionListTerm, FormattedDate, LabelTag, SimpleBanner, StatBox, Toggletip, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { RiInformationLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import ContactPoint from '~/components/ContactPoint.vue'

@@ -45,7 +45,7 @@ test('dataset labels have proper tooltips and information', async ({
 
   await page.getByTestId('label-toggletip-button').click()
   await expect(page.getByTestId('label-toggletip-content')).toBeVisible()
-  await page.getByTestId('label-toggletip-close-button').click()
+  await page.keyboard.press('Escape')
   await expect(page.getByTestId('label-toggletip-content')).not.toBeVisible()
 })
 
