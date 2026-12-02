@@ -217,7 +217,7 @@
       <DocSection
         id="ressource"
         title="Métadonnées d'une ressource"
-        description="Dans l'accordéon d'une ressource : URL, URL stable, identifiant, somme de contrôle, dates, taille, type, format et extras, sur deux colonnes. Les valeurs techniques sont en police mono avec copie adjacente."
+        description="Dans l'accordéon d'une ressource : URL, URL stable, identifiant, somme de contrôle, dates, taille, type, format et extras, sur deux colonnes. Les valeurs techniques sont en police mono ; seules l'URL stable, l'identifiant et la somme de contrôle ont une copie, l'URL du fichier changeant à chaque mise à jour. Les extras sont en texte simple, sélectionnable."
       >
         <Metadata :resource="exampleResource" />
       </DocSection>
@@ -247,7 +247,7 @@
       <DocSection
         id="copie"
         title="Copie"
-        description="CopyButton copie une valeur dans le presse-papiers. Après une copie réussie : coche et confirmation pendant deux secondes, annoncées aux lecteurs d'écran. Choisir la variante selon la place disponible et ce que l'on copie."
+        description="CopyButton copie une valeur dans le presse-papiers. Après une copie réussie : coche et confirmation pendant deux secondes, annoncées aux lecteurs d'écran. Proposer une copie seulement pour une valeur réutilisée ailleurs : identifiants, URL de base d'une API, URL stable et liens de téléchargement, somme de contrôle, lien du DOI, codes d'intégration, token. Pas de copie sur une licence, un lien de documentation, l'URL du fichier d'une ressource (elle change à chaque mise à jour) ni sur les extras. Choisir ensuite la variante selon la place disponible."
       >
         <div class="overflow-x-auto">
           <table class="text-sm border-collapse">
@@ -301,7 +301,7 @@
       <DocSection
         id="valeurs-techniques"
         title="Valeurs techniques"
-        description="TechnicalValue affiche un identifiant, une URL ou une somme de contrôle en Geist Mono 13/18 (classe text-technical, variables --text-technical de main.css) : lien éventuel, troncature visuelle si la place manque (la valeur complète reste copiée), copie adjacente."
+        description="TechnicalValue affiche un identifiant, une URL ou une somme de contrôle en Geist Mono 13/18 (classe text-technical, variables --text-technical de main.css) : lien éventuel, troncature visuelle si la place manque, copie adjacente seulement si un libellé de copie est fourni. Sans label, la valeur s'affiche sans bouton : l'URL du fichier ci-dessous en est un exemple."
       >
         <DescriptionList>
           <div>
@@ -599,9 +599,9 @@ const principles = [
   { name: 'Grille', rule: 'Deux colonnes au maximum dans les onglets, une seule dans les métadonnées latérales et les panneaux étroits.' },
   { name: 'Rythme', rule: '16 px entre les lignes partout (onglets, vues latérales, ressource, extras), 24 px entre les colonnes.' },
   { name: 'Ordre', rule: 'L\'identifiant en premier, puis la licence, puis le reste du plus utile au plus technique.' },
-  { name: 'Données techniques', rule: 'Identifiants, URL, sommes de contrôle : Geist Mono 13/18 (text-technical), chiffres tabulaires, troncature visuelle, copie adjacente (TechnicalValue).' },
+  { name: 'Données techniques', rule: 'Identifiants, URL, sommes de contrôle : Geist Mono 13/18 (text-technical), chiffres tabulaires, troncature visuelle, copie adjacente quand la valeur est réutilisée ailleurs (TechnicalValue).' },
   { name: 'Valeur absente', rule: 'Tiret dans les onglets Informations, ligne masquée dans les métadonnées latérales, catégorie masquée si elle est entièrement vide. Seul l\'accès garde une valeur (« Non spécifié »), car son absence est une information.' },
-  { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), ouverts dans l\'onglet courant, copie adjacente à la valeur, focus visible.' },
+  { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), ouverts dans l\'onglet courant, copie seulement pour une valeur réutilisée ailleurs, focus visible.' },
   { name: 'Accordéons', rule: 'Fermés par défaut pour les informations secondaires (techniques, intégration, extras), 16 px de padding vertical.' },
 ]
 
@@ -615,7 +615,7 @@ const copyVariants: Array<{ variant: CopyButtonVariant, text: string, usage: str
   { variant: 'reveal', text: 'demo-dataset', usage: 'Par défaut. Icône seule au repos, libellé révélé au survol et au focus. À côté d\'une valeur dans une liste de métadonnées.' },
   { variant: 'label', text: 'demo-dataset', usage: 'Libellé toujours visible. Quand la copie est l\'action principale du bloc (code d\'intégration, par exemple).' },
   { variant: 'icon', text: 'demo-dataset', usage: 'Icône seule, libellé en infobulle (tooltip=false si le libellé est déjà visible à côté). Dans les titres, les en-têtes et les barres d\'outils denses.' },
-  { variant: 'inline', text: '5c4ae55a634f4117716d5656', usage: 'La valeur elle-même est le bouton, l\'icône apparaît au survol. Pour les valeurs techniques courtes affichées seules (extras).' },
+  { variant: 'inline', text: '5c4ae55a634f4117716d5656', usage: 'La valeur elle-même est le bouton, l\'icône apparaît au survol. Pour une valeur technique courte affichée seule, sans lien.' },
 ]
 
 const { data: dataset, status: datasetStatus } = await useAPI<DatasetV2WithFullObject>('/api/2/datasets/repertoire-national-des-elus-1/', {
@@ -757,6 +757,7 @@ const practices = [
   'Dans un onglet Informations, afficher un tiret (MetadataEmptyValue) pour une métadonnée non renseignée : on voit ce qui manque. Masquer une catégorie entière si aucune de ses métadonnées n\'est renseignée. Dans les métadonnées latérales, masquer la ligne : la colonne doit rester courte.',
   'Ne pas inventer de valeur par défaut (« Inconnu », « 0 », « Aucune ») quand la donnée est absente : un zéro et une absence ne disent pas la même chose. Seule exception : le type d\'accès, toujours affiché (« Non spécifié »), car son absence est une information.',
   'Afficher identifiants, URL et sommes de contrôle avec TechnicalValue : police mono, troncature sur une ligne, valeur complète copiée et lisible au survol. Ne jamais couper une valeur technique en plein milieu sur deux lignes, elle ne serait plus recopiable à la main.',
+  'Proposer une copie seulement pour une valeur qui sert ailleurs (collée dans un script, un appel d\'API, une citation, un message au support) et qui est pénible à recopier : identifiants, URL de base d\'une API, URL stable et liens de téléchargement, somme de contrôle, lien du DOI, codes d\'intégration, token. Pas de copie sur une valeur faite pour être lue (nom d\'une licence, dates, tailles, formats), sur un lien à suivre (documentation, limites d\'appels), sur une valeur qui ne doit pas être réutilisée (URL du fichier d\'une ressource, qui change à chaque mise à jour : copier l\'URL stable) ni sur des valeurs hétérogènes comme les extras, laissées en texte sélectionnable.',
   'Placer la copie à côté de la valeur copiée, avec un libellé qui nomme l\'objet (« Copier l\'identifiant », « Copier le lien du DOI ») et une confirmation qui reprend les mêmes mots (« Identifiant copié ! »).',
   'Libellés courts, sans deux-points, avec une majuscule en début, et le même libellé pour la même donnée sur tous les objets : « Mots-clés », « Date de création », « Dernière mise à jour », « Somme de contrôle » (le type, sha256 par exemple, va dans la valeur). Une date se lit en toutes lettres (« 1 octobre 2026 »), pas en format technique.',
   'Liens explicites : « Consulter la documentation technique » plutôt que « ici » ou une URL nue.',

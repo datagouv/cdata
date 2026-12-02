@@ -57,13 +57,16 @@
         </DescriptionListTerm>
         <DescriptionListDetails class="space-y-1">
           <span v-if="dataservice.rate_limiting">{{ dataservice.rate_limiting }}</span>
-          <TechnicalValue
+          <!-- A documentation page to read: an explicit link, no copy. -->
+          <CdataLink
             v-if="dataservice.rate_limiting_url"
-            :value="dataservice.rate_limiting_url"
             :href="dataservice.rate_limiting_url"
-            :label="$t(`Copier l'URL des limites d'appels`)"
-            :copied-label="$t('URL copiée !')"
-          />
+            external
+            rel="ugc nofollow noopener"
+            class="block bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+          >
+            {{ $t(`Consulter les limites d'appels`) }}
+          </CdataLink>
         </DescriptionListDetails>
       </div>
 

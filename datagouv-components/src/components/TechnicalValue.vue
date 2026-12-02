@@ -9,24 +9,29 @@
       <code><span class="technical-value__text">{{ value }}</span></code>
     </AppLink>
     <CopyButton
-      v-if="href"
+      v-if="href && label"
       class="technical-value__copy"
       :text="copyText ?? value"
-      :label
-      :copied-label
+      :label="label"
+      :copied-label="copiedLabel ?? ''"
       variant="icon"
       size="sm"
       :tooltip="false"
     />
     <CopyButton
-      v-else
+      v-else-if="!href && label"
       :text="copyText ?? value"
-      :label
-      :copied-label
+      :label="label"
+      :copied-label="copiedLabel ?? ''"
       variant="inline"
     >
       <code :title="value"><span class="technical-value__text">{{ value }}</span></code>
     </CopyButton>
+    <code
+      v-else-if="!href"
+      class="technical-value__plain"
+      :title="value"
+    ><span class="technical-value__text">{{ value }}</span></code>
   </span>
 </template>
 
@@ -39,8 +44,10 @@ defineProps<{
   value: string
   copyText?: string
   href?: string | RouteLocationRaw | null
-  label: string
-  copiedLabel: string
+  // Without a label, no copy button: only for values that are read or followed, not reused
+  // elsewhere (see the best practices of /design/metadata).
+  label?: string
+  copiedLabel?: string
 }>()
 </script>
 
@@ -79,6 +86,12 @@ defineProps<{
 .technical-value__link:focus-visible {
   outline: 2px solid var(--color-new-focus);
   outline-offset: 2px;
+}
+.technical-value__plain {
+  color: var(--color-gray-title);
+  font-family: var(--font-mono);
+  font-size: var(--text-technical);
+  line-height: var(--text-technical--line-height);
 }
 .technical-value code {
   display: inline-flex;

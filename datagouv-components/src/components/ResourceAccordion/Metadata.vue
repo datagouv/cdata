@@ -30,11 +30,10 @@ const { t } = useTranslation()
       <div class="min-w-0">
         <DescriptionListTerm>{{ t('URL') }}</DescriptionListTerm>
         <DescriptionListDetails>
+          <!-- No copy: this URL changes with each update, the stable URL below is the one to reuse. -->
           <TechnicalValue
             :value="resource.url"
             :href="resource.url"
-            :label="t('Copier le lien')"
-            :copied-label="t('URL copiée !')"
           />
         </DescriptionListDetails>
       </div>
@@ -61,7 +60,7 @@ const { t } = useTranslation()
           <TechnicalValue
             :value="resource.latest"
             :href="resource.latest"
-            :label="t('Copier le lien stable')"
+            :label="t(`Copier l'URL stable`)"
             :copied-label="t('URL stable copiée !')"
           />
         </DescriptionListDetails>
@@ -72,7 +71,7 @@ const { t } = useTranslation()
           <TechnicalValue
             :value="resource.id"
             :label="t(`Copier l'identifiant`)"
-            :copied-label="t('ID copié !')"
+            :copied-label="t('Identifiant copié !')"
           />
         </DescriptionListDetails>
       </div>

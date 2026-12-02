@@ -46,17 +46,9 @@
               {{ key }}
             </DescriptionListTerm>
             <DescriptionListDetails>
-              <CopyButton
-                class="max-w-full"
-                :text="display(value)"
-                :label="t('Copier {key}', { key })"
-                :copied-label="t('Valeur copiée !')"
-                variant="inline"
-              >
-                <span class="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-                  {{ display(value) }}
-                </span>
-              </CopyButton>
+              <!-- Plain, selectable text: extras mix identifiers, dates, booleans and JSON, a copy
+                   button on each of them would mostly be noise. -->
+              <span class="font-mono text-technical">{{ display(value) }}</span>
             </DescriptionListDetails>
           </div>
         </DescriptionList>
@@ -74,7 +66,6 @@ import {
 } from '@headlessui/vue'
 import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import BrandedButton from './BrandedButton.vue'
-import CopyButton from './CopyButton.vue'
 import DescriptionList from './DescriptionList.vue'
 import DescriptionListDetails from './DescriptionListDetails.vue'
 import DescriptionListTerm from './DescriptionListTerm.vue'

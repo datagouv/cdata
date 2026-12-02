@@ -14,14 +14,17 @@
       <div>
         <DescriptionListTerm>{{ t('Licence') }}</DescriptionListTerm>
         <DescriptionListDetails>
-          <TechnicalValue
-            v-if="dataset.license"
-            :value="dataset.license.title"
-            :href="dataset.license.url"
-            :copy-text="dataset.license.url || dataset.license.title"
-            :label="t('Copier la licence')"
-            :copied-label="t('Licence copiée !')"
-          />
+          <!-- A license is read, not reused elsewhere: a link to its text, no copy. -->
+          <AppLink
+            v-if="dataset.license?.url"
+            :to="dataset.license.url"
+            class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+          >
+            {{ dataset.license.title }}
+          </AppLink>
+          <template v-else-if="dataset.license">
+            {{ dataset.license.title }}
+          </template>
           <MetadataEmptyValue v-else />
         </DescriptionListDetails>
       </div>
@@ -56,6 +59,7 @@ import type { DatasetV2WithFullObject } from '../../types/datasets'
 import DescriptionList from '../DescriptionList.vue'
 import DescriptionListTerm from '../DescriptionListTerm.vue'
 import DescriptionListDetails from '../DescriptionListDetails.vue'
+import AppLink from '../AppLink.vue'
 import TechnicalValue from '../TechnicalValue.vue'
 import Tag from '../Tag.vue'
 import MetadataSection from './MetadataSection.vue'

@@ -65,13 +65,17 @@
         {{ $t("Licence") }}
       </DescriptionListTerm>
       <DescriptionListDetails>
-        <TechnicalValue
-          :value="dataset.license.title"
+        <!-- A license is read, not reused elsewhere: a link to its text, no copy. -->
+        <CdataLink
+          v-if="dataset.license.url"
           :href="dataset.license.url"
-          :copy-text="dataset.license.url || dataset.license.title"
-          :label="$t('Copier la licence')"
-          :copied-label="$t('Licence copiée !')"
-        />
+          class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+        >
+          {{ dataset.license.title }}
+        </CdataLink>
+        <template v-else>
+          {{ dataset.license.title }}
+        </template>
       </DescriptionListDetails>
     </div>
 
@@ -273,7 +277,7 @@
 </template>
 
 <script setup lang="ts">
-import { DatasetQuality, DescriptionListDetails, DescriptionListTerm, FormattedDate, LabelTag, SimpleBanner, StatBox, TechnicalValue, Toggletip, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { DatasetQuality, DescriptionListDetails, DescriptionListTerm, FormattedDate, LabelTag, SimpleBanner, StatBox, Toggletip, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import { RiExternalLinkLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
