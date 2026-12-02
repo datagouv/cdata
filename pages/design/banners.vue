@@ -138,7 +138,7 @@
               type="neutral"
               label="Lecture seule"
             >
-              Demandez à un administrateur de Observatoire des territoires de vous donner accès à ce jeu de données.
+              Demandez à un administrateur de l’organisation Observatoire des territoires de vous donner accès à ce jeu de données.
             </SimpleBanner>
             <p class="example-source">
               label · un ou deux mots devant le texte (pages d’administration en lecture seule)
@@ -185,7 +185,7 @@
                   type="warning"
                   title="Archiver le jeu de données"
                 >
-                  Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.
+                  Archiver retire le jeu de données des résultats de recherche ; il reste accessible avec un lien direct.
                   <template #button>
                     <BrandedButton>
                       Archiver
@@ -198,7 +198,7 @@
                   type="warning"
                   title="Archiver le jeu de données"
                 >
-                  Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.
+                  Archiver retire le jeu de données des résultats de recherche ; il reste accessible avec un lien direct.
                   <template #button>
                     <BrandedButton>
                       Archiver
@@ -276,11 +276,11 @@
               href="https://example.org"
               rel="ugc nofollow noopener"
               target="_blank"
-            >Voir la source originale.</a>
+            >Voir la source originale</a>.
           </SimpleBanner>
           <SimpleBanner type="warning">
             Ne signalez qu’en cas d’inquiétude sérieuse.
-            <a href="#liens">Voir nos modalités d'utilisation.</a>
+            <a href="#liens">Voir nos modalités d'utilisation</a>.
           </SimpleBanner>
           <SimpleBanner type="danger">
             La connexion a échoué.
@@ -300,9 +300,9 @@
         </div>
       </section>
 
-      <!-- primary -->
+      <!-- information -->
       <section
-        id="primary"
+        id="information"
         data-testid="simple-banner-primary"
       >
         <h2 class="!mb-1">
@@ -325,7 +325,7 @@
               type="neutral"
               class="mb-4"
             >
-              Il est important d’associer tous les jeux de données utilisés, car cela permet de comprendre les croisements qui ont été nécessaires et d’améliorer la visibilité de votre réutilisation.
+              Associez tous les jeux de données utilisés : cela aide à comprendre les croisements nécessaires et améliore la visibilité de votre réutilisation.
             </SimpleBanner>
             <p class="example-source">
               components/Dataservices/New/Step2AddDatasets.vue · texte simple (l’icône posée à la main est retirée)
@@ -346,7 +346,7 @@
                 <template #link>
                   <a
                     target="_blank"
-                    href="#primary"
+                    href="#information"
                   >Visiter notre forum</a>
                 </template>
               </TranslationT>
@@ -361,7 +361,7 @@
               class="mb-4"
               label="Lecture seule"
             >
-              Demandez à un administrateur de Observatoire des territoires de vous donner accès à ce jeu de données.
+              Demandez à un administrateur de l’organisation Observatoire des territoires de vous donner accès à ce jeu de données.
             </SimpleBanner>
             <p class="example-source">
               components/Datasets/AdminUpdateDatasetPage.vue (et pages API, réutilisation) · libellé court
@@ -372,7 +372,7 @@
               Vous consultez une ressource spécifique.
               <template #button>
                 <BrandedButton
-                  href="#primary"
+                  href="#information"
                 >
                   Voir toutes les ressources
                 </BrandedButton>
@@ -386,9 +386,9 @@
             <SimpleBanner
               type="neutral"
               class="mb-4"
-              title="Qu’est-ce qu’un jeu de données ?"
+              title="Qu'est-ce qu'un jeu de données ?"
             >
-              Sur data.gouv.fr un jeu de données est un ensemble de fichiers.
+              Sur data.gouv.fr, un jeu de données est un ensemble de fichiers.
             </SimpleBanner>
             <p class="example-source">
               components/Datasets/DescribeDataset.vue (et 10 autres étapes de publication) · bannière pédagogique : l’illustration laisse place à une bannière d’information avec titre
@@ -413,7 +413,7 @@
               Direction interministérielle du numérique · Service public
             </SimpleBanner>
             <SimpleBanner type="warning">
-              Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr
+              Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.
             </SimpleBanner>
             <p class="example-source">
               components/Organization/New/Step2DescribeOrganization.vue · résultat de la vérification du SIRET, sous le champ (avant, un bloc gris centré fait à la main)
@@ -433,9 +433,9 @@
         </div>
       </section>
 
-      <!-- primary-frame -->
+      <!-- colonne jeu de données -->
       <section
-        id="primary-frame"
+        id="colonne-jdd"
         data-testid="simple-banner-dataset-sidebar"
       >
         <h2 class="!mb-1">
@@ -456,7 +456,7 @@
                   href="https://example.org"
                   rel="ugc nofollow noopener"
                   target="_blank"
-                >Voir la source originale.</a>
+                >Voir la source originale</a>.
               </p>
               <p>
                 La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
@@ -520,7 +520,7 @@
           SimpleBanner · warning
         </h2>
         <p class="text-sm">
-          Avertissement (34 usages) : recommandations des formulaires, responsabilité, signalement, données indisponibles.
+          Avertissement (31 usages) : recommandations des formulaires, responsabilité, signalement, données indisponibles.
         </p>
         <div class="space-y-6">
           <div class="max-w-xl">
@@ -561,9 +561,8 @@
               type="warning"
             >
               Ne signalez qu’en cas d’inquiétude sérieuse.
-              <CdataLink to="/pages/legal/cgu/">
-                Voir nos modalités d'utilisation.
-              </CdataLink>
+              <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
+              <CdataLink to="/pages/legal/cgu/">Voir nos modalités d'utilisation</CdataLink>.
             </SimpleBanner>
             <p class="example-source">
               components/Spam/ReportModal.vue · texte + lien interne : garde maintenant son icône
@@ -580,7 +579,7 @@
           <div class="max-w-xl">
             <SimpleBanner type="warning">
               <template #title>
-                Copiez ce token maintenant, il ne sera plus affiché.
+                Copiez ce token maintenant : il ne sera plus affiché.
               </template>
               <div class="flex items-center gap-2">
                 <code class="text-sm break-all">dgv_7c1e94a2b3f04d5e8a6b9c0d1e2f3a4b</code>
@@ -650,12 +649,12 @@
           SimpleBanner · success
         </h2>
         <p class="text-sm">
-          Réussite (3 usages) : confirmations d’envoi d’email.
+          Réussite (11 usages) : fins de parcours de publication, envois d’e-mail, SIRET vérifié.
         </p>
         <div class="max-w-xl space-y-6">
           <div>
             <SimpleBanner type="success">
-              Un email vous a été envoyé afin de confirmer votre adresse email.
+              Nous vous avons envoyé un e-mail pour confirmer votre adresse.
             </SimpleBanner>
             <p class="example-source">
               pages/register.vue (et resend-confirm-email.vue) · après inscription
@@ -681,7 +680,7 @@
           SimpleBanner · danger
         </h2>
         <p class="text-sm">
-          Erreur (20 usages) : erreurs de connexion et de compte, échecs de génération, erreurs de chargement.
+          Erreur (27 usages) : erreurs de connexion et de compte, échecs de génération, erreurs de chargement.
         </p>
         <div class="space-y-6">
           <div class="max-w-xl">
@@ -690,7 +689,7 @@
               class="mb-4"
             >
               <p>
-                Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas l’enregistrer sans les écraser.
+                Les séries n'ont pas toutes le même type ou le même filtre. Publier depuis ce formulaire leur donnerait à toutes le même.
               </p>
             </SimpleBanner>
             <BannerAction
@@ -757,7 +756,7 @@
 
       <!-- gray et pink -->
       <section
-        id="gray-pink"
+        id="contenus-structures"
         data-testid="simple-banner-gray-pink"
       >
         <h2 class="!mb-1">
@@ -777,7 +776,7 @@
                 follow-links
               />
               <div class="mt-2">
-                <BrandedButton href="#gray-pink">
+                <BrandedButton href="#contenus-structures">
                   Publier des données
                 </BrandedButton>
               </div>
@@ -824,7 +823,7 @@
           BannerAction
         </h2>
         <p class="text-sm">
-          Message avec une action (41 usages), surtout dans les pages d’administration : visibilité, archivage, restauration, suppression, transfert.
+          Message avec une action (42 usages), surtout dans les pages d’administration : visibilité, archivage, restauration, suppression, transfert.
         </p>
         <div class="space-y-6">
           <div>
@@ -832,16 +831,11 @@
               class="mb-4"
               type="neutral"
               :icon="RiEyeLine"
-              title="Modifier la visibilité du jeu de données"
+              title="Jeu de données public"
             >
-              <TranslationT
-                tag="p"
-                keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
-              >
-                <template #status>
-                  <span>public</span>
-                </template>
-              </TranslationT>
+              <p>
+                N'importe qui sur Internet peut voir ce jeu de données.
+              </p>
               <template #button>
                 <BrandedButton>
                   Passer en brouillon
@@ -914,7 +908,7 @@
               class="mb-4"
               title="Archiver le jeu de données"
             >
-              Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.
+              Archiver retire le jeu de données des résultats de recherche ; il reste accessible avec un lien direct.
               <template #button>
                 <BrandedButton>
                   Archiver
@@ -1306,16 +1300,11 @@
                 <BannerAction
                   type="neutral"
                   :icon="RiEyeOffLine"
-                  title="Modifier la visibilité du jeu de données"
+                  title="Jeu de données en brouillon"
                 >
-                  <TranslationT
-                    tag="p"
-                    keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer."
-                  >
-                    <template #status>
-                      <span>privé</span>
-                    </template>
-                  </TranslationT>
+                  <p>
+                    Seuls vous et les membres de votre organisation pouvez le voir et y contribuer.
+                  </p>
                   <template #button>
                     <BrandedButton>Publier le jeu de données</BrandedButton>
                   </template>
@@ -1328,16 +1317,11 @@
                 <BannerAction
                   type="neutral"
                   :icon="RiEyeLine"
-                  title="Modifier la visibilité du jeu de données"
+                  title="Jeu de données public"
                 >
-                  <TranslationT
-                    tag="p"
-                    keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
-                  >
-                    <template #status>
-                      <span>public</span>
-                    </template>
-                  </TranslationT>
+                  <p>
+                    N'importe qui sur Internet peut voir ce jeu de données.
+                  </p>
                   <template #button>
                     <BrandedButton>Passer en brouillon</BrandedButton>
                   </template>
@@ -1350,17 +1334,12 @@
                 <BannerAction
                   type="neutral"
                   :icon="RiEyeLine"
-                  title="Modifier la visibilité du jeu de données"
+                  title="Jeu de données public"
                   disabled
                 >
-                  <TranslationT
-                    tag="p"
-                    keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
-                  >
-                    <template #status>
-                      <span>public</span>
-                    </template>
-                  </TranslationT>
+                  <p>
+                    N'importe qui sur Internet peut voir ce jeu de données.
+                  </p>
                   <p>
                     Un jeu de données porteur d’un DOI ne peut plus repasser en brouillon.
                   </p>
@@ -1374,9 +1353,8 @@
               <div>
                 <h4>Ce qu’elle contient</h4>
                 <ul>
-                  <li>un titre fixe</li>
-                  <li>l’état actuel dans une phrase</li>
-                  <li>la conséquence de l’état</li>
+                  <li>un titre qui dit l’état (public ou brouillon), avec l’œil ou l’œil barré</li>
+                  <li>la conséquence de l’état, en une phrase</li>
                   <li>la raison du verrou, quand il y a un DOI</li>
                   <li>l’action, dont le libellé change avec l’état</li>
                 </ul>
@@ -1384,7 +1362,6 @@
               <div>
                 <h4>À trancher</h4>
                 <ul>
-                  <li>Le titre « Modifier la visibilité » décrit l’action, pas l’état : afficher plutôt « Public » ou « Brouillon » ?</li>
                   <li>Verrouillé par un DOI, faut-il encore montrer une action désactivée, ou seulement l’état et la raison ?</li>
                 </ul>
               </div>
@@ -1531,7 +1508,7 @@
                       href="https://example.org"
                       rel="ugc nofollow noopener"
                       target="_blank"
-                    >Voir la source originale.</a>
+                    >Voir la source originale</a>.
                   </p>
                   <p>
                     La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
@@ -1558,7 +1535,7 @@
                       href="https://example.org"
                       rel="ugc nofollow noopener"
                       target="_blank"
-                    >Voir la source originale.</a>
+                    >Voir la source originale</a>.
                   </p>
                 </SimpleBanner>
               </div>
@@ -1835,7 +1812,7 @@
                   type="neutral"
                   title="Provenance"
                 >
-                  <p>Ce jeu de données provient d’un portail externe. <a href="#bonnes-pratiques">Voir la source originale.</a></p>
+                  <p>Ce jeu de données provient d’un portail externe. <a href="#bonnes-pratiques">Voir la source originale</a>.</p>
                   <p>Consulter ce jeu de données sur <a href="#bonnes-pratiques">ecologie.data.gouv.fr</a> pour bénéficier d’informations supplémentaires.</p>
                 </SimpleBanner>
               </div>
@@ -1844,7 +1821,7 @@
                   À éviter
                 </p>
                 <SimpleBanner type="neutral">
-                  Ce jeu de données provient d’un portail externe. <a href="#bonnes-pratiques">Voir la source originale.</a>
+                  Ce jeu de données provient d’un portail externe. <a href="#bonnes-pratiques">Voir la source originale</a>.
                 </SimpleBanner>
                 <SimpleBanner type="warning">
                   La qualité des métadonnées peut être trompeuse.
@@ -1903,12 +1880,12 @@ const summary = [
   { id: 'usage', label: 'Quand utiliser quoi' },
   { id: 'options', label: 'Options' },
   { id: 'liens', label: 'Liens' },
-  { id: 'primary', label: 'Information' },
-  { id: 'primary-frame', label: 'Colonne jeu de données' },
+  { id: 'information', label: 'Information' },
+  { id: 'colonne-jdd', label: 'Colonne jeu de données' },
   { id: 'warning', label: 'warning' },
   { id: 'success', label: 'success' },
   { id: 'danger', label: 'danger' },
-  { id: 'gray-pink', label: 'Contenus structurés' },
+  { id: 'contenus-structures', label: 'Contenus structurés' },
   { id: 'banner-action', label: 'BannerAction' },
   { id: 'chargees', label: 'Les plus chargées' },
   { id: 'bonnes-pratiques', label: 'Bonnes pratiques' },
@@ -1926,6 +1903,7 @@ const tabularOpen = ref(true)
 <style scoped>
 .heavy {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--spacing) * 3);
 }
 .heavy__title {
@@ -1934,6 +1912,7 @@ const tabularOpen = ref(true)
 }
 .heavy__states {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--spacing) * 6);
   max-width: 56rem;
 }
