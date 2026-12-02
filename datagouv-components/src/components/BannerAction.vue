@@ -46,11 +46,12 @@
 
 <script lang="ts">
 import { computed, provide, toRef, type Component, type InjectionKey } from 'vue'
-import { RiAlertLine, RiCheckboxCircleLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/vue'
+import { RiAlertLine, RiCheckboxCircleLine, RiErrorWarningLine, RiInformationLine, RiLockLine } from '@remixicon/vue'
 import { bannerDisabledKey, insideBannerKey } from './bannerContext'
 
-// Same tones as `SimpleBanner`. `primary` is kept for compatibility: information uses `neutral`.
-type BannerActionType = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
+// Same tones as `SimpleBanner`: `primary` invites to do something useful, `pink` is reserved
+// for restricted access.
+type BannerActionType = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'pink'
 
 /** @deprecated No component reads it any more: use `insideBannerKey` and `bannerDisabledKey`. */
 export const bannerActionTypeKey = Symbol() as InjectionKey<BannerActionType>
@@ -82,6 +83,7 @@ const icons: Record<BannerActionType, Component> = {
   success: RiCheckboxCircleLine,
   warning: RiAlertLine,
   danger: RiErrorWarningLine,
+  pink: RiLockLine,
 }
 const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type] : props.icon)
 </script>

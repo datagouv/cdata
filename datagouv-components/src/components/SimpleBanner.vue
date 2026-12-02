@@ -49,14 +49,14 @@
 
 <script setup lang="ts">
 import { computed, provide, ref, type Component } from 'vue'
-import { RiAlertLine, RiCheckboxCircleLine, RiErrorWarningLine, RiInformationLine } from '@remixicon/vue'
+import { RiAlertLine, RiCheckboxCircleLine, RiErrorWarningLine, RiInformationLine, RiLockLine } from '@remixicon/vue'
 import { bannerDisabledKey, insideBannerKey } from './bannerContext'
 
 // The banner tones are the status tones of `Badge`, with the same colours.
-// `primary` is kept for compatibility: information uses `neutral`.
-type SimpleBannerTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
-// Former names, still accepted: `primary-frame` is now `primary`, `gray` and `pink` are now `neutral`.
-type DeprecatedSimpleBannerType = 'primary-frame' | 'gray' | 'pink'
+// `primary` invites to do something useful; `pink` is reserved for restricted access.
+type SimpleBannerTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'pink'
+// Former names, still accepted: `primary-frame` is now `primary`, `gray` is now `neutral`.
+type DeprecatedSimpleBannerType = 'primary-frame' | 'gray'
 
 const props = withDefaults(defineProps<{
   type: SimpleBannerTone | DeprecatedSimpleBannerType
@@ -90,7 +90,6 @@ provide(bannerDisabledKey, ref(false))
 const deprecatedTypes: Record<DeprecatedSimpleBannerType, SimpleBannerTone> = {
   'primary-frame': 'primary',
   'gray': 'neutral',
-  'pink': 'neutral',
 }
 const tone = computed<SimpleBannerTone>(() => deprecatedTypes[props.type as DeprecatedSimpleBannerType] ?? props.type)
 
@@ -100,6 +99,7 @@ const icons: Record<SimpleBannerTone, Component> = {
   success: RiCheckboxCircleLine,
   warning: RiAlertLine,
   danger: RiErrorWarningLine,
+  pink: RiLockLine,
 }
 const resolvedIcon = computed(() => props.icon === undefined ? icons[tone.value] : props.icon)
 </script>
