@@ -107,7 +107,7 @@
           Règles
         </h3>
         <ul class="text-sm max-w-3xl space-y-1">
-          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> reste accepté pour les projets qui l’utilisent, mais l’information passe par <code>neutral</code>.</li>
+          <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> pour une recommandation qu’on veut mettre en avant, comme la sécurité du compte ; l’information courante passe par <code>neutral</code>.</li>
           <li><strong>Un sujet, une bannière</strong> : trois bannières empilées signalent un problème d’organisation de la page, pas de rédaction.</li>
           <li><strong>Une seule action</strong> par bannière ; une action secondaire devient un lien dans le texte.</li>
           <li><strong>Pas de bouton de fermeture</strong> : la bannière disparaît quand la situation change.</li>
@@ -205,7 +205,7 @@
               </div>
             </div>
             <p class="example-source">
-              pas de taille à choisir · la même bannière s’adapte à la largeur qu’on lui donne : au-dessous de 420 px, marges et espacements se resserrent et l’action passe sous le texte
+              pas de taille à choisir · la même bannière s’adapte à la largeur qu’on lui donne : au-dessous de 420 px pour une SimpleBanner, de 560 px pour une BannerAction (son texte partage la largeur avec l’action), marges et espacements se resserrent et l’action passe sous le texte
             </p>
           </div>
           <div>
@@ -383,7 +383,7 @@
           <div>
             <SimpleBanner
               type="success"
-              title="Votre jeu de données est maintenant créé !"
+              title="Votre jeu de données a été créé !"
             >
               Vous pouvez maintenant le publier ou le sauvegarder en brouillon.
             </SimpleBanner>
@@ -541,34 +541,9 @@
               components/Spam/ReportModal.vue · texte + lien interne : garde maintenant son icône
             </p>
           </div>
-          <div class="max-w-xl">
-            <SimpleBanner
-              type="warning"
-              class="mb-4"
-            >
-              <p>
-                Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas l’enregistrer sans les écraser.
-              </p>
-            </SimpleBanner>
-            <BannerAction
-              type="warning"
-              role="alert"
-            >
-              Le titre et la description sont obligatoires pour enregistrer le graphique.
-              À compléter : titre et description.
-              <template #button>
-                <BrandedButton>
-                  Compléter
-                </BrandedButton>
-              </template>
-            </BannerAction>
-            <p class="example-source">
-              components/Charts/ChartConfigurator.vue · pied du formulaire de graphique : un message et une action, donc une BannerAction
-            </p>
-          </div>
           <div>
             <SimpleBanner type="warning">
-              Aucun schéma n'a été sélectionné. Veuillez retourner à l'étape précédente.
+              Aucun schéma n'a été sélectionné. Revenez à l'étape précédente pour en choisir un.
             </SimpleBanner>
             <p class="example-source">
               components/Datasets/Structured/Step2Sheet.vue · étape bloquée
@@ -682,6 +657,31 @@
         </p>
         <div class="space-y-6">
           <div class="max-w-xl">
+            <SimpleBanner
+              type="danger"
+              class="mb-4"
+            >
+              <p>
+                Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas l’enregistrer sans les écraser.
+              </p>
+            </SimpleBanner>
+            <BannerAction
+              type="danger"
+              role="alert"
+            >
+              Le titre et la description sont obligatoires pour enregistrer le graphique.
+              À compléter : titre et description.
+              <template #button>
+                <BrandedButton>
+                  Compléter
+                </BrandedButton>
+              </template>
+            </BannerAction>
+            <p class="example-source">
+              components/Charts/ChartConfigurator.vue · panneau de publication des graphiques : la publication est bloquée tant que ce n’est pas corrigé, donc danger ; un message et une action, donc une BannerAction
+            </p>
+          </div>
+          <div class="max-w-xl">
             <SimpleBanner type="danger">
               Adresse email ou mot de passe invalide.
             </SimpleBanner>
@@ -694,7 +694,7 @@
               type="danger"
               class="mt-2"
             >
-              Une erreur est survenue lors de la génération des mots-clés. Veuillez réessayer ou signaler le problème.
+              La génération des mots-clés a échoué. Réessayez ou signalez le problème.
             </SimpleBanner>
             <p class="example-source">
               components/Datasets/DescribeDataset.vue (et DescribeReuse, DescribeDataservice) · échec de l’assistant
@@ -713,7 +713,7 @@
               type="danger"
               role="alert"
               class="mb-4"
-              title="Des erreurs sont survenues"
+              title="Corrigez ces 2 points pour continuer"
             >
               <ul>
                 <li>La colonne « date » contient des valeurs qui ne sont pas des dates.</li>
@@ -984,6 +984,585 @@
               components/Datasets/FileEditModal.vue · colonne étroite : le bouton passe sous le texte
             </p>
           </div>
+          <div>
+            <BannerAction
+              type="primary"
+              title="Authentification deux facteurs"
+            >
+              Configurer l'authentification deux facteurs
+              <template #button>
+                <BrandedButton :icon="RiShieldCheckLine">
+                  Configurer l'authentification deux facteurs
+                </BrandedButton>
+              </template>
+            </BannerAction>
+            <p class="example-source">
+              components/User/AdminUserProfilePage.vue (et « Se connecter uniquement avec ProConnect ») · primary : une recommandation de sécurité mise en avant ; le texte répète le libellé du bouton
+            </p>
+          </div>
+        </div>
+      </section>
+      <!-- Les plus chargées -->
+      <section
+        id="chargees"
+        data-testid="banner-heaviest"
+      >
+        <h2 class="!mb-1">
+          Les bannières les plus chargées
+        </h2>
+        <p class="text-sm max-w-3xl">
+          Les six bannières qui portent le plus d’éléments, dans leurs différents états, pour décider au cas par cas ce qu’on garde, ce qu’on déplace et ce qu’on retire. Sous chaque bannière : ce qu’elle contient et les points à trancher.
+        </p>
+        <div class="space-y-12">
+          <!-- 1. Rapport du tableur -->
+          <article class="heavy">
+            <h3 class="heavy__title">
+              1. Rapport de validation du tableur
+            </h3>
+            <p class="example-source">
+              components/Datasets/TabularEditor.client.vue · BannerAction, type danger ou warning selon les erreurs
+            </p>
+            <div class="heavy__states">
+              <div>
+                <p class="heavy__state">
+                  Erreurs dans les lignes (danger), tableau déplié
+                </p>
+                <BannerAction type="danger">
+                  <template #title>
+                    <button
+                      type="button"
+                      class="flex items-center gap-1 text-left"
+                      :aria-expanded="tabularOpen"
+                      @click="tabularOpen = !tabularOpen"
+                    >
+                      3 erreurs trouvées dans le fichier
+                      <RiArrowDownSLine
+                        class="size-4 shrink-0 transition-transform"
+                        :class="{ 'rotate-180': tabularOpen }"
+                      />
+                    </button>
+                  </template>
+                  2 colonnes ne sont pas reconnues par le schéma : « date_maj », « commentaire ».
+                  <div
+                    v-if="tabularOpen"
+                    class="fr-table mt-1 fr-mb-0"
+                  >
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Ligne</th>
+                          <th>Colonne</th>
+                          <th>Type</th>
+                          <th>Erreur</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>12</td>
+                          <td>siret</td>
+                          <td>Format</td>
+                          <td>Le SIRET doit contenir 14 chiffres.</td>
+                        </tr>
+                        <tr>
+                          <td>27</td>
+                          <td>date</td>
+                          <td>Type</td>
+                          <td>« 31/02/2024 » n’est pas une date.</td>
+                        </tr>
+                        <tr>
+                          <td>27</td>
+                          <td>commune</td>
+                          <td>Obligatoire</td>
+                          <td>La valeur est obligatoire.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p class="mt-2">
+                      Seules les 50 premières erreurs sont affichées.
+                    </p>
+                  </div>
+                  <template #button>
+                    <BrandedButton>Changer de schéma</BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="heavy__state">
+                  Colonnes non reconnues seulement (warning)
+                </p>
+                <BannerAction type="warning">
+                  <template #title>
+                    Le fichier est conforme, mais 2 colonnes ne sont pas reconnues
+                  </template>
+                  « date_maj » et « commentaire » ne font pas partie du schéma.
+                  <template #button>
+                    <BrandedButton>Changer de schéma</BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+            </div>
+            <div class="heavy__notes">
+              <div>
+                <h4>Ce qu’elle contient</h4>
+                <ul>
+                  <li>un titre qui est aussi le bouton du dépliant</li>
+                  <li>une phrase sur les colonnes non reconnues</li>
+                  <li>un tableau de 4 colonnes, jusqu’à 50 lignes</li>
+                  <li>une note de troncature</li>
+                  <li>l’action « Changer de schéma »</li>
+                </ul>
+              </div>
+              <div>
+                <h4>À trancher</h4>
+                <ul>
+                  <li>Le tableau d’erreurs a-t-il sa place dans une bannière, ou sous elle, dans le contenu de l’étape ?</li>
+                  <li>Un titre qui sert de bouton de dépliant : garder, ou un lien « Voir les erreurs » dans le texte ?</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- 2. Signalements -->
+          <article class="heavy">
+            <h3 class="heavy__title">
+              2. Signalement en attente
+            </h3>
+            <p class="example-source">
+              components/Spam/PendingReportsBanner.vue · BannerAction warning, en haut des pages d’administration d’un contenu signalé
+            </p>
+            <div class="heavy__states">
+              <div>
+                <p class="heavy__state">
+                  Tous les éléments (administrateur du site, jeu de données avec DOI)
+                </p>
+                <BannerAction type="warning">
+                  <template #title>
+                    Signalé : Contenu indésirable
+                  </template>
+                  <div class="mb-1">
+                    Ce jeu de données contient des liens publicitaires.
+                  </div>
+                  <div>Signalé il y a 2 jours par <strong>Camille Martin</strong></div>
+                  <div class="mt-1">
+                    <a href="#chargees">Voir les 3 signalements en attente</a>
+                  </div>
+                  <div class="mt-1">
+                    Porteur d’un DOI : ce jeu de données ne peut être ni caché ni supprimé, seulement archivé.
+                  </div>
+                  <div class="mt-1 flex flex-wrap gap-x-2">
+                    <span>Autres actions&nbsp;:</span>
+                    <button
+                      type="button"
+                      class="banner-link"
+                    >
+                      Cacher l’objet
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      class="banner-link"
+                    >
+                      Supprimer l’objet
+                    </button>
+                  </div>
+                  <template #button>
+                    <BrandedButton :icon="RiCheckLine">
+                      Rejeter le signalement
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="heavy__state">
+                  Le cas le plus courant (un seul signalement, sans DOI)
+                </p>
+                <BannerAction type="warning">
+                  <template #title>
+                    Signalé : Contenu indésirable
+                  </template>
+                  <div class="mb-1">
+                    Ce jeu de données contient des liens publicitaires.
+                  </div>
+                  <div>Signalé il y a 2 jours par <strong>Camille Martin</strong></div>
+                  <template #button>
+                    <BrandedButton :icon="RiCheckLine">
+                      Rejeter le signalement
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+            </div>
+            <div class="heavy__notes">
+              <div>
+                <h4>Ce qu’elle contient</h4>
+                <ul>
+                  <li>un titre avec la raison du signalement</li>
+                  <li>le message de la personne qui signale</li>
+                  <li>la date et l’auteur, avec son avatar</li>
+                  <li>un lien vers les autres signalements</li>
+                  <li>une ligne sur le verrou du DOI</li>
+                  <li>deux actions secondaires en liens : cacher, supprimer</li>
+                  <li>l’action « Rejeter le signalement »</li>
+                </ul>
+              </div>
+              <div>
+                <h4>À trancher</h4>
+                <ul>
+                  <li>Cacher et supprimer : rester dans la bannière, ou seulement sur la page de modération ?</li>
+                  <li>La ligne sur le DOI : utile ici, ou suffit-il que « Cacher » et « Supprimer » n’apparaissent pas ?</li>
+                  <li>Plusieurs signalements : n’afficher que le lien, sans le détail du premier ?</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- 3. Visibilité -->
+          <article class="heavy">
+            <h3 class="heavy__title">
+              3. Visibilité du jeu de données
+            </h3>
+            <p class="example-source">
+              components/Datasets/AdminUpdateDatasetPage.vue (et API, réutilisation) · BannerAction neutral, désactivée quand un DOI la verrouille
+            </p>
+            <div class="heavy__states">
+              <div>
+                <p class="heavy__state">
+                  Brouillon
+                </p>
+                <BannerAction
+                  type="neutral"
+                  title="Modifier la visibilité du jeu de données"
+                >
+                  <TranslationT keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer.">
+                    <template #status>
+                      <strong>privé</strong>
+                    </template>
+                  </TranslationT>
+                  <template #button>
+                    <BrandedButton>Publier le jeu de données</BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="heavy__state">
+                  Public
+                </p>
+                <BannerAction
+                  type="neutral"
+                  title="Modifier la visibilité du jeu de données"
+                >
+                  <TranslationT keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données.">
+                    <template #status>
+                      <strong>public</strong>
+                    </template>
+                  </TranslationT>
+                  <template #button>
+                    <BrandedButton>Passer en brouillon</BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="heavy__state">
+                  Public, verrouillé par un DOI
+                </p>
+                <BannerAction
+                  type="neutral"
+                  title="Modifier la visibilité du jeu de données"
+                  disabled
+                >
+                  <TranslationT keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données.">
+                    <template #status>
+                      <strong>public</strong>
+                    </template>
+                  </TranslationT>
+                  <div class="mt-1">
+                    Un jeu de données porteur d’un DOI ne peut plus repasser en brouillon.
+                  </div>
+                  <template #button>
+                    <BrandedButton>Passer en brouillon</BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+            </div>
+            <div class="heavy__notes">
+              <div>
+                <h4>Ce qu’elle contient</h4>
+                <ul>
+                  <li>un titre fixe</li>
+                  <li>l’état actuel en gras dans une phrase</li>
+                  <li>la conséquence de l’état</li>
+                  <li>la raison du verrou, quand il y a un DOI</li>
+                  <li>l’action, dont le libellé change avec l’état</li>
+                </ul>
+              </div>
+              <div>
+                <h4>À trancher</h4>
+                <ul>
+                  <li>Le titre « Modifier la visibilité » décrit l’action, pas l’état : afficher plutôt « Public » ou « Brouillon » ?</li>
+                  <li>Verrouillé par un DOI, faut-il encore montrer une action désactivée, ou seulement l’état et la raison ?</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- 4. DOI -->
+          <article class="heavy">
+            <h3 class="heavy__title">
+              4. DOI du jeu de données
+            </h3>
+            <p class="example-source">
+              components/Datasets/AdminUpdateDatasetPage.vue · deux BannerAction neutral : le DOI existant, ou sa création (administrateurs)
+            </p>
+            <div class="heavy__states">
+              <div>
+                <p class="heavy__state">
+                  DOI créé par data.gouv.fr
+                </p>
+                <BannerAction type="neutral">
+                  <template #title>
+                    DOI du jeu de données :
+                    <a
+                      href="https://doi.org/10.5281/datagouv.12345"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >10.5281/datagouv.12345</a>
+                  </template>
+                  Un jeu de données porteur d’un DOI ne peut plus être supprimé ni repassé en brouillon, seulement archivé.
+                  <template #button>
+                    <BrandedButton :icon="RiFileCopyLine">
+                      Copier le DOI
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="heavy__state">
+                  DOI déclaré par la source du moissonnage
+                </p>
+                <BannerAction type="neutral">
+                  <template #title>
+                    DOI du jeu de données :
+                    <a
+                      href="https://doi.org/10.1234/source.987"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >10.1234/source.987</a>
+                    <Badge
+                      size="xs"
+                      tone="neutral"
+                      class="ml-1"
+                    >
+                      Moissonné
+                    </Badge>
+                  </template>
+                  Ce DOI est déclaré par la source du moissonnage, qui en reste gestionnaire.
+                  <template #button>
+                    <BrandedButton :icon="RiFileCopyLine">
+                      Copier le DOI
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="heavy__state">
+                  Création possible, puis bloquée
+                </p>
+                <div class="space-y-3">
+                  <BannerAction
+                    type="neutral"
+                    title="Créer un DOI"
+                  >
+                    Un DOI est définitif : une fois créé, le jeu de données ne pourra plus être supprimé, seulement archivé.
+                    <template #button>
+                      <BrandedButton :icon="RiFingerprintLine">
+                        Créer un DOI
+                      </BrandedButton>
+                    </template>
+                  </BannerAction>
+                  <BannerAction
+                    type="neutral"
+                    title="Créer un DOI"
+                    disabled
+                  >
+                    Ce jeu de données doit être public pour recevoir un DOI.
+                    <template #button>
+                      <BrandedButton :icon="RiFingerprintLine">
+                        Créer un DOI
+                      </BrandedButton>
+                    </template>
+                  </BannerAction>
+                </div>
+              </div>
+            </div>
+            <div class="heavy__notes">
+              <div>
+                <h4>Ce qu’elle contient</h4>
+                <ul>
+                  <li>un titre qui contient un lien et parfois un badge</li>
+                  <li>la conséquence du DOI, ou qui le gère</li>
+                  <li>l’action « Copier le DOI »</li>
+                  <li>pour la création : la conséquence, ou la raison du blocage</li>
+                </ul>
+              </div>
+              <div>
+                <h4>À trancher</h4>
+                <ul>
+                  <li>Le verrou du DOI est expliqué dans 3 bannières de la même page (visibilité, DOI, signalement) : n’en garder qu’une ?</li>
+                  <li>Un lien et un badge dans le titre : déplacer le DOI dans le texte ?</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- 5. Provenance -->
+          <article class="heavy">
+            <h3 class="heavy__title">
+              5. Provenance
+            </h3>
+            <p class="example-source">
+              pages/datasets/[did].vue · SimpleBanner neutral dans la colonne de droite, de 1 à 4 paragraphes selon le jeu de données
+            </p>
+            <div class="heavy__states">
+              <div class="max-w-sm">
+                <p class="heavy__state">
+                  Les quatre paragraphes
+                </p>
+                <SimpleBanner
+                  type="neutral"
+                  title="Provenance"
+                >
+                  <p>
+                    Ce jeu de données provient d’un portail externe.
+                    <a
+                      href="https://example.org"
+                      rel="ugc nofollow noopener"
+                      target="_blank"
+                    >Voir la source originale.</a>
+                  </p>
+                  <p>
+                    La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
+                  </p>
+                  <p>
+                    Consulter ce jeu de données sur <a href="https://transport.data.gouv.fr">le Point d’Accès National aux données de mobilités</a> pour bénéficier d’informations supplémentaires : validations, visualisations, etc.
+                  </p>
+                  <p>
+                    Consulter ce jeu de données sur <a href="https://ecologie.data.gouv.fr">ecologie.data.gouv.fr</a> pour bénéficier d’informations supplémentaires : métadonnées enrichies, visualisations, etc.
+                  </p>
+                </SimpleBanner>
+              </div>
+              <div class="max-w-sm">
+                <p class="heavy__state">
+                  Le cas le plus courant (moissonné)
+                </p>
+                <SimpleBanner
+                  type="neutral"
+                  title="Provenance"
+                >
+                  <p>
+                    Ce jeu de données provient d’un portail externe.
+                    <a
+                      href="https://example.org"
+                      rel="ugc nofollow noopener"
+                      target="_blank"
+                    >Voir la source originale.</a>
+                  </p>
+                </SimpleBanner>
+              </div>
+            </div>
+            <div class="heavy__notes">
+              <div>
+                <h4>Ce qu’elle contient</h4>
+                <ul>
+                  <li>un titre</li>
+                  <li>jusqu’à 4 paragraphes indépendants, chacun avec son lien</li>
+                </ul>
+              </div>
+              <div>
+                <h4>À trancher</h4>
+                <ul>
+                  <li>La phrase sur la qualité des métadonnées (« Nous travaillons actuellement… ») : la garder, la raccourcir ou la retirer ?</li>
+                  <li>Les deux « Consulter ce jeu de données sur… » : une bannière, ou des liens dans les informations du jeu de données ?</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- 6. cartes.gouv.fr -->
+          <article class="heavy">
+            <h3 class="heavy__title">
+              6. Connexion à cartes.gouv.fr
+            </h3>
+            <p class="example-source">
+              components/Datasets/GeopfPanel.vue · BannerAction dont le type, le titre, le texte et l’action changent avec l’état de la connexion
+            </p>
+            <div class="heavy__states">
+              <div>
+                <p class="heavy__state">
+                  Non connecté (warning)
+                </p>
+                <BannerAction
+                  type="warning"
+                  title="Non connecté à cartes.gouv.fr"
+                >
+                  Connectez-vous pour envoyer des fichiers et récupérer les services publiés sur cartes.gouv.fr.
+                  <template #button>
+                    <BrandedButton :icon="RiLoginBoxLine">
+                      Se connecter
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="heavy__state">
+                  Connecté (neutral)
+                </p>
+                <BannerAction
+                  type="neutral"
+                  title="Connecté à cartes.gouv.fr"
+                >
+                  Vous pouvez envoyer des fichiers vers cartes.gouv.fr depuis la liste ci-dessous.
+                  <template #button>
+                    <BrandedButton :icon="RiLogoutBoxLine">
+                      Se déconnecter
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div>
+                <p class="heavy__state">
+                  Reconnexion requise (danger)
+                </p>
+                <BannerAction
+                  type="danger"
+                  title="Reconnexion à cartes.gouv.fr requise"
+                >
+                  Votre connexion a expiré ou a été révoquée.
+                  <template #button>
+                    <BrandedButton :icon="RiLoginBoxLine">
+                      Se connecter
+                    </BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+            </div>
+            <div class="heavy__notes">
+              <div>
+                <h4>Ce qu’elle contient</h4>
+                <ul>
+                  <li>un titre et un texte selon l’état</li>
+                  <li>une action selon l’état</li>
+                  <li>trois types : warning, neutral, danger</li>
+                </ul>
+              </div>
+              <div>
+                <h4>À trancher</h4>
+                <ul>
+                  <li>Non connecté en orange : est-ce une conséquence à prendre en compte, ou une simple information (neutral) ?</li>
+                  <li>Connecté : faut-il encore une bannière, ou un simple état avec « Se déconnecter » dans l’en-tête de la liste ?</li>
+                </ul>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
     </div>
@@ -992,7 +1571,7 @@
 
 <script setup lang="ts">
 import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiFingerprintLine, RiLockLine, RiSendPlaneLine } from '@remixicon/vue'
+import { RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiFileCopyLine, RiFingerprintLine, RiLockLine, RiLoginBoxLine, RiLogoutBoxLine, RiSendPlaneLine, RiShieldCheckLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
@@ -1009,6 +1588,7 @@ const summary = [
   { id: 'danger', label: 'danger' },
   { id: 'gray-pink', label: 'Contenus structurés' },
   { id: 'banner-action', label: 'BannerAction' },
+  { id: 'chargees', label: 'Les plus chargées' },
 ]
 
 const supportAnswer = `Pour publier des données, créez d’abord un compte, puis rejoignez ou créez votre organisation.
@@ -1017,9 +1597,45 @@ Vous pourrez ensuite publier un jeu de données depuis votre espace d’administ
 
 const openProperties = ref(false)
 const newExplorer = ref(true)
+const tabularOpen = ref(true)
 </script>
 
 <style scoped>
+.heavy {
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+}
+.heavy__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.heavy__states {
+  display: grid;
+  gap: calc(var(--spacing) * 6);
+  max-width: 56rem;
+}
+.heavy__state {
+  margin: 0 0 calc(var(--spacing) * 2);
+  color: var(--color-gray-medium);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.heavy__notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: calc(var(--spacing) * 6);
+  font-size: var(--text-sm);
+}
+.heavy__notes h4 {
+  margin: 0 0 var(--spacing);
+  font-size: var(--text-sm);
+}
+.heavy__notes ul {
+  margin: 0;
+  padding-left: calc(var(--spacing) * 5);
+}
 .example-source {
   margin: calc(var(--spacing) * 1.5) 0 0;
   color: var(--color-gray-medium);
