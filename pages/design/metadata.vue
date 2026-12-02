@@ -381,7 +381,7 @@
         id="producteur"
         class="[&>div]:bg-white"
         title="Producteur et contacts"
-        description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut), en 14 px (sm) ou 12 px (xs) ailleurs. Le nom est un lien noir souligné qui passe en bleu au survol et au focus, du nom comme du logo, comme tous les liens des métadonnées. Un producteur utilisateur (UserOwner) suit la même mise en page, avec un avatar rond. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
+        description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut) et en 14 px (sm) ailleurs. La taille xs, pour les notifications et la modération, garde une seule ligne compacte : petit logo, nom tronqué et icône de certification. Le nom est un lien noir souligné qui passe en bleu au survol et au focus, du nom comme du logo, comme tous les liens des métadonnées. Un producteur utilisateur (UserOwner) suit la même mise en page, avec un avatar rond. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
       >
         <div class="grid gap-6 md:grid-cols-2">
           <div

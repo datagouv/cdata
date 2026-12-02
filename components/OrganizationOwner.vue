@@ -1,6 +1,34 @@
 <template>
+  <!-- xs (notifications, moderation): the compact single line of main, name and certificate icon
+       truncated on one line. The metadata layout below is for base and sm. -->
+  <div
+    v-if="nameSize === 'xs'"
+    class="flex items-center space-x-2 truncate"
+  >
+    <div :class="logoNoBorder ? '' : 'shrink-0 p-1.5 border'">
+      <OrganizationLogo
+        :organization
+        :size-class="logoSizeClass || 'size-8'"
+      />
+    </div>
+    <component
+      :is="withLink ? CdataLink : 'span'"
+      :to="withLink ? organization.page : undefined"
+      class="flex-1 min-w-0"
+      :class="{ 'link font-bold': withLink }"
+    >
+      <OrganizationNameWithCertificate
+        class="w-full"
+        :as
+        :color-class="nameColor"
+        :organization
+        size="xs"
+      />
+    </component>
+  </div>
   <component
     :is="as"
+    v-else
     class="organization-owner group/owner"
     :data-size="nameSize"
     :data-long-name="organization.name.length > 64"
@@ -66,7 +94,8 @@
 
 <script setup lang="ts">
 import { RiCheckboxCircleLine } from '@remixicon/vue'
-import { Badge, getOrganizationType, isOrganizationCertified, OrganizationLogo, OrganizationTypeBadge, Tooltip, useComponentsConfig, type Organization, type OrganizationReference } from '@datagouv/components-next'
+import CdataLink from './CdataLink.vue'
+import { Badge, getOrganizationType, isOrganizationCertified, OrganizationLogo, OrganizationNameWithCertificate, OrganizationTypeBadge, Tooltip, useComponentsConfig, type Organization, type OrganizationReference } from '@datagouv/components-next'
 
 const props = withDefaults(defineProps<{
   organization: Organization | OrganizationReference

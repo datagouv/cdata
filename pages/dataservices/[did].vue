@@ -75,6 +75,7 @@
               ref="sidebar"
               class="shrink-0 md:w-[384px]"
               :dataservice
+              @open-swagger="openSwaggerFromSidebar"
             />
           </div>
         </div>
@@ -107,7 +108,10 @@
               :title="dataservice.title"
             />
           </SimpleBanner>
-          <div v-if="dataservice.machine_documentation_url">
+          <div
+            v-if="dataservice.machine_documentation_url"
+            ref="swaggerBanner"
+          >
             <SimpleBanner type="primary-frame">
               <button
                 type="button"
@@ -176,6 +180,7 @@ const { $matomo } = useNuxtApp()
 
 const sidebar = useTemplateRef('sidebar')
 const header = useTemplateRef('header')
+const swaggerBanner = useTemplateRef<HTMLDivElement>('swaggerBanner')
 // The sidebar is a component: measure its root element.
 const { height: sidebarHeight } = useElementSize(() => sidebar.value?.$el)
 const { height: headerHeight } = useElementSize(header)
@@ -219,6 +224,13 @@ function showSwagger() {
   if (openSwagger.value) {
     $matomo.trackEvent('API', `Accéder à l'api`, 'Bouton : ouvrir swagger')
   }
+}
+
+async function openSwaggerFromSidebar() {
+  openSwagger.value = true
+  $matomo.trackEvent('API', `Accéder à l'api`, 'Bouton : ouvrir swagger depuis colonne info')
+  await nextTick()
+  swaggerBanner.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 onMounted(async () => {

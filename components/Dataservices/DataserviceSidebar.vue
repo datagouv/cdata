@@ -89,6 +89,7 @@
             external
             rel="ugc nofollow noopener"
             class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            @click="$matomo.trackEvent('API', `Accéder à l'api`, 'Bouton : documentation métier')"
           >
             {{ $t('Consulter la documentation métier') }}
           </CdataLink>
@@ -116,7 +117,22 @@
           {{ $t('Documentation machine') }}
         </DescriptionListTerm>
         <DescriptionListDetails>
+          <!-- On the API page, the Swagger opens in the page below, as on main; elsewhere (design
+               page), a plain link to the machine documentation. -->
+          <button
+            v-if="onOpenSwagger"
+            type="button"
+            class="inline-flex items-center gap-1 text-left text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            @click="onOpenSwagger"
+          >
+            {{ $t('Consulter le Swagger') }}
+            <RiArrowDownSLine
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />
+          </button>
           <CdataLink
+            v-else
             :href="dataservice.machine_documentation_url"
             external
             rel="ugc nofollow noopener"
@@ -139,6 +155,7 @@
 
 <script setup lang="ts">
 import { DataserviceQuality, DescriptionListDetails, DescriptionListTerm, TechnicalValue, type Dataservice } from '@datagouv/components-next'
+import { RiArrowDownSLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import CdataLink from '~/components/CdataLink.vue'
@@ -150,5 +167,7 @@ import UserOwner from '~/components/UserOwner.vue'
 // the dataservice pages render this same component, so they cannot drift apart.
 defineProps<{
   dataservice: Dataservice
+  // Declared as a prop so the sidebar knows whether the page shows the Swagger below.
+  onOpenSwagger?: () => void
 }>()
 </script>
