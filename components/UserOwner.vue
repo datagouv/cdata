@@ -1,12 +1,13 @@
 <template>
   <div
-    class="user-owner"
-    :data-long-name="name.length > 64"
+    class="group/owner flex gap-3 min-w-0 text-gray-title font-marianne"
+    :class="name.length > 64 ? 'items-start' : 'items-center'"
   >
-    <!-- Same layout as OrganizationOwner, with a round avatar: a person is shown in a circle. -->
+    <!-- Same layout as OrganizationOwner, with a round avatar: a person is shown in a circle.
+         Framed like an organization logo without badges (56 px image, 3 px padding, 1 px border). -->
     <span
       v-if="isDeleted"
-      class="user-owner__avatar user-owner__avatar--empty"
+      class="flex flex-none items-center justify-center size-16 p-0.75 border border-gray-default rounded-full bg-white text-gray-medium"
       aria-hidden="true"
     >
       <RiUserLine class="size-6" />
@@ -15,7 +16,8 @@
       :is="withLink ? 'a' : 'span'"
       v-else
       :href="withLink ? user.page : undefined"
-      class="user-owner__avatar"
+      class="block flex-none p-0.75 border border-gray-default rounded-full leading-0 bg-white bg-none [&_img]:border-0 [&_img]:rounded-full"
+      data-owner-avatar
       :tabindex="withLink ? -1 : undefined"
       aria-hidden="true"
     >
@@ -28,8 +30,11 @@
     <component
       :is="isLinked ? 'a' : 'span'"
       :href="isLinked ? user.page : undefined"
-      class="user-owner__name"
-      :class="{ 'is-linked': isLinked, 'is-deleted': isDeleted }"
+      class="min-w-0 text-base font-normal wrap-anywhere"
+      :class="{
+        'text-gray-medium': isDeleted,
+        'bg-none text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary group-has-[[data-owner-avatar]:hover]/owner:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus focus-visible:rounded-xs': isLinked,
+      }"
     >
       {{ name }}
     </component>
@@ -53,73 +58,3 @@ const isDeleted = computed(() => isDeletedUser(props.user))
 const isLinked = computed(() => props.withLink && !isDeleted.value)
 const name = computed(() => isDeleted.value ? t('Compte supprimé') : `${props.user.first_name} ${props.user.last_name}`)
 </script>
-
-<style scoped>
-.user-owner {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 3);
-  min-width: 0;
-  color: var(--color-gray-title);
-  font-family: var(--font-marianne);
-}
-.user-owner[data-long-name="true"] {
-  align-items: flex-start;
-}
-
-/* Framed like an organization logo without badges (56 px image, 3 px padding, 1 px border), but round. */
-.user-owner__avatar {
-  display: block;
-  flex: none;
-  padding: 3px;
-  border: 1px solid var(--color-gray-default);
-  border-radius: 9999px;
-  line-height: 0;
-  background: #fff;
-  /* DSFR draws an underline on every link through a background image. */
-  background-image: none !important;
-  --underline-img: none;
-}
-.user-owner__avatar :deep(img) {
-  border: 0;
-  border-radius: 9999px;
-}
-.user-owner__avatar--empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(var(--spacing) * 16);
-  height: calc(var(--spacing) * 16);
-  color: var(--color-gray-medium);
-}
-
-.user-owner__name {
-  min-width: 0;
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-.user-owner__name.is-deleted {
-  color: var(--color-gray-medium);
-}
-.user-owner__name.is-linked {
-  color: var(--color-gray-title);
-  background-image: none;
-  --underline-img: none;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-.user-owner__name.is-linked:hover,
-.user-owner__name.is-linked:active,
-.user-owner__name.is-linked:focus-visible,
-.user-owner:has(.user-owner__avatar:hover) .user-owner__name.is-linked {
-  color: var(--color-new-primary) !important;
-}
-.user-owner__name.is-linked:focus-visible {
-  outline: 2px solid var(--color-new-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-</style>

@@ -1,16 +1,18 @@
 <template>
-  <span class="technical-value">
+  <span class="group/technical flex items-center gap-1 w-fit max-w-full min-w-0 whitespace-nowrap">
     <AppLink
       v-if="href"
       :to="href"
-      class="technical-value__link"
+      class="inline-flex items-center min-w-0 max-w-full bg-none text-gray-title visited:text-gray-title font-mono text-technical font-normal underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus"
       :title="value"
     >
-      <code><span class="technical-value__text">{{ value }}</span></code>
+      <code :class="codeClasses"><span class="block min-w-0 truncate">{{ value }}</span></code>
     </AppLink>
+    <!-- Next to a link, the copy button appears with the pointer or the keyboard, like the `reveal`
+         variant. -->
     <CopyButton
       v-if="href && label"
-      class="technical-value__copy"
+      class="opacity-0 transition-[opacity,background-color,color] duration-150 ease-in-out motion-reduce:transition-none group-hover/technical:opacity-100 group-focus-within/technical:opacity-100 data-[copied=true]:opacity-100 [@media(hover:none)]:opacity-100"
       :text="copyText ?? value"
       :label="label"
       :copied-label="copiedLabel ?? ''"
@@ -25,13 +27,16 @@
       :copied-label="copiedLabel ?? ''"
       variant="inline"
     >
-      <code :title="value"><span class="technical-value__text">{{ value }}</span></code>
+      <code
+        :class="codeClasses"
+        :title="value"
+      ><span class="block min-w-0 truncate">{{ value }}</span></code>
     </CopyButton>
     <code
       v-else-if="!href"
-      class="technical-value__plain"
+      class="inline-flex min-w-0 max-w-full p-0 border-0 rounded-none bg-transparent text-gray-title font-mono text-technical font-normal"
       :title="value"
-    ><span class="technical-value__text">{{ value }}</span></code>
+    ><span class="block min-w-0 truncate">{{ value }}</span></code>
   </span>
 </template>
 
@@ -49,85 +54,7 @@ defineProps<{
   label?: string
   copiedLabel?: string
 }>()
+
+// Inside a link or a copy button, the value takes their font and colour.
+const codeClasses = 'inline-flex min-w-0 max-w-full p-0 border-0 rounded-none bg-transparent text-inherit [font:inherit]'
 </script>
-
-<style scoped>
-.technical-value {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 1);
-  width: fit-content;
-  max-width: 100%;
-  min-width: 0;
-  white-space: nowrap;
-}
-.technical-value__link,
-.technical-value__link:visited {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-  color: var(--color-gray-title);
-  font-family: var(--font-mono);
-  font-size: var(--text-technical);
-  line-height: var(--text-technical--line-height);
-  font-weight: 400;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  background-image: none;
-  --underline-img: none;
-}
-.technical-value__link:hover,
-.technical-value__link:active,
-.technical-value__link:focus-visible {
-  color: var(--color-new-primary);
-}
-.technical-value__link:focus-visible {
-  outline: 2px solid var(--color-new-focus);
-  outline-offset: 2px;
-}
-.technical-value__plain {
-  color: var(--color-gray-title);
-  font-family: var(--font-mono);
-  font-size: var(--text-technical);
-  line-height: var(--text-technical--line-height);
-}
-.technical-value code {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-.technical-value__text {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Next to a link, the copy button appears with the pointer or the keyboard, like the `reveal` variant.
-   The class lands on CopyButton's inner button (inheritAttrs: false), hence :deep. */
-@media (hover: hover) {
-  .technical-value :deep(.technical-value__copy) {
-    opacity: 0;
-    transition: opacity 150ms ease-in-out, background-color 150ms ease-in-out, color 150ms ease-in-out;
-  }
-  .technical-value:hover :deep(.technical-value__copy),
-  .technical-value:focus-within :deep(.technical-value__copy),
-  .technical-value :deep(.technical-value__copy[data-copied="true"]) {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .technical-value :deep(.technical-value__copy) {
-    transition: none;
-  }
-}
-</style>

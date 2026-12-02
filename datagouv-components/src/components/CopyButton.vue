@@ -70,49 +70,70 @@ async function copy() {
     toast.error(t('Impossible de copier dans le presse-papier'))
   }
 }
+
+// `inline`: the value is the button, in the technical font, blue on hover.
+const buttonClasses = computed(() => {
+  if (resolvedVariant.value === 'inline') {
+    return 'max-w-full min-w-0 min-h-4.5 p-0 border-0 bg-transparent text-gray-title font-mono text-technical font-normal hover:text-new-primary'
+  }
+  return [
+    'border rounded font-marianne text-sm font-medium not-disabled:hover:bg-gray-some not-disabled:hover:text-gray-title',
+    props.size === 'sm' ? 'min-w-4 min-h-4.5 p-0' : 'min-h-8 px-2 py-1.5',
+    props.hideLabel ? 'border-gray-default bg-white' : 'border-transparent bg-transparent',
+    copied.value ? 'text-new-success' : 'text-gray-secondary',
+    { 'flex-row-reverse': props.reverse },
+  ]
+})
+
+// Icon swap between "copy" and "copied".
+const hiddenIconClasses = 'opacity-0 blur-[2px] scale-25'
+// Shown on hover, keyboard focus and after copying: the label of `reveal` (its space is kept so nothing
+// moves) and the icon of `inline`.
+const revealClasses = computed(() => copied.value
+  ? ''
+  : 'opacity-0 group-hover/copy:opacity-100 group-focus-visible/copy:opacity-100 transition-opacity duration-150 ease-in-out motion-reduce:transition-none')
 </script>
 
 <template>
   <span
-    class="copy-button"
-    :data-variant="resolvedVariant"
+    class="relative inline-flex flex-none align-middle"
+    :class="{ 'max-w-full min-w-0': resolvedVariant === 'inline' }"
   >
     <button
       v-bind="$attrs"
       type="button"
-      class="copy-button__action"
-      :data-size="size"
-      :data-bordered="hideLabel"
-      :data-reverse="reverse"
+      class="group/copy inline-flex items-center justify-center gap-1.5 m-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus disabled:cursor-default disabled:opacity-56 [&_svg]:size-4 [&_svg]:flex-none"
+      :class="buttonClasses"
       :data-copied="copied"
       :aria-label="hasTextLabel ? undefined : (copied ? copiedLabel : label)"
       @click="copy"
     >
       <span
         v-if="resolvedVariant === 'inline'"
-        class="copy-button__value"
+        class="block min-w-0 truncate"
       ><slot /></span>
       <span
-        class="copy-button__icons"
-        :data-state="copied ? 'copied' : 'idle'"
+        class="relative inline-grid leading-0 *:[grid-area:1/1] *:transition-[opacity,filter,scale] *:duration-150 *:ease-in-out motion-reduce:*:transition-none"
+        :class="resolvedVariant === 'inline' && revealClasses"
         aria-hidden="true"
       >
         <RiFileCopyLine
-          data-icon="idle"
+          :class="copied && hiddenIconClasses"
           focusable="false"
         />
         <RiCheckLine
-          data-icon="copied"
+          :class="!copied && hiddenIconClasses"
           focusable="false"
         />
       </span>
       <span
         v-if="hasTextLabel"
-        class="copy-button__label"
+        :class="resolvedVariant === 'reveal' && revealClasses"
       >{{ copied ? copiedLabel : label }}</span>
       <span
         v-else-if="resolvedVariant === 'icon' && tooltip"
-        class="copy-button__tooltip"
+        class="absolute z-10 top-full right-0 w-max max-w-[min(22rem,calc(100vw-2rem))] mt-2 p-3 border border-gray-default rounded bg-white shadow-[0_4px_12px_rgb(0_0_0/12%)] text-gray-title font-normal wrap-anywhere group-hover/copy:block group-focus-visible/copy:block"
+        :class="copied ? 'block' : 'hidden'"
         aria-hidden="true"
       >{{ copied ? copiedLabel : label }}</span>
     </button>
@@ -122,163 +143,3 @@ async function copy() {
     >{{ copied ? copiedLabel : '' }}</span>
   </span>
 </template>
-
-<style scoped>
-.copy-button {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  vertical-align: middle;
-}
-
-.copy-button__action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--spacing) * 1.5);
-  min-height: calc(var(--spacing) * 8);
-  margin: 0;
-  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
-  border: 1px solid transparent;
-  border-radius: 4px;
-  color: var(--color-gray-secondary);
-  background: transparent;
-  font-family: var(--font-marianne);
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-}
-.copy-button__action:not(:disabled):hover {
-  background: var(--color-gray-some);
-  color: var(--color-gray-title);
-}
-.copy-button__action:focus-visible {
-  outline: 2px solid var(--color-new-focus);
-  outline-offset: 2px;
-}
-.copy-button__action:disabled {
-  cursor: default;
-  opacity: .56;
-}
-.copy-button__action[data-copied="true"] {
-  color: var(--color-new-success);
-}
-.copy-button__action[data-reverse="true"] {
-  flex-direction: row-reverse;
-}
-.copy-button__action[data-size="sm"] {
-  min-width: 16px;
-  min-height: 18px;
-  padding: 0;
-}
-.copy-button__action[data-bordered="true"] {
-  border-color: var(--color-gray-default);
-  background: white;
-}
-.copy-button__action svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-/* Icon swap between "copy" and "copied". */
-.copy-button__icons {
-  position: relative;
-  display: inline-grid;
-  line-height: 0;
-}
-.copy-button__icons svg {
-  grid-area: 1 / 1;
-  transition: opacity 150ms ease-in-out, filter 150ms ease-in-out, transform 150ms ease-in-out;
-}
-.copy-button__icons[data-state="idle"] [data-icon="copied"],
-.copy-button__icons[data-state="copied"] [data-icon="idle"] {
-  opacity: 0;
-  filter: blur(2px);
-  transform: scale(.25);
-}
-
-/* `reveal`: label shown on hover, focus and after copying; its space is kept so nothing moves. */
-.copy-button[data-variant="reveal"] .copy-button__label {
-  opacity: 0;
-  transition: opacity 150ms ease-in-out;
-}
-.copy-button[data-variant="reveal"] .copy-button__action:hover .copy-button__label,
-.copy-button[data-variant="reveal"] .copy-button__action:focus-visible .copy-button__label,
-.copy-button[data-variant="reveal"] .copy-button__action[data-copied="true"] .copy-button__label {
-  opacity: 1;
-}
-
-/* `icon`: tooltip under the button on hover, focus and after copying. */
-.copy-button__tooltip {
-  position: absolute;
-  z-index: 10;
-  top: 100%;
-  right: 0;
-  display: none;
-  width: max-content;
-  max-width: min(22rem, calc(100vw - 2rem));
-  margin-top: calc(var(--spacing) * 2);
-  padding: calc(var(--spacing) * 3);
-  border: 1px solid var(--color-gray-default);
-  border-radius: 4px;
-  background: white;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
-  color: var(--color-gray-title);
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-.copy-button__action:hover .copy-button__tooltip,
-.copy-button__action:focus-visible .copy-button__tooltip,
-.copy-button__action[data-copied="true"] .copy-button__tooltip {
-  display: block;
-}
-
-/* `inline`: the value is the button, the icon appears on hover and focus. */
-.copy-button[data-variant="inline"] {
-  max-width: 100%;
-  min-width: 0;
-}
-.copy-button[data-variant="inline"] .copy-button__action {
-  max-width: 100%;
-  min-width: 0;
-  min-height: var(--text-technical--line-height);
-  padding: 0;
-  border: 0;
-  color: var(--color-gray-title);
-  font-family: var(--font-mono);
-  font-size: var(--text-technical);
-  line-height: var(--text-technical--line-height);
-  font-weight: 400;
-}
-.copy-button[data-variant="inline"] .copy-button__action:hover {
-  color: var(--color-new-primary);
-  background: transparent;
-}
-.copy-button__value {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.copy-button[data-variant="inline"] .copy-button__icons {
-  opacity: 0;
-  transition: opacity 150ms ease-in-out;
-}
-.copy-button[data-variant="inline"] .copy-button__action:hover .copy-button__icons,
-.copy-button[data-variant="inline"] .copy-button__action:focus-visible .copy-button__icons,
-.copy-button[data-variant="inline"] .copy-button__action[data-copied="true"] .copy-button__icons {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .copy-button__icons svg,
-  .copy-button[data-variant="reveal"] .copy-button__label,
-  .copy-button[data-variant="inline"] .copy-button__icons {
-    transition: none;
-  }
-}
-</style>

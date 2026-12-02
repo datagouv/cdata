@@ -29,17 +29,17 @@
   <component
     :is="as"
     v-else
-    class="organization-owner group/owner"
-    :data-size="nameSize"
-    :data-long-name="organization.name.length > 64"
-    :data-has-badges="hasBadges"
+    class="group/owner flex gap-3 min-w-0 m-0 text-gray-title font-marianne"
+    :class="organization.name.length > 64 ? 'items-start' : 'items-center'"
   >
-    <!-- The logo repeats the link of the name for the pointer only: one stop for the keyboard. -->
+    <!-- The name and the badges are centred on the logo; a long name, on several lines, starts at
+         the top of the logo instead.
+         The logo repeats the link of the name for the pointer only: one stop for the keyboard. -->
     <component
       :is="withLink ? 'a' : 'span'"
       :href="withLink ? organization.page : undefined"
-      class="organization-owner__logo"
-      :class="{ 'is-framed': !logoNoBorder }"
+      class="block flex-none leading-0 bg-white bg-none"
+      :class="{ 'p-0.75 border border-gray-default rounded': !logoNoBorder }"
       data-owner-logo
       :tabindex="withLink ? -1 : undefined"
       aria-hidden="true"
@@ -49,18 +49,23 @@
         :size-class="resolvedLogoSizeClass"
       />
     </component>
-    <span class="organization-owner__identity">
+    <span class="grid justify-items-start gap-1.5 min-w-0">
       <component
         :is="withLink ? 'a' : 'span'"
         :href="withLink ? organization.page : undefined"
-        class="organization-owner__name"
-        :class="[nameColor, { 'is-linked': withLink }, withLink && linkedHoverClasses]"
+        class="min-w-0 font-normal wrap-anywhere"
+        :class="[
+          nameColor,
+          nameSize === 'sm' ? 'text-sm/5.5' : 'text-base',
+          { 'bg-none underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary group-has-[[data-owner-logo]:hover]/owner:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus focus-visible:rounded-xs': withLink },
+        ]"
       >{{ organization.name }}</component>
       <!-- Outside the link: the underline of the name does not reach them, and their tooltip
-           is not an interactive element inside another one. -->
+           is not an interactive element inside another one. The tooltip wrappers are inline
+           boxes, hence `inline-flex`: otherwise they add a line gap under each badge. -->
       <span
         v-if="hasBadges"
-        class="organization-owner__badges"
+        class="flex flex-wrap items-center gap-1 min-w-0 *:inline-flex [&>*>span]:inline-flex"
       >
         <Tooltip
           v-if="organizationType !== 'other'"
@@ -134,96 +139,4 @@ const hasBadges = computed(() => props.showBadges && (organizationType.value !==
 const resolvedLogoSizeClass = computed(() => props.logoSizeClass || (hasBadges.value
   ? { base: 'size-[46px]', sm: 'size-11', xs: 'size-10' }
   : { base: 'size-14', sm: 'size-12', xs: 'size-10' })[props.nameSize])
-
-// `nameColor` is a Tailwind utility, and Tailwind utilities are `!important` inside a cascade layer:
-// they win over the scoped `:hover` rule. The hover colour therefore goes through Tailwind variants
-// too, which come after the base utilities. Blue on hover and focus of the name or of the logo, like
-// every other link of the metadata.
-const linkedHoverClasses = 'hover:text-new-primary active:text-new-primary focus-visible:text-new-primary group-has-[[data-owner-logo]:hover]/owner:text-new-primary'
 </script>
-
-<style scoped>
-.organization-owner {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 3);
-  min-width: 0;
-  margin: 0;
-  color: var(--color-gray-title);
-  font-family: var(--font-marianne);
-}
-/* The name and the badges are centred on the logo; a long name, on several lines, starts at
-   the top of the logo instead. */
-.organization-owner[data-long-name="true"] {
-  align-items: flex-start;
-}
-
-.organization-owner__logo {
-  display: block;
-  flex: none;
-  line-height: 0;
-  background: #fff;
-  /* DSFR draws an underline on every link through a background image. */
-  background-image: none !important;
-  --underline-img: none;
-}
-.organization-owner__logo.is-framed {
-  padding: 3px;
-  border: 1px solid var(--color-gray-default);
-  border-radius: 4px;
-}
-
-.organization-owner__identity {
-  display: grid;
-  justify-items: start;
-  gap: calc(var(--spacing) * 1.5);
-  min-width: 0;
-}
-
-.organization-owner__name {
-  min-width: 0;
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-.organization-owner[data-size="sm"] .organization-owner__name {
-  font-size: var(--text-sm);
-  line-height: calc(var(--spacing) * 5.5);
-}
-.organization-owner[data-size="xs"] .organization-owner__name {
-  font-size: var(--text-xs);
-  line-height: calc(var(--spacing) * 4.5);
-}
-.organization-owner__name.is-linked {
-  background-image: none;
-  --underline-img: none;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-.organization-owner__name.is-linked:hover,
-.organization-owner__name.is-linked:active,
-.organization-owner__name.is-linked:focus-visible,
-.organization-owner:has(.organization-owner__logo:hover) .organization-owner__name.is-linked {
-  color: var(--color-new-primary) !important;
-}
-.organization-owner__name.is-linked:focus-visible {
-  outline: 2px solid var(--color-new-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-.organization-owner__badges {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing);
-  min-width: 0;
-}
-/* The tooltip wrappers are inline boxes: without this they add a line gap under each badge. */
-.organization-owner__badges > *,
-.organization-owner__badges > * > :deep(span) {
-  display: inline-flex;
-}
-</style>

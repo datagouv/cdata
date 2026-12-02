@@ -1,16 +1,17 @@
 <template>
-  <div class="contact-point">
+  <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0 font-marianne text-sm/5.5 font-normal wrap-anywhere">
     <component
       :is="link ? 'a' : 'span'"
       :href="link"
       :rel="link ? 'ugc nofollow noopener' : undefined"
       :title="label"
+      :class="{ 'bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus': link }"
     >
       {{ label || t('Contact non renseigné') }}
     </component>
     <span
       v-if="role"
-      class="contact-point__role"
+      class="text-gray-secondary text-xs/4.5"
     >{{ role }}</span>
   </div>
 </template>
@@ -46,46 +47,3 @@ const role = computed(() => ({
   user: t('Utilisateur'),
 }[props.contact.role]))
 </script>
-
-<style scoped>
-.contact-point {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  min-width: 0;
-  font-family: var(--font-marianne);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 22px;
-  overflow-wrap: anywhere;
-}
-
-.contact-point a,
-.contact-point a:visited {
-  color: var(--color-gray-title);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  background-image: none;
-  overflow-wrap: anywhere;
-  --underline-img: none;
-}
-
-.contact-point a:hover,
-.contact-point a:active,
-.contact-point a:focus-visible {
-  color: var(--color-new-primary);
-}
-
-.contact-point a:focus-visible {
-  outline: 2px solid var(--color-new-focus);
-  outline-offset: 2px;
-}
-
-.contact-point__role {
-  color: var(--color-gray-secondary);
-  font-size: var(--text-xs);
-  line-height: calc(var(--spacing) * 4.5);
-}
-</style>
