@@ -50,26 +50,25 @@
         >
           <TranslationT
             v-if="dataset.private"
+            tag="p"
             keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer."
           >
             <template #status>
-              <strong>{{ $t('privé') }}</strong>
+              {{ $t('privé') }}
             </template>
           </TranslationT>
           <TranslationT
             v-else
+            tag="p"
             keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
           >
             <template #status>
-              <strong>{{ $t('public') }}</strong>
+              {{ $t('public') }}
             </template>
           </TranslationT>
-          <div
-            v-if="isDatasetLockedByDoi(dataset)"
-            class="mt-1"
-          >
+          <p v-if="isDatasetLockedByDoi(dataset)">
             {{ $t("Un jeu de données porteur d'un DOI ne peut plus repasser en brouillon.") }}
-          </div>
+          </p>
 
           <template #button>
             <BrandedButton

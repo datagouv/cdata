@@ -352,14 +352,14 @@
               {{ dataset.access_type_reason }}
             </template>
             <template v-else-if="category">
-              <strong>{{ category.label }}</strong>&nbsp;: {{ category.definition }}
+              {{ category.label }}&nbsp;: {{ category.definition }}
             </template>
             <AppLink
               v-if="config.public.datasetRestrictedGuideUrl"
               :to="config.public.datasetRestrictedGuideUrl"
               external
             >
-              En savoir plus
+              {{ $t('En savoir plus') }}
             </AppLink>
             <template
               v-if="dataset.authorization_request_url"

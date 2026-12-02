@@ -45,18 +45,20 @@
         >
           <TranslationT
             v-if="dataservice.private"
+            tag="p"
             keypath="Cette API est actuellement {status}. Seul vous ou les membres de votre organisation pouvez la voir et y contribuer."
           >
             <template #status>
-              <strong>{{ $t('privée') }}</strong>
+              {{ $t('privée') }}
             </template>
           </TranslationT>
           <TranslationT
             v-else
+            tag="p"
             keypath="Cette API est actuellement {status}. N'importe qui sur Internet peut voir cette API."
           >
             <template #status>
-              <strong>{{ $t('publique') }}</strong>
+              {{ $t('publique') }}
             </template>
           </TranslationT>
 

@@ -6,50 +6,47 @@
     <template #title>
       {{ $t('Signalé : {reason}', { reason: getReportReasonLabel(report, reasons) }) }}
     </template>
-    <div
-      v-if="report.message"
-      class="mb-1"
-    >
-      {{ report.message }}
-    </div>
-    <TranslationT
-      keypath="Signalé {date} par {author}"
-      tag="div"
-      class="inline-flex flex-wrap items-center gap-1"
-    >
-      <template #date>
-        <FormattedDate
-          :date="report.reported_at"
-          format="relative"
-        />
+    <!-- One idea per paragraph: the report (its message, when and by whom), then the
+         other reports, the DOI lock and the other actions -->
+    <p>
+      <template v-if="report.message">
+        {{ report.message }}
       </template>
-      <template #author>
-        <ReportAuthor
-          :report
-          :size="14"
-        />
-      </template>
-    </TranslationT>
-    <div
-      v-if="reports!.total > 1"
-      class="mt-1"
-    >
+      <TranslationT
+        keypath="Signalé {date} par {author}"
+        tag="span"
+        class="inline-flex flex-wrap items-center gap-1"
+      >
+        <template #date>
+          <FormattedDate
+            :date="report.reported_at"
+            format="relative"
+          />
+        </template>
+        <template #author>
+          <ReportAuthor
+            :report
+            :size="14"
+          />
+        </template>
+      </TranslationT>
+    </p>
+    <p v-if="reports!.total > 1">
       <!-- The total, not the others: the moderation lists the pending reports, this one included -->
       <CdataLink :to="`/admin/site/moderation?subject=${subject.value.id}`">
         {{ $t('Voir les {n} signalements en attente', { n: reports!.total }) }}
       </CdataLink>
-    </div>
-    <div
-      v-if="withObjectActions && isLockedByDoi(subject.value)"
-      class="mt-1"
-    >
+    </p>
+    <p v-if="withObjectActions && isLockedByDoi(subject.value)">
       {{ $t('Porteur d\'un DOI : ce jeu de données ne peut être ni caché ni supprimé, seulement archivé.') }}
-    </div>
+    </p>
     <!-- One action per banner: dismissing the report is the action, hiding or deleting
          the object are links in the text -->
+    <!-- A div, not a paragraph: the delete modal holds paragraphs of its own. Same spacing
+         as between paragraphs. -->
     <div
       v-if="withObjectActions && (canHide || canDelete)"
-      class="mt-1 flex flex-wrap gap-x-2"
+      class="mt-2 flex flex-wrap gap-x-2"
     >
       <span>{{ $t('Autres actions') }}&nbsp;:</span>
       <button

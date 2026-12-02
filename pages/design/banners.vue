@@ -115,6 +115,8 @@
           <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
           <li><strong>Toujours une icône et un bloc de texte</strong> : un contenu riche (liste, bouton, Markdown) va sous un <code>title</code> ; un panneau qui n’est pas un message prend <code>:icon="null"</code>.</li>
           <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale.</li>
+          <li><strong>Un seul gras</strong> : le titre et le libellé, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
+          <li><strong>Une idée par paragraphe</strong> : chaque idée dans un <code>&lt;p&gt;</code>, espacés de 8 px ; des phrases liées restent dans le même paragraphe ; pas de <code>&lt;div class="mt-1"&gt;</code> ni de <code>&lt;br&gt;</code>. Le titre est à 4 px du texte.</li>
           <li><strong>Une seule taille</strong> : toutes les bannières ont les mêmes marges, le même texte (14 px) et la même icône, sauf le bandeau pleine largeur (<code>variant="bar"</code>). Pas de classe de taille de texte dans une bannière. Seule la largeur du conteneur, pas celle de l’écran, les fait varier : au-dessous de 420 px, marges et espacements se resserrent ; au-dessous de 560 px, une BannerAction passe son action sous le texte. <code>size</code> n’a plus d’effet.</li>
           <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
@@ -807,9 +809,12 @@
               type="neutral"
               title="Modifier la visibilité du jeu de données"
             >
-              <TranslationT keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données.">
+              <TranslationT
+                tag="p"
+                keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
+              >
                 <template #status>
-                  <strong>public</strong>
+                  public
                 </template>
               </TranslationT>
               <template #button>
@@ -915,13 +920,11 @@
               <template #title>
                 Signalé : Contenu indésirable
               </template>
-              <div class="mb-1">
+              <p>
                 Ce jeu de données contient des liens publicitaires.
-              </div>
-              <div>
                 Signalé il y a 2 jours par <a href="#banner-action">Camille Martin</a>
-              </div>
-              <div class="mt-1 flex flex-wrap gap-x-2">
+              </p>
+              <div class="mt-2 flex flex-wrap gap-x-2">
                 <span>Autres actions&nbsp;:</span>
                 <button
                   type="button"
@@ -989,7 +992,7 @@
               type="primary"
               title="Authentification deux facteurs"
             >
-              Configurer l'authentification deux facteurs
+              Protégez votre compte avec un code en plus de votre mot de passe.
               <template #button>
                 <BrandedButton :icon="RiShieldCheckLine">
                   Configurer l'authentification deux facteurs
@@ -997,7 +1000,7 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              components/User/AdminUserProfilePage.vue (et « Se connecter uniquement avec ProConnect ») · primary : une recommandation de sécurité mise en avant ; le texte répète le libellé du bouton
+              components/User/AdminUserProfilePage.vue (et « Se connecter uniquement avec ProConnect ») · primary : une recommandation de sécurité mise en avant
             </p>
           </div>
         </div>
@@ -1139,17 +1142,17 @@
                   <template #title>
                     Signalé : Contenu indésirable
                   </template>
-                  <div class="mb-1">
+                  <p>
                     Ce jeu de données contient des liens publicitaires.
-                  </div>
-                  <div>Signalé il y a 2 jours par <strong>Camille Martin</strong></div>
-                  <div class="mt-1">
+                    Signalé il y a 2 jours par <a href="#banner-action">Camille Martin</a>
+                  </p>
+                  <p>
                     <a href="#chargees">Voir les 3 signalements en attente</a>
-                  </div>
-                  <div class="mt-1">
+                  </p>
+                  <p>
                     Porteur d’un DOI : ce jeu de données ne peut être ni caché ni supprimé, seulement archivé.
-                  </div>
-                  <div class="mt-1 flex flex-wrap gap-x-2">
+                  </p>
+                  <div class="mt-2 flex flex-wrap gap-x-2">
                     <span>Autres actions&nbsp;:</span>
                     <button
                       type="button"
@@ -1180,10 +1183,10 @@
                   <template #title>
                     Signalé : Contenu indésirable
                   </template>
-                  <div class="mb-1">
+                  <p>
                     Ce jeu de données contient des liens publicitaires.
-                  </div>
-                  <div>Signalé il y a 2 jours par <strong>Camille Martin</strong></div>
+                    Signalé il y a 2 jours par <a href="#banner-action">Camille Martin</a>
+                  </p>
                   <template #button>
                     <BrandedButton :icon="RiCheckLine">
                       Rejeter le signalement
@@ -1233,9 +1236,12 @@
                   type="neutral"
                   title="Modifier la visibilité du jeu de données"
                 >
-                  <TranslationT keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer.">
+                  <TranslationT
+                    tag="p"
+                    keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer."
+                  >
                     <template #status>
-                      <strong>privé</strong>
+                      privé
                     </template>
                   </TranslationT>
                   <template #button>
@@ -1251,9 +1257,12 @@
                   type="neutral"
                   title="Modifier la visibilité du jeu de données"
                 >
-                  <TranslationT keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données.">
+                  <TranslationT
+                    tag="p"
+                    keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
+                  >
                     <template #status>
-                      <strong>public</strong>
+                      public
                     </template>
                   </TranslationT>
                   <template #button>
@@ -1270,14 +1279,17 @@
                   title="Modifier la visibilité du jeu de données"
                   disabled
                 >
-                  <TranslationT keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données.">
+                  <TranslationT
+                    tag="p"
+                    keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
+                  >
                     <template #status>
-                      <strong>public</strong>
+                      public
                     </template>
                   </TranslationT>
-                  <div class="mt-1">
+                  <p>
                     Un jeu de données porteur d’un DOI ne peut plus repasser en brouillon.
-                  </div>
+                  </p>
                   <template #button>
                     <BrandedButton>Passer en brouillon</BrandedButton>
                   </template>
@@ -1289,7 +1301,7 @@
                 <h4>Ce qu’elle contient</h4>
                 <ul>
                   <li>un titre fixe</li>
-                  <li>l’état actuel en gras dans une phrase</li>
+                  <li>l’état actuel dans une phrase</li>
                   <li>la conséquence de l’état</li>
                   <li>la raison du verrou, quand il y a un DOI</li>
                   <li>l’action, dont le libellé change avec l’état</li>

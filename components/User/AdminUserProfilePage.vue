@@ -144,7 +144,7 @@
           :title="$t('Authentification deux facteurs')"
           class="mt-4"
         >
-          {{ $t("Configurer l'authentification deux facteurs") }}
+          {{ $t("Protégez votre compte avec un code en plus de votre mot de passe.") }}
           <template #button>
             <TwoFactorSetupModal />
           </template>
