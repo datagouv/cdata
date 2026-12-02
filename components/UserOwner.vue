@@ -12,13 +12,12 @@
     >
       <RiUserLine class="size-6" />
     </span>
-    <component
-      :is="withLink ? 'a' : 'span'"
+    <a
       v-else
-      :href="withLink ? user.page : undefined"
+      :href="user.page"
       class="block flex-none p-0.75 border border-gray-default rounded-full leading-0 bg-white bg-none [&_img]:border-0 [&_img]:rounded-full"
       data-owner-avatar
-      :tabindex="withLink ? -1 : undefined"
+      tabindex="-1"
       aria-hidden="true"
     >
       <Avatar
@@ -26,14 +25,14 @@
         :size="56"
         rounded
       />
-    </component>
+    </a>
     <component
-      :is="isLinked ? 'a' : 'span'"
-      :href="isLinked ? user.page : undefined"
+      :is="isDeleted ? 'span' : 'a'"
+      :href="isDeleted ? undefined : user.page"
       class="min-w-0 text-base font-normal wrap-anywhere"
       :class="{
         'text-gray-medium': isDeleted,
-        'bg-none text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary group-has-[[data-owner-avatar]:hover]/owner:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus focus-visible:rounded-xs': isLinked,
+        'bg-none text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary group-has-[[data-owner-avatar]:hover]/owner:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus focus-visible:rounded-xs': !isDeleted,
       }"
     >
       {{ name }}
@@ -45,16 +44,12 @@
 import { Avatar, isDeletedUser, type User, type UserReference } from '@datagouv/components-next'
 import { RiUserLine } from '@remixicon/vue'
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   user: User | UserReference
-  withLink?: boolean
-}>(), {
-  withLink: true,
-})
+}>()
 
 const { t } = useTranslation()
 
 const isDeleted = computed(() => isDeletedUser(props.user))
-const isLinked = computed(() => props.withLink && !isDeleted.value)
 const name = computed(() => isDeleted.value ? t('Compte supprimé') : `${props.user.first_name} ${props.user.last_name}`)
 </script>

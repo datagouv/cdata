@@ -81,18 +81,8 @@ defineProps<{
   titleLevel: 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'div'
 }>()
 
+// Extras come from the API as JSON: anything but a string is shown as its JSON.
 function display(value: unknown): string {
-  if (typeof value === 'string') return value
-  if (value === null) return 'null'
-  if (value === undefined) return '—'
-  if (typeof value === 'object') {
-    try {
-      return JSON.stringify(value)
-    }
-    catch {
-      return String(value)
-    }
-  }
-  return String(value)
+  return typeof value === 'string' ? value : JSON.stringify(value)
 }
 </script>

@@ -401,14 +401,11 @@
               name-size="xs"
             />
           </div>
-          <div
-            v-if="userDataset?.owner"
-            class="space-y-4"
-          >
+          <div class="space-y-4">
             <p class="text-xs text-gray-medium m-0">
               UserOwner
             </p>
-            <UserOwner :user="userDataset.owner" />
+            <UserOwner :user="demoUser" />
           </div>
           <div>
             <p class="text-xs text-gray-medium mb-3">
@@ -468,7 +465,7 @@
 </template>
 
 <script setup lang="ts">
-import { CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, LoadingBlock, Metadata, MetadataEmptyValue, MetadataExtras, TechnicalValue, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse } from '@datagouv/components-next'
+import { CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, LoadingBlock, Metadata, MetadataEmptyValue, MetadataExtras, TechnicalValue, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse, type UserReference } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
 import DataserviceSidebar from '~/components/Dataservices/DataserviceSidebar.vue'
@@ -698,25 +695,19 @@ const practices = [
   'Mettre dans un accordéon fermé ce qui sert rarement (informations techniques, intégration, extras), pas les informations attendues en premier comme le producteur ou la licence.',
 ]
 
-const userDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
-  ? ({
-      ...dataset.value,
-      organization: null,
-      // A real user when the demo reuse has one, so the avatar loads; otherwise a fictitious one.
-      owner: reuse.value?.owner ?? {
-        id: 'demo-user',
-        slug: 'camille-martin',
-        first_name: 'Camille',
-        last_name: 'Martin',
-        page: 'https://www.data.gouv.fr/users/camille-martin/',
-        uri: '',
-        // Fictitious user: an inline picture, the API has no avatar for this identifier.
-        avatar: 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 56 56%27%3E%3Crect width=%2756%27 height=%2756%27 fill=%27%23e8edff%27/%3E%3Ctext x=%2728%27 y=%2735%27 font-family=%27Marianne,Arial%27 font-size=%2720%27 text-anchor=%27middle%27 fill=%27%23000091%27%3ECM%3C/text%3E%3C/svg%3E',
-        avatar_thumbnail: 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 56 56%27%3E%3Crect width=%2756%27 height=%2756%27 fill=%27%23e8edff%27/%3E%3Ctext x=%2728%27 y=%2735%27 font-family=%27Marianne,Arial%27 font-size=%2720%27 text-anchor=%27middle%27 fill=%27%23000091%27%3ECM%3C/text%3E%3C/svg%3E',
-      },
-      contact_points: [],
-      access_type: 'open',
-      badges: [],
-    }) as unknown as DatasetV2WithFullObject
-  : null)
+// Fictitious user: an inline picture, the API has no avatar for this identifier.
+const DEMO_USER_AVATAR = 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 56 56%27%3E%3Crect width=%2756%27 height=%2756%27 fill=%27%23e8edff%27/%3E%3Ctext x=%2728%27 y=%2735%27 font-family=%27Marianne,Arial%27 font-size=%2720%27 text-anchor=%27middle%27 fill=%27%23000091%27%3ECM%3C/text%3E%3C/svg%3E'
+
+// A real user when the demo reuse has one, so the avatar loads; otherwise a fictitious one.
+const demoUser = computed<UserReference>(() => reuse.value?.owner ?? {
+  class: 'User',
+  id: 'demo-user',
+  slug: 'camille-martin',
+  first_name: 'Camille',
+  last_name: 'Martin',
+  page: 'https://www.data.gouv.fr/users/camille-martin/',
+  uri: '',
+  avatar: DEMO_USER_AVATAR,
+  avatar_thumbnail: DEMO_USER_AVATAR,
+})
 </script>

@@ -166,7 +166,7 @@ test('resources are displayed and accordion expands', async ({ page }) => {
   await expect(firstAccordion).toHaveAttribute('aria-expanded', 'true')
 })
 
-test('quality tooltip displays content and link is clickable', async ({ page, context }) => {
+test('quality tooltip displays content and links to the guide', async ({ page }) => {
   await page.goto(
     '/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/',
   )
@@ -196,10 +196,7 @@ test('quality tooltip displays content and link is clickable', async ({ page, co
   const learnMoreLink = tooltip.getByRole('link', { name: /En savoir plus sur cet indicateur/i })
   await expect(learnMoreLink).toBeVisible()
 
-  const [newPage] = await Promise.all([
-    context.waitForEvent('page'),
-    learnMoreLink.click(),
-  ])
-
-  await expect(newPage).toHaveURL(/guides/)
+  // Metadata links open in the current tab
+  await expect(learnMoreLink).toHaveAttribute('href', /guides/)
+  await expect(learnMoreLink).not.toHaveAttribute('target')
 })

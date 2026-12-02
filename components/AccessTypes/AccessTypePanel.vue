@@ -3,7 +3,7 @@
        spacing as the other metadata. The access request button is placed by the parent, at the
        end of the side metadata (see AccessRequestButton). -->
   <div>
-    <DescriptionListTerm :class="{ 'sr-only': hideAccessLabel }">
+    <DescriptionListTerm>
       {{ $t('Accès') }}
     </DescriptionListTerm>
     <DescriptionListDetails>
@@ -38,12 +38,9 @@
 <script setup lang="ts">
 import { AccessTypeBadge, DescriptionListDetails, DescriptionListTerm, type AccessAudience, type AccessAudienceType, type WithAccessType } from '@datagouv/components-next'
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   object: WithAccessType
-  hideAccessLabel?: boolean
-}>(), {
-  hideAccessLabel: false,
-})
+}>()
 
 const accessAudiences = computed(() => (['local_authority_and_administration', 'company_and_association', 'private'] as Array<AccessAudienceType>)
   .map(type => props.object.access_audiences.find(a => a.role === type))

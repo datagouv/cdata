@@ -51,7 +51,7 @@ const resolvedVariant = computed<CopyButtonVariant>(() => {
 const hasTextLabel = computed(() => resolvedVariant.value === 'reveal' || resolvedVariant.value === 'label')
 
 const copied = ref(false)
-const COPY_FEEDBACK_DURATION = 2000
+const COPY_FEEDBACK_DURATION_MS = 2000
 let timeout: ReturnType<typeof setTimeout> | undefined
 
 onBeforeUnmount(() => clearTimeout(timeout))
@@ -63,7 +63,7 @@ async function copy() {
     clearTimeout(timeout)
     timeout = setTimeout(() => {
       copied.value = false
-    }, COPY_FEEDBACK_DURATION)
+    }, COPY_FEEDBACK_DURATION_MS)
   }
   catch {
     copied.value = false

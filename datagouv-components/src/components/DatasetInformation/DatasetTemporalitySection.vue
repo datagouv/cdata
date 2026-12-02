@@ -1,8 +1,5 @@
 <template>
-  <MetadataSection
-    v-if="hasValue"
-    :title="t('Temporalité')"
-  >
+  <MetadataSection :title="t('Temporalité')">
     <DescriptionList>
       <div>
         <DescriptionListTerm>{{ t('Date de création') }}</DescriptionListTerm>
@@ -66,15 +63,10 @@ import DateRangeDetails from '../DateRangeDetails.vue'
 import FormattedDate from '../FormattedDate.vue'
 import MetadataSection from './MetadataSection.vue'
 import MetadataEmptyValue from '../MetadataEmptyValue.vue'
-import { computed } from 'vue'
 
-const props = defineProps<{
+defineProps<{
   dataset: DatasetV2WithFullObject
 }>()
-
-// A category with no filled metadata at all is not shown.
-const hasValue = computed(() => Boolean(props.dataset.created_at || props.dataset.last_modified || props.dataset.frequency
-  || props.dataset.frequency_date || props.dataset.temporal_coverage || props.dataset.last_update))
 
 const { t } = useTranslation()
 </script>

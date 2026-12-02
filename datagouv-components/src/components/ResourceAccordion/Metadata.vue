@@ -124,10 +124,10 @@ const { t } = useTranslation()
       <div class="min-w-0">
         <DescriptionListTerm>{{ t('Type MIME') }}</DescriptionListTerm>
         <DescriptionListDetails>
-          <code
+          <TechnicalValue
             v-if="resource.mime"
-            class="font-mono text-technical"
-          >{{ resource.mime }}</code>
+            :value="resource.mime"
+          />
           <MetadataEmptyValue v-else />
         </DescriptionListDetails>
       </div>
