@@ -37,7 +37,7 @@
         data-testid="simple-banner-types"
       >
         <h2 class="!mb-3">
-          Aperçu : les cinq types de SimpleBanner
+          Aperçu : les six types
         </h2>
         <p class="text-sm">
           Les tons de <code>Badge</code>, avec les mêmes couleurs, et les mêmes pour <code>BannerAction</code>. <code>pink</code> est réservé à l’accès restreint, avec l’icône du cadenas. Les anciens noms restent acceptés :
@@ -114,7 +114,9 @@
           <li><strong>Un libellé de un ou deux mots</strong> (<code>label</code>) qui nomme le sujet, ou un titre court (<code>title</code>).</li>
           <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
           <li><strong>Toujours une icône et un bloc de texte</strong> : un contenu riche (liste, bouton, Markdown) va sous un <code>title</code> ; un panneau qui n’est pas un message prend <code>:icon="null"</code>.</li>
-          <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale.</li>
+          <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale, dont le titre est « Êtes-vous sûr de vouloir… ? ».</li>
+          <li><strong>Le texte suit l’état</strong> : le titre dit l’état (« Jeu de données public », « API en brouillon ») et le texte sa conséquence ; une bannière qui change d’action (archiver, désarchiver) change aussi de texte.</li>
+          <li><strong>Ponctuation</strong> : une phrase finit par un point, un libellé ou un titre court n’en a pas ; espace insécable avant « : », « ? » et « ! » ; apostrophe droite.</li>
           <li><strong>Un seul gras</strong> : le titre et le libellé, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
           <li><strong>Une idée par paragraphe</strong> : chaque idée dans un <code>&lt;p&gt;</code>, espacés de 8 px ; des phrases liées restent dans le même paragraphe ; pas de <code>&lt;div class="mt-1"&gt;</code> ni de <code>&lt;br&gt;</code>. Le titre est à 4 px du texte.</li>
           <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : envoi du transfert, œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Aucune icône dans les boutons d’une bannière.</li>
@@ -267,7 +269,7 @@
         </h2>
         <p class="text-sm max-w-3xl">
           Le lien garde la couleur du texte et se distingue par sa graisse medium et un soulignement plus clair, qui fonce au survol (d’après les bannières de projet de Geist).
-          Les boutons d’une bannière sont toujours <code>tertiary</code>, dans la couleur du texte, avec un fond léger au survol.
+          Les boutons d’une bannière sont toujours <code>tertiary</code>, sans icône, dans la couleur du texte, avec un fond léger au survol. Le texte d’un lien ne contient pas le point final, et un lien qui ouvre un nouvel onglet le dit (icône et mention pour les lecteurs d’écran).
         </p>
         <div class="space-y-4">
           <SimpleBanner type="neutral">
@@ -309,7 +311,7 @@
           SimpleBanner · neutral (information)
         </h2>
         <p class="text-sm">
-          L’information passe en gris, avec l’icône d’information : aide contextuelle, droits insuffisants, bannières pédagogiques des parcours de publication.
+          L’information, en gris avec l’icône d’information : aide contextuelle, droits insuffisants, textes d’aide des parcours de publication, attente d’un traitement.
         </p>
         <div class="space-y-6">
           <div>
@@ -396,31 +398,6 @@
           </div>
           <div>
             <SimpleBanner
-              type="success"
-              title="Votre jeu de données a été créé !"
-            >
-              Vous pouvez maintenant le publier ou le sauvegarder en brouillon.
-            </SimpleBanner>
-            <p class="example-source">
-              components/Datasets/New/Step4CompletePublication.vue (et fins de parcours API, réutilisation, moissonneur) · confirmation de création : passe en <code>success</code>
-            </p>
-          </div>
-          <div class="max-w-xl space-y-2">
-            <SimpleBanner
-              type="success"
-              title="Le SIRET n°13002526500013 correspond"
-            >
-              Direction interministérielle du numérique · Service public
-            </SimpleBanner>
-            <SimpleBanner type="warning">
-              Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.
-            </SimpleBanner>
-            <p class="example-source">
-              components/Organization/New/Step2DescribeOrganization.vue · résultat de la vérification du SIRET, sous le champ (avant, un bloc gris centré fait à la main)
-            </p>
-          </div>
-          <div>
-            <SimpleBanner
               type="neutral"
               title="La prévisualisation de votre moissonneur est en cours."
             >
@@ -442,7 +419,7 @@
           Colonne de la page jeu de données
         </h2>
         <p class="text-sm">
-          Les quatre bannières empilées (portail externe, qualité des métadonnées, transport, écologie) deviennent une seule bannière « Provenance ». Les blocs repliables de la page API passent en <code>neutral</code>.
+          Les quatre bannières empilées (portail externe, qualité des métadonnées, transport, écologie) deviennent une seule bannière « Provenance ». Les blocs repliables de la page API ne sont pas des messages : ils n’ont pas d’icône (<code>:icon="null"</code>).
         </p>
         <div class="grid gap-8 md:grid-cols-2">
           <div class="max-w-sm space-y-4">
@@ -653,6 +630,31 @@
         </p>
         <div class="max-w-xl space-y-6">
           <div>
+            <SimpleBanner
+              type="success"
+              title="Votre jeu de données a été créé !"
+            >
+              Vous pouvez maintenant le publier ou le sauvegarder en brouillon.
+            </SimpleBanner>
+            <p class="example-source">
+              components/Datasets/New/Step4CompletePublication.vue (et fins de parcours API, réutilisation, moissonneur) · confirmation de création : passe en <code>success</code>
+            </p>
+          </div>
+          <div class="space-y-2">
+            <SimpleBanner
+              type="success"
+              title="Le SIRET n°13002526500013 correspond"
+            >
+              Direction interministérielle du numérique · Service public
+            </SimpleBanner>
+            <SimpleBanner type="warning">
+              Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.
+            </SimpleBanner>
+            <p class="example-source">
+              components/Organization/New/Step2DescribeOrganization.vue · résultat de la vérification du SIRET, sous le champ (avant, un bloc gris centré fait à la main)
+            </p>
+          </div>
+          <div>
             <SimpleBanner type="success">
               Nous vous avons envoyé un e-mail pour confirmer votre adresse.
             </SimpleBanner>
@@ -760,10 +762,10 @@
         data-testid="simple-banner-gray-pink"
       >
         <h2 class="!mb-1">
-          SimpleBanner · neutral
+          Cas particuliers
         </h2>
         <p class="text-sm">
-          Réponse de la page support, et l’accès restreint : une BannerAction rose (<code>pink</code>), son cas particulier.
+          Un contenu riche sous un titre (la réponse de la page support), et l’accès restreint : une BannerAction rose (<code>pink</code>), le seul usage de ce type.
         </p>
         <div class="space-y-6">
           <div class="max-w-2xl">
@@ -1885,7 +1887,7 @@ const summary = [
   { id: 'warning', label: 'warning' },
   { id: 'success', label: 'success' },
   { id: 'danger', label: 'danger' },
-  { id: 'contenus-structures', label: 'Contenus structurés' },
+  { id: 'contenus-structures', label: 'Cas particuliers' },
   { id: 'banner-action', label: 'BannerAction' },
   { id: 'chargees', label: 'Les plus chargées' },
   { id: 'bonnes-pratiques', label: 'Bonnes pratiques' },
