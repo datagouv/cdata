@@ -8,7 +8,6 @@
   >
     <template #button="{ attrs, listeners }">
       <BrandedButton
-        :icon="RiShieldCheckLine"
         :disabled="loading"
         :loading="pending"
         v-bind="attrs"
@@ -87,7 +86,7 @@
 
 <script setup lang="ts">
 import { BrandedButton, SimpleBanner, toast } from '@datagouv/components-next'
-import { RiShieldCheckLine } from '@remixicon/vue'
+
 import RequiredExplanation from '~/components/RequiredExplanation/RequiredExplanation.vue'
 
 const { t } = useTranslation()

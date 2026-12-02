@@ -366,10 +366,9 @@
               #button
             >
               <BrandedButton
-                :icon="RiExternalLinkLine"
-                icon-right
                 :href="dataset.authorization_request_url"
                 rel="ugc nofollow noopener"
+                new-tab
               >
                 {{ $t('Faire une demande d\'habilitation') }}
               </BrandedButton>
@@ -421,11 +420,7 @@
 
 <script setup lang="ts">
 import { ReadMore, AvatarWithName, type DatasetV2WithFullObject, SimpleBanner, DatasetQuality, isOrganizationCertified, LoadingBlock, BrandedButton, FormattedDate, StatBox, Toggletip, type TranslatedBadge, LabelTag, LicenseBadge, AppLink, BannerAction, MarkdownViewer, useMetrics, TranslationT, getDescriptionShort, type Resource, RESOURCE_EXPLORER_PAGE_SIZE, DatasetBadge, getDatasetStatus } from '@datagouv/components-next'
-import {
-  RiExternalLinkLine,
-  RiLockLine,
-  RiFullscreenLine,
-} from '@remixicon/vue'
+import { RiLockLine, RiFullscreenLine } from '@remixicon/vue'
 import EditButton from '~/components/Buttons/EditButton.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ContactPoint from '~/components/ContactPoint.vue'

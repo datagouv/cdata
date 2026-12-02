@@ -35,7 +35,6 @@
             <BrandedButton
               :href="`${organization.page}/presentation?edit=true`"
               new-tab
-              :icon="RiEditLine"
             >
               {{ $t('Personnaliser la page') }}
             </BrandedButton>
@@ -51,7 +50,6 @@
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
               :loading="isLoading"
               @click="restoreOrganization"
             >
@@ -81,7 +79,6 @@
               <template #button="{ attrs, listeners }">
                 <BrandedButton
                   :loading="isLoading"
-                  :icon="RiDeleteBin6Line"
                   v-bind="attrs"
                   v-on="listeners"
                 >
@@ -104,7 +101,6 @@
 </template>
 
 <script setup lang="ts">
-import { RiArrowGoBackLine, RiDeleteBin6Line, RiEditLine } from '@remixicon/vue'
 import { AnimatedLoader, BannerAction, BrandedButton, toast } from '@datagouv/components-next'
 import type { Organization, Badge } from '@datagouv/components-next'
 import DescribeOrganizationFrom from '~/components/Organization/New/Step2DescribeOrganization.vue'

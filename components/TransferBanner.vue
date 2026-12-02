@@ -14,7 +14,6 @@
       >
         <template #button="{ attrs, listeners }">
           <BrandedButton
-            :icon="RiSendPlaneLine"
             v-bind="attrs"
             v-on="listeners"
           >

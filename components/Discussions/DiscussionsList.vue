@@ -9,7 +9,6 @@
         {{ $t('Vous consultez une discussion spécifique sur {subject}.', { subject: translatedType }) }}
         <template #button>
           <BrandedButton
-            :icon="RiCloseCircleLine"
             :href="hrefWithoutDiscussionId"
           >
             {{ $t("Voir toutes les discussions") }}
@@ -156,7 +155,7 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, LoadingBlock, Pagination, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiAddLine, RiCloseCircleLine, RiSearchLine } from '@remixicon/vue'
+import { RiAddLine, RiSearchLine } from '@remixicon/vue'
 import { refDebounced } from '@vueuse/core'
 import NewDiscussionForm from './NewDiscussionForm.vue'
 import DiscussionCard from './DiscussionCard.vue'

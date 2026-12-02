@@ -41,7 +41,6 @@
             >
               <template #button="{ attrs, listeners }">
                 <BrandedButton
-                  :icon="RiDeleteBin6Line"
                   v-bind="attrs"
                   v-on="listeners"
                 >
@@ -72,7 +71,7 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
-import { RiDeleteBin6Line } from '@remixicon/vue'
+
 import DescribePost from '~/components/Posts/DescribePost.vue'
 import type { Post, PostForm } from '~/types/posts'
 

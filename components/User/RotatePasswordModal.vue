@@ -6,7 +6,6 @@
   >
     <template #button="{ attrs, listeners }">
       <BrandedButton
-        :icon="RiLockUnlockLine"
         :disabled="loading"
         v-bind="attrs"
         v-on="listeners"
@@ -59,7 +58,6 @@
 
 <script setup lang="ts">
 import { BrandedButton, SimpleBanner, toast, type User } from '@datagouv/components-next'
-import { RiLockUnlockLine } from '@remixicon/vue'
 
 const props = defineProps<{
   user: User

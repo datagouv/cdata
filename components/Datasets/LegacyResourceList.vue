@@ -9,7 +9,6 @@
         {{ $t('Vous consultez une ressource spécifique.') }}
         <template #button>
           <BrandedButton
-            :icon="RiCloseCircleLine"
             :href="{ name: route.name, params: route.params, query: { ...route.query, resource_id: undefined } }"
           >
             {{ $t("Voir toutes les ressources") }}
@@ -89,7 +88,7 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, getResourceLabel, LoadingBlock, Pagination, RESOURCE_TYPE, ResourceAccordion, SearchInput, toast, type DatasetV2, type Resource } from '@datagouv/components-next'
-import { RiCloseCircleLine } from '@remixicon/vue'
+
 import { refDebounced } from '@vueuse/core'
 import { FetchError } from 'ofetch'
 import type { PaginatedArray } from '~/types/types'

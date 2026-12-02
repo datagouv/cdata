@@ -346,7 +346,6 @@
                         <template #button>
                           <BrandedButton
                             :loading
-                            :icon="RiLogoutBoxRLine"
                             @click="removeMemberFromOrganization(member, close)"
                           >
                             {{ t('Retirer le membre') }}
@@ -368,7 +367,7 @@
 <script setup lang="ts">
 import { Avatar, BannerAction, BrandedButton, FormattedDate, LoadingBlock, SearchableSelect, useGetUserAvatar, type Member, type MemberRole, type Organization } from '@datagouv/components-next'
 import { computed, ref } from 'vue'
-import { RiEyeLine, RiLogoutBoxRLine, RiPencilLine, RiUserAddLine } from '@remixicon/vue'
+import { RiEyeLine, RiPencilLine, RiUserAddLine } from '@remixicon/vue'
 import type { Assignment, PendingMembershipRequest, UserSuggest } from '~/types/types'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'

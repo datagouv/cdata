@@ -89,7 +89,6 @@
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
               :loading="isLoading"
               @click="restoreDataset"
             >
@@ -137,7 +136,6 @@
 
             <template #button>
               <BrandedButton
-                :icon="doiCopied ? RiCheckLine : RiFileCopyLine"
                 @click="copyDoi(getDatasetDoi(dataset)!)"
               >
                 {{ doiCopied ? $t('DOI copié !') : $t('Copier le DOI') }}
@@ -156,7 +154,6 @@
               <ModalWithButton :title="$t('Êtes-vous sûr de vouloir créer un DOI pour ce jeu de données ?')">
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :icon="RiFingerprintLine"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -195,7 +192,6 @@
 
             <template #button>
               <BrandedButton
-                :icon="RiArchiveLine"
                 :loading="isLoading"
                 @click="archiveDataset"
               >
@@ -222,7 +218,6 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :icon="RiDeleteBin6Line"
                     :loading="isLoading"
                     v-bind="attrs"
                     v-on="listeners"
@@ -246,7 +241,7 @@
 // Badge is both the component and the udata badge type
 import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
 import type { DatasetV2WithFullObject } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowGoBackLine, RiCheckLine, RiDeleteBin6Line, RiFileCopyLine, RiFingerprintLine } from '@remixicon/vue'
+
 import DescribeDataset from '~/components/Datasets/DescribeDataset.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'

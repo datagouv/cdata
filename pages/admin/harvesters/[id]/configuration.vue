@@ -62,7 +62,6 @@
         >
           <template #button="{ attrs, listeners }">
             <BrandedButton
-              :icon="RiDeleteBin6Line"
               v-bind="attrs"
               v-on="listeners"
             >
@@ -90,7 +89,6 @@
 </template>
 
 <script setup lang="ts">
-import { RiDeleteBin6Line } from '@remixicon/vue'
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
 import DescribeHarvester from '~/components/Harvesters/DescribeHarvester.vue'
 import JobPage from '~/components/Harvesters/JobPage.vue'

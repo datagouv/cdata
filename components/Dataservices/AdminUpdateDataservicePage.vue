@@ -81,7 +81,6 @@
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
               :loading="isLoading"
               @click="restoreDataservice"
             >
@@ -123,7 +122,6 @@
 
             <template #button>
               <BrandedButton
-                :icon="RiArchiveLine"
                 :loading="isLoading"
                 @click="archiveDataservice"
               >
@@ -149,7 +147,6 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :icon="RiDeleteBin6Line"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -171,7 +168,7 @@
 <script setup lang="ts">
 import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
 import type { Dataservice } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowGoBackLine, RiDeleteBin6Line } from '@remixicon/vue'
+
 import DescribeDataservice from '~/components/Dataservices/DescribeDataservice.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'

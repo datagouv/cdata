@@ -126,7 +126,6 @@
           {{ $t(`Le fichier sera téléchargé et analysé à nouveau, même s'il n'a pas changé. Les résultats apparaîtront d'ici quelques minutes.`) }}
           <template #button>
             <BrandedButton
-              :icon="RiRefreshLine"
               :loading="analysing"
               @click="forceAnalysis(dataset, resource.resource)"
             >
@@ -149,7 +148,6 @@
             >
               <template #button="{ attrs, listeners }">
                 <BrandedButton
-                  :icon="RiDeleteBin6Line"
                   v-bind="attrs"
                   v-on="listeners"
                 >
@@ -211,7 +209,7 @@
 import { BannerAction, BrandedButton, isCommunityResource, toast, useHasTabularData } from '@datagouv/components-next'
 import type { Dataset, DatasetV2, Resource } from '@datagouv/components-next'
 import { cloneDeep } from 'lodash-es'
-import { RiDeleteBin6Line, RiPencilLine, RiRefreshLine } from '@remixicon/vue'
+import { RiPencilLine } from '@remixicon/vue'
 import ModalWithButton from '../Modal/ModalWithButton.vue'
 import DescribeResource from './DescribeResource.vue'
 import CdataLink from '../CdataLink.vue'

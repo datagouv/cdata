@@ -81,7 +81,6 @@
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
               :loading="isLoading"
               @click="restoreReuse"
             >
@@ -123,7 +122,6 @@
 
             <template #button>
               <BrandedButton
-                :icon="RiArchiveLine"
                 :loading="isLoading"
                 @click="archiveReuse"
               >
@@ -149,7 +147,6 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :icon="RiDeleteBin6Line"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -171,7 +168,7 @@
 <script setup lang="ts">
 import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
 import type { Reuse, ReuseTopic, ReuseType } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowGoBackLine, RiDeleteBin6Line } from '@remixicon/vue'
+
 import DescribeReuse from '~/components/Reuses/DescribeReuse.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'

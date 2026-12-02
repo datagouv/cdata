@@ -186,7 +186,7 @@
                 >
                   Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.
                   <template #button>
-                    <BrandedButton :icon="RiArchiveLine">
+                    <BrandedButton>
                       Archiver
                     </BrandedButton>
                   </template>
@@ -199,7 +199,7 @@
                 >
                   Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.
                   <template #button>
-                    <BrandedButton :icon="RiArchiveLine">
+                    <BrandedButton>
                       Archiver
                     </BrandedButton>
                   </template>
@@ -232,7 +232,7 @@
             >
               Ce jeu de données doit être public pour recevoir un DOI.
               <template #button>
-                <BrandedButton :icon="RiFingerprintLine">
+                <BrandedButton>
                   Créer un DOI
                 </BrandedButton>
               </template>
@@ -359,7 +359,6 @@
               Vous consultez une ressource spécifique.
               <template #button>
                 <BrandedButton
-                  :icon="RiCloseCircleLine"
                   href="#primary"
                 >
                   Voir toutes les ressources
@@ -775,10 +774,9 @@
               </AppLink>
               <template #button>
                 <BrandedButton
-                  :icon="RiExternalLinkLine"
-                  icon-right
                   href="https://example.org"
                   rel="ugc nofollow noopener"
+                  new-tab
                 >
                   Faire une demande d'habilitation
                 </BrandedButton>
@@ -836,7 +834,7 @@
             >
               Cette action est définitive.
               <template #button>
-                <BrandedButton :icon="RiSendPlaneLine">
+                <BrandedButton>
                   Transférer
                 </BrandedButton>
               </template>
@@ -890,7 +888,7 @@
             >
               Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.
               <template #button>
-                <BrandedButton :icon="RiArchiveLine">
+                <BrandedButton>
                   Archiver
                 </BrandedButton>
               </template>
@@ -941,7 +939,7 @@
                 </button>
               </div>
               <template #button>
-                <BrandedButton :icon="RiCheckLine">
+                <BrandedButton>
                   Rejeter le signalement
                 </BrandedButton>
               </template>
@@ -958,9 +956,7 @@
             >
               Cette action est définitive.
               <template #button>
-                <BrandedButton
-                  :icon="RiDeleteBin6Line"
-                >
+                <BrandedButton>
                   Supprimer le jeu de données
                 </BrandedButton>
               </template>
@@ -976,9 +972,7 @@
             >
               Cette action est définitive.
               <template #button>
-                <BrandedButton
-                  :icon="RiDeleteBin6Line"
-                >
+                <BrandedButton>
                   Supprimer
                 </BrandedButton>
               </template>
@@ -994,7 +988,7 @@
             >
               Protégez votre compte avec un code en plus de votre mot de passe.
               <template #button>
-                <BrandedButton :icon="RiShieldCheckLine">
+                <BrandedButton>
                   Configurer l'authentification deux facteurs
                 </BrandedButton>
               </template>
@@ -1169,7 +1163,7 @@
                     </button>
                   </div>
                   <template #button>
-                    <BrandedButton :icon="RiCheckLine">
+                    <BrandedButton>
                       Rejeter le signalement
                     </BrandedButton>
                   </template>
@@ -1188,7 +1182,7 @@
                     Signalé il y a 2 jours par <a href="#banner-action">Camille Martin</a>
                   </p>
                   <template #button>
-                    <BrandedButton :icon="RiCheckLine">
+                    <BrandedButton>
                       Rejeter le signalement
                     </BrandedButton>
                   </template>
@@ -1341,7 +1335,7 @@
                   </template>
                   Un jeu de données porteur d’un DOI ne peut plus être supprimé ni repassé en brouillon, seulement archivé.
                   <template #button>
-                    <BrandedButton :icon="RiFileCopyLine">
+                    <BrandedButton>
                       Copier le DOI
                     </BrandedButton>
                   </template>
@@ -1369,7 +1363,7 @@
                   </template>
                   Ce DOI est déclaré par la source du moissonnage, qui en reste gestionnaire.
                   <template #button>
-                    <BrandedButton :icon="RiFileCopyLine">
+                    <BrandedButton>
                       Copier le DOI
                     </BrandedButton>
                   </template>
@@ -1386,7 +1380,7 @@
                   >
                     Un DOI est définitif : une fois créé, le jeu de données ne pourra plus être supprimé, seulement archivé.
                     <template #button>
-                      <BrandedButton :icon="RiFingerprintLine">
+                      <BrandedButton>
                         Créer un DOI
                       </BrandedButton>
                     </template>
@@ -1398,7 +1392,7 @@
                   >
                     Ce jeu de données doit être public pour recevoir un DOI.
                     <template #button>
-                      <BrandedButton :icon="RiFingerprintLine">
+                      <BrandedButton>
                         Créer un DOI
                       </BrandedButton>
                     </template>
@@ -1518,7 +1512,7 @@
                 >
                   Connectez-vous pour envoyer des fichiers et récupérer les services publiés sur cartes.gouv.fr.
                   <template #button>
-                    <BrandedButton :icon="RiLoginBoxLine">
+                    <BrandedButton>
                       Se connecter
                     </BrandedButton>
                   </template>
@@ -1534,7 +1528,7 @@
                 >
                   Vous pouvez envoyer des fichiers vers cartes.gouv.fr depuis la liste ci-dessous.
                   <template #button>
-                    <BrandedButton :icon="RiLogoutBoxLine">
+                    <BrandedButton>
                       Se déconnecter
                     </BrandedButton>
                   </template>
@@ -1550,7 +1544,7 @@
                 >
                   Votre connexion a expiré ou a été révoquée.
                   <template #button>
-                    <BrandedButton :icon="RiLoginBoxLine">
+                    <BrandedButton>
                       Se connecter
                     </BrandedButton>
                   </template>
@@ -1583,7 +1577,7 @@
 
 <script setup lang="ts">
 import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowDownSLine, RiArrowUpSLine, RiCheckLine, RiCloseCircleLine, RiDeleteBin6Line, RiExternalLinkLine, RiFileCopyLine, RiFingerprintLine, RiLockLine, RiLoginBoxLine, RiLogoutBoxLine, RiSendPlaneLine, RiShieldCheckLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiArrowUpSLine, RiLockLine, RiSendPlaneLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const
