@@ -2,6 +2,7 @@
   <div class="banner-action-container">
     <div
       class="group banner-action"
+      :class="{ 'banner-action--actions-below': actionsBelow }"
       :data-tone="type"
       :data-banner-action-type="type"
       :data-disabled="disabled || undefined"
@@ -67,10 +68,14 @@ const props = withDefaults(defineProps<{
   icon?: Component | null
   // The action is not available for now: the banner turns grey and disables its buttons.
   disabled?: boolean
+  // Puts the actions under the text whatever the width, for a banner whose text is long
+  // or holds a table.
+  actionsBelow?: boolean
 }>(), {
   title: undefined,
   icon: undefined,
   disabled: false,
+  actionsBelow: false,
 })
 
 provide(bannerActionTypeKey, props.type)
@@ -131,6 +136,21 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
    that their content sits as far from the edge as the text does on the left. */
 .banner-action__actions :deep(.banner-button) {
   translate: calc(var(--btn-pe) + 1px) 0;
+}
+/* Actions under the text, asked for: the same layout as a narrow banner. */
+.banner-action--actions-below {
+  grid-template-columns: minmax(0, 1fr);
+}
+.banner-action--actions-below .banner-action__actions {
+  flex-direction: column;
+  align-items: stretch;
+  justify-self: stretch;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.banner-action--actions-below .banner-action__actions :deep(.branded-button) {
+  width: 100%;
+  translate: none;
 }
 /* Below 560px the actions go under the text: the text shares the width with the actions,
    and would otherwise be squeezed into a thin column. Buttons then take the whole width of
