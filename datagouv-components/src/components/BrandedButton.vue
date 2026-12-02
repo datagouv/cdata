@@ -132,9 +132,7 @@ const slots = useSlots()
 const { t } = useTranslation()
 
 // In a banner (`SimpleBanner`, `BannerAction`), buttons are compact secondary buttons tinted
-// with the banner's text colour, and
-// a disabled `BannerAction` disables them. A tertiary button asked for in a banner takes the
-// colour of the banner's text.
+// with the banner's text colour, and a disabled `BannerAction` disables them.
 const insideBanner = inject(insideBannerKey, false)
 const bannerDisabled = inject(bannerDisabledKey, null)
 
@@ -239,13 +237,8 @@ const COLORS: Record<ColorType, string> = {
   'green-illustration': 'border-transparent bg-new-green-illustration text-white hover:brightness-95 active:brightness-90',
 }
 
-// Tertiary in a banner: the banner's text colour, and a hover tinted with it
-const BANNER_TERTIARY = 'banner-button border-transparent text-current hover:bg-current/10 active:bg-current/15'
 // Secondary in a banner: tinted with the banner's text colour, on white
 const BANNER_SECONDARY = 'border-current bg-white text-current hover:bg-[color-mix(in_oklab,currentColor_8%,white)] active:bg-[color-mix(in_oklab,currentColor_14%,white)]'
-// Disabled tertiary in a banner: still a tertiary, greyed, so that a disabled banner does
-// not get a heavier button than an active one
-const BANNER_TERTIARY_DISABLED = 'banner-button border-transparent text-new-disabled-text opacity-100'
 
 // Shared by every color, for disabled and loading buttons
 const DISABLED = 'border-gray-default bg-new-disabled-background text-new-disabled-text opacity-100'
@@ -270,9 +263,6 @@ const buttonClasses = computed(() => [
   // buttons keep their visual size and the layout does not change
   'pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-[max(100%,--spacing(11))] pointer-coarse:before:-translate-1/2',
   sizeClasses.value.variables,
-  // The padding of each side, read by the banners to line the content up with their text
-  hasStartIcon.value ? '[--btn-ps:var(--btn-px-icon)]' : '[--btn-ps:var(--btn-px)]',
-  hasEndIcon.value ? '[--btn-pe:var(--btn-px-icon)]' : '[--btn-pe:var(--btn-px)]',
   insideBanner ? 'max-w-full' : '',
   sizeClasses.value.text,
   'min-h-(--btn-h)',
@@ -280,11 +270,9 @@ const buttonClasses = computed(() => [
   sideClasses(START, hasStartIcon.value, props.flush === 'start'),
   sideClasses(END, hasEndIcon.value, props.flush === 'end'),
   isIconOnlyOnMobile.value ? 'max-sm:min-w-(--btn-h) max-sm:p-0' : '',
-  insideBanner && color.value === 'tertiary'
-    ? (isDisabled.value ? BANNER_TERTIARY_DISABLED : BANNER_TERTIARY)
-    : (isDisabled.value
-        ? DISABLED
-        : (insideBanner && color.value === 'secondary' ? BANNER_SECONDARY : COLORS[color.value])),
+  isDisabled.value
+    ? DISABLED
+    : (insideBanner && color.value === 'secondary' ? BANNER_SECONDARY : COLORS[color.value]),
   props.loading ? 'cursor-wait' : (isDisabled.value ? 'cursor-default' : 'cursor-pointer'),
 ])
 

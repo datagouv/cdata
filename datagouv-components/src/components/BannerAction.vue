@@ -132,11 +132,6 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
      rather than squeezing the text into a thin column. */
   max-width: 40cqi;
 }
-/* Tertiary buttons on the right go into the padding by their own padding and border, so
-   that their content sits as far from the edge as the text does on the left. */
-.banner-action__actions :deep(.banner-button) {
-  translate: calc(var(--btn-pe) + 1px) 0;
-}
 /* Actions under the text, asked for: the same layout as a narrow banner. */
 .banner-action--actions-below {
   grid-template-columns: minmax(0, 1fr);
@@ -150,7 +145,6 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
 }
 .banner-action--actions-below .banner-action__actions :deep(.branded-button) {
   width: 100%;
-  translate: none;
 }
 /* Below 560px the actions go under the text: the text shares the width with the actions,
    and would otherwise be squeezed into a thin column. Buttons then take the whole width of
@@ -168,7 +162,6 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
   }
   .banner-action__actions :deep(.branded-button) {
     width: 100%;
-    translate: none;
   }
 }
 /* Below 420px, the same tighter spacing as every banner (`SimpleBanner` included). */

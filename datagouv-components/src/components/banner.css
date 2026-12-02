@@ -68,12 +68,6 @@
 :is(.simple-banner__title, .banner-action__title) + :is(.simple-banner__description, .banner-action__description) {
   margin-top: var(--spacing);
 }
-/* A tertiary button starting a row under the text: its content, not its padding and
-   border, lines up with the text. */
-:is(.simple-banner__content, .banner-action__description) :deep(.banner-button:first-child) {
-  /* A visual shift: a negative margin would make the row too narrow for the label. */
-  translate: calc(-1 * var(--btn-ps) - 1px) 0;
-}
 
 /* DSFR gives paragraphs and lists their own size and margins: keep the banner's text
    size and only space consecutive paragraphs. Utility classes still win. */
@@ -92,13 +86,29 @@
 :is(.simple-banner, .banner-action) :deep(li) {
   padding: 0;
 }
-/* A table keeps whole words and scrolls sideways in a narrow banner, rather than breaking
-   its words to fit. */
-:is(.simple-banner, .banner-action) :deep(.fr-table) {
-  overflow-x: auto;
-}
+/* A table keeps whole words and scrolls sideways in a narrow banner (the DSFR makes the
+   table itself scroll), rather than breaking its words to fit. */
 :is(.simple-banner, .banner-action) :deep(table) {
   overflow-wrap: normal;
+}
+/* While some of the table is hidden on the right, its right edge fades out to show that it
+   scrolls. Browsers without scroll-driven animations show no fade. */
+@supports (animation-timeline: scroll()) {
+  :is(.simple-banner, .banner-action) :deep(table) {
+    animation: banner-table-scroll linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes banner-table-scroll {
+  from {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+  99% {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+  to {
+    mask-image: none;
+  }
 }
 
 /* Links keep the colour of the text and stand out by their weight, with a lighter
