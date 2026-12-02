@@ -58,8 +58,11 @@
           v-if="messageSent"
           class="flex w-56 text-center"
         >
-          <SimpleBanner type="success">
-            Message envoyé !
+          <SimpleBanner
+            type="success"
+            role="status"
+          >
+            Message envoyé !
           </SimpleBanner>
         </div>
         <BrandedButton

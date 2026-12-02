@@ -124,6 +124,7 @@
         <SimpleBanner
           v-if="success"
           type="success"
+          role="status"
         >
           {{ $t('Nous vous avons envoyé un e-mail pour confirmer votre adresse.') }}
         </SimpleBanner>

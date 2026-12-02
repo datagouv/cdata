@@ -357,7 +357,6 @@
               <BrandedButton
                 :href="dataset.authorization_request_url"
                 rel="ugc nofollow noopener"
-                new-tab
               >
                 {{ $t('Demander l\'accès') }}
               </BrandedButton>

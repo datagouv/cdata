@@ -3,7 +3,7 @@
     <SimpleBanner
       type="success"
     >
-      {{ $t("Votre ressource communautaire a été créée !") }}
+      {{ $t("Votre ressource communautaire a été créée !") }}
       {{ $t("Voir sur la page publique.") }}
     </SimpleBanner>
 

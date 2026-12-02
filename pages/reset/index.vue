@@ -47,6 +47,7 @@
         <SimpleBanner
           v-if="success"
           type="success"
+          role="status"
         >
           {{ $t('Les instructions de réinitialisation de votre mot de passe ont été envoyées à {email}.', { email }) }}
         </SimpleBanner>

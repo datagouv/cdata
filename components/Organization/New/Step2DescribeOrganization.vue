@@ -60,6 +60,7 @@
             v-if="checkOrga.exists"
             class="mt-2"
             type="success"
+            role="status"
           >
             {{ t('Le SIRET n°{number} correspond à {name} ({type}).', { number: organization.business_number_id ?? '', name: checkOrga.name, type: findOrganizationType(checkOrga.type).label }) }}
           </SimpleBanner>
@@ -67,6 +68,7 @@
             v-else-if="checkOrga.exists === false"
             class="mt-2"
             type="warning"
+            role="status"
           >
             {{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.') }}
           </SimpleBanner>

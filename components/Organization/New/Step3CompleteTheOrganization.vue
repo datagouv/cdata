@@ -3,7 +3,7 @@
     <SimpleBanner
       type="success"
     >
-      {{ $t('Votre organisation a été créée !') }}
+      {{ $t('Votre organisation a été créée !') }}
       {{ $t('Vous pouvez maintenant publier du contenu ou inviter des membres à rejoindre votre organisation.') }}
     </SimpleBanner>
     <article class="my-6 p-6 !border border-neutral-200 fr-enlarge-link">

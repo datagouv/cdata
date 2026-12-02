@@ -127,7 +127,7 @@
               <BrandedButton
                 @click="copyDoi(getDatasetDoi(dataset)!)"
               >
-                {{ doiCopied ? $t('DOI copié !') : $t('Copier le DOI') }}
+                {{ doiCopied ? $t('DOI copié !') : $t('Copier le DOI') }}
               </BrandedButton>
             </template>
           </BannerAction>

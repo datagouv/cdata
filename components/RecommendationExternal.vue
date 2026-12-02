@@ -14,10 +14,7 @@
     >
       {{ recommendation.message }}
       <template #button>
-        <BrandedButton
-          :href="recommendation.url"
-          new-tab
-        >
+        <BrandedButton :href="recommendation.url">
           {{ recommendation.button }}
         </BrandedButton>
       </template>
