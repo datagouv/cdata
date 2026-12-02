@@ -1,7 +1,7 @@
 <template>
   <component
     :is="as"
-    class="organization-owner"
+    class="organization-owner group/owner"
     :data-size="nameSize"
     :data-long-name="organization.name.length > 64"
     :data-has-badges="hasBadges"
@@ -12,6 +12,7 @@
       :href="withLink ? organization.page : undefined"
       class="organization-owner__logo"
       :class="{ 'is-framed': !logoNoBorder }"
+      data-owner-logo
       :tabindex="withLink ? -1 : undefined"
       aria-hidden="true"
     >
@@ -25,7 +26,7 @@
         :is="withLink ? 'a' : 'span'"
         :href="withLink ? organization.page : undefined"
         class="organization-owner__name"
-        :class="[nameColor, { 'is-linked': withLink }]"
+        :class="[nameColor, { 'is-linked': withLink }, withLink && linkedHoverClasses]"
       >{{ organization.name }}</component>
       <!-- Outside the link: the underline of the name does not reach them, and their tooltip
            is not an interactive element inside another one. -->
@@ -104,6 +105,12 @@ const hasBadges = computed(() => props.showBadges && (organizationType.value !==
 const resolvedLogoSizeClass = computed(() => props.logoSizeClass || (hasBadges.value
   ? { base: 'size-[46px]', sm: 'size-11', xs: 'size-10' }
   : { base: 'size-14', sm: 'size-12', xs: 'size-10' })[props.nameSize])
+
+// `nameColor` is a Tailwind utility, and Tailwind utilities are `!important` inside a cascade layer:
+// they win over the scoped `:hover` rule. The hover colour therefore goes through Tailwind variants
+// too, which come after the base utilities. Blue on hover and focus of the name or of the logo, like
+// every other link of the metadata.
+const linkedHoverClasses = 'hover:text-new-primary active:text-new-primary focus-visible:text-new-primary group-has-[[data-owner-logo]:hover]/owner:text-new-primary'
 </script>
 
 <style scoped>

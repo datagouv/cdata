@@ -360,7 +360,7 @@
       <DocSection
         id="producteur"
         title="Producteur et contacts"
-        description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut), en 14 px (sm) ou 12 px (xs) ailleurs. Un producteur utilisateur (UserOwner) suit la même mise en page, avec un avatar rond. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
+        description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut), en 14 px (sm) ou 12 px (xs) ailleurs. Le nom est un lien noir souligné qui passe en bleu au survol et au focus, du nom comme du logo, comme tous les liens des métadonnées. Un producteur utilisateur (UserOwner) suit la même mise en page, avec un avatar rond. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
       >
         <div class="grid gap-6 md:grid-cols-2">
           <div
@@ -609,6 +609,7 @@ const principles = [
   { name: 'Ordre', rule: 'L\'identifiant toujours en premier (jeu de données, ressource, API, organisation), puis la licence, puis le reste du plus utile au plus technique.' },
   { name: 'Données techniques', rule: 'Identifiants, URL, sommes de contrôle : Geist Mono 13/18 (text-technical), chiffres tabulaires, troncature visuelle, copie adjacente quand la valeur est réutilisée ailleurs (TechnicalValue).' },
   { name: 'Valeur absente', rule: 'Tiret dans les onglets Informations, ligne masquée dans les métadonnées latérales, catégorie masquée si elle est entièrement vide. Seul l\'accès garde une valeur (« Non spécifié »), car son absence est une information.' },
+  { name: 'Liens', rule: 'Texte noir (gray-title), souligné de 1 px à 3 px du texte, bleu (new-primary) au survol et au focus. Même règle pour le producteur, les contacts, la licence, les documentations et les valeurs techniques avec lien.' },
   { name: 'Actions', rule: 'Liens explicites (« Consulter la documentation technique » plutôt que « ici »), ouverts dans l\'onglet courant, copie seulement pour une valeur réutilisée ailleurs, focus visible.' },
   { name: 'Accordéons', rule: 'Fermés par défaut pour les informations secondaires (techniques, intégration, extras), 16 px de padding vertical.' },
 ]
