@@ -112,6 +112,10 @@
 :is(.simple-banner, .banner-action) :deep(:is(a:not(.branded-button), .banner-link):active) {
   text-decoration-color: currentColor;
 }
+:is(.simple-banner__title, .banner-action__title) :deep(:is(a:not(.branded-button), .banner-link)) {
+  /* A link in a title keeps the weight of the title */
+  font-weight: inherit;
+}
 :is(.simple-banner, .banner-action) :deep(:is(a:not(.branded-button), .banner-link):focus-visible) {
   border-radius: 2px;
   outline: 2px solid var(--color-new-focus);

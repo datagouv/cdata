@@ -118,8 +118,9 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[tone.value]
   align-items: flex-start;
   gap: calc(var(--spacing) * 3);
 }
+/* The same weight as a title: one bold for the lead-in of a banner. */
 .simple-banner__label {
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
 }
 .simple-banner__action {
   margin-inline-start: calc(var(--spacing) * 2);
