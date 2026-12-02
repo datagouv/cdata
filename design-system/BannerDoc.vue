@@ -360,8 +360,6 @@
         </li>
       </ul>
     </section>
-
-    <slot />
   </div>
 </template>
 
