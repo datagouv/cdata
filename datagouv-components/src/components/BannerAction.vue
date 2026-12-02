@@ -129,8 +129,9 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
   translate: calc(var(--btn-pe) + 1px) 0;
 }
 /* Narrow banner: tighter spacing, and the actions go under the text, aligned with it
-   rather than with the icon. */
-@container banner (max-width: 420px) {
+   rather than with the icon. The threshold is higher than for `SimpleBanner`: the text
+   shares the width with the actions, and would otherwise be squeezed into a thin column. */
+@container banner (max-width: 560px) {
   .banner-action {
     grid-template-columns: minmax(0, 1fr);
     padding: calc(var(--spacing) * 3);
