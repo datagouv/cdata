@@ -1864,6 +1864,60 @@
           </article>
         </div>
       </section>
+
+      <!-- À trancher -->
+      <section
+        id="a-trancher"
+        data-testid="banner-open-questions"
+      >
+        <h2 class="!mb-1">
+          À trancher
+        </h2>
+        <p class="text-sm max-w-3xl">
+          Les questions encore ouvertes sur les bannières, pour en décider ensemble.
+        </p>
+        <div class="open-questions">
+          <div>
+            <h3>Les boutons</h3>
+            <ul>
+              <li><strong>Secondary ou tertiary ?</strong> Les boutons de bannière sont en essai en <code>secondary</code> (bordure noire, fond blanc), plus visibles que les <code>tertiary</code> dans la couleur du texte. Voir les <a href="#banner-action">exemples</a>.</li>
+              <li><strong>Sur une bannière colorée</strong>, le secondary garde sa bordure noire : faut-il le teinter de la couleur de la bannière ?</li>
+              <li><strong>Une bannière désactivée</strong> affiche son bouton avec le style désactivé commun (fond et bordure gris) : est-ce assez discret ?</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Les bannières les plus chargées</h3>
+            <ul>
+              <li><strong>Rapport du tableur</strong> : le tableau d’erreurs dans la bannière ou sous elle ; un titre qui sert de dépliant ou un lien « Voir les erreurs ».</li>
+              <li><strong>Signalement</strong> : cacher et supprimer dans la bannière ou seulement sur la page de modération ; la ligne sur le DOI ; plusieurs signalements.</li>
+              <li><strong>Visibilité verrouillée par un DOI</strong> : montrer l’action désactivée, ou seulement l’état et la raison.</li>
+              <li><strong>DOI</strong> : le verrou expliqué dans trois bannières de la même page ; un lien et un badge dans le titre.</li>
+              <li><strong>Provenance</strong> : la phrase sur la qualité des métadonnées ; les liens vers d’autres sites dans une bannière ou dans les informations du jeu de données.</li>
+              <li><strong>cartes.gouv.fr</strong> : « non connecté » en orange ou en gris ; une bannière quand on est connecté.</li>
+            </ul>
+            <p class="text-sm mt-3">
+              Le détail, avec chaque état : <a href="#chargees">les bannières les plus chargées</a>.
+            </p>
+          </div>
+          <div>
+            <h3>Les textes</h3>
+            <ul>
+              <li><strong>Moissonneur en attente de validation</strong> : le texte (« dites-le-nous avec le formulaire de contact ») répète le bouton « Demander la validation ».</li>
+              <li><strong>Réponse de la page support</strong> : le bouton vers la suite est devenu un lien, pour suivre la forme d’un message.</li>
+              <li><strong>Recommandation externe et annonce du site</strong> : elles ont perdu leur style éditorial (grand titre, bleu plein) pour devenir des bannières primary.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Pour plus tard</h3>
+            <ul>
+              <li>Découper les bannières en composants distincts (note, fieldset avec action, échec de chargement, bandeau, confirmation destructive, message de champ, état vide).</li>
+              <li>Revoir les avertissements sous les champs avec les formulaires.</li>
+              <li>Une seule façon de copier une valeur (le DOI, le token).</li>
+              <li>Une action « Réessayer » sur les échecs de chargement.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -1889,6 +1943,7 @@ const summary = [
   { id: 'banner-action', label: 'BannerAction' },
   { id: 'chargees', label: 'Les plus chargées' },
   { id: 'bonnes-pratiques', label: 'Bonnes pratiques' },
+  { id: 'a-trancher', label: 'À trancher' },
 ]
 
 const supportAnswer = `Pour publier des données, créez d’abord un compte, puis rejoignez ou créez votre organisation.
@@ -1975,6 +2030,24 @@ const tabularOpen = ref(true)
   margin: calc(var(--spacing) * 2) 0 0;
   color: var(--color-gray-medium);
   font-size: var(--text-xs);
+}
+.open-questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: calc(var(--spacing) * 6);
+  max-width: 64rem;
+}
+.open-questions h3 {
+  margin: 0 0 calc(var(--spacing) * 2);
+  font-size: var(--text-lg);
+}
+.open-questions ul {
+  margin: 0;
+  padding-left: calc(var(--spacing) * 5);
+  font-size: var(--text-sm);
+}
+.open-questions li + li {
+  margin-top: calc(var(--spacing) * 2);
 }
 .example-source {
   margin: calc(var(--spacing) * 1.5) 0 0;
