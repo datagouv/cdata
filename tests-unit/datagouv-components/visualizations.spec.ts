@@ -6,9 +6,9 @@ import type { Visualization } from '~/datagouv-components/src/types/visualizatio
 const t = (key: string, options?: Record<string, string | number> | number) =>
   typeof options === 'object' ? key.replace(/\{(\w+)\}/g, (_, name: string) => String(options[name])) : key
 
-const chart = { class: 'Chart', series: [] } as unknown as Visualization
-const indicator = { class: 'Indicator' } as unknown as Visualization
-const map = { class: 'Map' } as unknown as Visualization
+const chart = { content: { class: 'Chart', series: [] } } as unknown as Visualization
+const indicator = { content: { class: 'Indicator' } } as unknown as Visualization
+const map = { content: { class: 'Map' } } as unknown as Visualization
 
 describe('isChart', () => {
   it('accepts a chart', () => {

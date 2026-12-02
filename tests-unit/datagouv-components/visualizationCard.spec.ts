@@ -9,7 +9,6 @@ import { configKey } from '~/datagouv-components/src/config'
 import type { Visualization } from '~/datagouv-components/src/types/visualizations'
 
 const chart = {
-  class: 'Chart',
   id: 'chart-1',
   title: 'Mon graphique',
   description: '',
@@ -21,7 +20,7 @@ const chart = {
   organization: null,
   owner: null,
   metrics: { views: 3 },
-  series: [{ type: 'line' }],
+  content: { class: 'Chart', series: [{ type: 'line' }] },
 } as unknown as Visualization
 
 function mountCard(visualization: Visualization, visualizationUrl?: string) {
@@ -44,13 +43,13 @@ describe('VisualizationCard', () => {
   })
 
   it('renders a visualization of an unknown class, which has no series, with the bar icon', () => {
-    const wrapper = mountCard({ ...chart, class: 'Map', title: 'Ma carte', series: undefined } as unknown as Visualization)
+    const wrapper = mountCard({ ...chart, title: 'Ma carte', content: { class: 'Map' } } as unknown as Visualization)
     expect(wrapper.text()).toContain('Ma carte')
     expect(wrapper.findComponent(RiBarChartBoxLine).exists()).toBe(true)
   })
 
   it('gives the bar icon to an unknown class whatever its series', () => {
-    const wrapper = mountCard({ ...chart, class: 'Map', series: [{ type: 'line' }] } as unknown as Visualization)
+    const wrapper = mountCard({ ...chart, content: { class: 'Map', series: [{ type: 'line' }] } } as unknown as Visualization)
     expect(wrapper.findComponent(RiBarChartBoxLine).exists()).toBe(true)
     expect(wrapper.findComponent(RiLineChartLine).exists()).toBe(false)
   })
@@ -58,18 +57,15 @@ describe('VisualizationCard', () => {
   it('renders a key figure with IndicatorViewer and the numbers icon, not an image', () => {
     const indicator = {
       ...chart,
-      class: 'Indicator',
       title: 'Mon chiffre clé',
-      series: undefined,
-      resource_id: 'resource-1',
-      aggregate: 'count',
+      content: { class: 'Indicator', resource_id: 'resource-1', aggregate: 'count' },
     } as unknown as Visualization
     const wrapper = mountCard(indicator)
     expect(wrapper.text()).toContain('Mon chiffre clé')
     const viewer = wrapper.findComponent(IndicatorViewer)
     expect(viewer.exists()).toBe(true)
     expect(viewer.props('size')).toBe('card')
-    expect(viewer.props('indicator')).toMatchObject({ id: 'chart-1', class: 'Indicator' })
+    expect(viewer.props('indicator')).toMatchObject({ id: 'chart-1', content: { class: 'Indicator' } })
     expect(wrapper.findComponent(RiNumbersLine).exists()).toBe(true)
     expect(wrapper.findComponent(CardMedia).exists()).toBe(false)
   })

@@ -16,7 +16,7 @@ test('edits a key figure and keeps its settings', async ({ page, request }) => {
     await expect(page.getByTestId('indicator-value')).toHaveText(/^1\s234\s567\slogements$/)
     await expect(page.getByLabel('Calcul')).toHaveValue('sum')
     await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('Nombre de logements')
-    await expect(page.getByLabel('Choix de la ressource')).toHaveValue(indicator.resource_id)
+    await expect(page.getByLabel('Choix de la ressource')).toHaveValue(indicator.content.resource_id)
     await expect(page.getByText('Source: Logements sociaux et bailleurs par région')).toBeVisible()
     expect(resourceRequests).toHaveLength(1)
 
@@ -30,12 +30,14 @@ test('edits a key figure and keeps its settings', async ({ page, request }) => {
     const response = await responsePromise
     expect(response.status()).toBe(200)
     expect(response.request().postDataJSON()).toMatchObject({
-      class: 'Indicator',
-      resource_id: indicator.resource_id,
-      aggregate: 'sum',
-      column: 'Nombre de logements',
-      unit: 'lgts',
-      unit_position: 'suffix',
+      content: {
+        class: 'Indicator',
+        resource_id: indicator.content.resource_id,
+        aggregate: 'sum',
+        column: 'Nombre de logements',
+        unit: 'lgts',
+        unit_position: 'suffix',
+      },
     })
     await expect(page.getByText('Chiffre clé mis à jour !')).toBeVisible()
   }
@@ -88,7 +90,7 @@ test.describe('with the columns unavailable', () => {
         response.url().includes(`/api/1/visualizations/${indicator.id}/`) && response.request().method() === 'PATCH',
       )
       await page.getByRole('button', { name: 'Sauvegarder le chiffre clé' }).click()
-      expect((await responsePromise).request().postDataJSON()).toMatchObject({ aggregate: 'sum', column: 'Nombre de logements' })
+      expect((await responsePromise).request().postDataJSON()).toMatchObject({ content: { aggregate: 'sum', column: 'Nombre de logements' } })
     }
     finally {
       await deleteVisualization(request, indicator.id)
@@ -126,13 +128,15 @@ test('creates a key figure and reopens it', async ({ page, request }) => {
     expect(response.status()).toBe(201)
     createdId = (await response.json()).id
     expect(response.request().postDataJSON()).toMatchObject({
-      class: 'Indicator',
-      aggregate: 'sum',
-      column: 'Nombre de logements',
-      unit: 'logements',
-      unit_position: 'suffix',
-      resource_id: RESOURCE_ID,
-      filters: null,
+      content: {
+        class: 'Indicator',
+        aggregate: 'sum',
+        column: 'Nombre de logements',
+        unit: 'logements',
+        unit_position: 'suffix',
+        resource_id: RESOURCE_ID,
+        filters: null,
+      },
     })
     await expect(page.getByText('Chiffre clé sauvegardé !')).toBeVisible()
     expect(imageUploads).toEqual([])

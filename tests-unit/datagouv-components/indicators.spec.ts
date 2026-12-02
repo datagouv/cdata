@@ -9,7 +9,7 @@ import {
 } from '~/datagouv-components/src/functions/indicators'
 import { TabularApiError, type TabularDataResponse } from '~/datagouv-components/src/functions/tabularApi'
 import type { PluginConfig } from '~/datagouv-components/src/config'
-import type { Filter, Indicator, IndicatorForm } from '~/datagouv-components/src/types/visualizations'
+import type { Filter, Indicator, IndicatorContent, IndicatorForm } from '~/datagouv-components/src/types/visualizations'
 
 const { ofetchMock } = vi.hoisted(() => ({ ofetchMock: vi.fn() }))
 vi.mock('ofetch', () => ({ ofetch: ofetchMock }))
@@ -109,10 +109,15 @@ describe('indicatorValueParts', () => {
   })
 })
 
-function indicatorFixture(overrides: Partial<Indicator> = {}): Indicator {
+type IndicatorOverrides = Partial<Omit<Indicator, 'content'>> & Partial<Omit<IndicatorContent, 'class'>>
+
+const CONTENT_KEYS = ['resource_id', 'column', 'aggregate', 'filters', 'unit', 'unit_position'] as const
+
+function indicatorFixture(overrides: IndicatorOverrides = {}): Indicator {
+  const contentOverrides = Object.fromEntries(Object.entries(overrides).filter(([key]) => (CONTENT_KEYS as ReadonlyArray<string>).includes(key)))
+  const fieldOverrides = Object.fromEntries(Object.entries(overrides).filter(([key]) => !(CONTENT_KEYS as ReadonlyArray<string>).includes(key)))
   return {
     id: 'i1',
-    class: 'Indicator',
     title: 'Habitants',
     slug: 'habitants',
     description: 'desc',
@@ -128,13 +133,17 @@ function indicatorFixture(overrides: Partial<Indicator> = {}): Indicator {
     metrics: { views: 0 },
     organization: { id: 'o' },
     owner: null,
-    resource_id: 'r',
-    column: 'x',
-    aggregate: 'sum',
-    filters: bretagne,
-    unit: '€',
-    unit_position: 'prefix',
-    ...overrides,
+    content: {
+      class: 'Indicator',
+      resource_id: 'r',
+      column: 'x',
+      aggregate: 'sum',
+      filters: bretagne,
+      unit: '€',
+      unit_position: 'prefix',
+      ...contentOverrides,
+    },
+    ...fieldOverrides,
   } as unknown as Indicator
 }
 
@@ -153,43 +162,46 @@ describe('toIndicatorApi / toIndicatorForm', () => {
     unit_position: 'suffix',
   }
 
-  it('sends the class, the owner, the column as chosen and a trimmed unit', () => {
+  it('sends the class in the content, the owner, the column as chosen and a trimmed unit', () => {
     const api = toIndicatorApi({ ...form, column: 'x', aggregate: 'sum' })
-    expect(api).toMatchObject({ class: 'Indicator', owner: 'u', organization: null, unit: '€', column: 'x', aggregate: 'sum' })
-    expect(toIndicatorApi({ ...form, unit: '' }).unit).toBeNull()
-    expect(toIndicatorApi(form).column).toBeNull()
+    expect(api).toMatchObject({ owner: 'u', organization: null, content: { class: 'Indicator', unit: '€', column: 'x', aggregate: 'sum' } })
+    expect(api).not.toHaveProperty('class')
+    expect(toIndicatorApi({ ...form, unit: '' }).content.unit).toBeNull()
+    expect(toIndicatorApi(form).content.column).toBeNull()
   })
 
   it('sends a missing unit position as null, like a chart', () => {
-    expect(toIndicatorApi({ ...form, unit_position: null }).unit_position).toBeNull()
-    expect(toIndicatorApi({ ...form, unit_position: 'prefix' }).unit_position).toBe('prefix')
+    expect(toIndicatorApi({ ...form, unit_position: null }).content.unit_position).toBeNull()
+    expect(toIndicatorApi({ ...form, unit_position: 'prefix' }).content.unit_position).toBe('prefix')
   })
 
   it('round-trips an indicator of an organization', () => {
     const converted = toIndicatorForm(indicatorFixture())
     expect(converted.owned).toEqual({ organization: 'o', owner: null })
     expect(toIndicatorApi(converted)).toMatchObject({
-      class: 'Indicator',
       organization: 'o',
       owner: null,
-      resource_id: 'r',
-      column: 'x',
-      aggregate: 'sum',
-      filters: bretagne,
-      unit: '€',
-      unit_position: 'prefix',
+      content: {
+        class: 'Indicator',
+        resource_id: 'r',
+        column: 'x',
+        aggregate: 'sum',
+        filters: bretagne,
+        unit: '€',
+        unit_position: 'prefix',
+      },
       extras: { a: 1 },
     })
   })
 
   it('fills a form for an indicator without optional fields', () => {
-    const converted = toIndicatorForm(indicatorFixture({ column: null, unit: null, unit_position: null, filters: null, organization: null, owner: { id: 'u' } } as Partial<Indicator>))
+    const converted = toIndicatorForm(indicatorFixture({ column: null, unit: null, unit_position: null, filters: null, organization: null, owner: { id: 'u' } } as IndicatorOverrides))
     expect(converted).toMatchObject({ column: null, unit: '', unit_position: 'suffix', filters: null, owned: { owner: 'u', organization: null } })
   })
 
   it('copies the filter, so editing the form leaves the indicator alone', () => {
     const indicator = indicatorFixture()
-    expect(toIndicatorForm(indicator).filters).not.toBe(indicator.filters)
+    expect(toIndicatorForm(indicator).filters).not.toBe(indicator.content.filters)
   })
 })
 
@@ -217,6 +229,6 @@ describe('indicatorDataKey', () => {
   it('is equal for two indicators that differ only by unit, position or title', () => {
     const a = indicatorFixture({ title: 'A', unit: '€', unit_position: 'prefix', filters: filter('a') })
     const b = indicatorFixture({ title: 'B', unit: 'kg', unit_position: 'suffix', filters: filter('a') })
-    expect(indicatorDataKey(a)).toBe(indicatorDataKey(b))
+    expect(indicatorDataKey(a.content)).toBe(indicatorDataKey(b.content))
   })
 })

@@ -61,7 +61,7 @@
             class="size-4 shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <span>{{ truncationWarning(displayedChart.x_axis.column_x, displayedChart.x_axis.sort_x_by, t) }}</span>
+          <span>{{ truncationWarning(displayedChart.content.x_axis.column_x, displayedChart.content.x_axis.sort_x_by, t) }}</span>
         </p>
       </div>
     </div>
@@ -157,7 +157,7 @@ defineExpose({ capture })
 // which are right; a Y order ranks only that extract, so it still warns.
 const truncated = computed(() => {
   if (blockStatus.value !== 'success') return false
-  const { limit, sort_x_by } = displayedChart.value.x_axis
+  const { limit, sort_x_by } = displayedChart.value.content.x_axis
   if (sort_x_by !== 'axis_y' && limit != null && limit <= CHART_PAGE_SIZE) return false
   return moreGroups.value
 })
@@ -189,7 +189,7 @@ function profileColumns(id: string): Promise<Array<ColumnDefinition>> {
 }
 
 async function loadColumns(chart: Chart | ChartForApi): Promise<ColumnsDefinition> {
-  const ids = [...new Set(chart.series.map(serie => serie.resource_id).filter(Boolean))]
+  const ids = [...new Set(chart.content.series.map(serie => serie.resource_id).filter(Boolean))]
   const settled = await Promise.allSettled(ids.map(async id => [id, await profileColumns(id)] as const))
   return Object.fromEntries(settled.filter(r => r.status === 'fulfilled').map(r => r.value))
 }
@@ -207,7 +207,7 @@ async function fetchSeriesData() {
     // The viewer looks the columns of a series up by its resource: they come with the
     // data, or the previous chart would be drawn with the new resources' columns.
     const columnsPromise = loadColumns(requestedChart)
-    if (props.chart.series.length === 0 || !props.chart.x_axis.column_x) {
+    if (props.chart.content.series.length === 0 || !props.chart.content.x_axis.column_x) {
       const columns = await columnsPromise
       if (isStale()) return
       loadedChart.value = requestedChart
@@ -219,14 +219,14 @@ async function fetchSeriesData() {
     }
 
     const sortDirection = chartRequestSortDirection(props.chart)
-    const fetchPromises = props.chart.series
+    const fetchPromises = props.chart.content.series
       .map((serie, index) => ({ serie, index }))
       .filter(({ serie }) => {
-        const xColumn = serie.column_x_name_override ?? props.chart.x_axis.column_x
+        const xColumn = serie.column_x_name_override ?? props.chart.content.x_axis.column_x
         return xColumn && serie.resource_id && serie.column_y
       })
       .map(async ({ serie, index }) => {
-        const xColumn = serie.column_x_name_override ?? props.chart.x_axis.column_x
+        const xColumn = serie.column_x_name_override ?? props.chart.content.x_axis.column_x
         const options: FetchTabularDataOptions = {
           columns: serie.aggregate_y ? undefined : [xColumn, serie.column_y],
           resourceId: serie.resource_id,

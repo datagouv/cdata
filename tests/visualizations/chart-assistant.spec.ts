@@ -11,9 +11,9 @@ const Y_COLUMN = 'Nombre de logements'
 function scriptedCreateStream(body: AssistantChatBody, usage?: AssistantUsage) {
   const output = createChartOutput(body.resource_id ?? RESOURCE_ID)
   output.chart.title = 'Logements par région'
-  output.chart.x_axis = { ...output.chart.x_axis, column_x: X_COLUMN }
-  output.chart.series = [{ ...output.chart.series[0]!, column_y: Y_COLUMN, aggregate_y: 'max' }]
-  return createChartStream(output.chart.series[0]!.resource_id, output, usage)
+  output.chart.content.x_axis = { ...output.chart.content.x_axis, column_x: X_COLUMN }
+  output.chart.content.series = [{ ...output.chart.content.series[0]!, column_y: Y_COLUMN, aggregate_y: 'max' }]
+  return createChartStream(output.chart.content.series[0]!.resource_id, output, usage)
 }
 
 function lastReply(page: Page) {

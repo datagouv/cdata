@@ -128,12 +128,18 @@ function mountPanel(
   return wrapper
 }
 
-const CHART = {
-  title: 'Population',
-  description: '',
+const CONTENT = {
+  class: 'Chart',
   x_axis: { column_x: 'annee', type: 'discrete', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
   y_axis: { label: null, unit: null, unit_position: null, min: null, max: null },
   series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }],
+}
+
+/** A chart as udata's `create_chart` tool outputs it. */
+const CHART = {
+  title: 'Population',
+  description: '',
+  content: CONTENT,
 }
 
 function traceOf(part: Record<string, unknown>) {
@@ -148,7 +154,7 @@ describe('toAssistantVisualization', () => {
     extras: { secret: 1 },
     owner: 'u1',
     organization: null,
-    series: [{ ...CHART.series[0], filters: filter }],
+    content: { ...CONTENT, series: [{ ...CONTENT.series[0], filters: filter }] },
   } as unknown as ChartForApi
 
   it('keeps only what the assistant needs', () => {
@@ -156,9 +162,12 @@ describe('toAssistantVisualization', () => {
       exists: true,
       title: 'Population',
       description: '',
-      x_axis: CHART.x_axis,
-      y_axis: CHART.y_axis,
-      series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', filters: filter }],
+      content: {
+        class: 'Chart',
+        x_axis: CONTENT.x_axis,
+        y_axis: CONTENT.y_axis,
+        series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', filters: filter }],
+      },
     })
   })
 
@@ -209,7 +218,7 @@ describe('chartToolResults', () => {
       { role: 'assistant' },
       { role: 'assistant', parts: [
         { type: 'tool-create_chart', toolCallId: 'a', state: 'output-available', output: { status: 'ok' } },
-        { type: 'tool-create_chart', toolCallId: 'b', state: 'output-available', output: { status: 'ok', chart: { series: 'nope' } } },
+        { type: 'tool-create_chart', toolCallId: 'b', state: 'output-available', output: { status: 'ok', chart: { content: { class: 'Chart', series: 'nope' } } } },
         { type: 'tool-create_chart', toolCallId: 'c', state: 'output-available', output: 'texte' },
         { type: 'tool-update_chart', toolCallId: 'd', state: 'output-available', output: { status: 'ok', patch: null } },
         { type: 'tool-update_chart', toolCallId: 'e', state: 'output-available', output: { status: 'ok', patch: [] } },
@@ -220,12 +229,16 @@ describe('chartToolResults', () => {
 
   // The chart is turned into form fields right away: a missing axis must not throw there.
   it.each([
-    ['no x axis', { ...CHART, x_axis: undefined }],
-    ['an x axis array', { ...CHART, x_axis: [] }],
-    ['no y axis', { ...CHART, y_axis: null }],
-    ['a y axis array', { ...CHART, y_axis: [] }],
-    ['a series that is not an object', { ...CHART, series: [null] }],
-    ['a series array entry', { ...CHART, series: [[]] }],
+    ['no x axis', { ...CHART, content: { ...CONTENT, x_axis: undefined } }],
+    ['an x axis array', { ...CHART, content: { ...CONTENT, x_axis: [] } }],
+    ['no y axis', { ...CHART, content: { ...CONTENT, y_axis: null } }],
+    ['a y axis array', { ...CHART, content: { ...CONTENT, y_axis: [] } }],
+    ['a series that is not an object', { ...CHART, content: { ...CONTENT, series: [null] } }],
+    ['a series array entry', { ...CHART, content: { ...CONTENT, series: [[]] } }],
+    ['no content', { title: CHART.title, description: CHART.description }],
+    ['the flat shape of before', { title: CHART.title, description: CHART.description, x_axis: CONTENT.x_axis, y_axis: CONTENT.y_axis, series: CONTENT.series }],
+    ['another class', { ...CHART, content: { ...CONTENT, class: 'Indicator' } }],
+    ['no class', { ...CHART, content: { ...CONTENT, class: undefined } }],
     ['a chart array', [CHART]],
   ])('skips a created chart with %s', (_case, chart) => {
     expect(chartToolResults([
@@ -340,15 +353,16 @@ describe('summarizes chart tool traces', () => {
   // The French keys, as no catalog is loaded in tests.
   it.each([
     [{ title: 'T' }, 'Titre modifié'],
-    [{ title: 'T', y_axis: { unit: '€' } }, 'Titre et unité modifiés'],
-    [{ title: 'T', description: 'd', y_axis: { unit: '€' } }, 'Titre, description et unité modifiés'],
-    [{ type: 'histogram', y_axis: { label: 'L', min: 0, max: 5 } }, 'Type, libellé de l’axe Y et bornes modifiés'],
-    [{ y_axis: { min: 0 } }, 'Bornes modifiées'],
+    [{ title: 'T', content: { y_axis: { unit: '€' } } }, 'Titre et unité modifiés'],
+    [{ title: 'T', description: 'd', content: { y_axis: { unit: '€' } } }, 'Titre, description et unité modifiés'],
+    [{ content: { series: [{ type: 'histogram' }], y_axis: { label: 'L', min: 0, max: 5 } } }, 'Type, libellé de l’axe Y et bornes modifiés'],
+    [{ content: { series: [{}, { type: 'line' }] } }, 'Type modifié'],
+    [{ content: { y_axis: { min: 0 } } }, 'Bornes modifiées'],
     [{ description: 'd' }, 'Description modifiée'],
-    [{ y_axis: { unit: '€' } }, 'Unité modifiée'],
-    [{ y_axis: { unit_position: 'prefix' } }, 'Position de l’unité modifiée'],
-    [{ description: 'd', y_axis: { max: 1 } }, 'Description et bornes modifiées'],
-    [{ description: 'd', y_axis: { unit: '€' } }, 'Description et unité modifiées'],
+    [{ content: { y_axis: { unit: '€' } } }, 'Unité modifiée'],
+    [{ content: { y_axis: { unit_position: 'prefix' } } }, 'Position de l’unité modifiée'],
+    [{ description: 'd', content: { y_axis: { max: 1 } } }, 'Description et bornes modifiées'],
+    [{ description: 'd', content: { y_axis: { unit: '€' } } }, 'Description et unité modifiées'],
   ])('update_chart %j', (patch, summary) => {
     expect(traceOf({ type: 'tool-update_chart', state: 'output-available', output: { status: 'ok', patch } })?.summary).toBe(summary)
   })

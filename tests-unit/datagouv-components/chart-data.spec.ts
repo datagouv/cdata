@@ -7,39 +7,42 @@ const chart = {
   description: '',
   private: false,
   extras: {},
-  x_axis: { column_x: 'dep', type: 'discrete', sort_x_by: null, sort_x_direction: null },
-  y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
-  series: [{ type: 'line', column_y: 'n', aggregate_y: 'max', resource_id: 'r1', column_x_name_override: null, filters: null }],
+  content: {
+    class: 'Chart',
+    x_axis: { column_x: 'dep', type: 'discrete', sort_x_by: null, sort_x_direction: null },
+    y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
+    series: [{ type: 'line', column_y: 'n', aggregate_y: 'max', resource_id: 'r1', column_x_name_override: null, filters: null }],
+  },
 } as unknown as ChartForApi
 
 describe('chartDataKey', () => {
   it('ignores presentation fields', () => {
     const other = structuredClone(chart)
     other.title = 'Other'
-    other.series[0]!.type = 'histogram'
-    other.y_axis.unit = '%'
-    other.x_axis.sort_x_by = 'axis_y'
+    other.content.series[0]!.type = 'histogram'
+    other.content.y_axis.unit = '%'
+    other.content.x_axis.sort_x_by = 'axis_y'
     expect(chartDataKey(other)).toBe(chartDataKey(chart))
   })
 
   it('changes with data fields', () => {
     const other = structuredClone(chart)
-    other.series[0]!.aggregate_y = 'sum'
+    other.content.series[0]!.aggregate_y = 'sum'
     expect(chartDataKey(other)).not.toBe(chartDataKey(chart))
     const another = structuredClone(chart)
-    another.x_axis.column_x = 'region'
+    another.content.x_axis.column_x = 'region'
     expect(chartDataKey(another)).not.toBe(chartDataKey(chart))
   })
 
   it('changes with the request sort direction only', () => {
     const yDesc = structuredClone(chart)
-    yDesc.x_axis.sort_x_by = 'axis_y'
-    yDesc.x_axis.sort_x_direction = 'desc'
+    yDesc.content.x_axis.sort_x_by = 'axis_y'
+    yDesc.content.x_axis.sort_x_direction = 'desc'
     const yAsc = structuredClone(yDesc)
-    yAsc.x_axis.sort_x_direction = 'asc'
+    yAsc.content.x_axis.sort_x_direction = 'asc'
     expect(chartDataKey(yAsc)).toBe(chartDataKey(yDesc))
     const xDesc = structuredClone(yDesc)
-    xDesc.x_axis.sort_x_by = 'axis_x'
+    xDesc.content.x_axis.sort_x_by = 'axis_x'
     expect(chartDataKey(xDesc)).not.toBe(chartDataKey(yDesc))
   })
 })
@@ -47,19 +50,19 @@ describe('chartDataKey', () => {
 describe('chartRequestSortDirection', () => {
   it('follows a descending X sort', () => {
     const other = structuredClone(chart)
-    other.x_axis.sort_x_by = 'axis_x'
-    other.x_axis.sort_x_direction = 'desc'
+    other.content.x_axis.sort_x_by = 'axis_x'
+    other.content.x_axis.sort_x_direction = 'desc'
     expect(chartRequestSortDirection(other)).toBe('desc')
   })
 
   it('is ascending in every other case', () => {
-    const cases: Array<[ChartForApi['x_axis']['sort_x_by'], ChartForApi['x_axis']['sort_x_direction']]> = [
+    const cases: Array<[ChartForApi['content']['x_axis']['sort_x_by'], ChartForApi['content']['x_axis']['sort_x_direction']]> = [
       ['axis_x', 'asc'], ['axis_y', 'desc'], ['axis_y', 'asc'], [null, null],
     ]
     for (const [by, direction] of cases) {
       const other = structuredClone(chart)
-      other.x_axis.sort_x_by = by
-      other.x_axis.sort_x_direction = direction
+      other.content.x_axis.sort_x_by = by
+      other.content.x_axis.sort_x_direction = direction
       expect(chartRequestSortDirection(other)).toBe('asc')
     }
   })

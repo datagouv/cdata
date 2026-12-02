@@ -35,7 +35,7 @@
         data-testid="visualization-unsupported"
         :icon="RiErrorWarningLine"
         :title="t('Ce type de visualisation ne peut pas encore être modifié')"
-        :description="t('Les visualisations « {class} » ne s’éditent pas encore ici.', { class: visualization.class })"
+        :description="t('Les visualisations « {class} » ne s’éditent pas encore ici.', { class: visualization.content.class })"
       >
         <template #actions>
           <BrandedButton

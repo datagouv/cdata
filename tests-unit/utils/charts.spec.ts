@@ -43,7 +43,7 @@ function form(series: DataSeriesForm): ChartForm {
 }
 
 function sentSerie(s: DataSeriesForm) {
-  const { aggregate_y, column_y } = toChartApi(form(s)).series[0]!
+  const { aggregate_y, column_y } = toChartApi(form(s)).content.series[0]!
   return { aggregate_y, column_y }
 }
 

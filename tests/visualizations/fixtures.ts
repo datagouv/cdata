@@ -123,7 +123,7 @@ export type CreateChartOptions = {
   private?: boolean
   withImage?: boolean
   xColumn?: string
-  series?: Chart['series']
+  series?: Chart['content']['series']
 }
 
 /**
@@ -136,9 +136,12 @@ export async function createChart(request: APIRequestContext, options: CreateCha
       title: options.title,
       description: options.description ?? `Description de ${options.title}.`,
       private: options.private ?? false,
-      x_axis: { column_x: options.xColumn ?? 'annee', sort_x_by: null, sort_x_direction: null, type: 'discrete', limit: null },
-      y_axis: { min: null, max: null, label: null, unit: null, unit_position: 'suffix' },
-      series: options.series ?? [{ type: options.type ?? 'histogram', column_y: 'valeur', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+      content: {
+        class: 'Chart',
+        x_axis: { column_x: options.xColumn ?? 'annee', sort_x_by: null, sort_x_direction: null, type: 'discrete', limit: null },
+        y_axis: { min: null, max: null, label: null, unit: null, unit_position: 'suffix' },
+        series: options.series ?? [{ type: options.type ?? 'histogram', column_y: 'valeur', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+      },
       extras: {},
     },
   })
@@ -167,16 +170,18 @@ export type CreateIndicatorOptions = {
 export async function createIndicator(request: APIRequestContext, options: CreateIndicatorOptions): Promise<Indicator> {
   const response = await request.post(`${API_BASE_URL}/api/1/visualizations/`, {
     data: {
-      class: 'Indicator',
       title: options.title,
       description: `Description de ${options.title}.`,
       private: false,
-      resource_id: RESOURCE_ID,
-      aggregate: options.aggregate ?? 'count',
-      column: options.column ?? null,
-      filters: null,
-      unit: options.unit ?? null,
-      unit_position: 'suffix',
+      content: {
+        class: 'Indicator',
+        resource_id: RESOURCE_ID,
+        aggregate: options.aggregate ?? 'count',
+        column: options.column ?? null,
+        filters: null,
+        unit: options.unit ?? null,
+        unit_position: 'suffix',
+      },
       extras: {},
     },
   })
