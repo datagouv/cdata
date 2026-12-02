@@ -131,7 +131,7 @@
 
     <SimpleBanner
       v-if="hideWarnings"
-      type="gray"
+      type="primary-frame"
       class="text-sm"
     >
       {{
@@ -216,15 +216,14 @@
 
     <SimpleBanner
       v-if="dataset.harvest && 'remote_url' in dataset.harvest"
-      type="gray"
-      :icon="RiExternalLinkLine"
+      type="primary-frame"
+      class="text-sm"
     >
       {{ $t("Ce jeu de données provient d'un portail externe.") }}
       <CdataLink
         :to="dataset.harvest.remote_url as string"
         rel="ugc nofollow noopener"
         external
-        class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
       >
         {{ $t("Voir la source originale.") }}
       </CdataLink>
@@ -242,10 +241,7 @@
         class="!m-0 text-sm"
       >
         <template #link>
-          <CdataLink
-            :href="dataset.extras['transport:url']"
-            class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
-          >
+          <CdataLink :href="dataset.extras['transport:url']">
             {{
               $t("le Point d'Accès National aux données de mobilités")
             }}
@@ -264,12 +260,7 @@
       >
         <template #link>
           <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
-          <CdataLink
-            :href="ecologieUrl"
-            class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
-          >
-            ecologie.data.gouv.fr
-          </CdataLink>
+          <CdataLink :href="ecologieUrl">ecologie.data.gouv.fr</CdataLink>
         </template>
       </TranslationT>
     </SimpleBanner>
@@ -278,7 +269,6 @@
 
 <script setup lang="ts">
 import { DatasetQuality, DescriptionListDetails, DescriptionListTerm, FormattedDate, LabelTag, SimpleBanner, StatBox, Toggletip, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
-import { RiExternalLinkLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
