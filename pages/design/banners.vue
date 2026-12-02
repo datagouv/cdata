@@ -82,11 +82,11 @@
             <tbody>
               <tr>
                 <td>Un message dans le contenu, à côté du champ, de la carte ou de la section qu’il concerne</td>
-                <td><code>SimpleBanner</code> ; <code>appearance="outline"</code> sous un champ de formulaire</td>
+                <td><code>SimpleBanner</code>, un texte simple ; <code>appearance="outline"</code> sous un champ de formulaire</td>
               </tr>
               <tr>
                 <td>Un message suivi d’une seule action</td>
-                <td><code>BannerAction</code></td>
+                <td><code>BannerAction</code> : un titre, un texte et un bouton</td>
               </tr>
               <tr>
                 <td>Un message qui concerne tout le site ou tout un aperçu</td>
@@ -111,13 +111,13 @@
           <li><strong>Un sujet, une bannière</strong> : trois bannières empilées signalent un problème d’organisation de la page, pas de rédaction.</li>
           <li><strong>Une seule action</strong> par bannière ; une action secondaire devient un lien dans le texte.</li>
           <li><strong>Pas de bouton de fermeture</strong> : la bannière disparaît quand la situation change.</li>
-          <li><strong>Un libellé de un ou deux mots</strong> (<code>label</code>) qui nomme le sujet, ou un titre court (<code>title</code>).</li>
+          <li><strong>Deux formes, pas plus</strong> : un message est un texte simple (une ou deux phrases, sans gras, un lien éventuel à la fin) ; une action est un titre en gras, un texte et un bouton. Le gras et les deux lignes annoncent toujours une action.</li>
           <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
-          <li><strong>Toujours une icône et un bloc de texte</strong> : un contenu riche (liste, bouton, Markdown) va sous un <code>title</code> ; un panneau qui n’est pas un message prend <code>:icon="null"</code>.</li>
+          <li><strong>Toujours une icône et un bloc de texte</strong> : une liste est introduite par une phrase qui finit par deux-points ; un panneau qui n’est pas un message prend <code>:icon="null"</code>.</li>
           <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale, dont le titre est « Êtes-vous sûr de vouloir… ? ».</li>
           <li><strong>Le texte suit l’état</strong> : le titre dit l’état (« Jeu de données public », « API en brouillon ») et le texte sa conséquence ; une bannière qui change d’action (archiver, désarchiver) change aussi de texte.</li>
           <li><strong>Ponctuation</strong> : une phrase finit par un point, un libellé ou un titre court n’en a pas ; espace insécable avant « : », « ? » et « ! » ; apostrophe droite.</li>
-          <li><strong>Un seul gras</strong> : le titre et le libellé, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
+          <li><strong>Un seul gras</strong> : le titre d’une action, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
           <li><strong>Une idée par paragraphe</strong> : chaque idée dans un <code>&lt;p&gt;</code>, espacés de 8 px ; des phrases liées restent dans le même paragraphe ; pas de <code>&lt;div class="mt-1"&gt;</code> ni de <code>&lt;br&gt;</code>. Le titre est à 4 px du texte.</li>
           <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : envoi du transfert, œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Aucune icône dans les boutons d’une bannière.</li>
           <li><strong>Une seule taille</strong> : toutes les bannières ont les mêmes marges, le même texte (14 px) et la même icône, sauf le bandeau pleine largeur (<code>variant="bar"</code>). Pas de classe de taille de texte dans une bannière. Seule la largeur du conteneur, pas celle de l’écran, les fait varier : au-dessous de 420 px, marges et espacements se resserrent ; au-dessous de 560 px, une BannerAction passe son action sous le texte. <code>size</code> n’a plus d’effet.</li>
@@ -138,12 +138,11 @@
           <div>
             <SimpleBanner
               type="neutral"
-              label="Lecture seule"
             >
-              Demandez à un administrateur de l’organisation Observatoire des territoires de vous donner accès à ce jeu de données.
+              Vous êtes en lecture seule. Demandez à un administrateur de l’organisation Observatoire des territoires de vous donner accès à ce jeu de données.
             </SimpleBanner>
             <p class="example-source">
-              label · un ou deux mots devant le texte (pages d’administration en lecture seule)
+              pages d’administration en lecture seule · un message est un texte simple ; <code>title</code> et <code>label</code> restent acceptés pour les projets qui les utilisent, mais cdata ne s’en sert plus
             </p>
           </div>
           <div class="space-y-2">
@@ -361,17 +360,19 @@
             <SimpleBanner
               type="neutral"
               class="mb-4"
-              label="Lecture seule"
             >
-              Demandez à un administrateur de l’organisation Observatoire des territoires de vous donner accès à ce jeu de données.
+              Vous êtes en lecture seule. Demandez à un administrateur de l’organisation Observatoire des territoires de vous donner accès à ce jeu de données.
             </SimpleBanner>
             <p class="example-source">
               components/Datasets/AdminUpdateDatasetPage.vue (et pages API, réutilisation) · libellé court
             </p>
           </div>
           <div>
-            <BannerAction type="neutral">
-              Vous consultez une ressource spécifique.
+            <BannerAction
+              type="neutral"
+              title="Vous consultez une seule ressource"
+            >
+              Les autres ressources de ce jeu de données sont masquées.
               <template #button>
                 <BrandedButton
                   href="#information"
@@ -388,7 +389,6 @@
             <SimpleBanner
               type="neutral"
               class="mb-4"
-              title="Qu'est-ce qu'un jeu de données ?"
             >
               Sur data.gouv.fr, un jeu de données est un ensemble de fichiers.
             </SimpleBanner>
@@ -399,9 +399,8 @@
           <div>
             <SimpleBanner
               type="neutral"
-              title="La prévisualisation de votre moissonneur est en cours."
             >
-              Cela peut prendre quelques instants.
+              La prévisualisation de votre moissonneur est en cours. Cela peut prendre quelques instants.
             </SimpleBanner>
             <p class="example-source">
               components/Harvesters/PreviewLoader.vue · chargement : titre et texte, le squelette en dessous montre l’attente
@@ -425,7 +424,6 @@
           <div class="max-w-sm space-y-4">
             <SimpleBanner
               type="neutral"
-              title="Provenance"
             >
               <p>
                 Ce jeu de données provient d'un portail externe.
@@ -555,9 +553,9 @@
           </div>
           <div class="max-w-xl">
             <SimpleBanner type="warning">
-              <template #title>
+              <p>
                 Copiez ce token maintenant : il ne sera plus affiché.
-              </template>
+              </p>
               <div class="flex items-center gap-2">
                 <code class="text-sm break-all">dgv_7c1e94a2b3f04d5e8a6b9c0d1e2f3a4b</code>
                 <CopyButton
@@ -575,8 +573,8 @@
             <SimpleBanner
               class="mt-2"
               type="warning"
-              title="Une organisation avec ce SIRET existe déjà sur data.gouv.fr"
             >
+              <p>Une organisation avec ce SIRET existe déjà sur data.gouv.fr&nbsp;:</p>
               <ul class="list-none !p-0">
                 <li>
                   <a
@@ -603,9 +601,8 @@
               type="neutral"
               variant="bar"
               class="mt-4"
-              title="Prévisualisation"
             >
-              Dernière mise à jour le 12 novembre 2026.
+              Aperçu mis à jour le 12 novembre 2026.
             </SimpleBanner>
             <p class="example-source">
               datagouv-components/…/TabularPreviewDateBanner.vue · haut de l’aperçu d’un fichier : variante <code>bar</code>
@@ -632,9 +629,8 @@
           <div>
             <SimpleBanner
               type="success"
-              title="Votre jeu de données a été créé !"
             >
-              Vous pouvez maintenant le publier ou le sauvegarder en brouillon.
+              Votre jeu de données a été créé ! Vous pouvez maintenant le publier ou le sauvegarder en brouillon.
             </SimpleBanner>
             <p class="example-source">
               components/Datasets/New/Step4CompletePublication.vue (et fins de parcours API, réutilisation, moissonneur) · confirmation de création : passe en <code>success</code>
@@ -643,9 +639,8 @@
           <div class="space-y-2">
             <SimpleBanner
               type="success"
-              title="Le SIRET n°13002526500013 correspond"
             >
-              Direction interministérielle du numérique · Service public
+              Le SIRET n°13002526500013 correspond à Direction interministérielle du numérique (Service public).
             </SimpleBanner>
             <SimpleBanner type="warning">
               Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.
@@ -697,8 +692,8 @@
             <BannerAction
               type="danger"
               role="alert"
+              title="Titre et description obligatoires pour publier"
             >
-              Le titre et la description sont obligatoires pour enregistrer le graphique.
               À compléter : titre et description.
               <template #button>
                 <BrandedButton>
@@ -742,8 +737,8 @@
               type="danger"
               role="alert"
               class="mb-4"
-              title="Corrigez ces 2 points pour continuer"
             >
+              <p>Corrigez ces 2 points pour continuer :</p>
               <ul>
                 <li>La colonne « date » contient des valeurs qui ne sont pas des dates.</li>
                 <li>La colonne « code_insee » est obligatoire.</li>
@@ -1502,7 +1497,6 @@
                 </p>
                 <SimpleBanner
                   type="neutral"
-                  title="Provenance"
                 >
                   <p>
                     Ce jeu de données provient d’un portail externe.
@@ -1529,7 +1523,6 @@
                 </p>
                 <SimpleBanner
                   type="neutral"
-                  title="Provenance"
                 >
                   <p>
                     Ce jeu de données provient d’un portail externe.
@@ -1546,7 +1539,6 @@
               <div>
                 <h4>Ce qu’elle contient</h4>
                 <ul>
-                  <li>un titre</li>
                   <li>jusqu’à 4 paragraphes indépendants, chacun avec son lien</li>
                 </ul>
               </div>
@@ -1718,15 +1710,32 @@
 
           <article class="practice">
             <h3 class="practice__title">
-              Un libellé qui nomme le sujet
+              Deux formes, pas plus
             </h3>
             <p class="practice__why">
-              Un ou deux mots qui disent de quoi parle la bannière, sans point. « Attention », « Info » ou « Note » ne nomment rien : l’icône et la couleur le disent déjà.
+              Un message est un texte simple, sans gras. Une action a un titre en gras, un texte et un bouton. Un titre ou un libellé en gras sur un simple message ajoute une troisième forme, et laisse croire qu’il y a quelque chose à faire.
             </p>
             <div class="practice__pair">
-              <div>
+              <div class="space-y-2">
                 <p class="practice__do">
                   À faire
+                </p>
+                <SimpleBanner type="neutral">
+                  Vous êtes en lecture seule. Demandez à un administrateur de l’organisation de vous donner accès à ce jeu de données.
+                </SimpleBanner>
+                <BannerAction
+                  type="warning"
+                  title="Archiver le jeu de données"
+                >
+                  Archiver retire le jeu de données des résultats de recherche ; il reste accessible avec un lien direct.
+                  <template #button>
+                    <BrandedButton>Archiver</BrandedButton>
+                  </template>
+                </BannerAction>
+              </div>
+              <div class="space-y-2">
+                <p class="practice__dont">
+                  À éviter
                 </p>
                 <SimpleBanner
                   type="neutral"
@@ -1734,16 +1743,11 @@
                 >
                   Demandez à un administrateur de l’organisation de vous donner accès à ce jeu de données.
                 </SimpleBanner>
-              </div>
-              <div>
-                <p class="practice__dont">
-                  À éviter
-                </p>
                 <SimpleBanner
                   type="neutral"
-                  label="Information"
+                  title="Qu’est-ce qu’un jeu de données ?"
                 >
-                  Vous ne pouvez pas modifier ce jeu de données.
+                  Un jeu de données est un ensemble de fichiers.
                 </SimpleBanner>
               </div>
             </div>
@@ -1812,7 +1816,6 @@
                 </p>
                 <SimpleBanner
                   type="neutral"
-                  title="Provenance"
                 >
                   <p>Ce jeu de données provient d’un portail externe. <a href="#bonnes-pratiques">Voir la source originale</a>.</p>
                   <p>Consulter ce jeu de données sur <a href="#bonnes-pratiques">ecologie.data.gouv.fr</a> pour bénéficier d’informations supplémentaires.</p>
