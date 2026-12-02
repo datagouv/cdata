@@ -119,7 +119,7 @@
           <li><strong>Ponctuation</strong> : une phrase finit par un point, un libellé ou un titre court n’en a pas ; espace insécable avant « : », « ? » et « ! » ; apostrophe droite.</li>
           <li><strong>Un seul gras</strong> : le titre d’une action, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
           <li><strong>Une idée par paragraphe</strong> : chaque idée dans un <code>&lt;p&gt;</code>, espacés de 8 px ; des phrases liées restent dans le même paragraphe ; pas de <code>&lt;div class="mt-1"&gt;</code> ni de <code>&lt;br&gt;</code>. Le titre est à 4 px du texte.</li>
-          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Aucune icône dans les boutons d’une bannière.</li>
+          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Seule exception : l’avion en papier du transfert, sur une bannière warning. Aucune icône dans les boutons d’une bannière.</li>
           <li><strong>Une seule taille</strong> : toutes les bannières ont les mêmes marges, le même texte (14 px) et la même icône, sauf le bandeau pleine largeur (<code>variant="bar"</code>). Pas de classe de taille de texte dans une bannière. Seule la largeur du conteneur, pas celle de l’écran, les fait varier : au-dessous de 420 px, marges et espacements se resserrent ; au-dessous de 560 px, une BannerAction passe son action sous le texte. <code>size</code> n’a plus d’effet.</li>
           <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
@@ -253,6 +253,21 @@
             </BannerAction>
             <p class="example-source">
               disabled · l’action n’est pas disponible pour l’instant : la bannière passe en gris et désactive ses boutons
+            </p>
+          </div>
+          <div>
+            <BannerAction
+              type="warning"
+              title="2 colonnes ne sont pas reconnues"
+              actions-below
+            >
+              « date_maj » et « commentaire » ne font pas partie du schéma : elles ne seront pas conservées.
+              <template #button>
+                <BrandedButton>Changer de schéma</BrandedButton>
+              </template>
+            </BannerAction>
+            <p class="example-source">
+              actions-below · le bouton toujours sous le texte, en pleine largeur, quelle que soit la place (rapport du tableur)
             </p>
           </div>
         </div>
@@ -434,7 +449,7 @@
                 >Voir la source originale</a>.
               </p>
               <p>
-                Certaines métadonnées de la source originale ont pu être perdues lors de leur récupération.
+                La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
               </p>
               <TranslationT
                 keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
@@ -844,6 +859,7 @@
             <BannerAction
               type="warning"
               class="mb-4"
+              :icon="RiSendPlaneLine"
               title="Transférer le jeu de données"
             >
               Cette action est définitive.
@@ -854,7 +870,7 @@
               </template>
             </BannerAction>
             <p class="example-source">
-              components/TransferBanner.vue · warning : un transfert est définitif
+              components/TransferBanner.vue · warning : un transfert est définitif ; l’avion en papier dit qu’il s’agit d’un transfert
             </p>
           </div>
           <div>
@@ -1081,14 +1097,17 @@
               1. Rapport de validation du tableur
             </h3>
             <p class="example-source">
-              components/Datasets/TabularEditor.client.vue · BannerAction, type danger ou warning selon les erreurs
+              components/Datasets/TabularEditor.client.vue · BannerAction danger ou warning selon les erreurs, avec <code>actions-below</code> : le bouton toujours sous le texte
             </p>
             <div class="heavy__states">
               <div>
                 <p class="heavy__state">
                   Erreurs dans les lignes (danger), tableau déplié
                 </p>
-                <BannerAction type="danger">
+                <BannerAction
+                  actions-below
+                  type="danger"
+                >
                   <template #title>
                     <button
                       type="button"
@@ -1151,7 +1170,10 @@
                 <p class="heavy__state">
                   Colonnes non reconnues seulement (warning)
                 </p>
-                <BannerAction type="warning">
+                <BannerAction
+                  actions-below
+                  type="warning"
+                >
                   <template #title>
                     Le fichier est conforme, mais 2 colonnes ne sont pas reconnues
                   </template>
@@ -1485,7 +1507,7 @@
                     >Voir la source originale</a>.
                   </p>
                   <p>
-                    Certaines métadonnées de la source originale ont pu être perdues lors de leur récupération.
+                    La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.
                   </p>
                   <p>
                     Consulter ce jeu de données sur <a href="https://transport.data.gouv.fr">le Point d’Accès National aux données de mobilités</a> pour bénéficier d’informations supplémentaires : validations, visualisations, etc.
@@ -1861,7 +1883,7 @@
           <div>
             <h3>Encore ouvert</h3>
             <ul>
-              <li><strong>Rapport du tableur</strong> : le tableau d’erreurs dans la bannière ou sous elle ; un titre qui sert de dépliant ou un lien « Voir les erreurs ». Voir <a href="#chargees">les bannières les plus chargées</a>.</li>
+              <li><strong>Rapport du tableur</strong> : un titre qui sert de dépliant, ou un lien « Voir les erreurs ». Voir <a href="#chargees">les bannières les plus chargées</a>.</li>
               <li><strong>Provenance</strong> : les liens vers d’autres sites restent dans la bannière pour l’instant.</li>
             </ul>
           </div>
@@ -1870,7 +1892,8 @@
             <ul>
               <li>Les boutons de bannière sont des <code>secondary</code> teintés de la couleur de la bannière ; en gris dans une bannière désactivée.</li>
               <li>Le verrou du DOI n’est expliqué que dans la bannière du DOI ; la visibilité verrouillée montre l’état, sans action.</li>
-              <li>« Non connecté à cartes.gouv.fr » passe en <code>primary</code> ; le transfert, définitif, en <code>warning</code>.</li>
+              <li>« Non connecté à cartes.gouv.fr » passe en <code>primary</code> ; le transfert, définitif, en <code>warning</code>, avec son avion en papier.</li>
+              <li>Le rapport du tableur garde son tableau, avec le bouton toujours dessous (<code>actions-below</code>).</li>
               <li>La réponse de la page support garde son bouton ; la recommandation externe et l’annonce du site restent des bannières <code>primary</code>.</li>
               <li>Le signalement, réservé aux administrateurs du site, reste chargé pour l’instant.</li>
             </ul>
@@ -1892,7 +1915,7 @@
 
 <script setup lang="ts">
 import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiSendPlaneLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger', 'pink'] as const

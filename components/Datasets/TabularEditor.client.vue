@@ -38,6 +38,7 @@
         <BannerAction
           :type="statusActionType"
           class="mb-4"
+          actions-below
         >
           <template #title>
             <DisclosureButton

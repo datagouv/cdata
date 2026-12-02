@@ -1,7 +1,9 @@
 <template>
-  <!-- Definitive: a consequence to take into account, so warning, with its own icon -->
+  <!-- Definitive: a consequence to take into account, so warning; the plane says it is a
+       transfer -->
   <BannerAction
     type="warning"
+    :icon="RiSendPlaneLine"
     :title="label"
   >
     {{ $t("Cette action est définitive.") }}
