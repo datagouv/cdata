@@ -6,7 +6,7 @@
       <template #title>
         {{ $t('Votre API a été créée !') }}
       </template>
-      {{ $t('Vous pouvez maintenant le publier ou le sauvegarder en brouillon.') }}
+      {{ $t('Vous pouvez maintenant la publier ou la sauvegarder en brouillon.') }}
     </SimpleBanner>
     <DataserviceCard :dataservice />
     <div class="fr-grid-row justify-between">

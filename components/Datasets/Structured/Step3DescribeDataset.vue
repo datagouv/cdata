@@ -124,7 +124,7 @@
           class="my-4"
         >
           <template #title>
-            {{ $t("Une erreur est survenue | Des erreurs sont survenues", customErrors.length) }}
+            {{ $t('Corrigez ce point pour continuer | Corrigez ces {n} points pour continuer', { n: customErrors.length }) }}
           </template>
           <ul v-if="customErrors.length > 1">
             <li

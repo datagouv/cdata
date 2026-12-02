@@ -5,7 +5,7 @@
         v-if="!schema"
         type="warning"
       >
-        {{ $t(`Aucun schéma n'a été sélectionné. Veuillez retourner à l'étape précédente.`) }}
+        {{ $t(`Aucun schéma n'a été sélectionné. Revenez à l'étape précédente pour en choisir un.`) }}
       </SimpleBanner>
 
       <SimpleBanner

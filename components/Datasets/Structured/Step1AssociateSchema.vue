@@ -151,7 +151,7 @@
         </div>
 
         <div v-if="searchQuery && filteredSchemas.length === 0 && !loadingSchemas">
-          <SimpleBanner type="warning">
+          <SimpleBanner type="neutral">
             {{ $t('Aucun schéma ne correspond à votre recherche.') }}
           </SimpleBanner>
         </div>

@@ -4,9 +4,9 @@
       type="success"
     >
       <template #title>
-        {{ $t('Votre réutilisation est créée !') }}
+        {{ $t('Votre réutilisation a été créée !') }}
       </template>
-      {{ $t('Vous pouvez maintenant le publier ou le sauvegarder en brouillon.') }}
+      {{ $t('Vous pouvez maintenant la publier ou la sauvegarder en brouillon.') }}
     </SimpleBanner>
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
       <ReuseCard

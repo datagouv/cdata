@@ -69,7 +69,7 @@
           type="neutral"
           :title="$t('Moissonneur en attente de validation')"
         >
-          {{ $t("Merci de nous informer via le formulaire de contact suivant si vous souhaitez que nous validions votre moissonneur. Vous serez notifié à l’approbation (ou au refus).") }}
+          {{ $t("Si vous souhaitez que nous validions votre moissonneur, dites-le-nous avec le formulaire de contact. Vous serez notifié de notre décision.") }}
 
           <template #button>
             <BrandedButton

@@ -201,7 +201,7 @@
       class="mb-4"
     >
       <template #title>
-        {{ t("Une erreur est survenue | Des erreurs sont survenues", errors.length) }}
+        {{ t('Corrigez ce point pour continuer | Corrigez ces {n} points pour continuer', { n: errors.length }) }}
       </template>
       <ul v-if="errors.length > 1">
         <li

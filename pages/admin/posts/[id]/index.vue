@@ -11,7 +11,7 @@
     >
       <div class="mt-4 space-y-4">
         <BannerAction
-          type="warning"
+          type="neutral"
           :title="post.published ? $t(`Dépublier l'article`) : $t(`Publier l'article`)"
         >
           <template v-if="post.published">

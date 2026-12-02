@@ -354,7 +354,7 @@
               role="alert"
               class="mb-4"
             >
-              {{ $t("Une erreur est survenue lors de la génération des mots-clés. Veuillez réessayer ou signaler le problème.") }}
+              {{ $t("La génération des mots-clés a échoué. Réessayez ou signalez le problème.") }}
             </SimpleBanner>
             <SimpleBanner
               v-if="getFirstWarning('tags')"

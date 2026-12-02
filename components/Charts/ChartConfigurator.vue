@@ -164,7 +164,7 @@
             <SimpleBanner
               v-if="mixedSeries"
               :id="mixedSeriesId"
-              type="warning"
+              type="danger"
               data-testid="chart-mixed-series"
             >
               <p class="text-xs">
@@ -173,7 +173,7 @@
             </SimpleBanner>
             <BannerAction
               v-if="missingFieldsWarning"
-              type="warning"
+              type="danger"
               role="alert"
             >
               <p class="text-xs">

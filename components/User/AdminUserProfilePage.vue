@@ -140,7 +140,7 @@
         class="fr-input-group"
       >
         <BannerAction
-          type="warning"
+          type="primary"
           :title="$t('Authentification deux facteurs')"
           class="mt-4"
         >
@@ -152,7 +152,7 @@
       </div>
       <BannerAction
         v-if="user.id === me.id && me.has_password && me.proconnect?.verified_at"
-        type="warning"
+        type="primary"
         :title="$t('Se connecter uniquement avec ProConnect')"
         class="mt-4"
       >
