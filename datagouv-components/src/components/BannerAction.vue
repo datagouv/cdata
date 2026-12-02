@@ -132,9 +132,9 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
 .banner-action__actions :deep(.banner-button) {
   translate: calc(var(--btn-pe) + 1px) 0;
 }
-/* Below 560px the actions go under the text, aligned with it rather than with the icon:
-   the text shares the width with the actions, and would otherwise be squeezed into a thin
-   column. Buttons then take the whole width of the text, one per line. */
+/* Below 560px the actions go under the text: the text shares the width with the actions,
+   and would otherwise be squeezed into a thin column. Buttons then take the whole width of
+   the banner, under the icon too, one per line. */
 @container banner (max-width: 560px) {
   .banner-action {
     grid-template-columns: minmax(0, 1fr);
@@ -145,8 +145,6 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
     justify-self: stretch;
     box-sizing: border-box;
     max-width: 100%;
-    /* The icon and its gap */
-    padding-left: calc(var(--spacing) * 7);
   }
   .banner-action__actions :deep(.branded-button) {
     width: 100%;
@@ -161,9 +159,6 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
   }
   .banner-action__body {
     gap: calc(var(--spacing) * 2);
-  }
-  .banner-action__actions {
-    padding-left: calc(var(--spacing) * 6);
   }
 }
 </style>

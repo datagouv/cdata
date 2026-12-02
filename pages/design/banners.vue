@@ -109,7 +109,7 @@
         <ul class="text-sm max-w-3xl space-y-1">
           <li><strong>Le type selon le sens</strong> : <code>neutral</code> pour une information, <code>warning</code> pour une conséquence à prendre en compte, <code>danger</code> pour un problème à corriger, <code>success</code> pour une réussite. <code>primary</code> pour une invitation à faire quelque chose d’utile, sans urgence : sécuriser son compte, personnaliser sa page, donner son avis, demander une validation. L’information, les états et les actions de gestion restent en <code>neutral</code> ; une action définitive (créer un DOI) n’est jamais mise en avant. <code>pink</code> est un cas particulier, réservé aux données en accès restreint.</li>
           <li><strong>Un sujet, une bannière</strong> : trois bannières empilées signalent un problème d’organisation de la page, pas de rédaction.</li>
-          <li><strong>Une seule action</strong> par bannière, un bouton <code>secondary</code> sans icône ; une action secondaire devient un lien dans le texte. Quand l’action passe sous le texte, le bouton prend toute la largeur du texte.</li>
+          <li><strong>Une seule action</strong> par bannière, un bouton <code>secondary</code> sans icône ; une action secondaire devient un lien dans le texte. Quand l’action passe sous le texte, le bouton prend toute la largeur de la bannière, sous l’icône aussi.</li>
           <li><strong>Pas de bouton de fermeture</strong> : la bannière disparaît quand la situation change.</li>
           <li><strong>Deux formes, pas plus</strong> : un message est un texte simple (une ou deux phrases, sans gras, un lien éventuel à la fin) ; une action est un titre en gras, un texte et un bouton. Le gras et les deux lignes annoncent toujours une action.</li>
           <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
@@ -268,7 +268,7 @@
         </h2>
         <p class="text-sm max-w-3xl">
           Le lien garde la couleur du texte et se distingue par sa graisse medium et un soulignement plus clair, qui fonce au survol (d’après les bannières de projet de Geist).
-          Les boutons d’une bannière sont des <code>secondary</code> compacts, sans icône ; quand l’action passe sous le texte, le bouton prend toute la largeur du texte. Le texte d’un lien ne contient pas le point final, et un lien qui ouvre un nouvel onglet le dit (icône et mention pour les lecteurs d’écran).
+          Les boutons d’une bannière sont des <code>secondary</code> compacts, sans icône ; quand l’action passe sous le texte, le bouton prend toute la largeur de la bannière, sous l’icône aussi. Le texte d’un lien ne contient pas le point final, et un lien qui ouvre un nouvel onglet le dit (icône et mention pour les lecteurs d’écran).
         </p>
         <div class="space-y-4">
           <SimpleBanner type="neutral">
