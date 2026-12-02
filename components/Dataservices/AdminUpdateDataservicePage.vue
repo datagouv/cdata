@@ -41,6 +41,7 @@
           v-if="dataservice.permissions.edit && !dataservice.deleted_at && !dataservice.archived_at"
           class="mb-4"
           type="neutral"
+          :icon="dataservice.private ? RiEyeOffLine : RiEyeLine"
           :title="$t(`Modifier la visibilité de l'API`)"
         >
           <TranslationT
@@ -49,7 +50,7 @@
             keypath="Cette API est actuellement {status}. Seul vous ou les membres de votre organisation pouvez la voir et y contribuer."
           >
             <template #status>
-              {{ $t('privée') }}
+              <span>{{ $t('privée') }}</span>
             </template>
           </TranslationT>
           <TranslationT
@@ -58,7 +59,7 @@
             keypath="Cette API est actuellement {status}. N'importe qui sur Internet peut voir cette API."
           >
             <template #status>
-              {{ $t('publique') }}
+              <span>{{ $t('publique') }}</span>
             </template>
           </TranslationT>
 
@@ -167,6 +168,7 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import type { Dataservice } from '@datagouv/components-next'
 
 import DescribeDataservice from '~/components/Dataservices/DescribeDataservice.vue'

@@ -141,6 +141,7 @@
       >
         <BannerAction
           type="primary"
+          :icon="RiShieldCheckLine"
           :title="$t('Authentification deux facteurs')"
           class="mt-4"
         >
@@ -153,6 +154,7 @@
       <BannerAction
         v-if="user.id === me.id && me.has_password && me.proconnect?.verified_at"
         type="primary"
+        :icon="RiShieldUserLine"
         :title="$t('Se connecter uniquement avec ProConnect')"
         class="mt-4"
       >
@@ -226,7 +228,7 @@
 <script setup lang="ts">
 import { BannerAction, BrandedButton, FormattedDate, PaddedContainer, toast, SearchableSelect, TranslationT } from '@datagouv/components-next'
 import type { User } from '@datagouv/components-next'
-import { RiSaveLine } from '@remixicon/vue'
+import { RiSaveLine, RiShieldCheckLine, RiShieldUserLine } from '@remixicon/vue'
 import DeleteUserModal from './DeleteUserModal.vue'
 import ChangePasswordModal from './ChangePasswordModal.vue'
 import ChangeEmailModal from './ChangeEmailModal.vue'

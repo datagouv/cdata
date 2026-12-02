@@ -117,7 +117,7 @@
           <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale.</li>
           <li><strong>Un seul gras</strong> : le titre et le libellé, en gras (700) ; les liens et les boutons en graisse moyenne (500), sauf un lien dans un titre, qui garde le gras du titre ; pas de gras dans le texte.</li>
           <li><strong>Une idée par paragraphe</strong> : chaque idée dans un <code>&lt;p&gt;</code>, espacés de 8 px ; des phrases liées restent dans le même paragraphe ; pas de <code>&lt;div class="mt-1"&gt;</code> ni de <code>&lt;br&gt;</code>. Le titre est à 4 px du texte.</li>
-          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire (cadenas de l’accès restreint, envoi du transfert) ; aucune icône dans les boutons d’une bannière.</li>
+          <li><strong>Les icônes</strong> : celle du type, sauf quand une icône propre dit ce que le type ne peut pas dire, et seulement sur une bannière <code>neutral</code> ou <code>primary</code> (ailleurs, l’icône du type dit le ton même sans la couleur) : cadenas de l’accès restreint, envoi du transfert, œil ou œil barré de la visibilité, empreinte du DOI, bouclier de la sécurité du compte, horloge d’une validation en attente. Aucune icône dans les boutons d’une bannière.</li>
           <li><strong>Une seule taille</strong> : toutes les bannières ont les mêmes marges, le même texte (14 px) et la même icône, sauf le bandeau pleine largeur (<code>variant="bar"</code>). Pas de classe de taille de texte dans une bannière. Seule la largeur du conteneur, pas celle de l’écran, les fait varier : au-dessous de 420 px, marges et espacements se resserrent ; au-dessous de 560 px, une BannerAction passe son action sous le texte. <code>size</code> n’a plus d’effet.</li>
           <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
@@ -228,6 +228,7 @@
           <div>
             <BannerAction
               type="neutral"
+              :icon="RiFingerprintLine"
               title="Créer un DOI"
               disabled
             >
@@ -806,6 +807,7 @@
             <BannerAction
               class="mb-4"
               type="neutral"
+              :icon="RiEyeLine"
               title="Modifier la visibilité du jeu de données"
             >
               <TranslationT
@@ -813,7 +815,7 @@
                 keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
               >
                 <template #status>
-                  public
+                  <span>public</span>
                 </template>
               </TranslationT>
               <template #button>
@@ -848,6 +850,7 @@
             <BannerAction
               type="neutral"
               class="mb-4"
+              :icon="RiFingerprintLine"
             >
               <template #title>
                 DOI du jeu de données :
@@ -985,6 +988,7 @@
           <div>
             <BannerAction
               type="primary"
+              :icon="RiShieldCheckLine"
               title="Authentification deux facteurs"
             >
               Protégez votre compte avec un code en plus de votre mot de passe.
@@ -1229,6 +1233,7 @@
                 </p>
                 <BannerAction
                   type="neutral"
+                  :icon="RiEyeOffLine"
                   title="Modifier la visibilité du jeu de données"
                 >
                   <TranslationT
@@ -1236,7 +1241,7 @@
                     keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer."
                   >
                     <template #status>
-                      privé
+                      <span>privé</span>
                     </template>
                   </TranslationT>
                   <template #button>
@@ -1250,6 +1255,7 @@
                 </p>
                 <BannerAction
                   type="neutral"
+                  :icon="RiEyeLine"
                   title="Modifier la visibilité du jeu de données"
                 >
                   <TranslationT
@@ -1257,7 +1263,7 @@
                     keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
                   >
                     <template #status>
-                      public
+                      <span>public</span>
                     </template>
                   </TranslationT>
                   <template #button>
@@ -1271,6 +1277,7 @@
                 </p>
                 <BannerAction
                   type="neutral"
+                  :icon="RiEyeLine"
                   title="Modifier la visibilité du jeu de données"
                   disabled
                 >
@@ -1279,7 +1286,7 @@
                     keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
                   >
                     <template #status>
-                      public
+                      <span>public</span>
                     </template>
                   </TranslationT>
                   <p>
@@ -1325,7 +1332,10 @@
                 <p class="heavy__state">
                   DOI créé par data.gouv.fr
                 </p>
-                <BannerAction type="neutral">
+                <BannerAction
+                  type="neutral"
+                  :icon="RiFingerprintLine"
+                >
                   <template #title>
                     DOI du jeu de données :
                     <a
@@ -1346,7 +1356,10 @@
                 <p class="heavy__state">
                   DOI déclaré par la source du moissonnage
                 </p>
-                <BannerAction type="neutral">
+                <BannerAction
+                  type="neutral"
+                  :icon="RiFingerprintLine"
+                >
                   <template #title>
                     DOI du jeu de données :
                     <a
@@ -1377,6 +1390,7 @@
                 <div class="space-y-3">
                   <BannerAction
                     type="neutral"
+                    :icon="RiFingerprintLine"
                     title="Créer un DOI"
                   >
                     Un DOI est définitif : une fois créé, le jeu de données ne pourra plus être supprimé, seulement archivé.
@@ -1388,6 +1402,7 @@
                   </BannerAction>
                   <BannerAction
                     type="neutral"
+                    :icon="RiFingerprintLine"
                     title="Créer un DOI"
                     disabled
                   >
@@ -1697,6 +1712,7 @@
                 </p>
                 <BannerAction
                   type="primary"
+                  :icon="RiShieldCheckLine"
                   title="Authentification deux facteurs"
                 >
                   Protégez votre compte avec un code en plus de votre mot de passe. <a href="#bonnes-pratiques">En savoir plus</a>
@@ -1711,6 +1727,7 @@
                 </p>
                 <BannerAction
                   type="primary"
+                  :icon="RiShieldCheckLine"
                   title="Authentification deux facteurs"
                 >
                   Protégez votre compte avec un code en plus de votre mot de passe.
@@ -1804,7 +1821,7 @@
 
 <script setup lang="ts">
 import { AppLink, Badge, BannerAction, BrandedButton, CopyButton, MarkdownViewer, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiArrowDownSLine, RiArrowUpSLine, RiInformationLine, RiLockLine, RiSendPlaneLine, RiShieldCheckLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiArrowUpSLine, RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiInformationLine, RiLockLine, RiSendPlaneLine, RiShieldCheckLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const simpleTypes = ['neutral', 'primary', 'success', 'warning', 'danger'] as const

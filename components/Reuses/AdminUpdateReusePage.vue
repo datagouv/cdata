@@ -41,6 +41,7 @@
           v-if="reuse.permissions.edit && !reuse.deleted && !reuse.archived"
           class="mb-4"
           type="neutral"
+          :icon="reuse.private ? RiEyeOffLine : RiEyeLine"
           :title="$t('Modifier la visibilité de la réutilisation')"
         >
           <TranslationT
@@ -49,7 +50,7 @@
             keypath="Cette réutilisation est actuellement {status}. Seul vous ou les membres de votre organisation pouvez la voir et y contribuer."
           >
             <template #status>
-              {{ $t('privée') }}
+              <span>{{ $t('privée') }}</span>
             </template>
           </TranslationT>
           <TranslationT
@@ -58,7 +59,7 @@
             keypath="Cette réutilisation est actuellement {status}. N'importe qui sur Internet peut voir cette réutilisation."
           >
             <template #status>
-              {{ $t('publique') }}
+              <span>{{ $t('publique') }}</span>
             </template>
           </TranslationT>
 
@@ -167,6 +168,7 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import type { Reuse, ReuseTopic, ReuseType } from '@datagouv/components-next'
 
 import DescribeReuse from '~/components/Reuses/DescribeReuse.vue'

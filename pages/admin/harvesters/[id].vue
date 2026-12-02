@@ -67,6 +67,7 @@
           v-if="harvester.validation.state === 'pending'"
           class="mt-4"
           type="neutral"
+          :icon="RiTimeLine"
           :title="$t('Moissonneur en attente de validation')"
         >
           {{ $t("Si vous souhaitez que nous validions votre moissonneur, dites-le-nous avec le formulaire de contact. Vous serez notifié de notre décision.") }}
@@ -149,7 +150,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiCalendarEventLine, RiCheckboxCircleLine, RiLink, RiPlayLargeLine, RiToolsLine } from '@remixicon/vue'
+import { RiCalendarEventLine, RiCheckboxCircleLine, RiLink, RiPlayLargeLine, RiTimeLine, RiToolsLine } from '@remixicon/vue'
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'

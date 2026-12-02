@@ -45,6 +45,7 @@
           v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
           class="mb-4"
           type="neutral"
+          :icon="dataset.private ? RiEyeOffLine : RiEyeLine"
           :title="$t('Modifier la visibilité du jeu de données')"
           :disabled="isDatasetLockedByDoi(dataset)"
         >
@@ -54,7 +55,7 @@
             keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer."
           >
             <template #status>
-              {{ $t('privé') }}
+              <span>{{ $t('privé') }}</span>
             </template>
           </TranslationT>
           <TranslationT
@@ -63,7 +64,7 @@
             keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
           >
             <template #status>
-              {{ $t('public') }}
+              <span>{{ $t('public') }}</span>
             </template>
           </TranslationT>
           <p v-if="isDatasetLockedByDoi(dataset)">
@@ -107,6 +108,7 @@
           <BannerAction
             v-if="getDatasetDoi(dataset)"
             type="neutral"
+            :icon="RiFingerprintLine"
           >
             <template #title>
               {{ $t('DOI du jeu de données :') }}
@@ -145,6 +147,7 @@
           <BannerAction
             v-if="!getDatasetDoi(dataset) && isMeAdmin()"
             type="neutral"
+            :icon="RiFingerprintLine"
             :title="$t('Créer un DOI')"
             :disabled="!!doiBlockedReason(dataset)"
           >
@@ -240,6 +243,7 @@
 <script setup lang="ts">
 // Badge is both the component and the udata badge type
 import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { RiEyeLine, RiEyeOffLine, RiFingerprintLine } from '@remixicon/vue'
 import type { DatasetV2WithFullObject } from '@datagouv/components-next'
 
 import DescribeDataset from '~/components/Datasets/DescribeDataset.vue'
