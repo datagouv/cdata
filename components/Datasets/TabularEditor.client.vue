@@ -107,13 +107,10 @@
         :type="statusBannerType"
         class="mb-4"
       >
-        <p class="mb-0">
+        <p>
           {{ statusMessage }}
         </p>
-        <p
-          v-if="unrecognizedColumnsMessage"
-          class="mb-0 mt-1 text-sm"
-        >
+        <p v-if="unrecognizedColumnsMessage">
           {{ unrecognizedColumnsMessage }}
         </p>
       </SimpleBanner>

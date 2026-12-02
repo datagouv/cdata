@@ -167,7 +167,7 @@
               type="danger"
               data-testid="chart-mixed-series"
             >
-              <p class="text-xs">
+              <p>
                 {{ $t('Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas le publier sans les écraser.') }}
               </p>
             </SimpleBanner>
@@ -176,10 +176,8 @@
               type="danger"
               role="alert"
             >
-              <p class="text-xs">
-                {{ $t('Le titre et la description sont obligatoires pour publier la visualisation.') }}
-                {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
-              </p>
+              {{ $t('Le titre et la description sont obligatoires pour publier la visualisation.') }}
+              {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
               <template #button>
                 <BrandedButton @click="focusFirstMissingField">
                   {{ $t('Compléter') }}

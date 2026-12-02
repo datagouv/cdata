@@ -115,7 +115,7 @@
           <li><strong>Une phrase, à la voix active</strong>, qui dit la conséquence ; pas de formules de précaution (« Attention, », « Merci de »).</li>
           <li><strong>Toujours une icône et un bloc de texte</strong> : un contenu riche (liste, bouton, Markdown) va sous un <code>title</code> ; un panneau qui n’est pas un message prend <code>:icon="null"</code>.</li>
           <li><strong>Mêmes libellés d’une page à l’autre</strong> : article défini dans les titres (« Supprimer la réutilisation », « Restaurer l’API ») ; une action irréversible est « définitive », dans la bannière comme dans sa modale.</li>
-          <li><strong>Pas de taille à choisir</strong> : la bannière s’adapte à la largeur de son conteneur, pas à celle de l’écran ; elle se resserre d’elle-même dans une colonne, une modale ou sur un téléphone. <code>size</code> n’a plus d’effet.</li>
+          <li><strong>Une seule taille</strong> : toutes les bannières ont les mêmes marges, le même texte (14 px) et la même icône, sauf le bandeau pleine largeur (<code>variant="bar"</code>). Pas de classe de taille de texte dans une bannière. Seule la largeur du conteneur, pas celle de l’écran, les fait varier : au-dessous de 420 px, marges et espacements se resserrent ; au-dessous de 560 px, une BannerAction passe son action sous le texte. <code>size</code> n’a plus d’effet.</li>
           <li><strong>Marges</strong> : <code>mb-4</code> avant le contenu, <code>mt-2</code> sous un champ, <code>mt-4</code> entre deux bannières d’action, <code>my-4</code> entre deux blocs ; pas de marge négative ni de <code>w-full</code> (déjà dans le composant).</li>
           <li><strong>Erreur affichée après une action</strong> : <code>role="alert"</code> pour qu’elle soit annoncée.</li>
         </ul>
@@ -205,7 +205,7 @@
               </div>
             </div>
             <p class="example-source">
-              pas de taille à choisir · la même bannière s’adapte à la largeur qu’on lui donne : au-dessous de 420 px pour une SimpleBanner, de 560 px pour une BannerAction (son texte partage la largeur avec l’action), marges et espacements se resserrent et l’action passe sous le texte
+              pas de taille à choisir · la même bannière s’adapte à la largeur qu’on lui donne : une BannerAction passe son action sous le texte au-dessous de 560 px, et toutes les bannières resserrent leurs marges au-dessous de 420 px
             </p>
           </div>
           <div>

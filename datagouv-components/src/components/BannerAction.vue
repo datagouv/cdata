@@ -128,12 +128,29 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
 .banner-action__actions :deep(.banner-button) {
   translate: calc(var(--btn-pe) + 1px) 0;
 }
-/* Narrow banner: tighter spacing, and the actions go under the text, aligned with it
-   rather than with the icon. The threshold is higher than for `SimpleBanner`: the text
-   shares the width with the actions, and would otherwise be squeezed into a thin column. */
+/* Below 560px the actions go under the text, aligned with it rather than with the icon:
+   the text shares the width with the actions, and would otherwise be squeezed into a thin
+   column. */
 @container banner (max-width: 560px) {
   .banner-action {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .banner-action__actions {
+    justify-self: start;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    /* The icon and its gap */
+    padding-left: calc(var(--spacing) * 7);
+  }
+  /* The content of a tertiary button, not its padding and border, lines up with the text. */
+  .banner-action__actions :deep(.banner-button) {
+    /* A visual shift: a negative margin would make the row too narrow for the label. */
+    translate: calc(-1 * var(--btn-ps) - 1px) 0;
+  }
+}
+/* Below 420px, the same tighter spacing as every banner (`SimpleBanner` included). */
+@container banner (max-width: 420px) {
+  .banner-action {
     padding: calc(var(--spacing) * 3);
     row-gap: calc(var(--spacing) * 2);
   }
@@ -141,16 +158,7 @@ const resolvedIcon = computed(() => props.icon === undefined ? icons[props.type]
     gap: calc(var(--spacing) * 2);
   }
   .banner-action__actions {
-    justify-self: start;
-    justify-content: flex-start;
-    box-sizing: border-box;
-    /* The icon and its gap */
     padding-left: calc(var(--spacing) * 6);
-  }
-  /* The content of a tertiary button, not its padding and border, lines up with the text. */
-  .banner-action__actions :deep(.banner-button) {
-    /* A visual shift: a negative margin would make the row too narrow for the label. */
-    translate: calc(-1 * var(--btn-ps) - 1px) 0;
   }
 }
 </style>
