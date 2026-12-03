@@ -175,7 +175,6 @@ async function updateContactPoint(closeModal: () => void) {
   }
   loading.value = true
   try {
-    // @ts-expect-error TS2321 Excessive stack depth - Nuxt route types bug
     await saveContactPoint($api, props.organization, newContactForm.value)
     emit('refresh')
     closeModal()
