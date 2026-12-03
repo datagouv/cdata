@@ -1,5 +1,5 @@
 import { isRecord } from '@datagouv/components-next'
-import type { ChartDraft, ChartForApi, DataSeries, DataSeriesType, XAxis, YAxis } from '@datagouv/components-next'
+import type { ChartDraft, ChartForApi, DataSeries, DataSeriesType, IndicatorDraft, XAxis, YAxis } from '@datagouv/components-next'
 
 /**
  * Auto-scroll guard for the chat panel: happy-dom cannot model scroll
@@ -80,6 +80,18 @@ export function chartToolResult(part: unknown): ChartToolResult | null {
   }
   return null
 }
+
+/** `visualization` of udata's `update_chart` output: only the fields it changes, `type` being that of every series. */
+export type ChartChanges = {
+  title?: string
+  description?: string
+  content?: { class: 'Chart', type?: DataSeriesType, y_axis?: Partial<YAxis> }
+}
+
+/** `visualization` of udata's `create_chart` / `create_indicator` outputs, or the `update_chart` changes. */
+export type VisualizationToolResult
+  = | { toolCallId: string, kind: 'create', visualization: ChartDraft | IndicatorDraft }
+    | { toolCallId: string, kind: 'update', patch: ChartChanges }
 
 /** Tokens a turn consumed, named after the AI SDK's `LanguageModelUsage` as udata sends them. */
 export type AssistantTokenUsage = { inputTokens: number, outputTokens: number }

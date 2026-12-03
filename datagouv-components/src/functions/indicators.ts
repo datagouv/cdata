@@ -1,7 +1,7 @@
 import type { PluginConfig } from '../config'
-import type { GenericFilter, Indicator, IndicatorContent, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
+import type { Indicator, IndicatorContent, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
 import { aggregateNeedsColumn, fetchTabularData } from './tabularApi'
-import { normalizeUnit, unitParts } from './visualizations'
+import { copyFilter, normalizeUnit, toOwnedForm, unitParts } from './visualizations'
 
 type IndicatorQuery = Pick<IndicatorContent, 'resource_id' | 'column' | 'aggregate' | 'filters'>
 
@@ -37,20 +37,29 @@ export function indicatorValueParts(value: number, locale: string, unit: string 
   return unitParts(new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value), unit, unitPosition)
 }
 
-export function toIndicatorForm(indicator: Indicator): IndicatorForm {
-  const content = indicator.content
+/** An indicator without its owner, privacy or extras: what the assistant creates too. */
+export type IndicatorDraft = Pick<Indicator, 'title' | 'description' | 'content'>
+
+// Field by field: an indicator from the assistant may carry keys the form does not know.
+export function indicatorDraftToForm({ title, description, content }: IndicatorDraft): Omit<IndicatorForm, 'owned' | 'private' | 'extras'> {
   return {
-    title: indicator.title,
-    description: indicator.description,
-    private: indicator.private,
-    owned: indicator.organization ? { organization: indicator.organization.id, owner: null } : { owner: indicator.owner.id, organization: null },
-    extras: indicator.extras,
+    title,
+    description,
     resource_id: content.resource_id,
     column: content.column,
     aggregate: content.aggregate,
-    filters: content.filters ? JSON.parse(JSON.stringify(content.filters)) as GenericFilter : null,
+    filters: copyFilter(content.filters),
     unit: content.unit ?? '',
     unit_position: content.unit_position ?? 'suffix',
+  }
+}
+
+export function toIndicatorForm(indicator: Indicator): IndicatorForm {
+  return {
+    ...indicatorDraftToForm(indicator),
+    private: indicator.private,
+    owned: toOwnedForm(indicator),
+    extras: indicator.extras,
   }
 }
 
