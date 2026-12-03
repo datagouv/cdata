@@ -1078,7 +1078,7 @@ function getDefaultXAxisType(columnType: ColumnType | undefined): XAxisType {
 
 function onChartResult(result: ChartToolResult) {
   // The resource changed while the assistant was answering: the chart is for another one.
-  if (result.kind === 'create' && result.chart.series[0]?.resource_id !== selectedResource.value) return
+  if (result.kind === 'create' && result.chart.content.series[0]?.resource_id !== selectedResource.value) return
   applyChartToolResult(form.value, result)
 }
 
@@ -1105,9 +1105,9 @@ function ensureSeriesHasColumnY() {
       form.value.series[0].aggregate_y = 'count'
     }
     else {
-      const nonIdColumns = resourceColumns.value.filter(c => c.name !== '__id')
-      if (nonIdColumns.length > 0) {
-        form.value.series[0].column_y = nonIdColumns[0].name
+      const firstColumn = resourceColumns.value[0]
+      if (firstColumn) {
+        form.value.series[0].column_y = firstColumn.name
       }
     }
   }
@@ -1165,7 +1165,7 @@ async function initializeFromChart(data: Chart) {
   savedChart.value = data
 
   const chartResources = new Set<string>()
-  for (const serie of data.series) {
+  for (const serie of data.content.series) {
     if (serie.resource_id) {
       chartResources.add(serie.resource_id)
     }
@@ -1181,9 +1181,9 @@ async function initializeFromChart(data: Chart) {
     producer.value = { organization: null, owner: data.owner }
   }
 
-  if (!dataset.value && data.series.length > 0 && data.series[0]?.resource_id) {
+  if (!dataset.value && data.content.series.length > 0 && data.content.series[0]?.resource_id) {
     try {
-      const resourceData = await $chartsApi<{ resource: Resource, dataset_id: string }>(`/api/2/datasets/resources/${data.series[0].resource_id}/`)
+      const resourceData = await $chartsApi<{ resource: Resource, dataset_id: string }>(`/api/2/datasets/resources/${data.content.series[0].resource_id}/`)
       if (resourceData.dataset_id) {
         const fetchedDataset = await $chartsApi<DatasetSuggest>(`/api/2/datasets/${resourceData.dataset_id}/`)
         dataset.value = fetchedDataset
@@ -1194,10 +1194,10 @@ async function initializeFromChart(data: Chart) {
     }
   }
 
-  if (data.series.length > 0 && data.series[0]?.resource_id) {
+  if (data.content.series.length > 0 && data.content.series[0]?.resource_id) {
     await nextTick()
 
-    selectedResource.value = data.series[0].resource_id
+    selectedResource.value = data.content.series[0].resource_id
   }
 }
 

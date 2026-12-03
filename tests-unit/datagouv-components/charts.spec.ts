@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildColumnsFromProfile, chartContentToForm, defaultXColumn, formatYAxisValue, hasMixedSeries, toChartApi, toChartForm } from '~/datagouv-components/src/functions/charts'
-import type { ChartContent } from '~/datagouv-components/src/functions/charts'
+import { buildColumnsFromProfile, chartDraftToForm, defaultXColumn, formatYAxisValue, hasMixedSeries, toChartApi, toChartForm } from '~/datagouv-components/src/functions/charts'
+import type { ChartDraft } from '~/datagouv-components/src/functions/charts'
 import type { Chart, GenericFilter } from '~/datagouv-components/src/types/visualizations'
 import type { TabularProfile } from '~/datagouv-components/src/components/TabularExplorer/types'
 
@@ -10,30 +10,69 @@ const baseChart = {
   private: false,
   organization: { id: 'org-1' },
   owner: null,
-  x_axis: { column_x: 'annee', type: 'categorical', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
-  y_axis: { label: 'Total', min: 0, max: 100, unit: '€', unit_position: 'suffix' },
-  series: [{ type: 'bar', column_y: 'montant', aggregate_y: 'sum', filters: null }],
+  content: {
+    class: 'Chart',
+    x_axis: { column_x: 'annee', type: 'categorical', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
+    y_axis: { label: 'Total', min: 0, max: 100, unit: '€', unit_position: 'suffix' },
+    series: [{ type: 'bar', column_y: 'montant', aggregate_y: 'sum', filters: null }],
+  },
   extras: {},
 } as unknown as Chart
 
+/** `baseChart` with some of its content replaced. */
+function withContent(content: Record<string, unknown>): Chart {
+  return { ...baseChart, content: { ...baseChart.content, ...content } } as unknown as Chart
+}
+
 describe('toChartForm / toChartApi', () => {
+  it('gives a chart stored without a Y axis the default Y axis of the form', () => {
+    const defaults = { label: '', min: null, max: null, unit: '', unit_position: 'suffix' }
+    expect(toChartForm(withContent({ y_axis: undefined })).y_axis).toEqual(defaults)
+    expect(toChartForm(withContent({ y_axis: null })).y_axis).toEqual(defaults)
+  })
+
+  it('reads a series stored without type or Y column as an untyped series with an empty column', () => {
+    const form = toChartForm(withContent({ series: [{ aggregate_y: null, resource_id: 'r', column_x_name_override: null, filters: null }] }))
+    expect(form.series[0]).toMatchObject({ type: null, column_y: '' })
+    expect(form.chart_type).toBeNull()
+  })
+
+  it('sends the Chart class in the content', () => {
+    const api = toChartApi(toChartForm(baseChart))
+    expect(api.content.class).toBe('Chart')
+    expect(api).not.toHaveProperty('class')
+  })
+
+  it('keeps the class and the content out of the form', () => {
+    const form = toChartForm(baseChart)
+    expect(form).not.toHaveProperty('class')
+    expect(form).not.toHaveProperty('content')
+  })
+
   it('encodes the sort as a combined string and decodes it back', () => {
     const form = toChartForm(baseChart)
     expect(form.x_axis.sort_combined).toEqual('axis_x-asc')
 
     const api = toChartApi(form)
-    expect(api.x_axis.sort_x_by).toEqual('axis_x')
-    expect(api.x_axis.sort_x_direction).toEqual('asc')
+    expect(api.content.x_axis.sort_x_by).toEqual('axis_x')
+    expect(api.content.x_axis.sort_x_direction).toEqual('asc')
   })
 
   it('round-trips the absence of sort as null', () => {
-    const chart = { ...baseChart, x_axis: { ...baseChart.x_axis, sort_x_by: null, sort_x_direction: null } } as Chart
+    const chart = withContent({ x_axis: { ...baseChart.content.x_axis, sort_x_by: null, sort_x_direction: null } })
     const form = toChartForm(chart)
     expect(form.x_axis.sort_combined).toEqual('')
 
     const api = toChartApi(form)
-    expect(api.x_axis.sort_x_by).toBeNull()
-    expect(api.x_axis.sort_x_direction).toBeNull()
+    expect(api.content.x_axis.sort_x_by).toBeNull()
+    expect(api.content.x_axis.sort_x_direction).toBeNull()
+  })
+
+  it('sends an empty or blank unit as null, a unit trimmed', () => {
+    const form = toChartForm(baseChart)
+    expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: '' } }).content.y_axis!.unit).toBeNull()
+    expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: '  ' } }).content.y_axis!.unit).toBeNull()
+    expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: ' € ' } }).content.y_axis!.unit).toBe('€')
   })
 
   it('maps ownership both ways', () => {
@@ -55,98 +94,92 @@ describe('toChartForm / toChartApi', () => {
         ] },
       ],
     } as const
-    const chart = {
-      ...baseChart,
+    const chart = withContent({
       series: [{ type: 'bar', column_y: 'montant', aggregate_y: 'sum', filters }],
-    } as unknown as Chart
+    })
 
     const form = toChartForm(chart)
     expect(form.filter).toEqual(filters)
 
     const api = toChartApi(form)
-    expect(api.series[0].filters).toEqual(filters)
+    expect(api.content.series[0].filters).toEqual(filters)
   })
 
   it('round-trips a count aggregation', () => {
-    const chart = {
-      ...baseChart,
-      x_axis: { ...baseChart.x_axis, column_x: 'region' },
+    const chart = withContent({
+      x_axis: { ...baseChart.content.x_axis, column_x: 'region' },
       series: [{ type: 'bar', column_y: 'region', aggregate_y: 'count', filters: null }],
-    } as unknown as Chart
+    })
 
     const form = toChartForm(chart)
     expect(form.series[0].aggregate_y).toEqual('count')
     expect(form.series[0].column_y).toEqual('region')
 
     const api = toChartApi(form)
-    expect(api.series[0].aggregate_y).toEqual('count')
-    expect(api.series[0].column_y).toEqual('region')
+    expect(api.content.series[0].aggregate_y).toEqual('count')
+    expect(api.content.series[0].column_y).toEqual('region')
   })
 
   it('preserves an empty aggregate as null in the API payload', () => {
-    const chart = {
-      ...baseChart,
+    const chart = withContent({
       series: [{ type: 'bar', column_y: 'montant', aggregate_y: null, filters: null }],
-    } as unknown as Chart
+    })
 
     const form = toChartForm(chart)
     expect(form.series[0].aggregate_y).toEqual('')
 
     const api = toChartApi(form)
-    expect(api.series[0].aggregate_y).toBeNull()
+    expect(api.content.series[0].aggregate_y).toBeNull()
   })
 
   it('keeps x_axis.limit through the form round trip', () => {
-    const chart = { ...baseChart, x_axis: { ...baseChart.x_axis, limit: 12 } } as unknown as Chart
+    const chart = withContent({ x_axis: { ...baseChart.content.x_axis, limit: 12 } })
     const form = toChartForm(chart)
     expect(form.x_axis.limit).toEqual(12)
-    expect(toChartApi(form).x_axis.limit).toEqual(12)
+    expect(toChartApi(form).content.x_axis.limit).toEqual(12)
   })
 
   it('sends a null limit when the chart has none', () => {
-    const chart = { ...baseChart, x_axis: { column_x: 'annee', type: 'discrete', sort_x_by: null, sort_x_direction: null } } as unknown as Chart
+    const chart = withContent({ x_axis: { column_x: 'annee', type: 'discrete', sort_x_by: null, sort_x_direction: null } })
     const form = toChartForm(chart)
     expect(form.x_axis.limit).toBeNull()
-    expect(toChartApi(form).x_axis.limit).toBeNull()
+    expect(toChartApi(form).content.x_axis.limit).toBeNull()
   })
 
   it('sends no filter once the filter of a filtered chart is removed in the form', () => {
     const filter = { _cls: 'Filter', column: 'region', condition: 'exact', value: 'Bretagne' } as const
-    const chart = {
-      ...baseChart,
+    const chart = withContent({
       series: [{ type: 'bar', column_y: 'montant', aggregate_y: 'sum', filters: filter }],
-    } as unknown as Chart
+    })
     const form = toChartForm(chart)
     form.filter = null
-    expect(toChartApi(form).series[0].filters).toBeNull()
+    expect(toChartApi(form).content.series[0].filters).toBeNull()
   })
 
   it('applies the chart type and the form filter to every series', () => {
     const own = { _cls: 'Filter', column: 'a', condition: 'exact', value: '1' } as const
     const shared = { _cls: 'Filter', column: 'b', condition: 'exact', value: '2' } as const
-    const chart = {
-      ...baseChart,
+    const chart = withContent({
       series: [
         { type: 'bar', column_y: 'm', aggregate_y: 'sum', filters: shared },
         { type: 'bar', column_y: 'n', aggregate_y: 'sum', filters: null },
         { type: 'bar', column_y: 'o', aggregate_y: 'sum', filters: own },
       ],
-    } as unknown as Chart
+    })
     const form = toChartForm(chart)
     form.chart_type = 'line'
     const api = toChartApi(form)
-    expect(api.series.map(s => s.type)).toEqual(['line', 'line', 'line'])
-    expect(api.series[0].filters).toEqual(shared)
-    expect(api.series[1].filters).toEqual(shared)
-    expect(api.series[2].filters).toEqual(shared)
+    expect(api.content.series.map(s => s.type)).toEqual(['line', 'line', 'line'])
+    expect(api.content.series[0].filters).toEqual(shared)
+    expect(api.content.series[1].filters).toEqual(shared)
+    expect(api.content.series[2].filters).toEqual(shared)
   })
 })
 
-describe('chartContentToForm', () => {
+describe('chartDraftToForm', () => {
   const filter: GenericFilter = { _cls: 'Filter', column: 'region', condition: 'exact', value: 'Bretagne' }
-  const content: ChartContent = {
-    title: 'Mon graphique',
-    description: 'desc',
+  const content: ChartDraft['content'] = {
+    class: 'Chart',
     x_axis: { column_x: 'region', type: 'discrete', sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 5 },
     y_axis: { label: null, min: null, max: 10, unit: null, unit_position: null },
     series: [
@@ -154,9 +187,14 @@ describe('chartContentToForm', () => {
       { type: 'line', column_y: 'departement', aggregate_y: 'count', resource_id: 'res-1', column_x_name_override: null, filters: null },
     ],
   }
+  const draft = (changes: Partial<ChartDraft['content']> = {}): ChartDraft => ({
+    title: 'Mon graphique',
+    description: 'desc',
+    content: { ...content, ...changes },
+  })
 
-  it('converts the chart content to the form fields', () => {
-    expect(chartContentToForm(content)).toEqual({
+  it('converts the chart draft to the form fields', () => {
+    expect(chartDraftToForm(draft())).toEqual({
       title: 'Mon graphique',
       description: 'desc',
       x_axis: { column_x: 'region', type: 'discrete', limit: 5, sort_combined: 'axis_y-desc' },
@@ -172,30 +210,29 @@ describe('chartContentToForm', () => {
   })
 
   it('maps a missing aggregate to the empty select value and a missing sort to none', () => {
-    const form = chartContentToForm({
-      ...content,
+    const form = chartDraftToForm(draft({
       x_axis: { ...content.x_axis, sort_x_by: null, sort_x_direction: null },
       series: [{ ...content.series[0]!, aggregate_y: null }],
-    })
+    }))
     expect(form.series[0]!.aggregate_y).toBe('')
     expect(form.x_axis.sort_combined).toBe('')
   })
 
   it('gives the form its own objects', () => {
-    const form = chartContentToForm(content)
+    const form = chartDraftToForm(draft())
     expect(form.filter).not.toBe(filter)
     expect(form.series[0]).not.toBe(content.series[0])
   })
 
   // A series coming from the assistant may carry more than the form knows.
   it('copies only the known series fields', () => {
-    const extra = { ...content.series[0]!, id: 'serie-1', color: 'red' } as unknown as ChartContent['series'][number]
-    expect(Object.keys(chartContentToForm({ ...content, series: [extra] }).series[0]!).sort())
+    const extra = { ...content.series[0]!, id: 'serie-1', color: 'red' } as unknown as ChartDraft['content']['series'][number]
+    expect(Object.keys(chartDraftToForm(draft({ series: [extra] })).series[0]!).sort())
       .toEqual(['aggregate_y', 'column_x_name_override', 'column_y', 'filters', 'resource_id', 'type'])
   })
 
   it('has no chart type without a series', () => {
-    expect(chartContentToForm({ ...content, series: [] }).chart_type).toBeNull()
+    expect(chartDraftToForm(draft({ series: [] })).chart_type).toBeNull()
   })
 })
 
@@ -216,25 +253,24 @@ describe('hasMixedSeries', () => {
   })
 
   it('reads the series of a loaded form, which keep their own', () => {
-    const chart = { ...baseChart, series: [{ ...serie, column_y: 'm' }, { ...serie, column_y: 'n', type: 'histogram' }] } as unknown as Chart
+    const chart = withContent({ series: [{ ...serie, column_y: 'm' }, { ...serie, column_y: 'n', type: 'histogram' }] })
     expect(hasMixedSeries(toChartForm(chart))).toBe(true)
   })
 })
 
 describe('toChartForm', () => {
   it('points a loaded count series at the X column', () => {
-    const chart = {
-      ...baseChart,
-      x_axis: { ...baseChart.x_axis, column_x: 'region' },
+    const chart = withContent({
+      x_axis: { ...baseChart.content.x_axis, column_x: 'region' },
       series: [{ type: 'bar', column_y: 'departement', aggregate_y: 'count', filters: null }],
-    } as unknown as Chart
+    })
 
     const form = toChartForm(chart)
     expect(form.series[0]!.column_y).toBe('region')
     expect(form.series[0]!.aggregate_y).toBe('count')
   })
 
-  it('adds the privacy, the owner and the extras to the content', () => {
+  it('adds the privacy, the owner and the extras to the draft', () => {
     const chart = { ...baseChart, private: true, extras: { keep: 'me' } } as unknown as Chart
     expect(toChartForm(chart)).toMatchObject({ private: true, owned: { organization: 'org-1', owner: null }, extras: { keep: 'me' } })
   })
@@ -278,6 +314,11 @@ describe('buildColumnsFromProfile', () => {
       { name: 'label', type: 'categorical', values: 3 },
       { name: 'created_at', type: 'date', min: new Date('2018-01-01T00:00:00.000Z').getTime(), max: new Date('2023-12-31T23:59:59.000Z').getTime(), values: 5 },
     ])
+  })
+
+  it('leaves out the row id column of api-tabular, so no picker or count sees it', () => {
+    const withRowId = { profile: { ...profile.profile, header: ['__id', ...profile.profile.header], columns: { ...profile.profile.columns, __id: { score: 1, format: 'int', python_type: 'int' } } } } as { profile: TabularProfile }
+    expect(buildColumnsFromProfile(withRowId).map(column => column.name)).toEqual(['year', 'rate', 'label', 'created_at'])
   })
 
   it('counts a missing value as one more value', () => {
@@ -386,19 +427,22 @@ describe('formatYAxisValue', () => {
     expect(formatYAxisValue(999, 'fr', { unit: null, unit_position: null })).toBe('999')
   })
 
-  it('puts the unit after the value by default', () => {
-    expect(formatYAxisValue(2.5, 'fr', { unit: 'kg', unit_position: null })).toBe('2,5 kg')
+  it('puts the unit after the value by default, joined by a no-break space like an indicator', () => {
+    expect(formatYAxisValue(2.5, 'fr', { unit: 'kg', unit_position: null })).toBe(`2,5${NBSP}kg`)
   })
 
   it('puts a prefix unit before the value', () => {
-    expect(formatYAxisValue(1500, 'fr', { unit: '€', unit_position: 'prefix' })).toBe(`€ 1,5${NBSP}k`)
+    expect(formatYAxisValue(1500, 'fr', { unit: '€', unit_position: 'prefix' })).toBe(`€${NBSP}1,5${NBSP}k`)
+  })
+
+  it('shows no unit for a blank one', () => {
+    expect(formatYAxisValue(2.5, 'fr', { unit: ' ', unit_position: 'prefix' })).toBe('2,5')
   })
 })
 
 describe('defaultXColumn', () => {
   it('skips the columns with more values than a chart fetches, so the default chart is not truncated', () => {
     expect(defaultXColumn([
-      { name: '__id', type: 'number', values: 3 },
       { name: 'id', type: 'categorical', values: 1806 },
       { name: 'region', type: 'categorical', values: 18 },
     ])?.name).toBe('region')
@@ -406,7 +450,6 @@ describe('defaultXColumn', () => {
 
   it('falls back to the first column when none fits, or when the profile gives no counts', () => {
     expect(defaultXColumn([
-      { name: '__id', type: 'number' },
       { name: 'id', type: 'categorical', values: 1806 },
       { name: 'label', type: 'categorical' },
     ])?.name).toBe('id')

@@ -2,7 +2,9 @@ import type { TabularAggregateType } from '../functions/tabularApi'
 import type { Owned, OwnedWithId } from './owned'
 import type { ColumnType } from '../components/TabularExplorer/types'
 
-export type FilterCondition = 'exact' | 'differs' | 'is_null' | 'is_not_null' | 'greater' | 'less' | 'strictly_greater' | 'strictly_less'
+// Mirrors the choices of Filter.condition in udata (core/visualizations/models.py).
+export const FILTER_CONDITIONS = ['exact', 'differs', 'is_null', 'is_not_null', 'greater', 'less', 'strictly_greater', 'strictly_less'] as const
+export type FilterCondition = typeof FILTER_CONDITIONS[number]
 export type Filter = {
   _cls: 'Filter'
   column: string
@@ -53,8 +55,8 @@ export type YAxis = {
 export type DataSeriesType = 'line' | 'histogram'
 
 export type DataSeries = {
-  type: DataSeriesType
-  column_y: string
+  type?: DataSeriesType | null
+  column_y?: string | null
   aggregate_y: TabularAggregateType | null
   resource_id: string
   column_x_name_override: string | null
@@ -62,9 +64,9 @@ export type DataSeries = {
 }
 
 // Type for form where aggregate_y can be empty string for select binding
-export type DataSeriesForm = Omit<DataSeries, 'aggregate_y'> & { aggregate_y: TabularAggregateType | '' | null }
+export type DataSeriesForm = Omit<DataSeries, 'aggregate_y' | 'column_y'> & { column_y: string, aggregate_y: TabularAggregateType | '' | null }
 
-export type Chart = Owned & {
+export type VisualizationBase = Owned & {
   id: string
   title: string
   slug: string
@@ -76,9 +78,6 @@ export type Chart = Owned & {
   image: string | null
   uri: string
   page: string
-  x_axis: XAxis
-  y_axis: YAxis
-  series: Array<DataSeries>
   extras: Record<string, unknown>
   permissions: { delete: boolean, edit: boolean, read: boolean }
   metrics: {
@@ -86,15 +85,59 @@ export type Chart = Owned & {
   }
 }
 
-export type ChartForApi = OwnedWithId & Pick<Chart, 'title' | 'description' | 'private' | 'x_axis' | 'y_axis' | 'series' | 'extras'>
+// udata's `ChartContent` and `IndicatorContent`, served under the classes `Chart` and `Indicator`.
+export type ChartContent = {
+  class: 'Chart'
+  x_axis: XAxis
+  y_axis?: YAxis | null
+  series: Array<DataSeries>
+}
 
-export type ChartForm = Omit<ChartForApi, 'x_axis' | 'series' | 'owner' | 'organization'> & {
-  owned: OwnedWithId
+export type IndicatorContent = {
+  class: 'Indicator'
+  resource_id: string
+  column: string | null
+  aggregate: TabularAggregateType
+  filters: GenericFilter | null
+  unit: string | null
+  unit_position: UnitPosition | null
+}
+
+// udata can ship a class before cdata renders it; `string & {}` keeps it from narrowing to 'Chart'.
+export type UnsupportedContent = { class: string & {} }
+
+export type VisualizationContent = ChartContent | IndicatorContent | UnsupportedContent
+
+export type Chart = VisualizationBase & { content: ChartContent }
+
+export type Indicator = VisualizationBase & { content: IndicatorContent }
+
+export type UnsupportedVisualization = VisualizationBase & { content: UnsupportedContent }
+
+export type Visualization = Chart | Indicator | UnsupportedVisualization
+
+export type VisualizationClass = ChartContent['class'] | IndicatorContent['class']
+
+type ForApi<T extends VisualizationBase> = OwnedWithId & Pick<T, 'title' | 'description' | 'private' | 'extras'> & { content: T extends { content: infer C } ? C : never }
+
+export type ChartForApi = ForApi<Chart>
+
+export type IndicatorForApi = ForApi<Indicator>
+
+export type VisualizationForApi = ChartForApi | IndicatorForApi
+
+type FormBase = Omit<ForApi<Chart>, 'content' | 'owner' | 'organization'> & { owned: OwnedWithId }
+
+export type ChartForm = FormBase & {
   x_axis: XAxisForm
+  y_axis: YAxis
   series: Array<DataSeriesForm>
   chart_type?: DataSeriesType | null
   filter: GenericFilter | null
 }
+
+/** `resource_id` is `''` until a resource is chosen, `unit` `''` without a unit. */
+export type IndicatorForm = FormBase & Omit<IndicatorContent, 'class' | 'unit'> & { unit: string }
 
 /** `values`: distinct values in the profile, a missing value counting as one. */
 export type ColumnDefinition = { name: string, type: ColumnType, min?: number, max?: number, values?: number }

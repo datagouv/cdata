@@ -103,10 +103,10 @@
         :data="chart"
         class="bg-transparent"
       >
-        <ChartCard
+        <VisualizationCard
           v-if="data"
-          :chart="data"
-          :chart-url="`/visualizations/${data.slug}/`"
+          :visualization="data"
+          :visualization-url="`/visualizations/${data.slug}/`"
         />
       </LoadingBlock>
     </div>
@@ -190,7 +190,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChartCard, DatasetCard, DiscussionMessageCard, LoadingBlock, PostCard, ReuseCard, TopicCard, type Chart, type DatasetV2, type PaginatedArray, type Post, type ReuseV2, type Thread, type TopicV2 } from '@datagouv/components-next'
+import { DatasetCard, DiscussionMessageCard, LoadingBlock, PostCard, ReuseCard, TopicCard, VisualizationCard, type DatasetV2, type PaginatedArray, type Post, type ReuseV2, type Thread, type TopicV2, type Visualization } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 
 const datasetQuery = useRoute().query.dataset
@@ -202,7 +202,7 @@ const { data: datasetData, status: datasetStatus } = await useAPI<DatasetV2>(`/a
 const { data: reusesData, status: reusesHorizontalStatus } = await useAPI<PaginatedArray<ReuseV2>>('/api/2/reuses/', { lazy: true, server: false, query: { page_size: 2 } })
 const reusesForHorizontal = computed(() => reusesData.value?.data ?? [])
 
-const { data: chartsData, status: chartStatus } = await useAPI<PaginatedArray<Chart>>('/api/1/visualizations/', { lazy: true, server: false, query: { page_size: 2 } })
+const { data: chartsData, status: chartStatus } = await useAPI<PaginatedArray<Visualization>>('/api/1/visualizations/', { lazy: true, server: false, query: { page_size: 2 } })
 const charts = computed(() => chartsData.value?.data ?? [])
 
 const { data: discussionsData, status: discussionStatus } = await useAPI<PaginatedArray<Thread>>('/api/1/discussions/', { lazy: true, server: false, query: { page_size: 2 } })

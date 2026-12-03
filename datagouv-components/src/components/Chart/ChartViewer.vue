@@ -13,7 +13,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { LineChart, BarChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts'
 import { TitleComponent, TooltipComponent, LegendComponent, GridComponent, DatasetComponent } from 'echarts/components'
 import { init, type ECharts as EChartsType } from 'echarts'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, formatYAxisValue, seriesLabel } from '../../functions/charts'
 import { CHART_PAGE_SIZE } from '../../functions/chartData'
 import { useFormatDate } from '../../functions/dates'
@@ -132,7 +132,7 @@ function parseXValueAsDate(row: Record<string, unknown>, xColumn: string): Recor
 }
 
 const xAxisColumn = computed(() => {
-  const columnName = props.chart.x_axis.column_x
+  const columnName = props.chart.content.x_axis.column_x
   if (!columnName) return null
   for (const columns of Object.values(props.series.columns)) {
     const column = columns.find(c => c.name === columnName)
@@ -164,7 +164,7 @@ function xAxisBounds(plotted: Array<PlottedSeries>): { min: number | undefined, 
 }
 
 const echartsOption = computed(() => {
-  const seriesCount = props.chart.series.length
+  const seriesCount = props.chart.content.series.length
   if (seriesCount === 0) return
 
   let referenceXs: Array<unknown> | null = null
@@ -173,11 +173,11 @@ const echartsOption = computed(() => {
   // limit, truncation), they would stretch the axis over values that are not drawn.
   let valuesLeftOut = false
 
-  const xAxisType = mapXAxisType(props.chart.x_axis)
+  const xAxisType = mapXAxisType(props.chart.content.x_axis)
   const isTimeAxis = xAxisType === 'time'
 
-  const seriesArray = props.chart.series.map((s, seriesIndex) => {
-    const xColumn = s.column_x_name_override ?? props.chart.x_axis.column_x
+  const seriesArray = props.chart.content.series.map((s, seriesIndex) => {
+    const xColumn = s.column_x_name_override ?? props.chart.content.x_axis.column_x
     const yColumn = s.aggregate_y ? `${s.column_y}__${s.aggregate_y}` : s.column_y
     const resourceId = s.resource_id
 
@@ -192,10 +192,10 @@ const echartsOption = computed(() => {
     const sortedData = isTimeAxis
       ? rawData.map(row => parseXValueAsDate(row, xColumn))
       : [...rawData]
-    const sortBy = props.chart.x_axis.sort_x_by ?? (isDateAxis.value ? 'axis_x' : null)
-    const sortDirection = props.chart.x_axis.sort_x_direction ?? 'asc'
+    const sortBy = props.chart.content.x_axis.sort_x_by ?? (isDateAxis.value ? 'axis_x' : null)
+    const sortDirection = props.chart.content.x_axis.sort_x_direction ?? 'asc'
 
-    if (sortBy && sortDirection && props.chart.x_axis.column_x) {
+    if (sortBy && sortDirection && props.chart.content.x_axis.column_x) {
       const sortKey = sortBy === 'axis_y' ? yColumn : xColumn
       sortedData.sort((a, b) => {
         const valA = a[sortKey]
@@ -245,7 +245,7 @@ const echartsOption = computed(() => {
     // values. When sorting by Y each series would otherwise rank X on its own
     // column: the other series are reordered and cut to the first series' X
     // values (a missing X gives an empty point) so they stay aligned.
-    const limit = props.chart.x_axis.limit
+    const limit = props.chart.content.x_axis.limit
     const limited = limit != null && limit < sortedData.length
     if (s.filters || rawData.length >= CHART_PAGE_SIZE || limited) valuesLeftOut = true
     let limitedData = limited ? sortedData.slice(0, limit) : sortedData
@@ -357,7 +357,7 @@ const echartsOption = computed(() => {
     },
     xAxis: {
       type: xAxisType,
-      name: (props.chart.x_axis as XAxis).column_x,
+      name: (props.chart.content.x_axis as XAxis).column_x,
       // 'end' (the default) renders the name past the grid edge, where it gets
       // clipped by the canvas; 'middle' centers it under the axis.
       nameLocation: 'middle' as const,
@@ -380,14 +380,14 @@ const echartsOption = computed(() => {
     },
     yAxis: {
       type: 'value' as const,
-      name: props.chart.y_axis.label ?? undefined,
-      min: props.chart.y_axis.min ?? undefined,
-      max: props.chart.y_axis.max ?? undefined,
+      name: props.chart.content.y_axis?.label ?? undefined,
+      min: props.chart.content.y_axis?.min ?? undefined,
+      max: props.chart.content.y_axis?.max ?? undefined,
       // Integer data (counts…) must not get fractional ticks like 0,2 or 0,4.
       minInterval: allYValuesAreIntegers(plotted) ? 1 : undefined,
       axisLabel: {
         hideOverlap: true,
-        formatter: (value: number) => formatYAxisValue(value, locale, props.chart.y_axis),
+        formatter: (value: number) => formatYAxisValue(value, locale, props.chart.content.y_axis),
       },
     },
     series: seriesData.series,
@@ -405,13 +405,13 @@ const description = computed(() => {
   const sources = (option?.dataset ?? []).map(dataset => (dataset.source as Array<unknown>).length)
   const types = drawn.length > 0
     ? drawn.map(s => s.type === 'bar' ? t('en barres') : t('en courbes'))
-    : props.chart.series.filter(s => s.type).map(s => s.type === 'histogram' ? t('en barres') : t('en courbes'))
+    : props.chart.content.series.filter(s => s.type).map(s => s.type === 'histogram' ? t('en barres') : t('en courbes'))
   const labels = drawn.length > 0
     ? drawn.map(s => String(s.name))
-    : props.chart.series.filter(s => s.type).map(s => seriesLabel(s, t))
+    : props.chart.content.series.filter(s => s.type).map(s => seriesLabel(s, t))
   return t('Graphique {types} : {x} en abscisse, {y} en ordonnée, aucune valeur. | Graphique {types} : {x} en abscisse, {y} en ordonnée, {n} valeur. | Graphique {types} : {x} en abscisse, {y} en ordonnée, {n} valeurs.', {
     types: humanJoin([...new Set(types)]),
-    x: props.chart.x_axis.column_x ?? '',
+    x: props.chart.content.x_axis.column_x ?? '',
     y: humanJoin(labels),
     n: Math.max(0, ...sources),
   })
@@ -452,6 +452,9 @@ const handleResize = () => {
 onMounted(() => {
   window.addEventListener('resize', handleResize)
 })
+
+// A window resize while a <KeepAlive> holds the chart out of the DOM sized its canvas to 0.
+onActivated(handleResize)
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)

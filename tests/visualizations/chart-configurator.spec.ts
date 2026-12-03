@@ -365,7 +365,7 @@ test('publishing from the assistant tab creates the chart, even with a decimal y
   try {
     // The toast follows the image upload: deleting earlier would answer it with a 410.
     await expect(page.getByText('Visualisation publiée !')).toBeVisible()
-    expect(chart.y_axis.min).toBe(0.5)
+    expect(chart.content.y_axis!.min).toBe(0.5)
   }
   finally {
     await deleteChart(page.request, chart.id)
@@ -667,7 +667,7 @@ test('complete chart configuration flow', async ({ page }) => {
   await expect(page.getByText('Visualisation publiée !')).toBeVisible()
 
   expect(responseBody!.title).toBe('Graphique complet')
-  expect(responseBody.series[0]).toMatchObject({ aggregate_y: 'avg', column_y: 'Taux de logements vacants* (en %)' })
+  expect(responseBody.content.series[0]).toMatchObject({ aggregate_y: 'avg', column_y: 'Taux de logements vacants* (en %)' })
 
   expect(await page.getByLabel('Titre').inputValue()).toBe('Graphique complet')
   expect(await page.getByLabel('Description').inputValue()).toBe('Test complet de configuration')
@@ -1007,8 +1007,8 @@ test('value limit input is bounded to 50, and empty means no limit', async ({ pa
   const responsePromise = page.waitForResponse(response => response.url().includes('/api/1/visualizations/') && response.request().method() === 'POST')
   await page.getByRole('button', { name: 'Publier la visualisation' }).click()
   const response = await responsePromise
-  const body = response.request().postDataJSON() as { x_axis: { limit: number | null } }
-  expect(body.x_axis.limit).toBeNull()
+  const body = response.request().postDataJSON() as { content: { x_axis: { limit: number | null } } }
+  expect(body.content.x_axis.limit).toBeNull()
   const chart = (await response.json()) as Chart
   await deleteChart(page.request, chart.id)
 })
@@ -1029,9 +1029,9 @@ test('editing a chart PATCHes the value limit with the x axis', async ({ page })
     await page.getByRole('button', { name: 'Publier les modifications' }).click()
     const response = await responsePromise
     expect(response.status()).toBe(200)
-    const body = response.request().postDataJSON() as { x_axis: { limit: number | null, column_x: string } }
-    expect(body.x_axis.limit).toBe(5)
-    expect(((await response.json()) as Chart).x_axis.limit).toBe(5)
+    const body = response.request().postDataJSON() as { content: { x_axis: { limit: number | null, column_x: string } } }
+    expect(body.content.x_axis.limit).toBe(5)
+    expect(((await response.json()) as Chart).content.x_axis.limit).toBe(5)
     await expect(page.getByText('Visualisation mise à jour !')).toBeVisible()
   }
   finally {
@@ -1061,8 +1061,8 @@ test('changing the x column moves every count series to it', async ({ page }) =>
     )
     await page.getByRole('button', { name: 'Publier les modifications' }).click()
     const response = await responsePromise
-    const body = response.request().postDataJSON() as { series: Array<{ column_y: string, aggregate_y: string }> }
-    expect(body.series.map(s => [s.column_y, s.aggregate_y])).toEqual([['nom_region', 'count'], ['nom_region', 'count']])
+    const body = response.request().postDataJSON() as { content: { series: Array<{ column_y: string, aggregate_y: string }> } }
+    expect(body.content.series.map(s => [s.column_y, s.aggregate_y])).toEqual([['nom_region', 'count'], ['nom_region', 'count']])
   }
   finally {
     await deleteChart(page.request, chart.id)
@@ -1165,7 +1165,7 @@ test.describe('when a resource profile cannot be read', () => {
     try {
       await mockTabular(page)
       await page.route('**/api/resources/*/profile/', route => route.fulfill({ status: 500, body: 'down' }))
-      let saved: { x_axis: { column_x: string }, series: Array<{ column_y: string }> } | null = null
+      let saved: { content: { x_axis: { column_x: string }, series: Array<{ column_y: string }> } } | null = null
       await page.route(url => url.pathname === `/api/1/visualizations/${chart.id}/`, async (route) => {
         if (route.request().method() !== 'PATCH') return route.fallback()
         saved = route.request().postDataJSON()
@@ -1175,8 +1175,8 @@ test.describe('when a resource profile cannot be read', () => {
       await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
       await page.getByRole('button', { name: 'Publier les modifications' }).click()
       await expect.poll(() => saved).not.toBeNull()
-      expect(saved!.x_axis.column_x).toBe('region')
-      expect(saved!.series[0]!.column_y).toBe('valeur')
+      expect(saved!.content.x_axis.column_x).toBe('region')
+      expect(saved!.content.series[0]!.column_y).toBe('valeur')
     }
     finally {
       await deleteChart(page.request, chart.id)
@@ -1465,7 +1465,7 @@ test.describe('when a chart of several series changes resource', () => {
     } as never)
     try {
       await mockTabular(page)
-      let saved: { series: Array<{ resource_id: string }> } | null = null
+      let saved: { content: { series: Array<{ resource_id: string }> } } | null = null
       await page.route(url => url.pathname === `/api/1/visualizations/${chart.id}/`, async (route) => {
         if (route.request().method() !== 'PATCH') return route.fallback()
         saved = route.request().postDataJSON()
@@ -1476,7 +1476,7 @@ test.describe('when a chart of several series changes resource', () => {
       await expect(save).toBeEnabled()
       await save.click()
       await expect.poll(() => saved).not.toBeNull()
-      expect(saved!.series.map(s => s.resource_id)).toEqual([RESOURCE_ID, other])
+      expect(saved!.content.series.map(s => s.resource_id)).toEqual([RESOURCE_ID, other])
     }
     finally {
       await deleteChart(page.request, chart.id)
@@ -1498,7 +1498,7 @@ test.describe('when a chart of several series changes resource', () => {
     await page.getByLabel('Choix de la ressource').selectOption(secondResourceId)
 
     // Answered here: the series are read from the request, no chart is created.
-    let saved: { series: Array<{ resource_id: string }> } | null = null
+    let saved: { content: { series: Array<{ resource_id: string }> } } | null = null
     await page.route(url => url.pathname === '/api/1/visualizations/', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       saved = route.request().postDataJSON()
@@ -1506,7 +1506,7 @@ test.describe('when a chart of several series changes resource', () => {
     })
     await page.getByRole('button', { name: 'Publier la visualisation' }).click()
     await expect.poll(() => saved).not.toBeNull()
-    expect(saved!.series.map(serie => serie.resource_id)).toEqual([secondResourceId, secondResourceId])
+    expect(saved!.content.series.map(serie => serie.resource_id)).toEqual([secondResourceId, secondResourceId])
   })
 
   test('a resource chosen after switching datasets takes the series along', async ({ page }) => {
@@ -1529,7 +1529,7 @@ test.describe('when a chart of several series changes resource', () => {
     const secondResourceId = await otherResourceId(page)
     await page.getByLabel('Choix de la ressource').selectOption(secondResourceId)
 
-    let saved: { series: Array<{ resource_id: string }> } | null = null
+    let saved: { content: { series: Array<{ resource_id: string }> } } | null = null
     await page.route(url => url.pathname === '/api/1/visualizations/', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       saved = route.request().postDataJSON()
@@ -1537,6 +1537,6 @@ test.describe('when a chart of several series changes resource', () => {
     })
     await page.getByRole('button', { name: 'Publier la visualisation' }).click()
     await expect.poll(() => saved).not.toBeNull()
-    expect(saved!.series.map(serie => serie.resource_id)).toEqual([secondResourceId])
+    expect(saved!.content.series.map(serie => serie.resource_id)).toEqual([secondResourceId])
   })
 })
