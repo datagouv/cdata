@@ -147,9 +147,9 @@ describe('resourceToForm / resourceToApi', () => {
     })
   })
 
-  it('refuses a remote resource without format', () => {
+  it('sends an empty format for a remote resource without format', () => {
     const form = { ...resourceToForm(remoteResource, []), format: null } as unknown as ResourceForm
-    expect(() => resourceToApi(form)).toThrowError('`format` is required for remote Resource')
+    expect(resourceToApi(form)).toMatchObject({ filetype: 'remote', url: 'https://example.com/data.csv', format: '' })
   })
 })
 
