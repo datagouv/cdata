@@ -1,6 +1,6 @@
 import type { Page, Response } from '@playwright/test'
 import { test, expect } from './base'
-import { gotoSettled } from './helpers'
+import { gotoSettled, serverFetchedTabularProfile } from './helpers'
 
 // The CADA explore runs against the real Tabular API, so no assertion pins an
 // absolute row count: a filtered count is always compared to the unfiltered one.
@@ -10,11 +10,25 @@ async function readRowCount(page: Page): Promise<{ shown: number, total: number 
   return { shown, total }
 }
 
+/**
+ * A Tabular API URL as text. `+` before `decodeURIComponent`: the query serializer
+ * writes spaces as `+`, which percent-decoding alone leaves as-is. Column names and
+ * values are encoded twice, like api-tabular reads them: decoded twice too.
+ */
+function readable(url: string): string {
+  const decode = (text: string) => {
+    try {
+      return decodeURIComponent(text)
+    }
+    catch {
+      return text
+    }
+  }
+  return decode(decode(url.replace(/\+/g, ' ')))
+}
+
 /** Resolves once the table asked the Tabular API for `query`. */
 function dataResponse(page: Page, query: string): Promise<Response> {
-  // `+` before `decodeURIComponent`: the query serializer writes spaces as `+`,
-  // which percent-decoding alone leaves as-is.
-  const readable = (url: string) => decodeURIComponent(url.replace(/\+/g, ' '))
   return page.waitForResponse(
     response => response.url().includes('/data/') && readable(response.url()).includes(query),
     { timeout: 30000 },
@@ -56,6 +70,32 @@ test('CADA homepage loads with search bar and table', async ({ page }) => {
   // TabularExplorer renders with column selector and row count after data loads
   await expect(page.getByRole('button', { name: /Colonnes/ })).toBeVisible({ timeout: 30000 })
   await expect(page.getByText('Lignes').first()).toBeVisible({ timeout: 30000 })
+})
+
+test('CADA homepage gives the date of the last analysis above the table', async ({ page }) => {
+  // The seeded udata has no CADA resource: the explorer fetches it for the banner's dates.
+  // Matched on the path: the request carries a `?lang=` query.
+  await page.route(url => /\/api\/2\/datasets\/resources\/[^/]+\/$/.test(url.pathname), route => route.fulfill({
+    json: {
+      dataset_id: 'cada',
+      resource: { last_modified: '2026-05-20T09:00:00+00:00', extras: { 'analysis:parsing:finished_at': '2026-06-01T10:00:00+00:00' } },
+    },
+  }))
+  await page.goto('/explore/cada')
+
+  await expect(page.getByRole('button', { name: /Colonnes/ })).toBeVisible({ timeout: 30000 })
+  await expect(page.getByText(/Dernière mise à jour le/)).toBeVisible()
+})
+
+test('CADA homepage leaves the Tabular API to the browser', async ({ request }) => {
+  test.skip(!process.env.FAKE_SERVICES_URL, 'needs tests/fake-services.ts to see the server requests')
+  const rendered = await request.get('/explore/cada')
+  expect(rendered.ok()).toBe(true)
+  // The id the server is configured with, from the runtime config in its payload
+  const resourceId = (await rendered.text()).match(/cadaResourceId:"([^"]+)"/)?.[1]
+  expect(resourceId).toBeTruthy()
+
+  expect(await serverFetchedTabularProfile(request, resourceId!)).toBe(false)
 })
 
 test('CADA detail page shows advice content', async ({ page }) => {
@@ -130,7 +170,6 @@ test('going back before the advice is loaded shows the list again, not a 404', a
 
   // The advice request never answers: the back navigation always happens while
   // the advice page is still loading, and the list is still the one displayed.
-  const readable = (url: string) => decodeURIComponent(url.replace(/\+/g, ' '))
   let releaseAdvice = () => {}
   await page.route(url => readable(url.href).includes('Numéro de dossier__exact='), async (route) => {
     await new Promise<void>((resolve) => {
@@ -340,7 +379,7 @@ test.describe('column filter', () => {
     // column holds plain dates or timestamps
     const response = dataResponse(page, 'Séance__greater=2015-06-18')
     await panel.getByRole('button', { name: 'Appliquer' }).click()
-    const url = decodeURIComponent((await response).url())
+    const url = readable((await response).url())
     expect(url).toContain('Séance__strictly_less=2015-06-19')
 
     await expect(page.getByTestId('active-filter-Séance')).toContainText('= 18/06/2015')
@@ -430,7 +469,7 @@ test.describe('column filter', () => {
 
     const response = dataResponse(page, 'Séance__greater=2015-06-11')
     await panel.getByRole('button', { name: 'Appliquer' }).click()
-    const url = decodeURIComponent((await response).url())
+    const url = readable((await response).url())
     expect(url).toContain('Séance__strictly_less=2015-06-19')
 
     await expect(page.getByTestId('active-filter-Séance')).toContainText('11/06/2015 – 18/06/2015')

@@ -1,15 +1,25 @@
 <template>
-  <Listbox v-model="model">
+  <Listbox
+    v-model="model"
+    :disabled
+  >
     <div class="relative min-w-0">
+      <ListboxLabel
+        v-if="label"
+        :class="hideLabel ? 'sr-only' : 'fr-label'"
+      >
+        {{ label }}
+      </ListboxLabel>
       <div
         ref="floatingReference"
-        class="relative w-full cursor-default overflow-hidden bg-white text-left shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-teal-300 sm:text-sm"
+        class="relative w-full cursor-default overflow-hidden bg-white text-left sm:text-sm"
       >
-        <ListboxButton class="input shadow-input text-sm flex items-center gap-2">
+        <ListboxButton :class="buttonClass">
           <slot name="button">
             <div class="w-full flex items-center justify-between gap-2">
+              <!-- min-h-lh: an empty value keeps the button at its usual height. -->
               <div
-                class="truncate"
+                class="truncate min-h-lh"
                 :class="{ 'text-new-disabled-text': isDisabled(model) }"
               >
                 {{ displayValue(model) }}
@@ -23,7 +33,8 @@
       <ListboxOptions
         ref="popover"
         :style="floatingStyles"
-        class="z-10 mt-1 absolute max-h-60 min-w-80 w-full overflow-auto rounded-md bg-white text-base shadow-lg ring-1 ring-black/5 focus:outline-none sm:text-sm pl-0"
+        :class="[optionsWidthClass, { 'mt-1': !placement }]"
+        class="z-10 absolute max-h-60 overflow-auto rounded-md bg-white text-base shadow-lg ring-1 ring-black/5 focus:outline-none sm:text-sm pl-0"
       >
         <ListboxOption
           v-for="option in options"
@@ -62,17 +73,27 @@
 </template>
 
 <script setup lang="ts" generic="T extends string | number | object">
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/vue'
-import { useFloating, autoUpdate, autoPlacement } from '@floating-ui/vue'
-import { toValue, useTemplateRef } from 'vue'
+import { Listbox, ListboxButton, ListboxLabel, ListboxOption, ListboxOptions } from '@headlessui/vue'
+import { useFloating, autoUpdate, autoPlacement, flip, offset, type Placement } from '@floating-ui/vue'
+import { computed, toRef, toValue, useTemplateRef } from 'vue'
 import { RiArrowDownSLine, RiCheckLine } from '@remixicon/vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   options?: Array<T>
   getOptionId?: (option: T) => string | number
   displayValue: (option: T | null) => string
   isDisabled?: (option: T | null) => boolean
+  /** Visible label. The button is named by it and by the selected value. */
+  label?: string
+  hideLabel?: boolean
+  disabled?: boolean
+  /** Kept unless it lacks room, instead of the best of the bottom placements. */
+  placement?: Placement
+  buttonClass?: string
+  optionsWidthClass?: string
 }>(), {
+  buttonClass: 'input shadow-input text-sm flex items-center gap-2',
+  optionsWidthClass: 'min-w-80 w-full',
   getOptionId: (option: T): string | number => {
     if (typeof option === 'string') return option
     if (typeof option === 'number') return option
@@ -92,10 +113,13 @@ const model = defineModel<T | null>({ required: true })
 const referenceRef = useTemplateRef('floatingReference')
 const floatingRef = useTemplateRef<InstanceType<typeof ListboxOptions>>('popover')
 const { floatingStyles } = useFloating(referenceRef, floatingRef, {
-  middleware: [autoPlacement({
-    allowedPlacements: ['bottom-start', 'bottom', 'bottom-end'],
-    crossAxis: true,
-  })],
+  placement: toRef(props, 'placement'),
+  middleware: computed(() => props.placement
+    ? [offset(4), flip()]
+    : [autoPlacement({
+        allowedPlacements: ['bottom-start', 'bottom', 'bottom-end'],
+        crossAxis: true,
+      })]),
   whileElementsMounted: autoUpdate,
 })
 </script>
