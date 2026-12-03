@@ -1,17 +1,19 @@
 // @vitest-environment happy-dom
-import { flushPromises, mount } from '@vue/test-utils'
+import { config, flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTranslation } from '@datagouv/components-next'
 import { RiCheckLine, RiErrorWarningLine } from '@remixicon/vue'
 import type { ChartForApi, ColumnDefinition } from '@datagouv/components-next'
 import ChatPanel from '~/components/Assistant/ChatPanel.vue'
+import ModelSelector from '~/components/Assistant/ModelSelector.vue'
+import TokenUsage from '~/components/Assistant/TokenUsage.vue'
 import AssistantSpinner from '~/components/Assistant/AssistantSpinner.vue'
 import ToolTrace from '~/components/Assistant/ToolTrace.vue'
 import AssistantTimeline from '~/components/Assistant/AssistantTimeline.vue'
 import ReasoningBlock from '~/components/Assistant/ReasoningBlock.vue'
 import ToolsBlock from '~/components/Assistant/ToolsBlock.vue'
-import { chartToolResults, isNearChatBottom, toAssistantVisualization } from '~/utils/assistant'
+import { chartToolResults, isNearChatBottom, messageUsage, toAssistantVisualization } from '~/utils/assistant'
 import { useAssistantErrorMessage } from '~/components/Assistant/useAssistantErrorMessage'
 import { useMessageDisplay, type ToolTrace as ToolTraceModel } from '~/components/Assistant/useMessageDisplay'
 import { useStarterQuestions } from '~/components/Assistant/useStarterQuestions'
@@ -22,6 +24,7 @@ const { locale } = useTranslation()
 const sendMessageMock = vi.hoisted(() => vi.fn())
 const stopMock = vi.hoisted(() => vi.fn())
 const newConversationMock = vi.hoisted(() => vi.fn())
+const reloadModelsMock = vi.hoisted(() => vi.fn())
 
 // The real builder, spied on to check which messages are rebuilt on each chunk.
 const buildSpy = vi.hoisted(() => vi.fn())
@@ -45,6 +48,12 @@ const chatState = vi.hoisted(() => ({} as {
   messages: import('vue').Ref<Array<{ id: string, role: string, parts: Array<Record<string, unknown>> }>>
   status: import('vue').Ref<string>
   error: import('vue').Ref<unknown>
+  usage: import('vue').Ref<'hidden' | 'pending' | 'unavailable' | { inputTokens: number, outputTokens: number }>
+}))
+// The model getter the panel hands to useAssistantChat: what the next request sends.
+const sentModel = vi.hoisted(() => ({ get: () => null as string | null }))
+const modelsState = vi.hoisted(() => ({} as {
+  value: import('vue').ShallowRef<Array<{ id: string, label: string }>>
 }))
 
 vi.mock('~/components/Assistant/useAssistantChat', async () => {
@@ -53,10 +62,39 @@ vi.mock('~/components/Assistant/useAssistantChat', async () => {
   chatState.messages = shallowRef([])
   chatState.status = ref('ready')
   chatState.error = ref(null)
+  chatState.usage = ref('hidden')
   return {
-    useAssistantChat: () => ({ ...chatState, sendMessage: sendMessageMock, stop: stopMock, newConversation: newConversationMock }),
+    useAssistantChat: (_resourceId: unknown, _visualization: unknown, model: () => string | null) => {
+      sentModel.get = model
+      return { ...chatState, sendMessage: sendMessageMock, stop: stopMock, newConversation: newConversationMock }
+    },
   }
 })
+
+vi.mock('~/components/Assistant/useAssistantModels', async () => {
+  const { shallowRef } = await import('vue')
+  modelsState.value = shallowRef([])
+  return { useAssistantModels: () => ({ models: modelsState.value, reload: reloadModelsMock }) }
+})
+
+// The real Toggletip teleports its panel to #tooltips and needs the Nuxt injections.
+const ToggletipStub = {
+  props: ['buttonProps'],
+  template: '<div><button v-bind="buttonProps"><slot /></button><slot name="toggletip" :close="() => {}" /></div>',
+}
+
+// The real modal is a Headless UI Dialog wired to Nuxt: the stub keeps its v-model and its footer's close.
+const ModalWithButtonStub = {
+  props: ['modelValue', 'title'],
+  emits: ['update:modelValue'],
+  template: '<div v-if="modelValue" role="dialog" :aria-label="title"><slot /><slot name="footer" :close="() => $emit(\'update:modelValue\', false)" /></div>',
+}
+
+// File-wide rather than per mount: the TokenUsage tests mount the real component too, not only the panels.
+config.global.stubs = { Toggletip: ToggletipStub, ModalWithButton: ModalWithButtonStub }
+
+const GPT = { id: 'gpt-oss-120b', label: 'GPT-OSS-120B' }
+const MISTRAL = { id: 'mistral-medium-3-5', label: 'Mistral Medium 3.5' }
 
 function assistantTextMessage(text: string) {
   return {
@@ -70,19 +108,24 @@ type PanelResource = { title: string, format: string | null }
 
 const GUIDE_URL = 'https://guides.example/assistant-mistakes'
 
+// Unmounted after each test: a panel left mounted keeps watching the shared chat state.
+const mountedPanels: Array<ReturnType<typeof mount>> = []
+
 function mountPanel(
   resourceId: string | null,
   visualization: AssistantVisualization | null = null,
   { columns = [], resource = resourceId ? { title: 'Table parquet A', format: 'parquet' } : null }: { columns?: Array<ColumnDefinition>, resource?: PanelResource | null } = {},
 ) {
   vi.stubGlobal('useRuntimeConfig', () => ({ public: { guidesAssistantMistakes: GUIDE_URL } }))
-  return mount(ChatPanel, {
+  const wrapper = mount(ChatPanel, {
     props: { resourceId, visualization, columns, resource },
     attachTo: document.body,
     global: {
       mocks: { $t: (key: string) => key },
     },
   })
+  mountedPanels.push(wrapper)
+  return wrapper
 }
 
 const CHART = {
@@ -431,11 +474,33 @@ describe('useAssistantErrorMessage', () => {
   const errorMessage = useAssistantErrorMessage()
   it('maps status codes and falls back', () => {
     expect(errorMessage(Object.assign(new Error('x'), { statusCode: 401 }))).toContain('Veuillez vous reconnecter')
-    expect(errorMessage(Object.assign(new Error('x'), { statusCode: 409 }))).toBe('Cette conversation ne peut plus être lue.')
+    expect(errorMessage(Object.assign(new Error('x'), { statusCode: 409 }))).toBe('Cette conversation ne peut pas continuer.')
     expect(errorMessage(Object.assign(new Error('x'), { statusCode: 413 }))).toBe('Votre message est trop long.')
     expect(errorMessage(Object.assign(new Error('x'), { statusCode: 429 }))).toContain('Trop de demandes, réessayez dans un instant.')
     expect(errorMessage(Object.assign(new Error('x'), { statusCode: 503 }))).toContain('Assistant indisponible')
     expect(errorMessage(new TypeError('fetch failed'))).toContain('Une erreur est survenue')
+  })
+
+  const refused = (statusCode: number, responseBody: string) => Object.assign(new Error(responseBody), { name: 'AI_APICallError', statusCode, responseBody })
+
+  it('shows udata\'s localized message for a 4xx that has one', () => {
+    expect(errorMessage(refused(400, '{"message": "Modèle de l’assistant inconnu."}'))).toBe('Modèle de l’assistant inconnu.')
+    expect(errorMessage(refused(409, '{"message": "Cette conversation utilise un autre modèle. Commencez-en une nouvelle."}')))
+      .toBe('Cette conversation utilise un autre modèle. Commencez-en une nouvelle.')
+  })
+
+  it('keeps its own text where udata answers werkzeug\'s English default', () => {
+    expect(errorMessage(refused(401, '{"message": "The server could not verify that you are authorized."}'))).toContain('Veuillez vous reconnecter')
+    expect(errorMessage(refused(413, '{"message": "The data value transmitted exceeds the capacity limit."}'))).toBe('Votre message est trop long.')
+  })
+
+  it.each([
+    ['an HTML page', '<html><body>Bad Request</body></html>'],
+    ['JSON without a message', '{"status": 409}'],
+    ['an empty body', ''],
+  ])('falls back to its own text for a 4xx body that is %s', (_name, body) => {
+    expect(errorMessage(refused(409, body))).toBe('Cette conversation ne peut pas continuer.')
+    expect(errorMessage(refused(400, body))).toContain('Une erreur est survenue')
   })
 
   // useChat turns an error event into `new Error(errorText)`.
@@ -667,9 +732,12 @@ describe('ChatPanel', () => {
     chatState.messages.value = []
     chatState.status.value = 'ready'
     chatState.error.value = null
+    chatState.usage.value = 'hidden'
+    modelsState.value.value = []
   })
 
   afterEach(() => {
+    mountedPanels.splice(0).forEach(wrapper => wrapper.unmount())
     vi.clearAllMocks()
   })
 
@@ -874,8 +942,10 @@ describe('ChatPanel', () => {
 
     expect(textarea.attributes('aria-describedby')).toBeUndefined()
     await textarea.setValue('a'.repeat(3601))
-    expect(textarea.attributes('aria-describedby')).toBe('assistant-input-counter')
-    expect(wrapper.find('#assistant-input-counter').text()).toContain('caractères')
+    const counter = wrapper.find('[data-testid="assistant-input-counter"]')
+    expect(counter.attributes('id')).toBeTruthy()
+    expect(textarea.attributes('aria-describedby')).toBe(counter.attributes('id'))
+    expect(counter.text()).toContain('caractères')
     expect(notice()).toBe(`Votre demande approche de la limite de ${max} caractères.`)
 
     await textarea.setValue('a'.repeat(4000))
@@ -1312,7 +1382,7 @@ describe('ChatPanel', () => {
     await flushPromises()
 
     const alert = wrapper.find('[role="alert"]')
-    expect(alert.text()).toContain('Cette conversation ne peut plus être lue.')
+    expect(alert.text()).toContain('Cette conversation ne peut pas continuer.')
     const restart = alert.find('button')
     expect(restart.text()).toBe('Commencer une nouvelle conversation')
     await restart.trigger('click')
@@ -1501,5 +1571,333 @@ describe('ChatPanel', () => {
 
       expect(wrapper.emitted('chart-result')!.at(-1)![0]).toMatchObject({ toolCallId: 'c2', kind: 'update' })
     })
+  })
+
+  describe('model selector and token usage', () => {
+    const TWO_MODELS = [GPT, MISTRAL]
+    const pill = (wrapper: ReturnType<typeof mountPanel>) => wrapper.find<HTMLButtonElement>('[data-testid="assistant-model-selector"] button')
+    const dialog = (wrapper: ReturnType<typeof mountPanel>) => wrapper.find('[role="dialog"]')
+    const usageButton = (wrapper: ReturnType<typeof mountPanel>) => wrapper.find<HTMLButtonElement>('[data-testid="assistant-token-usage"] button')
+
+    async function pick(wrapper: ReturnType<typeof mountPanel>, label: string) {
+      await pill(wrapper).trigger('click')
+      const option = wrapper.findAll('[role="option"]').find(candidate => candidate.text().includes(label))!
+      await option.trigger('click')
+    }
+
+    function dialogButton(wrapper: ReturnType<typeof mountPanel>, label: string) {
+      return dialog(wrapper).findAll('button').find(button => button.text() === label)!
+    }
+
+    it('hides the model selector with fewer than two models', () => {
+      modelsState.value.value = []
+      expect(mountPanel('resource-1').find('[data-testid="assistant-model-selector"]').exists()).toBe(false)
+
+      modelsState.value.value = [GPT]
+      expect(mountPanel('resource-1').find('[data-testid="assistant-model-selector"]').exists()).toBe(false)
+    })
+
+    it('shows the default model and sends none until another is picked', async () => {
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+      expect(pill(wrapper).text()).toContain('GPT-OSS-120B')
+      expect(sentModel.get()).toBeNull()
+
+      await pick(wrapper, 'Mistral Medium 3.5')
+
+      expect(pill(wrapper).text()).toContain('Mistral Medium 3.5')
+      expect(sentModel.get()).toBe('mistral-medium-3-5')
+    })
+
+    it('changes the model of an empty conversation without asking, in a new conversation', async () => {
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+
+      await pick(wrapper, 'Mistral Medium 3.5')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(newConversationMock).toHaveBeenCalledOnce()
+      expect(sentModel.get()).toBe('mistral-medium-3-5')
+    })
+
+    it('does nothing when the current model is picked again', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+
+      await pick(wrapper, 'GPT-OSS-120B')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(newConversationMock).not.toHaveBeenCalled()
+    })
+
+    it('asks in a modal before a model change drops the conversation, then changes it', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+
+      await pick(wrapper, 'Mistral Medium 3.5')
+
+      expect(dialog(wrapper).text()).toContain('nouvelle conversation')
+      expect(newConversationMock).not.toHaveBeenCalled()
+      expect(sentModel.get()).toBeNull()
+
+      await dialogButton(wrapper, 'Changer de modèle').trigger('click')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(newConversationMock).toHaveBeenCalledOnce()
+      expect(sentModel.get()).toBe('mistral-medium-3-5')
+      expect(pill(wrapper).text()).toContain('Mistral Medium 3.5')
+    })
+
+    it('keeps the conversation and the model when the change is cancelled', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+
+      await pick(wrapper, 'Mistral Medium 3.5')
+      await dialogButton(wrapper, 'Annuler').trigger('click')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(newConversationMock).not.toHaveBeenCalled()
+      expect(sentModel.get()).toBeNull()
+      expect(pill(wrapper).text()).toContain('GPT-OSS-120B')
+    })
+
+    it('disables the model selector while responding', async () => {
+      modelsState.value.value = TWO_MODELS
+      chatState.status.value = 'streaming'
+      const wrapper = mountPanel('resource-1')
+
+      expect(pill(wrapper).attributes('disabled')).toBeDefined()
+      await pill(wrapper).trigger('click')
+      expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
+    })
+
+    it('shows the token usage only once a question has finished, unavailable when it gave no count', () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      expect(usageButton(mountPanel('resource-1')).exists()).toBe(false)
+
+      chatState.usage.value = 'unavailable'
+      expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe('Tokens indisponibles')
+
+      chatState.usage.value = { inputTokens: 1200, outputTokens: 300 }
+      expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par la dernière question`)
+    })
+
+    it('keeps the token usage enabled while responding', () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      chatState.usage.value = 'pending'
+      chatState.status.value = 'streaming'
+
+      expect(usageButton(mountPanel('resource-1')).attributes('disabled')).toBeUndefined()
+    })
+
+    it('lays out the character counter, then the token usage, then the model', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      chatState.usage.value = 'unavailable'
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea').setValue('a'.repeat(3600))
+
+      const footer = wrapper.find('footer').element
+      const order = ['[data-testid="assistant-input-counter"]', '[data-testid="assistant-token-usage"]', '[data-testid="assistant-model-selector"]']
+        .map(selector => Array.from(footer.querySelectorAll('*')).indexOf(footer.querySelector(selector)!))
+      expect(order.every(index => index !== -1)).toBe(true)
+      expect(order).toEqual([...order].sort((a, b) => a - b))
+    })
+
+    it.each([400, 409])('reloads the models after a %i', async (statusCode) => {
+      modelsState.value.value = TWO_MODELS
+      mountPanel('resource-1')
+
+      chatState.error.value = Object.assign(new Error('x'), { statusCode })
+      await flushPromises()
+
+      expect(reloadModelsMock).toHaveBeenCalledOnce()
+    })
+
+    it('goes back to the default model once the chosen one is no longer offered', async () => {
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+      await pick(wrapper, 'Mistral Medium 3.5')
+      reloadModelsMock.mockImplementationOnce(async () => {
+        modelsState.value.value = [GPT]
+      })
+
+      chatState.error.value = Object.assign(new Error('{"message": "Modèle inconnu."}'), { statusCode: 400 })
+      await flushPromises()
+
+      expect(sentModel.get()).toBeNull()
+      expect(wrapper.find('[data-testid="assistant-model-selector"]').exists()).toBe(false)
+    })
+
+    it('keeps the chosen model after a 400 when udata still offers it', async () => {
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+      await pick(wrapper, 'Mistral Medium 3.5')
+      reloadModelsMock.mockResolvedValueOnce(undefined)
+
+      chatState.error.value = Object.assign(new Error('{"message": "Contexte de visualisation invalide."}'), { statusCode: 400 })
+      await flushPromises()
+
+      expect(sentModel.get()).toBe('mistral-medium-3-5')
+    })
+
+    it('reloads nothing after another error', async () => {
+      modelsState.value.value = TWO_MODELS
+      mountPanel('resource-1')
+
+      chatState.error.value = Object.assign(new Error('x'), { statusCode: 500 })
+      await flushPromises()
+      chatState.error.value = new Error('fetch failed')
+      await flushPromises()
+
+      expect(reloadModelsMock).not.toHaveBeenCalled()
+    })
+
+    // clearError() turns 'error' into 'ready' without a request in between.
+    it('leaves the focus on the selector when a model is picked after an error', async () => {
+      modelsState.value.value = TWO_MODELS
+      chatState.status.value = 'error'
+      chatState.error.value = Object.assign(new Error('fetch failed'), {})
+      newConversationMock.mockImplementationOnce(() => {
+        chatState.error.value = null
+        chatState.status.value = 'ready'
+      })
+      const wrapper = mountPanel('resource-1')
+      await flushPromises()
+
+      pill(wrapper).element.focus()
+      await pick(wrapper, 'Mistral Medium 3.5')
+      await flushPromises()
+      await nextTick()
+
+      expect(newConversationMock).toHaveBeenCalledOnce()
+      expect(document.activeElement).toBe(pill(wrapper).element)
+    })
+
+    // Moving the focus would close the token usage panel the user opened.
+    it('leaves the focus on the token usage opened while the answer streams', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      chatState.usage.value = { inputTokens: 1, outputTokens: 2 }
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea').setValue('Et ensuite ?')
+      await wrapper.find('button[aria-label="Envoyer"]').trigger('click')
+      chatState.status.value = 'streaming'
+      chatState.usage.value = 'pending'
+      await nextTick()
+
+      usageButton(wrapper).element.focus()
+      chatState.status.value = 'ready'
+      await flushPromises()
+      await nextTick()
+
+      expect(document.activeElement).toBe(usageButton(wrapper).element)
+    })
+  })
+})
+
+describe('messageUsage', () => {
+  it('reads the usage of udata\'s message metadata', () => {
+    const usage = { inputTokens: 1, outputTokens: 2 }
+
+    expect(messageUsage({ pydantic_ai: { timestamp: '2026-11-27T09:00:00Z' }, usage })).toEqual(usage)
+  })
+
+  it.each([
+    ['no metadata', undefined],
+    ['metadata without usage', { pydantic_ai: {} }],
+    ['a null usage', { usage: null }],
+    ['a string count', { usage: { inputTokens: '1', outputTokens: 2 } }],
+    ['a negative count', { usage: { inputTokens: -1, outputTokens: 2 } }],
+    ['a fractional count', { usage: { inputTokens: 1.5, outputTokens: 2 } }],
+    ['a missing count', { usage: { inputTokens: 1 } }],
+  ])('is null for %s', (_name, metadata) => {
+    expect(messageUsage(metadata)).toBeNull()
+  })
+})
+
+describe('TokenUsage', () => {
+  const mountUsage = (usage: 'pending' | 'unavailable' | { inputTokens: number, outputTokens: number }) => mount(TokenUsage, {
+    props: { usage },
+  })
+
+  it('details the input, output and total tokens of the last question', () => {
+    const wrapper = mountUsage({ inputTokens: 1200, outputTokens: 300 })
+
+    const text = wrapper.text()
+    expect(text).toContain('Tokens utilisés par la dernière question')
+    expect(text).toContain('Entrée')
+    expect(text).toContain((1200).toLocaleString(locale))
+    expect(text).toContain('Réponse')
+    expect(text).toContain((300).toLocaleString(locale))
+    expect(text).toContain('Total')
+    expect(text).toContain((1500).toLocaleString(locale))
+    expect(wrapper.find('button').attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par la dernière question`)
+  })
+
+  it('says the count comes with the end of the answer while one is being written', () => {
+    const wrapper = mountUsage('pending')
+
+    expect(wrapper.text()).toBe('Nombre de tokens disponible à la fin de la réponse')
+    expect(wrapper.find('button').attributes('aria-label')).toBe('Nombre de tokens disponible à la fin de la réponse')
+  })
+
+  it('says when the count is unavailable', () => {
+    const wrapper = mountUsage('unavailable')
+
+    expect(wrapper.text()).toBe('Nombre de tokens utilisés indisponible')
+    expect(wrapper.find('button').attributes('aria-label')).toBe('Tokens indisponibles')
+  })
+})
+
+describe('ModelSelector', () => {
+  const mounted: Array<ReturnType<typeof mount>> = []
+  const mountSelector = (props: { modelValue?: string | null, disabled?: boolean } = {}) => {
+    const wrapper = mount(ModelSelector, {
+      props: { models: [GPT, MISTRAL], modelValue: GPT.id, disabled: false, ...props },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    return wrapper
+  }
+
+  afterEach(() => {
+    mounted.splice(0).forEach(wrapper => wrapper.unmount())
+  })
+
+  it('shows the active model and lists the others', async () => {
+    const wrapper = mountSelector()
+
+    await nextTick()
+    const button = wrapper.find('button')
+    // The accessible name is the label plus the active model, both read through aria-labelledby.
+    const name = button.attributes('aria-labelledby')!.split(' ').map(id => document.getElementById(id)!.textContent!.trim()).join(' ')
+    expect(name).toBe('Modèle de l’assistant GPT-OSS-120B')
+    await button.trigger('click')
+
+    const options = wrapper.findAll('[role="option"]')
+    expect(options).toHaveLength(2)
+    expect(options.find(option => option.text().includes('GPT-OSS-120B'))!.attributes('aria-selected')).toBe('true')
+    expect(options.find(option => option.text().includes('Mistral Medium 3.5'))!.attributes('aria-selected')).toBe('false')
+  })
+
+  it('emits the picked model', async () => {
+    const wrapper = mountSelector()
+
+    await wrapper.find('button').trigger('click')
+    await wrapper.findAll('[role="option"]').find(option => option.text().includes('Mistral Medium 3.5'))!.trigger('click')
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['mistral-medium-3-5']])
+  })
+
+  it('is disabled while the assistant answers', async () => {
+    const wrapper = mountSelector({ disabled: true })
+
+    const button = wrapper.find('button')
+    expect(button.attributes('disabled')).toBeDefined()
+    await button.trigger('click')
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
   })
 })

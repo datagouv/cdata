@@ -78,3 +78,21 @@ export function chartToolResult(part: unknown): ChartToolResult | null {
   }
   return null
 }
+
+/** Tokens a turn consumed, named after the AI SDK's `LanguageModelUsage` as udata sends them. */
+export type AssistantTokenUsage = { inputTokens: number, outputTokens: number }
+
+/** 'pending' only exists after a finished turn: before it the counter is 'hidden'. */
+export type AssistantUsageState = 'hidden' | 'pending' | 'unavailable' | AssistantTokenUsage
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+}
+
+/** The `usage` of a message's metadata, null unless it holds both counts: the counter then says "unavailable". */
+export function messageUsage(metadata: unknown): AssistantTokenUsage | null {
+  if (!isRecord(metadata) || !isRecord(metadata.usage)) return null
+  const { inputTokens, outputTokens } = metadata.usage
+  if (!isCount(inputTokens) || !isCount(outputTokens)) return null
+  return { inputTokens, outputTokens }
+}
