@@ -1,4 +1,5 @@
 @import 'tailwindcss' important;
+@import '@fontsource/geist-mono/400.css';
 @plugin "@tailwindcss/typography";
 
 @config './tailwind.config.js';
@@ -13,12 +14,15 @@
   --font-marianne:
     'Marianne', Arial, sans-serif;
   --font-mono:
-    'Noto Sans Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
   --font-spectral: 'Spectral';
   --font-gothic: 'URW Gothic';
 
   --text-4\.5xl: 2.75rem;
+  /* Technical values (identifiers, URLs, checksums, MIME types), in Geist Mono: text-technical. */
+  --text-technical: 0.8125rem;
+  --text-technical--line-height: 1.125rem;
 
 
   --color-new-primary: #000091;

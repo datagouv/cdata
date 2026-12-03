@@ -51,10 +51,7 @@
     >
       <a
         :href="config.datasetQualityGuideUrl"
-        target="_blank"
-        rel="noopener"
         class="text-gray-title bg-none underline underline-offset-3"
-        :title="t('En savoir plus sur cet indicateur - ouvre une nouvelle fenêtre')"
       >
         {{ t("En savoir plus sur cet indicateur") }}
       </a>

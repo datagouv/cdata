@@ -17,17 +17,16 @@ test('sidebar displays correct metadata values', async ({ page }) => {
   await expect(page.getByText('Producteur')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Caisse des Dépôts' }).first()).toBeVisible()
 
-  // New section titles
-  await expect(page.getByRole('heading', { name: `Conditions d'accès` })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Caractéristiques techniques' })).toBeVisible()
+  // Access panel, as a list term like the other rows
+  await expect(page.locator('aside').getByText('Accès', { exact: true })).toBeVisible()
 
   // Technical block
   await expect(page.getByText(`URL de base de l'API`, { exact: true })).toBeVisible()
   await expect(
     page.locator('aside a[href="https://opendata.caissedesdepots.fr/api/explore/v2.1/"]'),
   ).toBeVisible()
-  await expect(page.getByText('Taux de disponibilité')).toBeVisible()
-  await expect(page.getByText('Non communiqué')).toBeVisible()
+  // Availability is not filled in for this API: the row is hidden, as any empty side metadata.
+  await expect(page.getByText('Taux de disponibilité')).toHaveCount(0)
 })
 
 test('sidebar Swagger button reveals the viewer', async ({ page }) => {

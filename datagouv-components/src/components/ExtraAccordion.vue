@@ -3,18 +3,16 @@
     v-slot="{ open }"
     as="div"
   >
-    <header
-      class="flex flex-wrap items-center pb-6 mb-6 border-b border-gray-default"
-    >
-      <div class="fr-col">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div>
         <component
           :is="titleLevel"
-          class="subtitle uppercase m-0"
+          class="m-0 text-sm/5 font-medium uppercase text-gray-title"
         >
           {{ titleText }}
         </component>
       </div>
-      <div class="fr-col-auto space-x-4">
+      <div class="flex items-center gap-2">
         <slot name="buttons" />
         <DisclosureButton
           :as="BrandedButton"
@@ -32,25 +30,28 @@
         </DisclosureButton>
       </div>
     </header>
-    <DisclosurePanel :id="accordionId">
-      <div class="pb-6 mb-6 border-b border-gray-default">
-        <div
-          class="fr-grid-row fr-grid-row--gutters fr-text--sm fr-m-0"
-          data-testid="extra-list"
-        >
+    <DisclosurePanel
+      :id="accordionId"
+      class="pt-6"
+    >
+      <div>
+        <!-- Keys are terms of a list, not headings: they would flood the outline of the page. -->
+        <DescriptionList data-testid="extra-list">
           <div
             v-for="(value, key) in extra"
             :key="key"
-            class="fr-col-12 fr-col-sm-6 fr-col-md-4"
+            class="min-w-0"
           >
-            <h3 class="subtitle mb-1">
+            <DescriptionListTerm class="[overflow-wrap:anywhere]">
               {{ key }}
-            </h3>
-            <p class="text-sm m-0 text-gray-medium break-all">
-              {{ value }}
-            </p>
+            </DescriptionListTerm>
+            <DescriptionListDetails>
+              <!-- Plain, selectable text: extras mix identifiers, dates, booleans and JSON, a copy
+                   button on each of them would mostly be noise. -->
+              <span class="font-mono text-technical">{{ display(value) }}</span>
+            </DescriptionListDetails>
           </div>
-        </div>
+        </DescriptionList>
       </div>
     </DisclosurePanel>
   </Disclosure>
@@ -65,6 +66,9 @@ import {
 } from '@headlessui/vue'
 import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import BrandedButton from './BrandedButton.vue'
+import DescriptionList from './DescriptionList.vue'
+import DescriptionListDetails from './DescriptionListDetails.vue'
+import DescriptionListTerm from './DescriptionListTerm.vue'
 import { useTranslation } from '../composables/useTranslation'
 
 const accordionId = useId()
@@ -76,4 +80,9 @@ defineProps<{
   extra: Record<string, unknown>
   titleLevel: 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'div'
 }>()
+
+// Extras come from the API as JSON: anything but a string is shown as its JSON.
+function display(value: unknown): string {
+  return typeof value === 'string' ? value : JSON.stringify(value)
+}
 </script>

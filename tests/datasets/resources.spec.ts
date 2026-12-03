@@ -90,7 +90,9 @@ test.describe('Public resources display', () => {
     await page.getByTestId('expand-button').first().click()
     await page.getByRole('button', { name: 'Copier le lien' }).click()
 
-    await expect(page.getByText('Lien copié !')).toBeVisible()
+    // The confirmation is shown on the button and announced to screen readers
+    await expect(page.getByRole('button', { name: 'Lien copié !' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Lien copié !' })).toHaveCount(1)
 
     // The copied link is the deep-link to this specific resource (clipboard
     // reading is only available on chromium)

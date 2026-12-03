@@ -6,7 +6,10 @@
     :aria-pressed="pressed"
     class="inline-flex items-center gap-1 max-w-full min-h-6 py-0.5 rounded-xl shadow-[inset_0_0_0_1px_var(--border-default-grey)] text-xs/[18px] font-normal"
     :class="[stateClasses, displayedIcon && typeof displayedIcon !== 'string' ? 'pl-1.5 pr-2' : 'px-2']"
+    :title="truncatedTitle"
     @click="toggle"
+    @pointerenter="updateTruncation"
+    @focus="updateTruncation"
   >
     <img
       v-if="typeof displayedIcon === 'string'"
@@ -20,7 +23,13 @@
       class="size-3.5 flex-none"
       aria-hidden="true"
     />
-    <span class="min-w-0 [overflow-wrap:anywhere] [text-box:trim-both_cap_alphabetic]">
+    <!-- Always one line: a tag that does not fit is cut with an ellipsis. The full text stays in
+         the accessible name, and in a title when it is cut. overflow-x: clip (not hidden) keeps
+         the descenders, which the trimmed text box would otherwise lose. -->
+    <span
+      ref="text"
+      class="min-w-0 whitespace-nowrap text-ellipsis [overflow-x:clip] [text-box:trim-both_cap_alphabetic]"
+    >
       <!-- Gives the button an accessible name built from its own content: "Supprimer transport" -->
       <span
         v-if="dismissible"
@@ -33,7 +42,7 @@
 
 <script setup lang="ts">
 import { RiCloseLine } from '@remixicon/vue'
-import { computed, useAttrs, type Component } from 'vue'
+import { computed, ref, useAttrs, useTemplateRef, type Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { useTranslation } from '../composables/useTranslation'
 import AppLink from './AppLink.vue'
@@ -53,6 +62,17 @@ const { t } = useTranslation()
 const attrs = useAttrs()
 const isButton = computed(() => !props.to && (props.dismissible || !!attrs.onClick || pressed.value !== undefined))
 const displayedIcon = computed(() => props.dismissible ? RiCloseLine : props.icon)
+
+const text = useTemplateRef<HTMLElement>('text')
+const truncatedTitle = ref<string | undefined>(undefined)
+
+// Checked when the pointer or the focus reaches the tag, so nothing is measured on render.
+function updateTruncation() {
+  const element = text.value
+  truncatedTitle.value = element && element.scrollWidth > element.clientWidth
+    ? element.textContent?.trim()
+    : undefined
+}
 
 function toggle() {
   if (pressed.value !== undefined) pressed.value = !pressed.value

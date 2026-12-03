@@ -15,7 +15,13 @@ const { t } = useTranslation()
 const start = computed(() => new Date(props.range.start))
 const end = computed(() => props.range.end ? new Date(props.range.end) : null)
 
+// A metadata value starts with a capital letter: "Depuis 2019", "Du 1 au 31 mars 2024".
 const display = computed(() => {
+  const text = String(rawDisplay.value)
+  return text.charAt(0).toLocaleUpperCase('fr-FR') + text.slice(1)
+})
+
+const rawDisplay = computed(() => {
   let startDisplay: string | number | null = null
   let endDisplay: string | number | null = null
   let isDiscrete = false
@@ -80,7 +86,8 @@ const display = computed(() => {
   if (!end.value) {
     return t('depuis {start}', { start: addPronoun(startDisplay) })
   }
-  return addPronoun(startDisplay)
+  // A single day: the date alone, "le 5 août 2026" would read like a sentence fragment.
+  return startDisplay
 })
 
 function lastDayOfMonth(date: Date) {
