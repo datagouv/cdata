@@ -5,22 +5,19 @@
       ref="selectedDiscussionBannerRef"
       class="space-y-4"
     >
-      <SimpleBanner
-
-        type="primary"
-        class="flex justify-between items-center"
+      <BannerAction
+        type="neutral"
+        :title="$t('Vous consultez une seule discussion')"
       >
-        <p class="!mb-0">
-          {{ $t('Vous consultez une discussion spécifique sur {subject}.', { subject: translatedType }) }}
-        </p>
-        <BrandedButton
-          color="tertiary"
-          :icon="RiCloseCircleLine"
-          :href="hrefWithoutDiscussionId"
-        >
-          {{ $t("Voir toutes les discussions") }}
-        </BrandedButton>
-      </SimpleBanner>
+        {{ $t('Les autres discussions sur {subject} sont masquées.', { subject: translatedType }) }}
+        <template #button>
+          <BrandedButton
+            :href="hrefWithoutDiscussionId"
+          >
+            {{ $t("Voir toutes les discussions") }}
+          </BrandedButton>
+        </template>
+      </BannerAction>
       <DiscussionCard
         :thread="selectedDiscussion"
         :subject
@@ -30,10 +27,9 @@
     </div>
     <div v-else>
       <SimpleBanner
-        type="primary"
-        class="flex items-center gap-1 mb-5"
+        type="neutral"
+        class="mb-4"
       >
-        <RiInformationLine class="size-4" />
         <TranslationT
           keypath="Votre question porte sur autre chose que {type} ? {link}"
           tag="span"
@@ -161,8 +157,8 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, LoadingBlock, Pagination, SimpleBanner, TranslationT } from '@datagouv/components-next'
-import { RiAddLine, RiCloseCircleLine, RiInformationLine, RiSearchLine } from '@remixicon/vue'
+import { BannerAction, BrandedButton, LoadingBlock, Pagination, SimpleBanner, TranslationT } from '@datagouv/components-next'
+import { RiAddLine, RiSearchLine } from '@remixicon/vue'
 import { refDebounced } from '@vueuse/core'
 import NewDiscussionForm from './NewDiscussionForm.vue'
 import DiscussionCard from './DiscussionCard.vue'

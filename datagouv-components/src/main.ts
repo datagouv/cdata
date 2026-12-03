@@ -136,6 +136,7 @@ export type { SegmentedControlOption } from './components/SegmentedControl.vue'
 export type Badge = BadgeObject
 
 export { Toaster, toast } from 'vue-sonner'
+export { bannerDisabledKey, insideBannerKey } from './components/bannerContext'
 
 export * from './composables/useActiveDescendant'
 export * from './composables/useDebouncedRef'

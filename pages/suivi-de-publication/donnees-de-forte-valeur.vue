@@ -168,7 +168,7 @@ const { data: recordsData, status: recordsStatus, error: recordsError } = useFet
 
 const loading = computed(() => recordsStatus.value === 'pending')
 const error = computed<string | null>(() =>
-  recordsError.value ? t('Erreur lors du chargement des données') : null,
+  recordsError.value ? t('Les données n\'ont pas pu être chargées.') : null,
 )
 
 // Grist stores empty cells as "" — normalise to null so display and filters agree.

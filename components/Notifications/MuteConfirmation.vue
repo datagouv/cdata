@@ -1,38 +1,29 @@
 <template>
   <BannerAction
     v-if="key"
-    type="primary"
+    type="neutral"
     :title="question"
   >
-    <template #button>
-      <BrandedButton
-        v-if="nothingToStop"
-        color="tertiary"
-        size="xs"
+    <template v-if="!nothingToStop">
+      <button
+        type="button"
+        class="banner-link"
         @click="dismiss"
       >
-        {{ t('Fermer') }}
-      </BrandedButton>
-      <div
-        v-else
-        class="flex gap-2"
+        {{ t('Garder mes réglages') }}
+      </button>
+    </template>
+    <!-- Nothing left to stop: the banner only says so, with no button to close it -->
+    <template
+      v-if="!nothingToStop"
+      #button
+    >
+      <BrandedButton
+        :loading="saving"
+        @click="confirm"
       >
-        <BrandedButton
-          color="tertiary"
-          size="xs"
-          @click="dismiss"
-        >
-          {{ t('Annuler') }}
-        </BrandedButton>
-        <BrandedButton
-          color="primary"
-          size="xs"
-          :loading="saving"
-          @click="confirm"
-        >
-          {{ t('Confirmer') }}
-        </BrandedButton>
-      </div>
+        {{ t('Confirmer') }}
+      </BrandedButton>
     </template>
   </BannerAction>
 </template>

@@ -111,23 +111,10 @@
       <div class="fr-p-3w bg-white">
         <SimpleBanner
           v-if="type === 'create'"
-          type="primary"
-          class="mb-4 flex items-center space-x-5"
+          type="neutral"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/reuse.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ t(`Qu'est-ce qu'une réutilisation ?`) }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ t("Une réutilisation est un exemple d'utilisation de données publiques.") }} {{ t('Publier une réutilisation peut vous permettre de gagner en visibilité et de démarrer un dialogue avec le producteur du jeu de données.') }}
-            </p>
-          </div>
+          {{ t("Une réutilisation est un exemple d'utilisation de données publiques.") }} {{ t('Publier une réutilisation peut vous permettre de gagner en visibilité et de démarrer un dialogue avec le producteur du jeu de données.') }}
         </SimpleBanner>
 
         <slot name="top" />
@@ -208,6 +195,7 @@
             <SimpleBanner
               v-if="getFirstWarning('title')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("title") }}
             </SimpleBanner>
@@ -250,6 +238,7 @@
             <SimpleBanner
               v-if="getFirstWarning('type')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("type") }}
             </SimpleBanner>
@@ -275,6 +264,7 @@
             <SimpleBanner
               v-if="getFirstWarning('topic')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("topic") }}
             </SimpleBanner>
@@ -299,6 +289,7 @@
             <SimpleBanner
               v-if="getFirstWarning('description')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("description") }}
             </SimpleBanner>
@@ -357,13 +348,15 @@
             <SimpleBanner
               v-if="tagsGenerationError"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
-              {{ $t("Une erreur est survenue lors de la génération des mots-clés. Veuillez réessayer ou signaler le problème.") }}
+              {{ $t("La génération des mots-clés a échoué. Réessayez ou signalez le problème.") }}
             </SimpleBanner>
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("tags") }}
             </SimpleBanner>
@@ -402,6 +395,7 @@
               v-if="getFirstWarning('image')"
               class="mt-2"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("image") }}
             </SimpleBanner>

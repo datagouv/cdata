@@ -164,31 +164,26 @@
             <SimpleBanner
               v-if="mixedSeries"
               :id="mixedSeriesId"
-              type="warning"
+              type="danger"
               data-testid="chart-mixed-series"
             >
-              <p class="mb-0 text-xs">
-                {{ $t('Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas le publier sans les écraser.') }}
+              <p>
+                {{ $t('Les séries n\'ont pas toutes le même type ou le même filtre. Publier depuis ce formulaire leur donnerait à toutes le même.') }}
               </p>
             </SimpleBanner>
-            <SimpleBanner
+            <BannerAction
               v-if="missingFieldsWarning"
-              type="warning"
+              type="danger"
               role="alert"
-              class="flex flex-wrap items-center gap-x-3 gap-y-2"
+              :title="$t('Titre et description obligatoires pour publier')"
             >
-              <p class="mb-0 flex-1 text-xs">
-                {{ $t('Le titre et la description sont obligatoires pour publier la visualisation.') }}
-                {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
-              </p>
-              <BrandedButton
-                size="xs"
-                color="secondary"
-                @click="focusFirstMissingField"
-              >
-                {{ $t('Compléter') }}
-              </BrandedButton>
-            </SimpleBanner>
+              {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
+              <template #button>
+                <BrandedButton @click="focusFirstMissingField">
+                  {{ $t('Compléter') }}
+                </BrandedButton>
+              </template>
+            </BannerAction>
           </div>
           <div class="space-y-4 py-4 px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <div
@@ -773,7 +768,7 @@
 
 <script setup lang="ts">
 import type { Resource, PaginatedArray, ChartForm, Chart, Filter, ColumnType, ColumnDefinition, DataSeriesType, FilterCondition, CombinedSort, Owned, XAxisType } from '@datagouv/components-next'
-import { CHART_PAGE_SIZE, buildTypeConfig, buildColumnsFromProfile, defaultXColumn, fitsInChart, useGetProfile, useHasTabularData, toast, BrandedButton, toChartApi, hasMixedSeries, humanJoin, SearchableSelect, SimpleBanner, Listbox, Tab, TabGroup, TabList, TabPanel, TabPanels, useTranslation } from '@datagouv/components-next'
+import { CHART_PAGE_SIZE, buildTypeConfig, buildColumnsFromProfile, defaultXColumn, fitsInChart, useGetProfile, useHasTabularData, toast, BannerAction, BrandedButton, toChartApi, hasMixedSeries, humanJoin, SearchableSelect, SimpleBanner, Listbox, Tab, TabGroup, TabList, TabPanel, TabPanels, useTranslation } from '@datagouv/components-next'
 import type { Component } from 'vue'
 import { computed, defineAsyncComponent, nextTick, reactive, ref, useId, useTemplateRef, watch } from 'vue'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'

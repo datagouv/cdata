@@ -17,6 +17,7 @@
       v-if="getFirstWarning('access_type')"
       class="mt-2"
       type="warning"
+      appearance="outline"
     >
       {{ getFirstWarning("access_type") }}
     </SimpleBanner>
@@ -40,6 +41,7 @@
       <SimpleBanner
         v-if="getFirstWarning('access_type_reason')"
         type="warning"
+        appearance="outline"
       >
         {{ getFirstWarning("access_type_reason") }}
       </SimpleBanner>

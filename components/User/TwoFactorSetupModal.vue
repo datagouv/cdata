@@ -8,15 +8,12 @@
   >
     <template #button="{ attrs, listeners }">
       <BrandedButton
-        color="secondary"
-        size="xs"
-        :icon="RiShieldCheckLine"
         :disabled="loading"
         :loading="pending"
         v-bind="attrs"
         v-on="listeners"
       >
-        {{ isConfigured ? $t("Gérer l'authentification deux facteurs") : $t("Configurer l'authentification deux facteurs") }}
+        {{ isConfigured ? $t('Gérer') : $t('Configurer') }}
       </BrandedButton>
     </template>
 
@@ -28,6 +25,7 @@
       <SimpleBanner
         v-if="getAllErrorsInErrorFields(errors, '')"
         type="danger"
+        role="alert"
       >
         {{ getAllErrorsInErrorFields(errors, "") }}
       </SimpleBanner>
@@ -88,7 +86,7 @@
 
 <script setup lang="ts">
 import { BrandedButton, SimpleBanner, toast } from '@datagouv/components-next'
-import { RiShieldCheckLine } from '@remixicon/vue'
+
 import RequiredExplanation from '~/components/RequiredExplanation/RequiredExplanation.vue'
 
 const { t } = useTranslation()

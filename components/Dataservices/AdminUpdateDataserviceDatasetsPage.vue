@@ -5,24 +5,11 @@
   >
     <div v-if="tooManyDatasets">
       <SimpleBanner
-        type="primary"
-        class="mb-4 flex items-center space-x-5"
+        type="neutral"
+        class="mb-4"
       >
-        <img
-          src="/illustrations/list.svg"
-          loading="lazy"
-          class="size-14 shrink-0"
-          alt=""
-        >
-        <div class="w-full">
-          <p class="font-bold mb-1">
-            {{ t(`Trop de jeux de données associés`) }}
-          </p>
-          <p class="m-0 text-xs/5">
-            {{ t('Cette API a de nombreux jeux de données associés. La liste des jeux de données n\'est pas éditable manuellement par interface. Au besoin, vous pouvez nous contacter via ') }}
-            <a :href="config.public.supportUrl">{{ t('le support') }}</a>.
-          </p>
-        </div>
+        {{ t('Cette API a trop de jeux de données associés pour modifier la liste ici. Pour la changer, contactez') }}
+        <a :href="config.public.supportUrl">{{ t('le support') }}</a>.
       </SimpleBanner>
     </div>
     <div v-else>

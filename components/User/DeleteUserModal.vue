@@ -1,14 +1,11 @@
 <template>
   <ModalWithButton
     v-model="isOpen"
-    :title="$t('Êtes-vous sûrs de vouloir supprimer ce compte utilisateur ?')"
+    :title="$t('Êtes-vous sûr de vouloir supprimer ce compte utilisateur ?')"
     size="lg"
   >
     <template #button="{ attrs, listeners }">
       <BrandedButton
-        color="danger"
-        size="xs"
-        :icon="RiDeleteBin6Line"
         v-bind="attrs"
         v-on="listeners"
       >
@@ -18,7 +15,7 @@
     <template #default>
       <template v-if="!deleted">
         <p class="fr-text--bold">
-          {{ $t("Cette action est irréversible.") }}
+          {{ $t("Cette action est définitive.") }}
         </p>
         <p>{{ $t("Tous les contenus publiés en votre nom resteront en ligne, aux mêmes URL, mais sous forme anonyme, c'est-à-dire sans être rattachés à un producteur de données.") }}</p>
         <p>{{ $t("Si vous souhaitez aussi supprimer les contenus publiées que vous avez publiés, commencez par supprimer les contenus avant de supprimer votre compte.") }}</p>
@@ -96,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiCheckLine, RiDeleteBin6Line } from '@remixicon/vue'
+import { RiCheckLine } from '@remixicon/vue'
 import { BrandedButton, type User, toast } from '@datagouv/components-next'
 import { isMeAdmin, useLogout } from '~/utils/auth'
 import { useDeleteMailto } from '~/composables/useDeleteMailto'

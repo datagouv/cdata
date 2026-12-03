@@ -45,7 +45,7 @@ test.describe('Delete modal with legal mail option', () => {
 
       // Modal should close and dataset should be marked as deleted
       await expect(page.getByRole('dialog')).not.toBeVisible()
-      await expect(page.getByText('Restaurer ce jeu de données')).toBeVisible()
+      await expect(page.getByText('Restaurer le jeu de données')).toBeVisible()
     })
 
     test('shows mailto link when custom mail option is selected', async ({ page }) => {

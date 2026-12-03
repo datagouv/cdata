@@ -228,7 +228,8 @@
         <div class="container space-y-4">
           <SimpleBanner
             v-if="dataservice.machine_documentation_url"
-            type="primary-frame"
+            type="neutral"
+            :icon="null"
           >
             <button
               type="button"
@@ -257,7 +258,10 @@
             v-if="dataservice.machine_documentation_url"
             ref="swaggerBanner"
           >
-            <SimpleBanner type="primary-frame">
+            <SimpleBanner
+              type="neutral"
+              :icon="null"
+            >
               <button
                 type="button"
                 class="min-h-[42px] w-full flex items-center justify-between"

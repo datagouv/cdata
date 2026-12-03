@@ -65,11 +65,12 @@
 
         <BannerAction
           v-if="harvester.validation.state === 'pending'"
-          class="mt-3"
+          class="mt-4"
           type="primary"
-          :title="$t(`Votre moissonneur est créé, il est en attente de validation de l'équipe administratrice de la plateforme.`)"
+          :icon="RiTimeLine"
+          :title="$t('Moissonneur en attente de validation')"
         >
-          {{ $t("Merci de nous informer via le formulaire de contact suivant si vous souhaitez que nous validions votre moissonneur. Vous serez notifié à l’approbation (ou au refus).") }}
+          {{ $t("Un administrateur doit valider votre moissonneur avant que ses données soient publiées. Vous serez notifié de sa décision.") }}
 
           <template #button>
             <BrandedButton
@@ -83,11 +84,11 @@
 
         <BannerAction
           v-if="harvester.permissions.validate && harvester.validation.state === 'pending'"
-          class="mt-3"
-          type="primary"
+          class="mt-4"
+          type="neutral"
           :title="$t('Validation du moissonneur')"
         >
-          {{ $t("Attention les données seront publiées une fois le moissonneur validé.") }}
+          {{ $t("Les données seront publiées une fois le moissonneur validé.") }}
 
           <template #button>
             <ModalWithButton
@@ -149,7 +150,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiCalendarEventLine, RiCheckboxCircleLine, RiLink, RiPlayLargeLine, RiToolsLine } from '@remixicon/vue'
+import { RiCalendarEventLine, RiCheckboxCircleLine, RiLink, RiPlayLargeLine, RiTimeLine, RiToolsLine } from '@remixicon/vue'
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'

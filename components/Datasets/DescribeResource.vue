@@ -7,23 +7,10 @@
   >
     <SimpleBanner
       v-if="type === 'create-community'"
-      type="primary"
-      class="mb-4 flex items-center space-x-5"
+      type="neutral"
+      class="mb-4"
     >
-      <img
-        src="/illustrations/truck.svg"
-        loading="lazy"
-        class="size-14 shrink-0"
-        alt=""
-      >
-      <div class="w-full">
-        <p class="font-bold mb-1">
-          {{ $t('Qu\'est-ce qu\'une ressource communautaire ?') }}
-        </p>
-        <p class="m-0 text-xs/5">
-          {{ $t('Une ressource communautaire est un contenu ajouté par un utilisateur, un recoupement de données par exemple, pour enrichir ou compléter une ressource communautaire publique.') }}
-        </p>
-      </div>
+      {{ $t('Une ressource communautaire est un contenu ajouté par un utilisateur, un recoupement de données par exemple, pour enrichir ou compléter une ressource communautaire publique.') }}
     </SimpleBanner>
 
     <RequiredExplanation />

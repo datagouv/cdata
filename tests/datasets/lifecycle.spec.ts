@@ -81,7 +81,7 @@ test.describe('Dataset lifecycle', () => {
     await expect(page.getByRole('dialog')).not.toBeVisible()
 
     // The restore banner appears, the public page shows the deleted badge
-    await expect(page.getByText('Restaurer ce jeu de données')).toBeVisible()
+    await expect(page.getByText('Restaurer le jeu de données')).toBeVisible()
     await page.goto(`/datasets/${dataset.id}/`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByText('Supprimé', { exact: true })).toBeVisible()
@@ -91,7 +91,7 @@ test.describe('Dataset lifecycle', () => {
     await page.waitForLoadState('networkidle')
     await page.getByRole('button', { name: 'Restaurer' }).click()
     await expect(page.getByText('Jeu de données restauré !')).toBeVisible()
-    await expect(page.getByText('Restaurer ce jeu de données')).not.toBeVisible()
+    await expect(page.getByText('Restaurer le jeu de données')).not.toBeVisible()
 
     await page.goto(`/datasets/${dataset.id}/`)
     await page.waitForLoadState('networkidle')

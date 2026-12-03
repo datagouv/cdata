@@ -5,13 +5,9 @@
     </h1>
     <SimpleBanner
       v-if="config.public.demoServer?.name"
-      type="primary"
-      class="mb-6"
+      type="neutral"
+      class="mb-4"
     >
-      <span
-        class="fr-icon-info-line mr-2"
-        aria-hidden="true"
-      />
       <TranslationT
         keypath="Si vous souhaitez faire des tests, utilisez plutôt {demo_server}."
       >

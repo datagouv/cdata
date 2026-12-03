@@ -58,8 +58,11 @@
           v-if="messageSent"
           class="flex w-56 text-center"
         >
-          <SimpleBanner type="primary">
-            Message envoyé !
+          <SimpleBanner
+            type="success"
+            role="status"
+          >
+            Message envoyé !
           </SimpleBanner>
         </div>
         <BrandedButton
@@ -72,13 +75,8 @@
       </form>
     </template>
     <template v-else-if="'answer' in question">
-      <SimpleBanner
-        type="gray"
-        class="p-8"
-      >
-        <h4 class="font-extrabold mb-3 text-lg">
-          Explication
-        </h4>
+      <!-- The answer, then a button to go on, like the other answers of the support page -->
+      <SimpleBanner type="neutral">
         <MarkdownViewer
           v-if="answerResponse"
           :content="answerResponse"
@@ -86,11 +84,9 @@
         />
         <div
           v-if="'button_link' in question"
-          class="mt-2 text-center"
+          class="mt-2"
         >
-          <BrandedButton
-            :href="question.button_link"
-          >
+          <BrandedButton :href="question.button_link">
             {{ question.button_text }}
           </BrandedButton>
         </div>

@@ -364,8 +364,8 @@
 
     <DocSection
       id="banniere"
-      title="Dans une BannerAction"
-      description="Sans taille ni couleur précisées, le bouton prend la taille xs et une couleur dérivée du type de la bannière."
+      title="Dans une bannière"
+      description="Dans une SimpleBanner ou une BannerAction, sans taille ni couleur précisées, le bouton est secondary, en xs, sans icône. Quand l’action passe sous le texte, il prend toute la largeur de la bannière. Une BannerAction disabled désactive son bouton. Voir la page Bannières."
       :code="codes.banner"
     >
       <div
@@ -373,14 +373,14 @@
         class="space-y-3 max-w-3xl"
       >
         <BannerAction
-          v-for="type in (['primary', 'warning', 'danger'] as const)"
+          v-for="type in (['neutral', 'warning', 'danger'] as const)"
           :key="type"
           :type
           title="Ce jeu de données n'a pas de licence"
         >
           Choisissez une licence pour permettre sa réutilisation.
           <template #button>
-            <BrandedButton :icon="RiPencilLine">
+            <BrandedButton>
               Modifier
             </BrandedButton>
           </template>
@@ -574,7 +574,7 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton } from '@datagouv/components-next'
-import { RiAddLine, RiArrowDownSLine, RiArrowRightLine, RiChatNewLine, RiDownloadLine, RiPencilLine } from '@remixicon/vue'
+import { RiAddLine, RiArrowDownSLine, RiArrowRightLine, RiChatNewLine, RiDownloadLine } from '@remixicon/vue'
 import { ref } from 'vue'
 import DocSection from '~/design-system/DocSection.vue'
 
@@ -650,7 +650,7 @@ const codes = {
 </BrandedButton>`,
   banner: `<BannerAction type="warning" title="Ce jeu de données n'a pas de licence">
   <template #button>
-    <BrandedButton :icon="RiPencilLine">Modifier</BrandedButton>
+    <BrandedButton>Modifier</BrandedButton>
   </template>
 </BannerAction>`,
   long: `<BrandedButton :icon="RiAddLine" icon-only-on-mobile>Publier sur data.gouv.fr</BrandedButton>`,

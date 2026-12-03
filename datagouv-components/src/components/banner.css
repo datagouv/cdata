@@ -1,0 +1,148 @@
+/* Shared by `SimpleBanner` and `BannerAction`, each importing it as scoped styles:
+   surface, tones, icon, text and links. Each component keeps its own layout. */
+
+/* Same colours as `Badge`: the tone colour for the text, its light colour for the
+   surface and the tone colour at 20 % for the border. Neutral, the most frequent, sits
+   on white: a quieter surface, with its grey border. */
+:is(.simple-banner, .banner-action) {
+  --banner-accent: var(--color-gray-plain);
+  --banner-surface: var(--color-white, #fff);
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(var(--spacing) * 4);
+  border: 1px solid color-mix(in oklab, var(--banner-accent) 20%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--banner-surface);
+  color: var(--banner-accent);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+:is(.simple-banner, .banner-action)[data-tone="primary"] {
+  --banner-accent: var(--color-new-info);
+  --banner-surface: var(--color-new-info-light);
+}
+:is(.simple-banner, .banner-action)[data-tone="success"] {
+  --banner-accent: var(--color-new-success);
+  --banner-surface: var(--color-new-success-light);
+}
+:is(.simple-banner, .banner-action)[data-tone="warning"] {
+  --banner-accent: var(--color-new-warning);
+  --banner-surface: var(--color-new-warning-light);
+}
+:is(.simple-banner, .banner-action)[data-tone="danger"] {
+  --banner-accent: var(--color-new-error);
+  --banner-surface: var(--color-new-error-light);
+}
+/* Reserved for restricted access: the pink of `Badge` for the text, the icon and the
+   border, on white like neutral. */
+:is(.simple-banner, .banner-action)[data-tone="pink"] {
+  --banner-accent: var(--color-pink);
+  --banner-surface: var(--color-white, #fff);
+}
+
+:is(.simple-banner__icon, .banner-action__icon) {
+  flex: 0 0 calc(var(--spacing) * 4);
+  display: block;
+  width: calc(var(--spacing) * 4);
+  height: calc(var(--spacing) * 4);
+  /* Centre the 16px icon on the first line of text, then align it optically: the
+     line box centre sits above the visual centre of mostly lowercase text, so round
+     icons go down by 0.09em. The warning triangle, whose weight is at the bottom,
+     already looks centred and keeps no offset. */
+  margin-top: calc((1lh - var(--spacing) * 4) / 2);
+  translate: 0 var(--banner-icon-offset, 0.09em);
+}
+[data-tone="warning"] :is(.simple-banner__icon, .banner-action__icon) {
+  --banner-icon-offset: 0;
+}
+
+:is(.simple-banner__content, .banner-action__content) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.simple-banner__title, .banner-action__title) {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+:is(.simple-banner__title, .banner-action__title) + :is(.simple-banner__description, .banner-action__description) {
+  margin-top: var(--spacing);
+}
+
+/* DSFR gives paragraphs and lists their own size and margins: keep the banner's text
+   size and only space consecutive paragraphs. Utility classes still win. */
+:is(.simple-banner, .banner-action) :deep(p) {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+:is(.simple-banner, .banner-action) :deep(p + p) {
+  margin-top: calc(var(--spacing) * 2);
+}
+:is(.simple-banner, .banner-action) :deep(ul) {
+  margin: 0;
+  padding-left: calc(var(--spacing) * 5);
+}
+:is(.simple-banner, .banner-action) :deep(li) {
+  padding: 0;
+}
+/* A table keeps whole words and scrolls sideways in a narrow banner (the DSFR makes the
+   table itself scroll), rather than breaking its words to fit. */
+:is(.simple-banner, .banner-action) :deep(table) {
+  overflow-wrap: normal;
+}
+/* While some of the table is hidden on the right, its right edge fades out to show that it
+   scrolls. Browsers without scroll-driven animations show no fade. */
+@supports (animation-timeline: scroll()) {
+  :is(.simple-banner, .banner-action) :deep(table) {
+    animation: banner-table-scroll linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes banner-table-scroll {
+  from {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+  99% {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+  to {
+    mask-image: none;
+  }
+}
+
+/* Links keep the colour of the text and stand out by their weight, with a lighter
+   underline that darkens on hover (after Geist project banners).
+   Buttons rendered as links keep their own style. */
+:is(.simple-banner, .banner-action) :deep(:is(a:not(.branded-button), .banner-link)),
+:is(.simple-banner, .banner-action) :deep(a:not(.branded-button):visited) {
+  --underline-img: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  color: inherit !important;
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+@media (hover: hover) {
+  :is(.simple-banner, .banner-action) :deep(:is(a:not(.branded-button), .banner-link):hover) {
+    text-decoration-color: currentColor;
+  }
+}
+:is(.simple-banner, .banner-action) :deep(:is(a:not(.branded-button), .banner-link):active) {
+  text-decoration-color: currentColor;
+}
+:is(.simple-banner__title, .banner-action__title) :deep(:is(a:not(.branded-button), .banner-link)) {
+  /* A link in a title keeps the weight of the title */
+  font-weight: inherit;
+}
+:is(.simple-banner, .banner-action) :deep(:is(a:not(.branded-button), .banner-link):focus-visible) {
+  border-radius: 2px;
+  outline: 2px solid var(--color-new-focus);
+  outline-offset: 2px;
+}

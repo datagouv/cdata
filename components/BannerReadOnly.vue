@@ -2,10 +2,12 @@
   <SimpleBanner
     v-if="config.public.readOnlyMode"
     type="warning"
+    variant="bar"
   >
-    <div class="fr-container">
-      {{ $t('Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.') }}
-    </div>
+    {{ $t('Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.') }}
+    <template #action>
+      <a :href="config.public.supportUrl">{{ $t('Contacter le support') }}</a>
+    </template>
   </SimpleBanner>
 </template>
 

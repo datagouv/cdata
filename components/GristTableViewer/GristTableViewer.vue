@@ -7,15 +7,14 @@
       <AnimatedLoader />
     </div>
 
-    <div
+    <SimpleBanner
       v-else-if="error"
-      class="fr-alert fr-alert--error fr-mb-4w"
+      type="danger"
+      role="alert"
+      class="mb-4"
     >
-      <p class="fr-alert__title">
-        {{ $t('Erreur lors du chargement des données') }}
-      </p>
-      <p>{{ error }}</p>
-    </div>
+      {{ error }}
+    </SimpleBanner>
 
     <template v-else-if="records.length > 0 && columns">
       <div
@@ -54,14 +53,13 @@
         </div>
       </div>
 
-      <div
+      <SimpleBanner
         v-if="filteredRecords.length === 0"
-        class="fr-alert fr-alert--info fr-mb-4w"
+        type="neutral"
+        class="mb-4"
       >
-        <p class="fr-alert__title">
-          {{ $t('Aucun résultat ne correspond aux filtres sélectionnés') }}
-        </p>
-      </div>
+        {{ $t('Aucun résultat ne correspond aux filtres sélectionnés.') }}
+      </SimpleBanner>
       <div
         v-else
         class="fr-table fr-mb-2w overflow-x-auto"
@@ -130,14 +128,13 @@
       </div>
     </template>
 
-    <div
+    <SimpleBanner
       v-else
-      class="fr-alert fr-alert--info fr-mb-4w"
+      type="neutral"
+      class="mb-4"
     >
-      <p class="fr-alert__title">
-        {{ $t('Aucune donnée disponible') }}
-      </p>
-    </div>
+      {{ $t('Aucune donnée disponible') }}
+    </SimpleBanner>
   </div>
 </template>
 
@@ -145,7 +142,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import type { WritableComputedRef } from 'vue'
 import { useRouteQuery } from '@vueuse/router'
-import { AnimatedLoader, SelectGroup, useFormatTabular } from '@datagouv/components-next'
+import { AnimatedLoader, SelectGroup, SimpleBanner, useFormatTabular } from '@datagouv/components-next'
 
 export type GristRecord = {
   id: number

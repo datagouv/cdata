@@ -33,8 +33,9 @@
           </div>
           <SimpleBanner
             v-if="getFirstWarning('resources')"
-            class="font-bold mt-2"
+            class="mt-2"
             type="warning"
+            appearance="outline"
           >
             {{ getFirstWarning("resources") }}
           </SimpleBanner>
@@ -59,8 +60,9 @@
           </div>
           <SimpleBanner
             v-if="getFirstWarning('hasDocumentation')"
-            class="font-bold mt-2"
+            class="mt-2"
             type="warning"
+            appearance="outline"
           >
             {{ getFirstWarning('hasDocumentation') }}
           </SimpleBanner>
@@ -70,23 +72,10 @@
     <div class="w-full lg:w-7/12">
       <PaddedContainer>
         <SimpleBanner
-          type="primary"
-          class="mb-4 flex items-center space-x-5"
+          type="neutral"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/edit.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ $t('Qu\'est-ce qu\'un fichier ?') }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ $t('Un jeu de données peut contenir plusieurs types de fichiers (mises à jour, historique, documentation, code source, API, lien, etc.)') }}
-            </p>
-          </div>
+          {{ $t('Un jeu de données peut contenir plusieurs types de fichiers (mises à jour, historique, documentation, code source, API, lien, etc.)') }}
         </SimpleBanner>
 
         <fieldset
@@ -137,14 +126,15 @@
             </template>
           </LinkedToAccordion>
         </fieldset>
-        <Alert
+        <SimpleBanner
           v-if="errors.length"
-          type="error"
-          class="fr-mt-n2w fr-mb-2w"
+          type="danger"
+          role="alert"
+          class="mb-4"
         >
-          <template #title>
-            {{ $t("Une erreur est survenue | Des erreurs sont survenues", errors.length) }}
-          </template>
+          <p v-if="errors.length > 1">
+            {{ $t('Corrigez ces {n} points pour continuer :', { n: errors.length }) }}
+          </p>
           <ul v-if="errors.length > 1">
             <li
               v-for="error in errors"
@@ -153,10 +143,10 @@
               {{ error }}
             </li>
           </ul>
-          <p v-else>
+          <template v-else>
             {{ errors[0] }}
-          </p>
-        </Alert>
+          </template>
+        </SimpleBanner>
         <div class="fr-grid-row justify-between">
           <BrandedButton
             color="secondary"

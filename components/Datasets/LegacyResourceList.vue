@@ -5,22 +5,19 @@
       ref="selectedResourceBannerRef"
       class="space-y-4"
     >
-      <SimpleBanner
-
-        type="primary"
-        class="flex justify-between items-center"
+      <BannerAction
+        type="neutral"
+        :title="$t('Vous consultez une seule ressource')"
       >
-        <p class="!mb-0">
-          {{ $t('Vous consultez une resource spécifique.') }}
-        </p>
-        <BrandedButton
-          color="tertiary"
-          :icon="RiCloseCircleLine"
-          :href="{ name: route.name, params: route.params, query: { ...route.query, resource_id: undefined } }"
-        >
-          {{ $t("Voir toutes les resources") }}
-        </BrandedButton>
-      </SimpleBanner>
+        {{ $t('Les autres ressources de ce jeu de données sont masquées.') }}
+        <template #button>
+          <BrandedButton
+            :href="{ name: route.name, params: route.params, query: { ...route.query, resource_id: undefined } }"
+          >
+            {{ $t("Voir toutes les ressources") }}
+          </BrandedButton>
+        </template>
+      </BannerAction>
       <ResourceAccordion
         :dataset
         :resource="selectedResource"
@@ -93,8 +90,8 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, getResourceLabel, LoadingBlock, Pagination, RESOURCE_TYPE, ResourceAccordion, SearchInput, SimpleBanner, toast, type DatasetV2, type Resource } from '@datagouv/components-next'
-import { RiCloseCircleLine } from '@remixicon/vue'
+import { BannerAction, BrandedButton, getResourceLabel, LoadingBlock, Pagination, RESOURCE_TYPE, ResourceAccordion, SearchInput, toast, type DatasetV2, type Resource } from '@datagouv/components-next'
+
 import { refDebounced } from '@vueuse/core'
 import { FetchError } from 'ofetch'
 import type { PaginatedArray } from '~/types/types'

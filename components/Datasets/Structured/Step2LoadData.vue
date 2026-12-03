@@ -88,26 +88,23 @@
       <SimpleBanner
         v-if="customErrors.length"
         type="danger"
+        role="alert"
         class="my-4"
       >
-        <p class="mb-0">
-          {{ $t("Une erreur est survenue | Des erreurs sont survenues", customErrors.length) }}
+        <p v-if="customErrors.length > 1">
+          {{ $t('Corrigez ces {n} points pour continuer :', { n: customErrors.length }) }}
         </p>
         <ul v-if="customErrors.length > 1">
           <li
             v-for="error in customErrors"
             :key="error"
-            class="text-sm"
           >
             {{ error }}
           </li>
         </ul>
-        <p
-          v-else
-          class="mb-0 text-sm"
-        >
+        <template v-else>
           {{ customErrors[0] }}
-        </p>
+        </template>
       </SimpleBanner>
 
       <div class="fr-grid-row justify-between fr-mt-4w">

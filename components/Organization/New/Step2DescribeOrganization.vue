@@ -5,23 +5,10 @@
   >
     <SimpleBanner
       v-if="showWell"
-      type="primary"
-      class="mb-4 flex items-center space-x-5"
+      type="neutral"
+      class="mb-4"
     >
-      <img
-        src="/illustrations/organization.svg"
-        loading="lazy"
-        class="size-14 shrink-0"
-        alt=""
-      >
-      <div class="w-full">
-        <p class="font-bold mb-1">
-          {{ t(`Qu'est-ce qu'une organisation ?`) }}
-        </p>
-        <p class="m-0 text-xs/5">
-          {{ t(`Une organisation est une entité dans laquelle de nombreux utilisateurs peuvent collaborer. Les jeux de données publiés sous l'organisation peuvent être édités par ses membres.`) }}
-        </p>
-      </div>
+      {{ t(`Une organisation est une entité dans laquelle de nombreux utilisateurs peuvent collaborer. Les jeux de données publiés sous l'organisation peuvent être édités par ses membres.`) }}
     </SimpleBanner>
 
     <slot name="top" />
@@ -68,48 +55,40 @@
           :error-text="getFirstError('business_number_id')"
         />
         <ClientOnly>
-          <div
-            v-if="checkOrga.exists !== null"
-            class="fr-col mx-2 mb-2 bg-gray-lower text-center p-4"
+          <!-- The result of the check on annuaire-entreprises.data.gouv.fr, under the field -->
+          <SimpleBanner
+            v-if="checkOrga.exists"
+            class="mt-2"
+            type="success"
+            role="status"
           >
-            <div v-if="checkOrga.exists">
-              <p class="m-0 text-sm font-bold">
-                {{ t('Le SIRET n°{number} correspond', { number: organization.business_number_id ?? '' }) }}
-              </p>
-              <p class="m-0 text-xs">
-                {{ checkOrga.name }}
-              </p>
-              <OwnerType
-                class="justify-center"
-                :type="checkOrga.type"
-                color="black"
-                size="xs"
-              />
-            </div>
-            <div v-else>
-              <p>{{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr') }}</p>
-            </div>
-          </div>
+            {{ t('Le SIRET n°{number} correspond à {name} ({type}).', { number: organization.business_number_id ?? '', name: checkOrga.name, type: findOrganizationType(checkOrga.type).label }) }}
+          </SimpleBanner>
+          <SimpleBanner
+            v-else-if="checkOrga.exists === false"
+            class="mt-2"
+            type="warning"
+            role="status"
+          >
+            {{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.') }}
+          </SimpleBanner>
         </ClientOnly>
         <template #warning>
           <SimpleBanner
             v-if="organizationsWithSameSiret?.total"
-            class="p-4 mt-3 text-warning-dark"
+            class="mt-2"
             type="warning"
           >
-            <div class="flex items-center gap-1">
-              <RiAlertLine class="size-4" /> <span>{{
-                t('Une organisation avec ce SIRET existe déjà sur {site} | {n} organisations avec ce SIRET existent déjà sur {site}', { site: config.public.title, n: organizationsWithSameSiret.total })
-              }}</span>
-            </div>
-            <ul class="text-sm list-none p-0">
+            <p>
+              {{ t('Une organisation avec ce SIRET existe déjà sur {site} | {n} organisations avec ce SIRET existent déjà sur {site}', { site: config.public.title, n: organizationsWithSameSiret.total }) }}&nbsp;:
+            </p>
+            <ul class="list-none !p-0">
               <li
                 v-for="org in organizationsWithSameSiret.data"
                 :key="org.id"
               >
                 <CdataLink
                   :href="org.page"
-                  class="link text-gray-plain"
                 >
                   <OrganizationNameWithCertificate
                     :show-type="false"
@@ -207,14 +186,15 @@
       v-model="newBadges"
       entity-type="organizations"
     />
-    <Alert
+    <SimpleBanner
       v-if="errors.length"
-      type="error"
-      class="fr-mt-n2w fr-mb-2w"
+      type="danger"
+      role="alert"
+      class="mb-4"
     >
-      <template #title>
-        {{ t("Une erreur est survenue | Des erreurs sont survenues", errors.length) }}
-      </template>
+      <p v-if="errors.length > 1">
+        {{ t('Corrigez ces {n} points pour continuer :', { n: errors.length }) }}
+      </p>
       <ul v-if="errors.length > 1">
         <li
           v-for="error in errors"
@@ -223,10 +203,10 @@
           {{ error }}
         </li>
       </ul>
-      <p v-else>
+      <template v-else>
         {{ errors[0] }}
-      </p>
-    </Alert>
+      </template>
+    </SimpleBanner>
     <div
       class="fr-grid-row"
       :class="{ 'fr-grid-row--right': type === 'update', 'justify-between': type === 'create' }"
@@ -252,12 +232,10 @@
 </template>
 
 <script setup lang="ts">
-import { ASSOCIATION, COMPANY, LOCAL_AUTHORITY, PUBLIC_SERVICE, BrandedButton, OwnerType, SimpleBanner, OrganizationNameWithCertificate } from '@datagouv/components-next'
+import { ASSOCIATION, COMPANY, LOCAL_AUTHORITY, PUBLIC_SERVICE, BrandedButton, findOrganizationType, SimpleBanner, OrganizationNameWithCertificate } from '@datagouv/components-next'
 import type { Badge, NewOrganization, Organization, OrganizationTypes } from '@datagouv/components-next'
-import { RiAlertLine } from '@remixicon/vue'
 import { asyncComputed } from '@vueuse/core'
 import { computed, ref, watchEffect } from 'vue'
-import Alert from '~/components/Alert/Alert.vue'
 import FieldsetElement from '~/components/Form/FieldsetElement.vue'
 import FormFieldset from '~/components/Form/FormFieldset.vue'
 import HelpAccordion from '~/components/Form/HelpAccordion.vue'

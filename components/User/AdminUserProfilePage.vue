@@ -140,11 +140,12 @@
         class="fr-input-group"
       >
         <BannerAction
-          type="warning"
+          type="primary"
+          :icon="RiShieldCheckLine"
           :title="$t('Authentification deux facteurs')"
           class="mt-4"
         >
-          {{ $t("Configurer l'authentification deux facteurs") }}
+          {{ $t("Protégez votre compte avec un code en plus de votre mot de passe.") }}
           <template #button>
             <TwoFactorSetupModal />
           </template>
@@ -152,7 +153,8 @@
       </div>
       <BannerAction
         v-if="user.id === me.id && me.has_password && me.proconnect?.verified_at"
-        type="warning"
+        type="primary"
+        :icon="RiShieldUserLine"
         :title="$t('Se connecter uniquement avec ProConnect')"
         class="mt-4"
       >
@@ -205,7 +207,7 @@
         :title="$t('Supprimer le compte')"
         class="mt-4"
       >
-        {{ $t("Attention, cette action ne peut pas être annulée.") }}
+        {{ $t("Cette action est définitive.") }}
 
         <template #button>
           <DeleteUserModal :user />
@@ -226,7 +228,7 @@
 <script setup lang="ts">
 import { BannerAction, BrandedButton, FormattedDate, PaddedContainer, toast, SearchableSelect, TranslationT } from '@datagouv/components-next'
 import type { User } from '@datagouv/components-next'
-import { RiSaveLine } from '@remixicon/vue'
+import { RiSaveLine, RiShieldCheckLine, RiShieldUserLine } from '@remixicon/vue'
 import DeleteUserModal from './DeleteUserModal.vue'
 import ChangePasswordModal from './ChangePasswordModal.vue'
 import ChangeEmailModal from './ChangeEmailModal.vue'

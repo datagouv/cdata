@@ -31,72 +31,53 @@
         <SimpleBanner
           v-if="!dataset.permissions.edit"
           class="mb-4"
-          type="primary"
+          type="neutral"
         >
-          <p
-            class="font-bold"
-            :class="dataset.organization ? 'mb-1' : 'm-0'"
-          >
-            {{ $t("Vous ne pouvez pas modifier ce jeu de données") }}
-          </p>
-          <p
-            v-if="dataset.organization"
-            class="m-0 text-xs/5"
-          >
-            {{ $t("Demandez à un administrateur de {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
-          </p>
+          <template v-if="dataset.organization">
+            {{ $t('Vous êtes en lecture seule.') }} {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
+          </template>
+          <template v-else>
+            {{ $t("Vous n'avez pas la permission de modifier ce jeu de données.") }}
+          </template>
         </SimpleBanner>
         <BannerAction
-          v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
+          v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived && !isDatasetLockedByDoi(dataset)"
           class="mb-4"
-          type="primary"
-          :title="$t('Modifier la visibilité du jeu de données')"
+          type="neutral"
+          :icon="dataset.private ? RiEyeOffLine : RiEyeLine"
+          :title="dataset.private ? $t('Jeu de données en brouillon') : $t('Jeu de données public')"
         >
-          <TranslationT
-            v-if="dataset.private"
-            keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer."
-          >
-            <template #status>
-              <strong>{{ $t('privé') }}</strong>
-            </template>
-          </TranslationT>
-          <TranslationT
-            v-else
-            keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
-          >
-            <template #status>
-              <strong>{{ $t('public') }}</strong>
-            </template>
-          </TranslationT>
-          <div
-            v-if="isDatasetLockedByDoi(dataset)"
-            class="mt-1"
-          >
-            {{ $t("Un jeu de données porteur d'un DOI ne peut plus repasser en brouillon.") }}
-          </div>
+          {{ dataset.private ? $t("Seuls vous et les membres de votre organisation pouvez le voir et y contribuer.") : $t("N'importe qui sur Internet peut voir ce jeu de données.") }}
 
           <template #button>
             <BrandedButton
               :loading="isLoading"
-              :disabled="isDatasetLockedByDoi(dataset)"
               @click="switchDatasetPrivate"
             >
               {{ dataset.private ? $t('Publier le jeu de données') : $t('Passer en brouillon') }}
             </BrandedButton>
           </template>
         </BannerAction>
+        <!-- Locked by a DOI: the state only, the DOI banner says why it cannot change -->
+        <SimpleBanner
+          v-else-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
+          class="mb-4"
+          type="neutral"
+          :icon="RiEyeLine"
+        >
+          {{ $t("Ce jeu de données est public : n'importe qui sur Internet peut le voir.") }}
+        </SimpleBanner>
         <BannerAction
           v-if="dataset.permissions.edit && dataset.deleted"
           class="mb-4"
           type="warning"
-          :title="$t('Restaurer ce jeu de données')"
+          :title="$t('Restaurer le jeu de données')"
         >
-          {{ $t("Sans restauration le jeu de données sera définitivement supprimé dans la nuit.") }}
+          {{ $t("Sans restauration, le jeu de données sera définitivement supprimé dans la nuit.") }}
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
-              :disabled="isLoading"
+              :loading="isLoading"
               @click="restoreDataset"
             >
               {{ $t('Restaurer') }}
@@ -105,15 +86,16 @@
         </BannerAction>
       </template>
       <template v-if="dataset.permissions.edit">
-        <div class="mt-5 space-y-5">
+        <div class="mt-4 space-y-4">
           <TransferBanner
             type="Dataset"
             :subject="dataset"
-            :label="$t('Transférer  le jeu de données')"
+            :label="$t('Transférer le jeu de données')"
           />
           <BannerAction
             v-if="getDatasetDoi(dataset)"
-            type="primary"
+            type="neutral"
+            :icon="RiFingerprintLine"
           >
             <template #title>
               {{ $t('DOI du jeu de données :') }}
@@ -143,17 +125,18 @@
 
             <template #button>
               <BrandedButton
-                :icon="doiCopied ? RiCheckLine : RiFileCopyLine"
                 @click="copyDoi(getDatasetDoi(dataset)!)"
               >
-                {{ doiCopied ? $t('DOI copié !') : $t('Copier le DOI') }}
+                {{ doiCopied ? $t('DOI copié !') : $t('Copier le DOI') }}
               </BrandedButton>
             </template>
           </BannerAction>
           <BannerAction
             v-if="!getDatasetDoi(dataset) && isMeAdmin()"
-            type="primary"
+            type="neutral"
+            :icon="RiFingerprintLine"
             :title="$t('Créer un DOI')"
+            :disabled="!!doiBlockedReason(dataset)"
           >
             {{ doiBlockedReason(dataset) ?? $t("Un DOI est définitif : une fois créé, le jeu de données ne pourra plus être supprimé, seulement archivé.") }}
 
@@ -161,8 +144,6 @@
               <ModalWithButton :title="$t('Êtes-vous sûr de vouloir créer un DOI pour ce jeu de données ?')">
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :icon="RiFingerprintLine"
-                    :disabled="!!doiBlockedReason(dataset)"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -197,11 +178,10 @@
             type="warning"
             :title="dataset.archived ? $t('Désarchiver le jeu de données') : $t('Archiver le jeu de données')"
           >
-            {{ $t("Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.") }}
+            {{ dataset.archived ? $t("Ce jeu de données est archivé : il n'apparaît plus dans les résultats de recherche, mais reste accessible avec un lien direct.") : $t("Archiver retire le jeu de données des résultats de recherche ; il reste accessible avec un lien direct.") }}
 
             <template #button>
               <BrandedButton
-                :icon="RiArchiveLine"
                 :loading="isLoading"
                 @click="archiveDataset"
               >
@@ -214,7 +194,7 @@
             type="danger"
             :title="$t('Supprimer le jeu de données')"
           >
-            {{ $t("Attention, cette action ne peut pas être annulée.") }}
+            {{ $t("Cette action est définitive.") }}
 
             <template #button>
               <AdminDeleteModal
@@ -228,7 +208,6 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :icon="RiDeleteBin6Line"
                     :loading="isLoading"
                     v-bind="attrs"
                     v-on="listeners"
@@ -237,7 +216,7 @@
                   </BrandedButton>
                 </template>
                 <p class="fr-text--bold">
-                  {{ $t("Cette action est irréversible.") }}
+                  {{ $t("Cette action est définitive.") }}
                 </p>
               </AdminDeleteModal>
             </template>
@@ -250,9 +229,10 @@
 
 <script setup lang="ts">
 // Badge is both the component and the udata badge type
-import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
+import { RiEyeLine, RiEyeOffLine, RiFingerprintLine } from '@remixicon/vue'
 import type { DatasetV2WithFullObject } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowGoBackLine, RiCheckLine, RiDeleteBin6Line, RiFileCopyLine, RiFingerprintLine } from '@remixicon/vue'
+
 import DescribeDataset from '~/components/Datasets/DescribeDataset.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'

@@ -79,7 +79,6 @@
         </div>
       </section>
       <div class="container">
-        <BannerAction />
         <BannerNotif />
         <OrganizationNameWithCertificate />
 
@@ -108,16 +107,14 @@
         <SearchInput />
       </div>
       <h2 class="!mb-3">
-        SimpleBanner
+        Bannières
       </h2>
-
-      <SimpleBanner
-        v-for="type in ['primary', 'primary-frame', 'warning', 'gray', 'danger', 'success', 'pink']"
-        :key="type"
-        :type="(type as 'primary' | 'warning')"
-      >
-        Lorem ipsum dolor sit amet consectetur adipisicing elit. Odit vel corporis molestias exercitationem quod ad facilis laborum officiis nesciunt, rem, deserunt illo delectus tempore distinctio natus sed architecto, reiciendis consectetur.
-      </SimpleBanner>
+      <p>
+        SimpleBanner et BannerAction, avec des exemples tirés du site :
+        <NuxtLink to="/design/banners">
+          voir la page des bannières
+        </NuxtLink>.
+      </p>
       <h2 class="mb-3">
         Support Card
       </h2>
@@ -144,10 +141,9 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, DatasetCard, DatasetQuality, DateRangeDetails, ReadMore, ResourceAccordion, SimpleBanner, type Dataset } from '@datagouv/components-next'
+import { BrandedButton, DatasetCard, DatasetQuality, DateRangeDetails, ReadMore, ResourceAccordion, type Dataset } from '@datagouv/components-next'
 import { RiArrowRightLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
-import BannerAction from '~/design-system/BannerAction.vue'
 import BannerNotif from '~/design-system/BannerNotif.vue'
 import OrganizationNameWithCertificate from '~/design-system/OrganizationNameWithCertificate.vue'
 import SearchInput from '~/design-system/SearchInput.vue'
