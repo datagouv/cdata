@@ -7,7 +7,6 @@
       :index="index"
       :combinator="combinator"
       :column-options="columnOptions"
-      :condition-options="conditionOptions"
       @update:combinator="$emit('update:combinator', $event)"
       @remove="$emit('remove:filter', index)"
     />
@@ -34,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Filter, FilterCondition } from '@datagouv/components-next'
+import type { Filter } from '@datagouv/components-next'
 import { BrandedButton } from '@datagouv/components-next'
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { FilterColumnOption, FilterGroupCombinator } from '~/utils/chartFilters'
@@ -46,7 +45,6 @@ defineProps<{
   canRemoveGroup: boolean
   bordered: boolean
   columnOptions: Array<FilterColumnOption>
-  conditionOptions: Array<FilterCondition>
 }>()
 
 defineEmits<{

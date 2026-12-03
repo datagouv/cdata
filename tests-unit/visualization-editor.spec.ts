@@ -1,0 +1,403 @@
+// @vitest-environment happy-dom
+import { flushPromises, mount } from '@vue/test-utils'
+import { reactive } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Chart, ColumnDefinition, DataSeries, TranslationFunction } from '@datagouv/components-next'
+import VisualizationEditor from '~/components/Visualizations/VisualizationEditor.vue'
+import { chooseResource, draftsFrom, newDrafts } from '~/utils/visualizationDrafts'
+import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
+
+const mocks = vi.hoisted(() => ({
+  toast: { success: vi.fn(), warning: vi.fn() },
+  getProfile: vi.fn(),
+  capturedImage: 'data:image/png;base64,AAAA' as string | null,
+}))
+
+vi.mock('~/utils/auth', () => ({ isMeAdmin: () => true }))
+
+vi.mock('@datagouv/components-next', async (importOriginal) => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    ...await importOriginal<object>(),
+    toast: mocks.toast,
+    useGetProfile: () => mocks.getProfile,
+    buildColumnsFromProfile: (profile: { columns: Array<ColumnDefinition> }) => profile.columns,
+    SearchableSelect: defineComponent({
+      name: 'SearchableSelect',
+      props: { label: String, options: Array, modelValue: { type: null }, errorText: { type: null } },
+      setup: props => () => h('div', { 'data-label': props.label }, props.errorText as string | undefined),
+    }),
+  }
+})
+
+vi.mock('@datagouv/components-next/chart', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    VisualizationViewer: defineComponent({
+      name: 'VisualizationViewer',
+      props: { visualization: { type: Object, required: true } },
+      setup: (props, { expose }) => {
+        // The contract of the real viewer: an indicator has no image.
+        expose({ capture: async () => (props.visualization as { content: { class: string } }).content.class === 'Chart' ? mocks.capturedImage : null })
+        return () => h('div', { class: 'viewer-stub' })
+      },
+    }),
+  }
+})
+
+vi.mock('~/components/Assistant/ChatPanel.vue', async () => {
+  const { defineComponent } = await import('vue')
+  return { __esModule: true, default: defineComponent({ name: 'ChatPanel', render: () => null }) }
+})
+
+vi.mock('~/components/Visualizations/VisualizationSourceBand.vue', async () => {
+  const { defineComponent } = await import('vue')
+  return {
+    default: defineComponent({
+      name: 'VisualizationSourceBand',
+      props: { producer: { type: null }, dataset: { type: null }, resourceId: String, resource: { type: null }, columnCount: { type: null }, statusId: String },
+      emits: ['update:producer', 'update:dataset', 'update:resourceId', 'update:resource', 'retry'],
+      render: () => null,
+    }),
+  }
+})
+
+const t: TranslationFunction = key => key
+
+const COLUMNS: Array<ColumnDefinition> = [
+  { name: 'nom_region', type: 'text', values: 18 },
+  { name: 'Nombre de logements', type: 'number' },
+]
+
+type Deferred = { resolve: (value: unknown) => void, reject: (error: unknown) => void }
+let profileRequests: Record<string, Deferred> = {}
+
+function answerProfile(id: string, columns: Array<ColumnDefinition>) {
+  const request = profileRequests[id]
+  if (!request) throw new Error(`No pending profile for ${id}`)
+  request.resolve({ columns })
+  return flushPromises()
+}
+
+const api = vi.fn()
+const fileApi = vi.fn()
+
+beforeEach(() => {
+  profileRequests = {}
+  mocks.capturedImage = 'data:image/png;base64,AAAA'
+  mocks.getProfile.mockImplementation((id: string) => new Promise((resolve, reject) => {
+    profileRequests[id] = { resolve, reject }
+  }))
+  api.mockImplementation(async (_url: string, options: { body: string }) => ({ id: 'v1', ...JSON.parse(options.body) }))
+  fileApi.mockResolvedValue(undefined)
+  vi.stubGlobal('useNuxtApp', () => ({ $api: api, $fileApi: fileApi }))
+  vi.stubGlobal('useRuntimeConfig', () => ({ public: { assistantEnabled: true } }))
+  vi.stubGlobal('fetch', async () => ({ blob: async () => new Blob(['png']) }))
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+function draftsOn(resourceId: string): VisualizationDrafts {
+  const drafts = newDrafts({ organization: null, owner: 'u' }, t)
+  chooseResource(drafts, resourceId)
+  return reactive(drafts)
+}
+
+const passthrough = { setup: (_: unknown, { slots }: { slots: { default?: () => unknown } }) => () => slots.default?.() }
+
+async function mountEditor(drafts: VisualizationDrafts, initialVisualization?: Chart) {
+  const wrapper = mount(VisualizationEditor, {
+    props: { modelValue: drafts, initialVisualization },
+    attachTo: document.body,
+    global: {
+      mocks: { $t: (key: string, params: Record<string, string> = {}) => key.replace(/\{(\w+)\}/g, (_, name: string) => params[name] ?? '') },
+      components: { ClientOnly: passthrough, Required: { render: () => null }, RequiredExplanation: { render: () => null } },
+    },
+  })
+  await flushPromises()
+  return wrapper
+}
+
+type Editor = Awaited<ReturnType<typeof mountEditor>>
+
+async function chooseClass(wrapper: Editor, visualizationClass: 'Chart' | 'Indicator') {
+  await wrapper.get(`[data-testid="visualization-type"] input[value="${visualizationClass}"]`).setValue()
+  await flushPromises()
+}
+
+function fieldByLabel(wrapper: Editor, text: string) {
+  const label = wrapper.findAll('label').find(label => label.text() === text)
+  if (!label) throw new Error(`No label « ${text} »`)
+  return wrapper.get(`[id="${label.attributes('for')}"]`)
+}
+
+function publishButton(wrapper: Editor) {
+  const button = wrapper.findAll('button').find(button => button.text().startsWith('Publier'))
+  if (!button) throw new Error('No publish button')
+  return button
+}
+
+async function publish(wrapper: Editor) {
+  await publishButton(wrapper).trigger('click')
+  await flushPromises()
+}
+
+function chart(series: Array<Pick<DataSeries, 'resource_id'> & Partial<DataSeries>>): Chart {
+  return {
+    id: 'c1',
+    title: 'Logements',
+    description: 'Par région',
+    private: false,
+    owner: { id: 'u' },
+    organization: null,
+    extras: {},
+    content: {
+      class: 'Chart',
+      x_axis: { column_x: 'nom_region', type: 'discrete', sort_x_by: null, sort_x_direction: null, limit: null },
+      y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
+      series: series.map(serie => ({ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', column_x_name_override: null, filters: null, ...serie })),
+    },
+  } as unknown as Chart
+}
+
+describe('VisualizationEditor', () => {
+  it('renders one source band for both types', async () => {
+    const wrapper = await mountEditor(draftsOn('r1'))
+    await answerProfile('r1', COLUMNS)
+
+    await chooseClass(wrapper, 'Indicator')
+
+    expect(wrapper.findAllComponents({ name: 'VisualizationSourceBand' })).toHaveLength(1)
+  })
+
+  it('previews the draft of the active class', async () => {
+    const wrapper = await mountEditor(draftsOn('r1'))
+    await answerProfile('r1', COLUMNS)
+
+    await chooseClass(wrapper, 'Indicator')
+
+    expect(wrapper.getComponent({ name: 'VisualizationViewer' }).props('visualization')).toMatchObject({ content: { class: 'Indicator', resource_id: 'r1' } })
+  })
+
+  it('publishes an indicator, public, without image nor warning', async () => {
+    const drafts = draftsOn('r1')
+    drafts.indicator.private = true
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    await chooseClass(wrapper, 'Indicator')
+    drafts.indicator.title = 'Logements'
+    drafts.indicator.description = 'En France'
+
+    await publish(wrapper)
+
+    expect(api).toHaveBeenCalledWith('/api/1/visualizations/', expect.objectContaining({ method: 'POST' }))
+    expect(JSON.parse(api.mock.calls[0]![1].body)).toMatchObject({ private: false, content: { class: 'Indicator', aggregate: 'count', resource_id: 'r1' } })
+    expect(fileApi).not.toHaveBeenCalled()
+    expect(mocks.toast.warning).not.toHaveBeenCalled()
+    expect(mocks.toast.success).toHaveBeenCalledWith('Visualisation publiée !')
+  })
+
+  it('publishes a chart with the captured image', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.description = 'Par région'
+
+    await publish(wrapper)
+
+    expect(JSON.parse(api.mock.calls[0]![1].body)).toMatchObject({ private: false, content: { class: 'Chart', x_axis: { column_x: 'nom_region' } } })
+    expect(fileApi).toHaveBeenCalledWith('/api/1/visualizations/v1/image/', expect.objectContaining({ method: 'POST' }))
+    expect(mocks.toast.warning).not.toHaveBeenCalled()
+    expect(mocks.toast.success).toHaveBeenCalledWith('Visualisation publiée !')
+    expect(publishButton(wrapper).text()).toBe('Publier les modifications')
+  })
+
+  it('warns when a chart image cannot be captured', async () => {
+    mocks.capturedImage = null
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.description = 'Par région'
+
+    await publish(wrapper)
+
+    expect(fileApi).not.toHaveBeenCalled()
+    expect(mocks.toast.warning).toHaveBeenCalledWith('La visualisation est publiée sans image : son aperçu n’a pas pu être capturé.')
+  })
+
+  it('keeps the type changeable once saved, and turns the saved chart into an indicator without image', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.description = 'Par région'
+    await publish(wrapper)
+    fileApi.mockClear()
+
+    const chooser = wrapper.get('[data-testid="visualization-type"]')
+    expect(chooser.get('input[value="Indicator"]').attributes('disabled')).toBeUndefined()
+    expect(chooser.text()).not.toContain('Le type ne peut plus être modifié')
+    await chooseClass(wrapper, 'Indicator')
+    await publish(wrapper)
+
+    expect(api).toHaveBeenLastCalledWith('/api/1/visualizations/v1/', expect.objectContaining({ method: 'PATCH' }))
+    expect(JSON.parse(api.mock.lastCall![1].body)).toMatchObject({ title: 'Mon indicateur', description: 'Par région', content: { class: 'Indicator', resource_id: 'r1' } })
+    expect(fileApi).not.toHaveBeenCalled()
+    expect(mocks.toast.success).toHaveBeenLastCalledWith('Visualisation mise à jour !')
+  })
+
+  it('keeps the class while publishing, the chosen radio included', async () => {
+    let answer: (value: unknown) => void = () => {}
+    api.mockImplementation((_url: string, options: { body: string }) => new Promise((resolve) => {
+      answer = () => resolve({ id: 'v1', ...JSON.parse(options.body) })
+    }))
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.description = 'Par région'
+    await publish(wrapper)
+    expect(api).toHaveBeenCalledOnce()
+
+    await chooseClass(wrapper, 'Indicator')
+
+    expect(drafts.class).toBe('Chart')
+    const chooser = wrapper.get('[data-testid="visualization-type"]')
+    expect((chooser.get('input[value="Chart"]').element as HTMLInputElement).checked).toBe(true)
+    expect((chooser.get('input[value="Indicator"]').element as HTMLInputElement).checked).toBe(false)
+    answer(undefined)
+    await flushPromises()
+    await chooseClass(wrapper, 'Indicator')
+    expect(drafts.class).toBe('Indicator')
+  })
+
+  it('asks for a column before publishing a sum indicator', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    await chooseClass(wrapper, 'Indicator')
+    drafts.indicator.description = 'En France'
+    await fieldByLabel(wrapper, 'Calcul').setValue('sum')
+
+    await publish(wrapper)
+
+    expect(api).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Choisissez une colonne pour ce calcul.')
+  })
+
+  it('names the title and the description in the publish warning when one of them is missing', async () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { assistantEnabled: false } }))
+    const wrapper = await mountEditor(draftsOn('r1'))
+    await answerProfile('r1', COLUMNS)
+
+    await publish(wrapper)
+
+    const warning = wrapper.get('[data-testid="chart-publish-warnings"] [role="alert"]').text()
+    expect(warning).toContain('Le titre et la description sont obligatoires pour publier la visualisation.')
+    expect(warning).toContain('À compléter : Description.')
+  })
+
+  it('only lists the column in the publish warning of an indicator whose title and description are filled', async () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { assistantEnabled: false } }))
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    await chooseClass(wrapper, 'Indicator')
+    drafts.indicator.description = 'En France'
+    await fieldByLabel(wrapper, 'Calcul').setValue('sum')
+
+    await publish(wrapper)
+
+    const warning = wrapper.get('[data-testid="chart-publish-warnings"] [role="alert"]').text()
+    expect(warning).not.toContain('Le titre et la description sont obligatoires')
+    expect(warning).toContain('À compléter : Colonne.')
+  })
+
+  it('opens the manual tab to focus the first missing field from the assistant tab', async () => {
+    const wrapper = await mountEditor(draftsOn('r1'))
+    await answerProfile('r1', COLUMNS)
+    expect(wrapper.get('[data-testid="assistant-panel"]').isVisible()).toBe(true)
+
+    await publish(wrapper)
+
+    expect(document.activeElement).toBe(fieldByLabel(wrapper, 'Description').element)
+  })
+
+  it('cannot publish a chart before its columns arrive, and points to the source status', async () => {
+    const wrapper = await mountEditor(draftsOn('r1'))
+
+    const button = publishButton(wrapper)
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('aria-describedby')).toBe(wrapper.getComponent({ name: 'VisualizationSourceBand' }).props('statusId'))
+  })
+
+  it('cannot publish a chart whose series differ in type, and points to the banner', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', type: 'line' }])
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
+
+    const button = publishButton(wrapper)
+    expect(button.text()).toBe('Publier les modifications')
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('aria-describedby')).toBe(wrapper.get('[data-testid="chart-mixed-series"]').attributes('id'))
+  })
+
+  it('keeps the other resources of a multi-resource chart', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r2' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+
+    expect(mocks.getProfile).toHaveBeenCalledWith('r1')
+    expect(mocks.getProfile).toHaveBeenCalledWith('r2')
+    await answerProfile('r1', COLUMNS)
+    await answerProfile('r2', [{ name: 'département', type: 'text' }])
+
+    const xAxis = wrapper.findAllComponents({ name: 'SearchableSelect' }).find(select => select.props('label') === 'Choisir quoi afficher')
+    expect((xAxis?.props('options') as Array<{ name: string }>).map(option => option.name)).toEqual(['nom_region', 'Nombre de logements', 'département'])
+
+    wrapper.getComponent({ name: 'VisualizationSourceBand' }).vm.$emit('update:resourceId', 'r3')
+    await flushPromises()
+
+    expect(drafts.chart.series.map(serie => serie.resource_id)).toEqual(['r3', 'r2'])
+  })
+
+  it('saves an opened chart unchanged when its column is missing from its profile, but for the documented normalisations', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', column_y: null, aggregate_y: 'count' } as unknown as DataSeries])
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', [{ name: 'nom_region', type: 'text' }])
+
+    await publish(wrapper)
+
+    const [sumSerie, countSerie] = opened.content.series
+    expect(JSON.parse(api.mock.calls[0]![1].body).content).toEqual({
+      ...opened.content,
+      // The form shows an empty label and a suffix unit by default; a count series counts the X column.
+      y_axis: { ...opened.content.y_axis, label: '', unit_position: 'suffix' },
+      series: [sumSerie, { ...countSerie, column_y: 'nom_region' }],
+    })
+  })
+
+  it('shows the stored X and Y columns that the profile lacks', async () => {
+    const opened = chart([{ resource_id: 'r1', column_y: 'colonne_disparue' }])
+    opened.content.x_axis.column_x = 'x_disparue'
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
+
+    const select = (label: string) => wrapper.findAllComponents({ name: 'SearchableSelect' }).find(component => component.props('label') === label)
+    expect(select('Choisir quoi afficher')?.props('modelValue')).toMatchObject({ name: 'x_disparue' })
+    expect(select('Colonne Y')?.props('modelValue')).toMatchObject({ name: 'colonne_disparue' })
+  })
+
+  it('fills the default X column when the columns arrive after a switch', async () => {
+    const drafts = draftsOn('r1')
+    drafts.class = 'Indicator'
+    const wrapper = await mountEditor(drafts)
+
+    await chooseClass(wrapper, 'Chart')
+    expect(drafts.chart.x_axis.column_x).toBe('')
+    await answerProfile('r1', COLUMNS)
+
+    expect(drafts.chart.x_axis.column_x).toBe('nom_region')
+  })
+})

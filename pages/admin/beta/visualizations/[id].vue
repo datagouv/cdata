@@ -16,11 +16,11 @@
       :status
       :data="loadedVisualization"
     >
-      <template v-if="isChart(visualization)">
-        <ChartConfigurator
-          v-if="chartForm"
-          v-model="chartForm"
-          :initial-chart="visualization"
+      <template v-if="isChart(visualization) || isIndicator(visualization)">
+        <VisualizationEditor
+          v-if="drafts"
+          v-model="drafts"
+          :initial-visualization="visualization"
         />
       </template>
       <BlankState
@@ -44,11 +44,13 @@
 </template>
 
 <script setup lang="ts">
-import type { ChartForm, Visualization } from '@datagouv/components-next'
-import { BlankState, BrandedButton, isChart, LoadingBlock, toChartForm, visualizationTypeOptions } from '@datagouv/components-next'
+import type { Visualization } from '@datagouv/components-next'
+import { BlankState, BrandedButton, isChart, isIndicator, LoadingBlock, visualizationTypeOptions } from '@datagouv/components-next'
 import { RiErrorWarningLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
-import ChartConfigurator from '~/components/Charts/ChartConfigurator.vue'
+import VisualizationEditor from '~/components/Visualizations/VisualizationEditor.vue'
+import { draftsFrom } from '~/utils/visualizationDrafts'
+import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 
 const route = useRoute()
 const { t } = useTranslation()
@@ -62,10 +64,9 @@ function typeName(visualization: Visualization): string {
   return visualizationTypeOptions(t).find(option => option.class === visualization.content.class)?.label ?? visualization.content.class
 }
 
-const chartForm = ref<ChartForm | null>(null)
+const drafts = ref<VisualizationDrafts | null>(null)
 watchEffect(() => {
-  if (loadedVisualization.value && isChart(loadedVisualization.value)) {
-    chartForm.value = toChartForm(loadedVisualization.value)
-  }
+  const visualization = loadedVisualization.value
+  if (visualization && (isChart(visualization) || isIndicator(visualization))) drafts.value = draftsFrom(visualization, t)
 })
 </script>

@@ -29,7 +29,7 @@ async function withSecondTabularResource(page: Page) {
 async function otherResourceId(page: Page) {
   let resourceId: string | undefined
   await expect.poll(async () => {
-    const resourceIds = await page.locator('#resource-select option').evaluateAll(options =>
+    const resourceIds = await page.getByLabel('Choix de la ressource').locator('option').evaluateAll(options =>
       options.map(option => (option as HTMLOptionElement).value).filter(Boolean),
     )
     resourceId = resourceIds.find(id => id !== RESOURCE_ID)
@@ -90,7 +90,7 @@ test('x-axis type defaults to continuous for numeric column', async ({ page }) =
   await page.getByRole('option', { name: 'Nombre de logements', exact: true }).click()
   await clickOutside(page)
 
-  const xAxisTypeSelect = page.locator('#x-axis-type')
+  const xAxisTypeSelect = page.getByLabel('Type', { exact: true })
   await expect(xAxisTypeSelect).toHaveValue('continuous')
 })
 
@@ -102,7 +102,7 @@ test('x-axis type defaults to discrete for string column', async ({ page }) => {
   await page.getByRole('option', { name: 'nom_region', exact: true }).click()
   await clickOutside(page)
 
-  const xAxisTypeSelect = page.locator('#x-axis-type')
+  const xAxisTypeSelect = page.getByLabel('Type', { exact: true })
   await expect(xAxisTypeSelect).toHaveValue('discrete')
 })
 
@@ -120,7 +120,7 @@ test('selecting a date x-axis column switches to line chart and sorts by date as
 
   await expect(page.getByRole('radio', { name: 'Courbe' })).toBeChecked()
 
-  const sortListbox = page.locator('#x-axis-sort-combined')
+  const sortListbox = page.getByTestId('x-axis-sort')
   await expect(sortListbox.locator('.input')).toContainText('jour - Ascendant')
 })
 
@@ -138,7 +138,7 @@ test('selecting a numeric x-axis column does not switch to line chart or force s
 
   await expect(page.getByRole('radio', { name: 'Histogramme' })).toBeChecked()
 
-  const sortListbox = page.locator('#x-axis-sort-combined')
+  const sortListbox = page.getByTestId('x-axis-sort')
   await expect(sortListbox.locator('.input')).toContainText('Aucun')
 })
 
@@ -158,7 +158,7 @@ test('calculation defaults to counting rows, which hides the Y column', async ({
 test('sort select displays dynamic column names', async ({ page }) => {
   await setupChart(page)
 
-  const listbox = page.locator('#x-axis-sort-combined')
+  const listbox = page.getByTestId('x-axis-sort')
   await listbox.click()
 
   const sortOptions = await listbox.locator('role=option').allTextContents()
@@ -181,7 +181,7 @@ test('sort select displays dynamic column names', async ({ page }) => {
 test('sort select updates reactively when column changes', async ({ page }) => {
   await setupChart(page)
 
-  const listbox = page.locator('#x-axis-sort-combined')
+  const listbox = page.getByTestId('x-axis-sort')
   await listbox.click()
 
   const firstOptions = await listbox.locator('role=option').allTextContents()
@@ -210,7 +210,7 @@ test('Y axis sort options show dynamic series column name too', async ({ page })
   await page.getByRole('option', { name: 'Nombre de logements', exact: true }).click()
   await page.keyboard.press('Escape')
 
-  const listbox = page.locator('#x-axis-sort-combined')
+  const listbox = page.getByTestId('x-axis-sort')
   await listbox.click()
   const sortOptions = await listbox.locator('role=option').allTextContents()
 
@@ -239,8 +239,8 @@ test('y-axis label input can be filled', async ({ page }) => {
 test('y-axis min and max inputs are initially empty', async ({ page }) => {
   await setupChart(page)
 
-  const minInput = page.locator('#y-axis-min')
-  const maxInput = page.locator('#y-axis-max')
+  const minInput = page.getByLabel('Minimum', { exact: true })
+  const maxInput = page.getByLabel('Maximum', { exact: true })
   const minValue = await minInput.inputValue()
   const maxValue = await maxInput.inputValue()
 
@@ -251,8 +251,8 @@ test('y-axis min and max inputs are initially empty', async ({ page }) => {
 test('y-axis min and max can be set', async ({ page }) => {
   await setupChart(page)
 
-  const minInput = page.locator('#y-axis-min')
-  const maxInput = page.locator('#y-axis-max')
+  const minInput = page.getByLabel('Minimum', { exact: true })
+  const maxInput = page.getByLabel('Maximum', { exact: true })
   await minInput.fill('0')
   await maxInput.fill('100')
 
@@ -342,13 +342,13 @@ test('Enter in a field of the form does not publish the chart', async ({ page })
   await page.getByLabel('Description').fill('Complète, mais pas publiée au clavier')
   const posts = trackChartCreations(page)
   // Implicit submission fires `submit` while the key is handled: checked right after the press.
-  await page.locator('#chart-form').evaluate((form) => {
+  await page.getByTestId('form-panel').locator('form').evaluate((form) => {
     form.addEventListener('submit', () => form.setAttribute('data-submitted', ''))
   })
 
   await page.getByLabel('Titre').press('Enter')
 
-  await expect(page.locator('#chart-form')).not.toHaveAttribute('data-submitted')
+  await expect(page.getByTestId('form-panel').locator('form')).not.toHaveAttribute('data-submitted')
   expect(posts).toHaveLength(0)
 })
 
@@ -589,8 +589,8 @@ test('saving with empty required fields shows their errors and focuses the first
     await expect(field).toHaveAttribute('aria-invalid', 'true')
     const errorId = await field.getAttribute('aria-describedby')
     expect(errorId).toBeTruthy()
-    await expect(page.locator(`#${errorId}`)).toHaveText('Le champ est requis.')
-    await expect(page.locator(`#${errorId}`)).toHaveClass(/fr-error-text/)
+    await expect(page.locator(`[id="${errorId}"]`)).toHaveText('Le champ est requis.')
+    await expect(page.locator(`[id="${errorId}"]`)).toHaveClass(/fr-error-text/)
   }
   await expect(page.getByLabel('Titre')).toBeFocused()
   expect(posts).toHaveLength(0)
@@ -652,9 +652,9 @@ test('complete chart configuration flow', async ({ page }) => {
   await page.getByRole('option', { name: 'Taux de logements vacants* (en %)', exact: true }).first().click()
 
   await page.getByLabel('Label de l’axe Y').fill('Taux (%)')
-  await page.locator('#y-axis-min').fill('0')
-  await page.locator('#y-axis-max').fill('100')
-  await page.locator('#y-axis-unit').fill('%')
+  await page.getByLabel('Minimum', { exact: true }).fill('0')
+  await page.getByLabel('Maximum', { exact: true }).fill('100')
+  await page.getByLabel('Unité', { exact: true }).fill('%')
   await page.getByLabel('Position', { exact: true }).selectOption('prefix')
 
   const responsePromise = page.waitForResponse(response => response.url().includes('/api/1/visualizations/') && response.request().method() === 'POST')
@@ -677,9 +677,9 @@ test('complete chart configuration flow', async ({ page }) => {
   expect(await page.getByLabel('Type', { exact: true }).first().inputValue()).toBe('continuous')
   expect(await page.getByLabel('Calcul').inputValue()).toBe('avg')
   expect(await page.getByLabel('Label de l’axe Y').inputValue()).toBe('Taux (%)')
-  expect(await page.locator('#y-axis-min').inputValue()).toBe('0')
-  expect(await page.locator('#y-axis-max').inputValue()).toBe('100')
-  expect(await page.locator('#y-axis-unit').inputValue()).toBe('%')
+  expect(await page.getByLabel('Minimum', { exact: true }).inputValue()).toBe('0')
+  expect(await page.getByLabel('Maximum', { exact: true }).inputValue()).toBe('100')
+  expect(await page.getByLabel('Unité', { exact: true }).inputValue()).toBe('%')
   expect(await page.getByLabel('Position', { exact: true }).inputValue()).toBe('prefix')
 
   await page.request.delete(`${API_BASE_URL}/api/1/visualizations/${responseBody!.id}/`)
@@ -890,7 +890,7 @@ test('announces the source status, titles its groups by a legend and explains th
   await setupChart(page)
 
   await expect(page.getByTestId('source-status')).toHaveAttribute('role', 'status')
-  for (const name of ['Filtres', 'Contenu', 'Type de graphique', 'Axe X', 'Axe Y']) {
+  for (const name of ['Filtres', 'Contenu', 'Type de visualisation', 'Type de graphique', 'Axe X', 'Axe Y']) {
     await expect(page.getByRole('group', { name, exact: true })).toBeVisible()
   }
   await expect(page.getByTestId('form-panel')).toContainText('Les champs précédés d\'une étoile (*) sont obligatoires.')
@@ -946,22 +946,22 @@ test('the form fields keep their DSFR look', async ({ page }) => {
 
   const formPanel = page.getByTestId('form-panel')
   const fields = [
-    formPanel.locator('#chart-title'),
-    formPanel.locator('#chart-description'),
-    formPanel.locator('#x-axis-type'),
-    formPanel.locator('#x-axis-limit'),
-    formPanel.locator('#y-axis-label'),
+    formPanel.getByLabel('Titre'),
+    formPanel.getByLabel('Description'),
+    formPanel.getByLabel('Type', { exact: true }),
+    formPanel.getByLabel('Nombre de valeurs'),
+    formPanel.getByLabel('Label de l’axe Y'),
     formPanel.getByPlaceholder('Rechercher une colonne à afficher...'),
-    formPanel.locator('#x-axis-sort-combined').getByRole('button').first(),
-    formPanel.locator('label[for="chart-title"]'),
-    formPanel.locator('label[for="x-axis-type"]'),
-    page.locator('#resource-select'),
-    page.locator('label[for="resource-select"]'),
+    formPanel.getByTestId('x-axis-sort').getByRole('button').first(),
+    formPanel.locator('label', { hasText: /^Titre/ }),
+    formPanel.locator('label', { hasText: /^Type$/ }),
+    page.getByLabel('Choix de la ressource'),
+    page.locator('label', { hasText: 'Choix de la ressource' }),
   ]
-  await expect(formPanel.locator('#chart-title')).toHaveClass(/\bfr-input\b/)
-  await expect(formPanel.locator('#chart-description')).toHaveClass(/\bfr-input\b/)
-  await expect(formPanel.locator('#x-axis-type')).toHaveClass(/\bfr-select\b/)
-  await expect(page.locator('#resource-select')).toHaveClass(/\bfr-select\b/)
+  await expect(formPanel.getByLabel('Titre')).toHaveClass(/\bfr-input\b/)
+  await expect(formPanel.getByLabel('Description')).toHaveClass(/\bfr-input\b/)
+  await expect(formPanel.getByLabel('Type', { exact: true })).toHaveClass(/\bfr-select\b/)
+  await expect(page.getByLabel('Choix de la ressource')).toHaveClass(/\bfr-select\b/)
 
   for (const field of fields) {
     const styles = await field.evaluate((element) => {
@@ -978,7 +978,7 @@ test('the form fields keep their DSFR look', async ({ page }) => {
   }
 
   // The DSFR error state: a red underline instead of the default one.
-  const title = formPanel.locator('#chart-title')
+  const title = formPanel.getByLabel('Titre')
   await title.fill('')
   await title.blur()
   await expect(title).toHaveClass(/\bfr-input--error\b/)
@@ -1039,6 +1039,35 @@ test('editing a chart PATCHes the value limit with the x axis', async ({ page })
   }
 })
 
+test('changes the chart type of a saved chart, whose class stays changeable', async ({ page }) => {
+  const chart = await createChart(page.request, { title: `Chart configurator type ${Date.now()}` })
+  try {
+    await mockTabular(page)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
+    await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeEnabled()
+
+    await page.getByTestId('chart-type').getByText('Courbe', { exact: true }).click()
+    await expect(page.getByRole('radio', { name: 'Courbe' })).toBeChecked()
+
+    const responsePromise = page.waitForResponse(response =>
+      response.url().includes(`/api/1/visualizations/${chart.id}/`) && response.request().method() === 'PATCH',
+    )
+    await page.getByRole('button', { name: 'Publier les modifications' }).click()
+    const response = await responsePromise
+    expect(response.status()).toBe(200)
+    const body = response.request().postDataJSON() as { content: { series: Array<{ type: string }> } }
+    expect(body.content.series[0]!.type).toBe('line')
+    await expect(page.getByText('Visualisation mise à jour !')).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeEnabled()
+    await expect(page.getByText('Le type ne peut plus être modifié')).toHaveCount(0)
+  }
+  finally {
+    await deleteVisualization(page.request, chart.id)
+  }
+})
+
 test('changing the x column moves every count series to it', async ({ page }) => {
   const countSerie = { type: 'histogram', column_y: 'année_publication', aggregate_y: 'count', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null } as const
   const chart = await createChart(page.request, {
@@ -1077,7 +1106,7 @@ test('switching datasets clears the selected resource and its form', async ({ pa
   await page.getByPlaceholder('Recherchez un jeu de données...').fill('Base SIRENE')
   await page.getByRole('option', { name: /Base SIRENE/i }).first().click()
 
-  await expect(page.locator('#resource-select')).toHaveValue('')
+  await expect(page.getByLabel('Choix de la ressource')).toHaveValue('')
   await expect(page.getByTestId('form-panel-empty')).toBeVisible()
 })
 
@@ -1127,7 +1156,7 @@ test('the resource choice only lists the resources of the selected dataset', asy
   await page.getByPlaceholder('Recherchez un jeu de données...').fill('Base SIRENE')
   await page.getByRole('option', { name: /Base SIRENE/i }).first().click()
   await expect(page.getByTestId('source-status')).toHaveText('Source à sélectionner')
-  await expect(page.locator(`#resource-select option[value="${RESOURCE_ID}"]`)).toHaveCount(0)
+  await expect(page.getByLabel('Choix de la ressource').locator(`option[value="${RESOURCE_ID}"]`)).toHaveCount(0)
 })
 
 test.describe('when a resource profile cannot be read', () => {
@@ -1247,7 +1276,7 @@ test('ignores a late profile response after changing resources', async ({ page }
   const firstResourceStatus = (await sourceStatus.textContent())!.trim()
   expect(firstResourceStatus).toMatch(/^\d+ colonnes disponibles$/)
   expect(firstResourceStatus).not.toBe('2 colonnes disponibles')
-  const resourceSelect = page.locator('#resource-select')
+  const resourceSelect = page.getByLabel('Choix de la ressource')
 
   try {
     await resourceSelect.selectOption(secondResourceId)
@@ -1310,7 +1339,7 @@ test('chat message is sent with the selected resource and the conversation survi
   await page.getByRole('tab', { name: 'Assistant' }).click()
   await expect(page.getByTestId('assistant-panel')).toBeVisible()
   await expect(page.getByTestId('form-panel')).toBeHidden()
-  await expect(page.locator('#resource-select')).toBeVisible()
+  await expect(page.getByLabel('Choix de la ressource')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Publier la visualisation' })).toBeVisible()
 
   const request = await sendAssistantMessage(page, 'Logements par région en histogramme')
@@ -1370,9 +1399,9 @@ test('a count chart sorted by Y keeps its sort', async ({ page }) => {
 
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
   await expect(page.getByLabel('Nombre de valeurs')).toHaveValue('5')
-  await expect(page.locator('#x-axis-sort-combined .input')).toContainText('Compter - Descendant')
+  await expect(page.getByTestId('x-axis-sort').locator('.input')).toContainText('Compter - Descendant')
 
-  const listbox = page.locator('#x-axis-sort-combined')
+  const listbox = page.getByTestId('x-axis-sort')
   await listbox.click()
   await expect(listbox.getByRole('option', { name: 'Compter - Ascendant' })).toBeVisible()
 })
@@ -1520,11 +1549,11 @@ test.describe('when a chart of several series changes resource', () => {
     await datasetSelect.click()
     await page.getByPlaceholder('Recherchez un jeu de données...').fill('Base SIRENE')
     await page.getByRole('option', { name: /Base SIRENE/i }).first().click()
-    await expect(page.locator('#resource-select')).toHaveValue('')
+    await expect(page.getByLabel('Choix de la ressource')).toHaveValue('')
     await datasetSelect.click()
     await page.getByPlaceholder('Recherchez un jeu de données...').fill('logements sociaux')
     await page.getByRole('option', { name: 'Logements sociaux et bailleurs par région', exact: true }).click()
-    await expect(page.locator('#resource-select')).toHaveValue('')
+    await expect(page.getByLabel('Choix de la ressource')).toHaveValue('')
 
     const secondResourceId = await otherResourceId(page)
     await page.getByLabel('Choix de la ressource').selectOption(secondResourceId)

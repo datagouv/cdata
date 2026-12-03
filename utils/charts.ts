@@ -1,4 +1,5 @@
-import type { ColumnDefinition, DataSeriesForm, TabularAggregateType } from '@datagouv/components-next'
+import { aggregateNeedsColumn, TABULAR_AGGREGATES } from '@datagouv/components-next'
+import type { ColumnDefinition, DataSeriesForm, TabularAggregateType, TranslationFunction } from '@datagouv/components-next'
 
 /**
  * Keep a combined sort value only if it still exists among the available options.
@@ -16,6 +17,22 @@ export type SerieCalculation = TabularAggregateType | 'none'
 
 export function getSerieCalculation(serie: Pick<DataSeriesForm, 'aggregate_y'>): SerieCalculation {
   return serie.aggregate_y || 'none'
+}
+
+export function calculationNeedsColumn(calculation: SerieCalculation): boolean {
+  return calculation === 'none' || aggregateNeedsColumn(calculation)
+}
+
+export function aggregateOptions(t: TranslationFunction, columns: Array<ColumnDefinition>): Array<{ value: TabularAggregateType, label: string, disabled: boolean }> {
+  const noNumberColumn = !columns.some(column => column.type === 'number')
+  const labels: Record<TabularAggregateType, string> = {
+    count: t('Compter les lignes'),
+    sum: t('Somme'),
+    avg: t('Moyenne'),
+    min: t('Minimum'),
+    max: t('Maximum'),
+  }
+  return TABULAR_AGGREGATES.map(value => ({ value, label: labels[value], disabled: aggregateNeedsColumn(value) && noNumberColumn }))
 }
 
 export function getSerieColumnYOptions(calculation: SerieCalculation, columns: Array<ColumnDefinition>): Array<ColumnDefinition> {
