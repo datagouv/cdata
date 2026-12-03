@@ -1,6 +1,7 @@
 import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, indicatorDraftToForm, isChart, toChartApi, toChartForm, toIndicatorApi, toIndicatorForm, toOwnedForm } from '@datagouv/components-next'
 import type { Chart, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
-import type { ChartChanges, VisualizationToolResult } from '~/utils/assistant'
+import { toAssistantVisualization } from '~/utils/assistant'
+import type { AssistantVisualization, ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 import { keepIndicatorColumn } from '~/utils/indicators'
 
 const DEFAULT_LIMIT_WITHOUT_FITTING_COLUMN = 10
@@ -268,11 +269,17 @@ export function switchClass(drafts: VisualizationDrafts, to: VisualizationClass,
   fitDraftToColumns(drafts, columns)
 }
 
+// An empty chart is not sent; an indicator always is, even incomplete: its class makes udata refuse update_chart.
+export function assistantVisualization(drafts: VisualizationDrafts, saved: boolean): AssistantVisualization | null {
+  if (drafts.class === 'Chart' && !isChartShowable(drafts.chart)) return null
+  return toAssistantVisualization(draftForApi(drafts), saved)
+}
+
 function applyChartChanges(chart: ChartForm, changes: ChartChanges) {
   if (changes.title !== undefined) chart.title = changes.title
   if (changes.description !== undefined) chart.description = changes.description
-  if (changes.content?.type !== undefined) chart.chart_type = changes.content.type
-  const y = changes.content?.y_axis
+  if (changes.content.type !== undefined) chart.chart_type = changes.content.type
+  const y = changes.content.y_axis
   if (y) {
     if ('label' in y) chart.y_axis.label = y.label ?? ''
     if ('unit' in y) chart.y_axis.unit = y.unit ?? ''

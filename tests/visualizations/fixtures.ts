@@ -217,3 +217,7 @@ export async function sendAssistantMessage(page: Page, prompt: string) {
   expect(url.searchParams.get('lang')).toBe('fr')
   return request
 }
+
+export function lastReply(page: Page) {
+  return page.getByTestId('assistant-panel').locator('article').last()
+}
