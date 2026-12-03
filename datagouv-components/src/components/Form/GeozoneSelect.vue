@@ -1,7 +1,7 @@
 <template>
-  <!-- Remount when levels change so the initial suggestions are refetched with them -->
+  <!-- Remount when levels or zones change so the initial suggestions are refetched with them -->
   <SearchableSelect
-    :key="levels?.join(',')"
+    :key="`${levels?.join(',')}|${zones?.join(',')}`"
     v-model="model"
     :options="[]"
     :suggest="suggestGeozones"
@@ -30,8 +30,8 @@ import type { SpatialZone } from '../../types/granularity'
 import SearchableSelect from './SearchableSelect.vue'
 
 const props = defineProps<{
-  /** Only suggest zones of these levels (e.g. `['fr:region', 'fr:departement']`). */
   levels?: string[]
+  zones?: string[]
 }>()
 
 // `/api/1/spatial/zone/<id>/` returns a GeoJSON feature (without geometry)
@@ -59,7 +59,7 @@ const { fetching } = useAsyncSelectModelSync({
 async function suggestGeozones(q: string) {
   return await ofetch<SpatialZone[]>('/api/1/spatial/zones/suggest/', {
     baseURL: config.apiBase,
-    query: { q, size: 20, level: props.levels },
+    query: { q, size: 20, level: props.levels, zone: props.zones },
   })
 }
 </script>
