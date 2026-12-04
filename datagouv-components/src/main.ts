@@ -79,6 +79,9 @@ import ObjectStatusBadge from './components/ObjectStatusBadge.vue'
 import OrganizationBadge from './components/OrganizationBadge.vue'
 import OrganizationCard from './components/OrganizationCard.vue'
 import OrganizationTypeBadge from './components/OrganizationTypeBadge.vue'
+import ObjectCardMeta from './components/ObjectCardMeta.vue'
+import ObjectCardMetric from './components/ObjectCardMetric.vue'
+import ObjectCardMetrics from './components/ObjectCardMetrics.vue'
 import ObjectCardOwner from './components/ObjectCardOwner.vue'
 import OrganizationLogo from './components/OrganizationLogo.vue'
 import OrganizationNameWithCertificate from './components/OrganizationNameWithCertificate.vue'
@@ -109,6 +112,7 @@ import TechnicalValue from './components/TechnicalValue.vue'
 import MetadataEmptyValue from './components/MetadataEmptyValue.vue'
 import CodeBlock from './components/CodeBlock.vue'
 import MetadataExtras from './components/MetadataExtras.vue'
+import MetadataSection from './components/DatasetInformation/MetadataSection.vue'
 import TabGroup from './components/Tabs/TabGroup.vue'
 import TabList from './components/Tabs/TabList.vue'
 import TabPanel from './components/Tabs/TabPanel.vue'
@@ -445,6 +449,9 @@ export {
   ResourceExplorer,
   ResourceExplorerSidebar,
   ResourceExplorerViewer,
+  ObjectCardMeta,
+  ObjectCardMetric,
+  ObjectCardMetrics,
   ObjectCardOwner,
   ResourceIcon,
   ResourceSelector,
@@ -460,6 +467,7 @@ export {
   MetadataEmptyValue,
   CodeBlock,
   MetadataExtras,
+  MetadataSection,
   TabGroup,
   TabList,
   TabPanel,

@@ -44,6 +44,11 @@
           to="/design/metadata"
         />
         <AdminSidebarLink
+          :icon="RiLineChartLine"
+          :label="$t('Page d’un graphique')"
+          to="/design/chart-page"
+        />
+        <AdminSidebarLink
           :icon="RiFileSearchLine"
           :label="$t('Recherche de jeux de données')"
           to="/design/dataset-search"
