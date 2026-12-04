@@ -7,6 +7,10 @@ import type { OrgPage, OrgPageContent, ProtoOrganizationRef } from './types'
 // Clé propre à cette branche : les données des autres prototypes, de forme différente, ne sont pas relues.
 const STORAGE_KEY = 'proto-pages-v1'
 
+// Empreinte des données de démo : quand elles changent (nouveau scénario, nouveaux blocs), les modifications
+// gardées dans un navigateur ne sont plus relues, pour que chacun voie la même démonstration.
+const FIXTURE_VERSION = String([...JSON.stringify(pagesFixture)].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) | 0, 0))
+
 // Organisations du scénario, proposées dans « Je suis membre de… »
 export const PROTO_ORGANIZATIONS: Array<ProtoOrganizationRef> = [
   { id: '54da1f52c751df59f7467389', slug: 'grand-poitiers-open-data', name: 'Grand Poitiers Open Data' },
@@ -48,8 +52,9 @@ export function usePrototypeStore() {
     restored.value = true
     onNuxtReady(() => {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY)
-        if (saved) state.value = JSON.parse(saved)
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+        // Les modifications enregistrées avant un changement des données de démo sont abandonnées
+        if (saved?.fixture === FIXTURE_VERSION && saved.state) state.value = saved.state
       }
       catch {
         // stockage indisponible : on garde les fixtures
@@ -58,7 +63,7 @@ export function usePrototypeStore() {
       // Portée détachée : la sauvegarde survit au démontage du composant qui a ouvert le store.
       effectScope(true).run(() => watch(state, (value) => {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ fixture: FIXTURE_VERSION, state: value }))
         }
         catch {
           // stockage indisponible : les modifications restent en mémoire
