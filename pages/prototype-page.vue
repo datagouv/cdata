@@ -1,5 +1,5 @@
 <!-- PROTOTYPE pages-playlists : page d’organisation, page à part entière (P2.5, P5, RG-3, RG-4, RG-10).
-     Hors de la page d’organisation (ni en-tête ni onglets), sur le modèle des pages éditoriales (PostView, mode avec en-tête).
+     Hors de la page d’organisation (ni en-tête ni onglets), en page pleine comme les pages éditoriales (PostView).
      Les membres modifient le contenu sur la page elle-même, comme la présentation d’organisation :
      bascule « Modifier / Prévisualiser », barre de sauvegarde avec l’interrupteur de publication.
      Le titre, l’URL et la description se modifient dans les paramètres de la page (administration simulée), comme pour un article. -->
@@ -18,9 +18,91 @@
       </h1>
     </div>
     <div v-else>
-      <div class="container">
-        <div class="flex flex-wrap items-center gap-x-4">
-          <Breadcrumb class="flex-1">
+      <!-- Commandes et états vus des seuls membres (RG-2), au-dessus de la page, comme la présentation d’organisation -->
+      <div
+        v-if="isMember"
+        class="container pt-5"
+      >
+        <div class="flex flex-wrap items-center justify-end gap-2 mb-4">
+          <SegmentedControl
+            v-model="mode"
+            data-testid="page-mode-switch"
+            :options="[
+              { value: 'edit', label: $t('Modifier'), icon: RiEditLine },
+              { value: 'preview', label: $t('Prévisualiser'), icon: RiEyeLine },
+            ]"
+          />
+          <BrandedButton
+            size="xs"
+            color="secondary"
+            :icon="RiSettings3Line"
+            :href="settingsUrl"
+          >
+            {{ $t('Paramètres') }}
+          </BrandedButton>
+        </div>
+        <!-- Publication refusée (RG-10), brouillon de version (RG-4), brouillon (RG-3) -->
+        <SimpleBanner
+          v-if="publishError"
+          type="warning"
+          class="mb-4"
+        >
+          <p class="mb-2">
+            {{ publishError }}
+          </p>
+          <BrandedButton
+            size="xs"
+            color="secondary"
+            :href="settingsUrl"
+          >
+            {{ $t('Ouvrir les paramètres') }}
+          </BrandedButton>
+        </SimpleBanner>
+        <SimpleBanner
+          v-if="page.published && page.draft"
+          type="warning"
+          class="mb-4"
+        >
+          <p class="font-bold mb-1">
+            {{ $t('Modifications non publiées') }}
+          </p>
+          <p class="mb-3 text-sm">
+            {{ $t('Vous voyez vos modifications. Les visiteurs voient toujours la version en ligne, publiée le {date}. Pour la remplacer, activez « Publier les modifications » dans la barre du bas, puis sauvegardez.', { date: formatDate(page.published) }) }}
+          </p>
+          <BrandedButton
+            size="xs"
+            color="secondary"
+            @click="discard"
+          >
+            {{ $t('Abandonner les modifications') }}
+          </BrandedButton>
+        </SimpleBanner>
+        <SimpleBanner
+          v-else-if="!page.published"
+          type="gray"
+          class="mb-4"
+        >
+          {{ isEditing
+            ? $t('Brouillon : seuls les membres de l’organisation voient cette page. Pour la publier, activez « Publier la page » dans la barre du bas, puis sauvegardez.')
+            : $t('Brouillon : seuls les membres de l’organisation voient cette page. Pour la publier, cliquez sur « Modifier », activez « Publier la page » dans la barre du bas, puis sauvegardez.') }}
+        </SimpleBanner>
+      </div>
+
+      <!-- Page pleine, comme les pages éditoriales (PostView) : pas d’en-tête, le fil d’Ariane sur la première section,
+           le premier bloc titre est le titre de la page (h1).
+           RG-11, écart : mêmes exclusions que la présentation d’organisation (pas de sections colorées). -->
+      <EditoBlocs
+        :key="`${page.id}-${version}`"
+        :blocs="content.blocs"
+        :editable="isMember"
+        hide-edit-button
+        untitled
+        for-organization
+        :empty-cta-label="isMember ? $t('Composer la page') : undefined"
+        :on-save="onSave"
+      >
+        <template #breadcrumb>
+          <Breadcrumb>
             <BreadcrumbItem to="/">
               {{ $t('Accueil') }}
             </BreadcrumbItem>
@@ -35,155 +117,36 @@
             </BreadcrumbItem>
             <BreadcrumbItem>{{ content.name }}</BreadcrumbItem>
           </Breadcrumb>
-
-          <!-- Comme la présentation d’organisation, réservé aux membres (RG-2) -->
-          <div
-            v-if="isMember"
-            class="flex flex-wrap items-center gap-2"
+        </template>
+        <template #save-extra>
+          <!-- P2.4 : publication depuis la barre de sauvegarde, comme la présentation d’organisation -->
+          <ToggleSwitch
+            v-model="wantPublished"
+            :label="page.published ? $t('Publier les modifications') : $t('Publier la page')"
+            :label-true="page.published ? $t('Remplaceront la version en ligne') : $t('Sera publiée')"
+            :label-false="page.published ? $t('Resteront non publiées') : $t('Restera en brouillon')"
+          />
+        </template>
+        <template #empty>
+          <img
+            src="/illustrations/journal.svg"
+            class="h-20"
+            alt=""
           >
-            <SegmentedControl
-              v-model="mode"
-              data-testid="page-mode-switch"
-              :options="[
-                { value: 'edit', label: $t('Modifier'), icon: RiEditLine },
-                { value: 'preview', label: $t('Prévisualiser'), icon: RiEyeLine },
-              ]"
-            />
-            <BrandedButton
-              size="xs"
-              color="secondary"
-              :icon="RiSettings3Line"
-              :href="settingsUrl"
-            >
-              {{ $t('Paramètres') }}
-            </BrandedButton>
-          </div>
-        </div>
-      </div>
-
-      <div class="mb-24">
-        <div class="container">
-          <!-- États vus des seuls membres : brouillon (RG-3), brouillon de version (RG-4), publication refusée (RG-10) -->
-          <template v-if="isMember">
-            <SimpleBanner
-              v-if="publishError"
-              type="warning"
-              class="mb-6"
-            >
-              <p class="mb-2">
-                {{ publishError }}
-              </p>
-              <BrandedButton
-                size="xs"
-                color="secondary"
-                :href="settingsUrl"
-              >
-                {{ $t('Ouvrir les paramètres') }}
-              </BrandedButton>
-            </SimpleBanner>
-            <SimpleBanner
-              v-if="page.published && page.draft"
-              type="warning"
-              class="mb-6"
-            >
-              <p class="font-bold mb-1">
-                {{ $t('Modifications non publiées') }}
-              </p>
-              <p class="mb-3 text-sm">
-                {{ $t('Vous voyez vos modifications. Les visiteurs voient toujours la version en ligne, publiée le {date}. Pour la remplacer, activez « Publier les modifications » dans la barre du bas, puis sauvegardez.', { date: formatDate(page.published) }) }}
-              </p>
-              <BrandedButton
-                size="xs"
-                color="secondary"
-                @click="discard"
-              >
-                {{ $t('Abandonner les modifications') }}
-              </BrandedButton>
-            </SimpleBanner>
-            <SimpleBanner
-              v-else-if="!page.published"
-              type="gray"
-              class="mb-6"
-            >
-              {{ $t('Brouillon : seuls les membres de l’organisation voient cette page. Pour la publier, cliquez sur « Modifier », activez « Publier la page » dans la barre du bas, puis sauvegardez.') }}
-            </SimpleBanner>
-          </template>
-
-          <!-- En-tête des pages éditoriales (PostView) -->
-          <div class="max-w-4xl">
-            <h1 class="text-4.5xl font-extrabold text-gray-title mb-0">
-              {{ content.name }}
-            </h1>
-            <TranslationT
-              v-if="page.published"
-              tag="p"
-              class="text-xs mt-2 mb-0"
-              keypath="Publiée par {organization} le {date}"
-            >
-              <template #organization>
-                <NuxtLink :to="`/organizations/${organization.slug}`">{{ organization.name }}</NuxtLink>
-              </template>
-              <template #date>
-                <FormattedDate :date="page.published" />
-              </template>
-            </TranslationT>
-            <p
-              v-else
-              class="text-xs mt-2 mb-0"
-            >
-              {{ $t('Pas encore publiée') }}
-            </p>
-            <p
-              v-if="content.headline"
-              class="mt-4 mb-6"
-            >
-              {{ content.headline }}
-            </p>
-          </div>
-        </div>
-
-        <div class="pt-24">
-          <!-- RG-11, écart : mêmes exclusions que la présentation d’organisation (pas de sections colorées) -->
-          <EditoBlocs
-            :key="`${page.id}-${version}`"
-            :blocs="content.blocs"
-            :editable="isMember"
-            hide-edit-button
-            for-organization
-            :empty-cta-label="isMember ? $t('Composer la page') : undefined"
-            :on-save="onSave"
-          >
-            <template #save-extra>
-              <!-- P2.4 : publication depuis la barre de sauvegarde, comme la présentation d’organisation -->
-              <ToggleSwitch
-                v-model="wantPublished"
-                :label="page.published ? $t('Publier les modifications') : $t('Publier la page')"
-                :label-true="page.published ? $t('Remplaceront la version en ligne') : $t('Sera publiée')"
-                :label-false="page.published ? $t('Resteront non publiées') : $t('Restera en brouillon')"
-              />
-            </template>
-            <template #empty>
-              <img
-                src="/illustrations/journal.svg"
-                class="h-20"
-                alt=""
-              >
-              <p class="fr-text--bold fr-my-3v">
-                {{ $t('Composez votre page') }}
-              </p>
-              <p class="text-sm text-gray-medium mb-4 max-w-prose text-pretty">
-                {{ $t('Ajoutez des blocs de texte, des liens, des images ou des jeux de données. La page ne sera visible par le public qu’une fois publiée.') }}
-              </p>
-            </template>
-          </EditoBlocs>
-        </div>
-      </div>
+          <p class="fr-text--bold fr-my-3v">
+            {{ $t('Composez votre page') }}
+          </p>
+          <p class="text-sm text-gray-medium mb-4 max-w-prose text-pretty">
+            {{ $t('Commencez par un bloc titre : il sera le titre de la page. Ajoutez ensuite des blocs de texte, des liens, des images ou des jeux de données.') }}
+          </p>
+        </template>
+      </EditoBlocs>
     </div>
   </ClientOnly>
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, FormattedDate, SegmentedControl, SimpleBanner, TranslationT, useFormatDate } from '@datagouv/components-next'
+import { BrandedButton, SegmentedControl, SimpleBanner, useFormatDate } from '@datagouv/components-next'
 import { RiEditLine, RiEyeLine, RiSettings3Line } from '@remixicon/vue'
 import { toast } from 'vue-sonner'
 import Breadcrumb from '~/components/Breadcrumb/Breadcrumb.vue'
@@ -215,8 +178,8 @@ const page = computed(() => {
 })
 // Membres : dernière version enregistrée (le brouillon de version s’il existe), comme l’aperçu de la présentation
 const content = computed(() => {
-  if (!page.value) return { name: '', slug: '', headline: '', blocs: [] }
-  return isMember.value ? store.pageContent(page.value) : { name: page.value.name, slug: page.value.slug, headline: page.value.headline, blocs: page.value.blocs }
+  if (!page.value) return { name: '', slug: '', headline: '', image: null, blocs: [] }
+  return isMember.value ? store.pageContent(page.value) : { name: page.value.name, slug: page.value.slug, headline: page.value.headline, image: page.value.image ?? null, blocs: page.value.blocs }
 })
 const settingsUrl = computed(() => page.value ? `/prototype/organizations/${page.value.organization.id}/pages/${page.value.id}` : '')
 

@@ -73,7 +73,7 @@ export function usePrototypeStore() {
   }
 
   function pageContent(page: OrgPage): OrgPageContent {
-    return clone(page.draft ?? { name: page.name, slug: page.slug, headline: page.headline, blocs: page.blocs })
+    return clone(page.draft ?? { name: page.name, slug: page.slug, headline: page.headline, image: page.image ?? null, blocs: page.blocs })
   }
 
   function updatePage(id: string, change: (page: OrgPage) => Partial<OrgPage>) {

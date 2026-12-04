@@ -150,7 +150,7 @@ const page = computed(() => store.getPageById(route.params.id as string))
 const listUrl = computed(() => `/prototype/organizations/${route.params.oid}/pages`)
 const pageUrl = computed(() => page.value ? `/organizations/${page.value.organization.slug}/pages/${page.value.slug}` : '')
 
-const content = ref<OrgPageContent>({ name: '', slug: '', headline: '', blocs: [] })
+const content = ref<OrgPageContent>({ name: '', slug: '', headline: '', image: null, blocs: [] })
 const errors = ref<PageErrors>({})
 // Change à chaque rechargement du contenu, pour repartir d’une copie fraîche dans le formulaire
 const version = ref(0)

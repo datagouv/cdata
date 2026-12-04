@@ -4,6 +4,7 @@
     "slug": "elections-municipales-sur-notre-territoire",
     "name": "Les élections municipales sur notre territoire",
     "headline": "Résultats, candidatures et chiffres clés des élections municipales à Poitiers et dans les 40 communes de Grand Poitiers.",
+    "image": "/illustrations/_elected.svg",
     "kind": "page",
     "body_type": "blocs",
     "organization": {
@@ -21,6 +22,13 @@
         "id": "proto-section-1",
         "color": null,
         "blocs": [
+          {
+            "class": "TitleBloc",
+            "id": "proto-bloc-titre",
+            "width": null,
+            "title": "Les élections municipales sur notre territoire",
+            "subtitle": "Résultats, candidatures et chiffres clés des élections municipales à Poitiers et dans les 40 communes de Grand Poitiers."
+          },
           {
             "class": "MarkdownBloc",
             "id": "proto-bloc-texte",

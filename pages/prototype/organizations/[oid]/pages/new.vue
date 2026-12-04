@@ -34,7 +34,7 @@
       />
       <div class="flex flex-wrap items-center justify-end gap-4">
         <p class="text-sm text-gray-medium m-0">
-          {{ $t('La page sera créée en brouillon : vous ajouterez ensuite ses blocs.') }}
+          {{ $t('La page sera créée en brouillon, avec son titre en tête : vous ajouterez ensuite ses blocs.') }}
         </p>
         <BrandedButton type="submit">
           {{ $t('Créer la page') }}
@@ -47,6 +47,7 @@
 <script setup lang="ts">
 import { BrandedButton, SimpleBanner } from '@datagouv/components-next'
 import { toast } from 'vue-sonner'
+import { v4 as uuidv4 } from 'uuid'
 import Breadcrumb from '~/components/Breadcrumb/Breadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ProtoPageMetaForm from '~/prototype/components/ProtoPageMetaForm.vue'
@@ -61,7 +62,7 @@ const store = usePrototypeStore()
 const organization = computed(() => findProtoOrganization(route.params.oid as string))
 const isMember = computed(() => store.isMemberOf(route.params.oid as string))
 
-const content = ref<OrgPageContent>({ name: '', slug: '', headline: '', blocs: [] })
+const content = ref<OrgPageContent>({ name: '', slug: '', headline: '', image: null, blocs: [] })
 const errors = ref<PageErrors>({})
 
 function create() {
@@ -69,7 +70,11 @@ function create() {
   if (!org) return
   errors.value = checkPage(content.value, { forPublish: false }, { t, isSlugTaken: slug => store.isPageSlugTaken(org.id, slug) })
   if (Object.keys(errors.value).length) return
-  const page = store.createPage(org, cleanPage(content.value))
+  // Page pleine, comme les pages éditoriales : le premier bloc titre est le titre de la page.
+  // La page naît avec une section qui le porte, reprenant le titre et l’entête saisis.
+  const cleaned = cleanPage(content.value)
+  const firstSection = { class: 'SectionBloc', id: uuidv4(), color: null, blocs: [{ class: 'TitleBloc', id: uuidv4(), width: null, title: cleaned.name, subtitle: cleaned.headline || null }] }
+  const page = store.createPage(org, { ...cleaned, blocs: [firstSection] as unknown as OrgPageContent['blocs'] })
   toast.success(t('Page « {name} » créée en brouillon.', { name: page.name }))
   // Comme une présentation pas encore configurée : on arrive directement dans l’édition
   navigateTo(`/organizations/${org.slug}/pages/${page.slug}?edit=true`)

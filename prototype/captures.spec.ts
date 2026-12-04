@@ -5,6 +5,8 @@ const CAPTURES = 'docs/prototype/captures'
 const POITIERS = '54da1f52c751df59f7467389'
 const PUBLIC_URL = '/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire'
 const SETTINGS_URL = `/prototype/organizations/${POITIERS}/pages/proto-page-municipales-poitiers`
+// Image d’exemple pour la couverture, prise dans le dépôt
+const COVER = 'public/nuxt_images/senatoriales.png'
 
 async function capture(page: Page, name: string) {
   // Une capture pleine page prise après un défilement laisse un blanc en haut.
@@ -122,7 +124,9 @@ test('08 création d’une page : titre, URL, description (P2.1-4, RG-10, CL-7)'
   await page.keyboard.press('Tab')
   await page.getByRole('button', { name: 'Créer la page' }).click()
   await expect(page).toHaveURL(/\/organizations\/grand-poitiers-open-data\/pages\/elections-municipales-2026\?edit=true$/)
-  await expect(page.getByText('Composez votre page')).toBeVisible()
+  // Page pleine : elle naît avec son titre en premier bloc, qui sert de titre de page
+  await expect(page.getByTestId('bloc-TitleBloc')).toHaveCount(1)
+  await expect(page.getByTestId('bloc-TitleBloc').getByRole('textbox').first()).toHaveText('Les élections municipales sur notre territoire')
   await expect(page.getByText(/^Brouillon : seuls les membres/)).toBeVisible()
   await addTitleBloc(page)
 
@@ -141,6 +145,9 @@ test('08 création d’une page : titre, URL, description (P2.1-4, RG-10, CL-7)'
   await expect(page.getByRole('heading', { name: 'Paramètres de la page', level: 1 })).toBeVisible()
   await page.getByRole('textbox', { name: /^Description/ }).fill('Résultats et candidatures des municipales 2026 dans les communes de Grand Poitiers.')
   await page.keyboard.press('Tab')
+  // Couverture, comme un article : affichée dans la carte de l’onglet « Pages »
+  await page.locator('input[type="file"]').setInputFiles(COVER)
+  await expect(page.getByRole('button', { name: 'Retirer la couverture' })).toBeVisible()
   await capture(page, '08-parametres-page')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
 
@@ -149,7 +156,8 @@ test('08 création d’une page : titre, URL, description (P2.1-4, RG-10, CL-7)'
   await expect(page.locator('[data-blocs-save-bar]')).toBeVisible()
   await page.getByRole('switch', { name: 'Publier la page' }).click()
   await page.getByRole('button', { name: 'Sauvegarder' }).click()
-  await expect(page.getByText(/^Publiée par Grand Poitiers Open Data le/)).toBeVisible()
+  await expect(page.locator('[data-blocs-save-bar]')).toHaveCount(0)
+  await expect(page.getByText(/^Brouillon : seuls les membres/)).toHaveCount(0)
 
   await page.goto(`/prototype/organizations/${POITIERS}/pages`)
   await expect(page.getByRole('row', { name: /Les élections municipales sur notre territoire.*Publiée/ })).toHaveCount(2)
@@ -161,11 +169,13 @@ test('09 page publique d’une collectivité (P2.5, P3.1)', async ({ page }) => 
   await page.goto('/organizations/grand-poitiers-open-data/pages')
   await expect(page.getByRole('link', { name: /^Pages/ })).toBeVisible()
   await expect(page.getByText('1 page', { exact: true })).toBeVisible()
+  // La carte montre la couverture de la page
+  await expect(page.locator('article img[src="/illustrations/_elected.svg"]')).toBeVisible()
   await page.waitForLoadState('networkidle')
   await capture(page, '09-onglet-pages')
   await page.getByRole('link', { name: 'Les élections municipales sur notre territoire' }).click()
 
-  // Page à part entière : ni l’en-tête ni les onglets de l’organisation
+  // Page à part entière, en page pleine : ni l’en-tête ni les onglets de l’organisation ; le premier bloc titre est le titre de la page
   await expect(page).toHaveURL(/\/organizations\/grand-poitiers-open-data\/pages\/elections-municipales-sur-notre-territoire$/)
   await expect(page.getByRole('heading', { name: 'Les élections municipales sur notre territoire', level: 1 })).toBeVisible()
   await expect(page.getByRole('link', { name: /^Jeux de données/ })).toHaveCount(0)
@@ -215,8 +225,8 @@ test('10 états d’une page : brouillon de version, aperçu, dépublier, suppri
   await addTitleBloc(page)
   await page.getByRole('button', { name: 'Sauvegarder' }).click()
   await expect(page.getByText('Modifications non publiées', { exact: true })).toBeVisible()
-  // Aperçu : les membres voient la dernière version enregistrée
-  await expect(page.getByTestId('bloc-TitleBloc')).toHaveCount(1)
+  // Aperçu : les membres voient la dernière version enregistrée (le titre de la page, plus le nouveau)
+  await expect(page.getByTestId('bloc-TitleBloc')).toHaveCount(2)
   await page.getByRole('button', { name: 'Close toast' }).click()
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   await captureTop(page, '10-brouillon-de-version-page')
@@ -225,7 +235,7 @@ test('10 états d’une page : brouillon de version, aperçu, dépublier, suppri
   await becomeVisitor(page)
   await page.goto(PUBLIC_URL)
   await expect(page.getByRole('heading', { name: 'Les élections municipales sur notre territoire', level: 1 })).toBeVisible()
-  await expect(page.getByTestId('bloc-TitleBloc')).toHaveCount(0)
+  await expect(page.getByTestId('bloc-TitleBloc')).toHaveCount(1)
 
   // Liste : publiée avec modifications
   await becomeMemberOf(page, 'Grand Poitiers Open Data')
@@ -236,7 +246,7 @@ test('10 états d’une page : brouillon de version, aperçu, dépublier, suppri
   await page.goto(PUBLIC_URL)
   await page.getByRole('button', { name: 'Abandonner les modifications' }).click()
   await expect(page.getByText('Modifications non publiées', { exact: true })).toHaveCount(0)
-  await expect(page.getByTestId('bloc-TitleBloc')).toHaveCount(0)
+  await expect(page.getByTestId('bloc-TitleBloc')).toHaveCount(1)
 
   // P5.3 : dépublier, depuis les paramètres ; la page disparaît pour les visiteurs
   await page.goto(SETTINGS_URL)

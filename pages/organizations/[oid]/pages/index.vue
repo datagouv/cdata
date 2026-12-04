@@ -38,10 +38,10 @@ const props = defineProps<{
 const store = usePrototypeStore()
 
 // Vue visiteur : pages publiées seulement, la plus récente d’abord (RG-5).
-// Une page d’organisation a la forme d’un Post : la carte lit son titre, son adresse, sa description et sa date de publication.
+// Une page d’organisation a la forme d’un Post : la carte lit son titre, son adresse, sa couverture, son entête et sa date de publication.
 const pages = computed(() => store.listPages(props.organization.id).map(page => ({
   ...page,
   page: `/organizations/${props.organization.slug}/pages/${page.slug}`,
-  image: null,
+  image: page.image ?? null,
 }) as unknown as Post))
 </script>

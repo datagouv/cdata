@@ -12,6 +12,8 @@ export type OrgPageContent = {
   name: string
   slug: string
   headline: string
+  // Couverture, comme celle d’un article : affichée dans la carte de l’onglet « Pages »
+  image: string | null
   blocs: Array<PageBloc>
 }
 
