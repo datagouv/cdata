@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
-  testMatch: /captures\.spec\.ts/,
+  testMatch: /(captures|issue)\.spec\.ts/,
   timeout: 90_000,
   workers: 1,
   reporter: 'list',
