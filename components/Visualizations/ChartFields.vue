@@ -130,11 +130,16 @@
           </select>
         </div>
 
-        <div v-if="calculationNeedsColumn(getSerieCalculation(serie))">
+        <div
+          v-if="calculationNeedsColumn(getSerieCalculation(serie))"
+          :ref="(field) => setColumnYField(index, field)"
+        >
           <SearchableSelect
             :model-value="columnValue(serie.column_y, columns)"
             :label="$t('Colonne Y')"
             :placeholder="$t('Rechercher une colonne Y...')"
+            :error-text="serieLacksColumnY(serie) ? columnYError : undefined"
+            :required="true"
             :options="getSerieColumnYOptions(getSerieCalculation(serie), columns)"
             :display-value="(opt: ColumnDefinition) => opt.name"
             :get-option-id="(opt: ColumnDefinition) => opt.name"
@@ -225,11 +230,11 @@ import type { ChartForm, ColumnDefinition, CombinedSort } from '@datagouv/compon
 import { CHART_PAGE_SIZE, Listbox, SearchableSelect, buildTypeConfig, useTranslation } from '@datagouv/components-next'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine } from '@remixicon/vue'
-import type { Component } from 'vue'
+import type { Component, ComponentPublicInstance } from 'vue'
 import { computed, useId, watch } from 'vue'
 import type { ResourceProfile } from './useResourceProfiles'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieLacksColumnY } from '~/utils/charts'
 import type { SerieCalculation } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
 import { setColumnX } from '~/utils/visualizationDrafts'
@@ -250,6 +255,7 @@ const form = defineModel<ChartForm>({ required: true })
 const props = defineProps<{
   profiles: Record<string, ResourceProfile>
   columns: Array<ColumnDefinition>
+  columnYError?: string
 }>()
 
 const { t } = useTranslation()
@@ -261,6 +267,12 @@ const calculationId = useId()
 const yLabelId = useId()
 const yMinId = useId()
 const yMaxId = useId()
+
+const columnYFields: Array<HTMLElement | null> = []
+
+function setColumnYField(index: number, field: Element | ComponentPublicInstance | null) {
+  columnYFields[index] = field instanceof HTMLElement ? field : null
+}
 
 // From every resource of the chart: one created through the API may read several.
 const xAxisColumnOptions = computed<Array<ColumnDefinition>>(() =>
@@ -328,6 +340,15 @@ function formatColumnLabel(opt: { column: string, label: string } | null): strin
   if (!opt) return ''
   return `${opt.column}${opt.column ? ' - ' : ''}${opt.label}`
 }
+
+function focusColumnY() {
+  const field = columnYFields[form.value.series.findIndex(serieLacksColumnY)]
+  field?.querySelector('input')?.focus()
+  // Focus alone scrolls to the input, leaving its error below it out of view.
+  field?.scrollIntoView({ block: 'nearest' })
+}
+
+defineExpose({ focusColumnY })
 
 watch(
   sortOptions,
