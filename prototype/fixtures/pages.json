@@ -1,0 +1,714 @@
+[
+  {
+    "id": "proto-page-municipales-poitiers",
+    "slug": "elections-municipales-sur-notre-territoire",
+    "name": "Les élections municipales sur notre territoire",
+    "headline": "Résultats, candidatures et chiffres clés des élections municipales à Poitiers et dans les 40 communes de Grand Poitiers.",
+    "image": "/illustrations/_elected.svg",
+    "kind": "page",
+    "body_type": "blocs",
+    "organization": {
+      "id": "54da1f52c751df59f7467389",
+      "slug": "grand-poitiers-open-data",
+      "name": "Grand Poitiers Open Data"
+    },
+    "created_at": "2026-11-23T09:00:00+00:00",
+    "last_modified": "2026-11-24T16:00:00+00:00",
+    "published": "2026-11-24T16:00:00+00:00",
+    "draft": null,
+    "blocs": [
+      {
+        "class": "SectionBloc",
+        "id": "proto-section-1",
+        "color": null,
+        "blocs": [
+          {
+            "class": "TitleBloc",
+            "id": "proto-bloc-titre",
+            "width": null,
+            "title": "Les élections municipales sur notre territoire",
+            "subtitle": "Résultats, candidatures et chiffres clés des élections municipales à Poitiers et dans les 40 communes de Grand Poitiers."
+          },
+          {
+            "class": "MarkdownBloc",
+            "id": "proto-bloc-texte",
+            "width": null,
+            "content": "Les élections municipales désignent les conseillers municipaux de chaque commune, et avec eux les élus qui siègent au conseil communautaire de Grand Poitiers.\n\nNous rassemblons ici les données officielles publiées par le ministère de l’Intérieur et l’Insee. Elles couvrent toute la France : filtrez-les sur le code de votre commune pour retrouver les résultats de votre bureau de vote."
+          },
+          {
+            "class": "DatasetBloc",
+            "id": "proto-bloc-jeu-1",
+            "width": "1/2",
+            "dataset": {
+              "id": "69b82a7de5d58cc06ad35ce0",
+              "title": "Elections municipales 2026 - Résultats du premier tour",
+              "acronym": null,
+              "slug": "elections-municipales-2026-resultats-du-premier-tour",
+              "description": "Résultats du premier tour des élections municipales, communautaires et d'arrondissements du 15 mars 2026.\n\nChaque type de scrutin (municipales France entière, municipales Polynésie Françaises et élections des arrondissements de Paris Lyon et Marseille) est décliné en trois fichiers :\n\n* Liste des élus au premier tour ;\n\n* Résultats à l'échelle de la commune ou du secteur ;\n\n* Résultats à l'échelle de la commune ou du secteur avec le détail des bureaux de vote.\n\nCes données sont publiées sous réserve :\n\n* des recours formés devant le tribunal administratif ;\n\n* d'éventuelles rectifications (erreurs matérielles, utilisation par les candidats de leur droit de rectification des données personnelles les concernant).\n\nMise à jour le 20 mars 2026\n",
+              "description_short": "Résultats du premier tour des élections municipales, communautaires et d'arrondissement à Paris, Lyon et Marseille pour 2026, incluant les élus, résultats par commune et détails par bureau de vote.",
+              "created_at": "2026-03-16T16:06:21.181000+00:00",
+              "last_modified": "2026-03-20T16:44:50.510000+00:00",
+              "deleted": null,
+              "private": false,
+              "tags": [
+                "conseil-municipal",
+                "election",
+                "elections-municipales",
+                "elus-municipaux",
+                "municipales"
+              ],
+              "badges": [],
+              "resources": {
+                "rel": "subsection",
+                "href": "https://www.data.gouv.fr/api/2/datasets/69b82a7de5d58cc06ad35ce0/resources/?page=1&page_size=50",
+                "type": "GET",
+                "total": 9
+              },
+              "community_resources": {
+                "rel": "subsection",
+                "href": "https://www.data.gouv.fr/api/1/datasets/community_resources/?dataset=69b82a7de5d58cc06ad35ce0&page=1&page_size=50",
+                "type": "GET",
+                "total": 2
+              },
+              "frequency": "punctual",
+              "frequency_date": null,
+              "extras": {
+                "publish_source": "data.gouv.fr:new"
+              },
+              "metrics": {
+                "discussions": 5,
+                "discussions_open": 5,
+                "reuses": 28,
+                "reuses_by_months": {
+                  "2025-11": 0,
+                  "2025-12": 0,
+                  "2026-01": 0,
+                  "2026-02": 1,
+                  "2026-03": 7,
+                  "2026-04": 6,
+                  "2026-05": 0,
+                  "2026-06": 1,
+                  "2026-07": 1,
+                  "2026-08": 1,
+                  "2026-09": 1,
+                  "2026-10": 0,
+                  "2026-11": 10
+                },
+                "dataservices": 1,
+                "followers": 1,
+                "followers_by_months": {
+                  "2025-03": 0,
+                  "2025-04": 0,
+                  "2025-05": 0,
+                  "2025-06": 0,
+                  "2025-07": 0,
+                  "2025-08": 0,
+                  "2025-09": 0,
+                  "2025-10": 0,
+                  "2025-11": 0,
+                  "2025-12": 0,
+                  "2026-01": 0,
+                  "2026-02": 0,
+                  "2026-03": 0
+                },
+                "views": 47624,
+                "resources_downloads": 58700
+              },
+              "organization": {
+                "badges": [
+                  {
+                    "kind": "public-service"
+                  },
+                  {
+                    "kind": "certified"
+                  }
+                ],
+                "name": "Ministère de l'intérieur",
+                "acronym": "MI",
+                "slug": "ministere-de-linterieur",
+                "logo": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/e1/27853c13394328b06c071c7953856a.jpg",
+                "logo_thumbnail": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/e1/27853c13394328b06c071c7953856a-100.jpg",
+                "page": "https://www.data.gouv.fr/organizations/ministere-de-linterieur",
+                "permissions": {
+                  "edit": false,
+                  "delete": false,
+                  "members": false,
+                  "harvest": false,
+                  "private": false
+                },
+                "uri": "https://www.data.gouv.fr/api/1/organizations/ministere-de-linterieur/",
+                "id": "534fff91a3a7292c64a77f53",
+                "class": "Organization"
+              },
+              "owner": null,
+              "temporal_coverage": {
+                "start": "2026-03-15",
+                "end": "2026-03-15"
+              },
+              "spatial": {
+                "geom": null,
+                "zones": [
+                  "country:fr"
+                ],
+                "granularity": "fr:commune"
+              },
+              "license": "lov2",
+              "access_type": "open",
+              "access_audiences": [],
+              "access_type_reason_category": null,
+              "access_type_reason": null,
+              "authorization_request_url": null,
+              "uri": "https://www.data.gouv.fr/api/1/datasets/elections-municipales-2026-resultats-du-premier-tour/",
+              "page": "https://www.data.gouv.fr/datasets/elections-municipales-2026-resultats-du-premier-tour",
+              "last_update": "2026-03-20T16:44:22.922000+00:00",
+              "archived": null,
+              "doi": null,
+              "quality": {
+                "license": true,
+                "temporal_coverage": true,
+                "spatial": true,
+                "update_frequency": true,
+                "dataset_description_quality": true,
+                "has_resources": true,
+                "has_open_format": true,
+                "all_resources_available": true,
+                "resources_documentation": true,
+                "update_fulfilled_in_time": true,
+                "score": 1.0
+              },
+              "harvest": null,
+              "geopf": null,
+              "internal": {
+                "created_at_internal": "2026-03-16T16:06:21.181000+00:00",
+                "last_modified_internal": "2026-03-20T16:44:50.510000+00:00"
+              },
+              "contact_points": [],
+              "featured": false,
+              "permissions": {
+                "delete": false,
+                "edit": false,
+                "edit_resources": false
+              }
+            }
+          },
+          {
+            "class": "DatasetBloc",
+            "id": "proto-bloc-jeu-2",
+            "width": "1/2",
+            "dataset": {
+              "id": "69c17fed9f18c7781fd11a14",
+              "title": "Elections municipales 2026 - Résultats du second tour ",
+              "acronym": null,
+              "slug": "elections-municipales-2026-resultats-du-second-tour",
+              "description": "Résultats du second tour des élections municipales, communautaires et d'arrondissements du 22 mars 2026.\n\nChaque type de scrutin (municipales France entière, municipales Polynésie Françaises et élections des arrondissements de Paris Lyon et Marseille) est décliné en trois fichiers :\n\n* Liste des élus au premier tour ;\n\n* Résultats à l'échelle de la commune ou du secteur ;\n\n* Résultats à l'échelle de la commune ou du secteur avec le détail des bureaux de vote.\n\nCes données sont publiées sous réserve :\n\n* des recours formés devant le tribunal administratif ;\n\n* d'éventuelles rectifications (erreurs matérielles, utilisation par les candidats de leur droit de rectification des données personnelles les concernant).\n\nMise à jour le 23 mars 2026\n",
+              "description_short": "Résultats du second tour des élections municipales, communautaires et d'arrondissement de 2026 en France métropolitaine et Outre-mer, détaillés par élus, communes et bureaux de vote.",
+              "created_at": "2026-03-23T18:01:17.611000+00:00",
+              "last_modified": "2026-03-23T18:02:03.191000+00:00",
+              "deleted": null,
+              "private": false,
+              "tags": [
+                "elections",
+                "elections-municipales",
+                "elus",
+                "elus-municipaux"
+              ],
+              "badges": [],
+              "resources": {
+                "rel": "subsection",
+                "href": "https://www.data.gouv.fr/api/2/datasets/69c17fed9f18c7781fd11a14/resources/?page=1&page_size=50",
+                "type": "GET",
+                "total": 9
+              },
+              "community_resources": {
+                "rel": "subsection",
+                "href": "https://www.data.gouv.fr/api/1/datasets/community_resources/?dataset=69c17fed9f18c7781fd11a14&page=1&page_size=50",
+                "type": "GET",
+                "total": 2
+              },
+              "frequency": "punctual",
+              "frequency_date": null,
+              "extras": {
+                "publish_source": "data.gouv.fr:new"
+              },
+              "metrics": {
+                "discussions": 2,
+                "discussions_open": 2,
+                "reuses": 23,
+                "reuses_by_months": {
+                  "2025-11": 0,
+                  "2025-12": 0,
+                  "2026-01": 0,
+                  "2026-02": 1,
+                  "2026-03": 5,
+                  "2026-04": 6,
+                  "2026-05": 0,
+                  "2026-06": 1,
+                  "2026-07": 1,
+                  "2026-08": 1,
+                  "2026-09": 0,
+                  "2026-10": 0,
+                  "2026-11": 8
+                },
+                "dataservices": 1,
+                "followers": 1,
+                "followers_by_months": {
+                  "2025-06": 0,
+                  "2025-07": 0,
+                  "2025-08": 0,
+                  "2025-09": 0,
+                  "2025-10": 0,
+                  "2025-11": 0,
+                  "2025-12": 0,
+                  "2026-01": 0,
+                  "2026-02": 0,
+                  "2026-03": 0,
+                  "2026-04": 0,
+                  "2026-05": 0,
+                  "2026-06": 0
+                },
+                "views": 20234,
+                "resources_downloads": 35230
+              },
+              "organization": {
+                "badges": [
+                  {
+                    "kind": "public-service"
+                  },
+                  {
+                    "kind": "certified"
+                  }
+                ],
+                "name": "Ministère de l'intérieur",
+                "acronym": "MI",
+                "slug": "ministere-de-linterieur",
+                "logo": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/e1/27853c13394328b06c071c7953856a.jpg",
+                "logo_thumbnail": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/e1/27853c13394328b06c071c7953856a-100.jpg",
+                "page": "https://www.data.gouv.fr/organizations/ministere-de-linterieur",
+                "permissions": {
+                  "edit": false,
+                  "delete": false,
+                  "members": false,
+                  "harvest": false,
+                  "private": false
+                },
+                "uri": "https://www.data.gouv.fr/api/1/organizations/ministere-de-linterieur/",
+                "id": "534fff91a3a7292c64a77f53",
+                "class": "Organization"
+              },
+              "owner": null,
+              "temporal_coverage": {
+                "start": "2026-03-23",
+                "end": "2026-03-23"
+              },
+              "spatial": {
+                "geom": null,
+                "zones": [
+                  "country:fr"
+                ],
+                "granularity": "fr:commune"
+              },
+              "license": "lov2",
+              "access_type": "open",
+              "access_audiences": [],
+              "access_type_reason_category": null,
+              "access_type_reason": null,
+              "authorization_request_url": null,
+              "uri": "https://www.data.gouv.fr/api/1/datasets/elections-municipales-2026-resultats-du-second-tour/",
+              "page": "https://www.data.gouv.fr/datasets/elections-municipales-2026-resultats-du-second-tour",
+              "last_update": "2026-03-23T18:01:35.362000+00:00",
+              "archived": null,
+              "doi": null,
+              "quality": {
+                "license": true,
+                "temporal_coverage": true,
+                "spatial": true,
+                "update_frequency": true,
+                "dataset_description_quality": true,
+                "has_resources": true,
+                "has_open_format": true,
+                "all_resources_available": true,
+                "resources_documentation": true,
+                "update_fulfilled_in_time": true,
+                "score": 1.0
+              },
+              "harvest": null,
+              "geopf": null,
+              "internal": {
+                "created_at_internal": "2026-03-23T18:01:17.611000+00:00",
+                "last_modified_internal": "2026-03-23T18:02:03.191000+00:00"
+              },
+              "contact_points": [],
+              "featured": false,
+              "permissions": {
+                "delete": false,
+                "edit": false,
+                "edit_resources": false
+              }
+            }
+          },
+          {
+            "class": "DatasetBloc",
+            "id": "proto-bloc-jeu-3",
+            "width": "1/2",
+            "dataset": {
+              "id": "69a24d41280ad1aa5193e487",
+              "title": "Elections municipales 2026 - Listes candidates au premier tour",
+              "acronym": null,
+              "slug": "elections-municipales-2026-listes-candidates-au-premier-tour",
+              "description": "Plusieurs fichiers sont disponibles :\n\n* Listes candidates aux élections municipales et communautaires dans toutes les communes (y compris Paris, Lyon et Marseille) ;\n\n* Listes candidates aux élections municipales en Polynésie-Française ;\n\n* Listes candidates aux élections des conseils d'arrondissements de Paris, Lyon et Marseille.\n\nCes données sont publiées sous réserve :\n\n* des recours formés devant le tribunal administratif ;\n\n* d'éventuelles rectifications (erreurs de saisie, utilisation par les candidats de leur droit de rectification des données personnelles les concernant).\n\n  *Données mises à jour le 13 mars 2026.*\n",
+              "description_short": null,
+              "created_at": "2026-02-28T02:04:49.799000+00:00",
+              "last_modified": "2026-03-19T11:04:17.050000+00:00",
+              "deleted": null,
+              "private": false,
+              "tags": [
+                "candidats",
+                "candidats-elections",
+                "democratie",
+                "democratie-et-citoyennete",
+                "elections",
+                "elections-municipales",
+                "elus-municipaux",
+                "mairie-et-democratie",
+                "scrutin"
+              ],
+              "badges": [],
+              "resources": {
+                "rel": "subsection",
+                "href": "https://www.data.gouv.fr/api/2/datasets/69a24d41280ad1aa5193e487/resources/?page=1&page_size=50",
+                "type": "GET",
+                "total": 4
+              },
+              "community_resources": {
+                "rel": "subsection",
+                "href": "https://www.data.gouv.fr/api/1/datasets/community_resources/?dataset=69a24d41280ad1aa5193e487&page=1&page_size=50",
+                "type": "GET",
+                "total": 1
+              },
+              "frequency": "punctual",
+              "frequency_date": null,
+              "extras": {
+                "publish_source": "data.gouv.fr:new"
+              },
+              "metrics": {
+                "discussions": 1,
+                "discussions_open": 1,
+                "reuses": 6,
+                "reuses_by_months": {
+                  "2025-09": 0,
+                  "2025-10": 0,
+                  "2025-11": 0,
+                  "2025-12": 0,
+                  "2026-01": 0,
+                  "2026-02": 1,
+                  "2026-03": 4,
+                  "2026-04": 0,
+                  "2026-05": 0,
+                  "2026-06": 0,
+                  "2026-07": 0,
+                  "2026-08": 0,
+                  "2026-09": 1
+                },
+                "dataservices": 1,
+                "followers": 2,
+                "followers_by_months": {
+                  "2025-03": 0,
+                  "2025-04": 0,
+                  "2025-05": 0,
+                  "2025-06": 0,
+                  "2025-07": 0,
+                  "2025-08": 0,
+                  "2025-09": 0,
+                  "2025-10": 0,
+                  "2025-11": 0,
+                  "2025-12": 0,
+                  "2026-01": 0,
+                  "2026-02": 0,
+                  "2026-03": 0
+                },
+                "views": 110696,
+                "resources_downloads": 34228
+              },
+              "organization": {
+                "badges": [
+                  {
+                    "kind": "public-service"
+                  },
+                  {
+                    "kind": "certified"
+                  }
+                ],
+                "name": "Ministère de l'intérieur",
+                "acronym": "MI",
+                "slug": "ministere-de-linterieur",
+                "logo": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/e1/27853c13394328b06c071c7953856a.jpg",
+                "logo_thumbnail": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/e1/27853c13394328b06c071c7953856a-100.jpg",
+                "page": "https://www.data.gouv.fr/organizations/ministere-de-linterieur",
+                "permissions": {
+                  "edit": false,
+                  "delete": false,
+                  "members": false,
+                  "harvest": false,
+                  "private": false
+                },
+                "uri": "https://www.data.gouv.fr/api/1/organizations/ministere-de-linterieur/",
+                "id": "534fff91a3a7292c64a77f53",
+                "class": "Organization"
+              },
+              "owner": null,
+              "temporal_coverage": {
+                "start": "2026-02-26",
+                "end": "2026-03-22"
+              },
+              "spatial": {
+                "geom": null,
+                "zones": [
+                  "country:fr"
+                ],
+                "granularity": "fr:commune"
+              },
+              "license": "lov2",
+              "access_type": "open",
+              "access_audiences": [],
+              "access_type_reason_category": null,
+              "access_type_reason": null,
+              "authorization_request_url": null,
+              "uri": "https://www.data.gouv.fr/api/1/datasets/elections-municipales-2026-listes-candidates-au-premier-tour/",
+              "page": "https://www.data.gouv.fr/datasets/elections-municipales-2026-listes-candidates-au-premier-tour",
+              "last_update": "2026-03-19T11:04:17.047000+00:00",
+              "archived": null,
+              "doi": null,
+              "quality": {
+                "license": true,
+                "temporal_coverage": true,
+                "spatial": true,
+                "update_frequency": true,
+                "dataset_description_quality": true,
+                "has_resources": true,
+                "has_open_format": true,
+                "all_resources_available": true,
+                "resources_documentation": true,
+                "update_fulfilled_in_time": true,
+                "score": 1.0
+              },
+              "harvest": null,
+              "geopf": null,
+              "internal": {
+                "created_at_internal": "2026-02-28T02:04:49.799000+00:00",
+                "last_modified_internal": "2026-03-19T11:04:17.050000+00:00"
+              },
+              "contact_points": [],
+              "featured": false,
+              "permissions": {
+                "delete": false,
+                "edit": false,
+                "edit_resources": false
+              }
+            }
+          },
+          {
+            "class": "DatasetBloc",
+            "id": "proto-bloc-jeu-4",
+            "width": "1/2",
+            "dataset": {
+              "id": "67d4c55efe1f619a6624f7cf",
+              "title": "Caractéristiques du corps électoral",
+              "acronym": null,
+              "slug": "caracteristiques-du-corps-electoral",
+              "description": "Caractéristiques des électeurs inscrits sur une liste électorale selon différents critères tels que le type de liste électorale, le sexe et l'âge. La disponibilité des données aux différents niveaux géographiques (communal, départemental , régional et France entière y compris les collectivités d'outre mer hors Nouvelle-Calédonie) dépend de l'indicateur. Quelques données sont disponibles sur plusieurs millésimes antérieurs à l'année courante. Les données sur les électeurs sont extraites à la clôture des inscriptions de l'élection mentionnée dans le jeu de données. La date d'extraction est renseignée dans la variable Période (TIME_PERIOD). \nDes indicateurs complémentaires tels que le nombre de mandants et le taux de procurations sont également disponibles au niveau départemental pour le niveau géographique le plus fin. Les données sur les procurations correspondent aux procurations valables le jour de l'élection (et valables à au moins un tour de l'élection concernée si cette dernière comporte deux tours). La date de l'élection est renseignée dans la variable Période.",
+              "description_short": null,
+              "created_at": "2024-10-08T13:24:37+00:00",
+              "last_modified": "2025-04-29T07:19:59.499000+00:00",
+              "deleted": null,
+              "private": false,
+              "tags": [
+                "electeurs",
+                "statistiques"
+              ],
+              "badges": [],
+              "resources": {
+                "rel": "subsection",
+                "href": "https://www.data.gouv.fr/api/2/datasets/67d4c55efe1f619a6624f7cf/resources/?page=1&page_size=50",
+                "type": "GET",
+                "total": 1
+              },
+              "community_resources": {
+                "rel": "subsection",
+                "href": "https://www.data.gouv.fr/api/1/datasets/community_resources/?dataset=67d4c55efe1f619a6624f7cf&page=1&page_size=50",
+                "type": "GET",
+                "total": 0
+              },
+              "frequency": "irregular",
+              "frequency_date": null,
+              "extras": {
+                "dcat": {
+                  "license": [
+                    "https://www.etalab.gouv.fr/licence-ouverte-open-licence"
+                  ]
+                }
+              },
+              "metrics": {
+                "discussions": 0,
+                "discussions_open": 0,
+                "reuses": 0,
+                "reuses_by_months": {
+                  "2025-01": 0,
+                  "2025-02": 0,
+                  "2025-03": 0,
+                  "2025-04": 0,
+                  "2025-05": 0,
+                  "2025-06": 0,
+                  "2025-07": 0,
+                  "2025-08": 0,
+                  "2025-09": 0,
+                  "2025-10": 0,
+                  "2025-11": 0,
+                  "2025-12": 0,
+                  "2026-01": 0
+                },
+                "dataservices": 1,
+                "followers": 0,
+                "followers_by_months": {
+                  "2025-01": 0,
+                  "2025-02": 0,
+                  "2025-03": 0,
+                  "2025-04": 0,
+                  "2025-05": 0,
+                  "2025-06": 0,
+                  "2025-07": 0,
+                  "2025-08": 0,
+                  "2025-09": 0,
+                  "2025-10": 0,
+                  "2025-11": 0,
+                  "2025-12": 0,
+                  "2026-01": 0
+                },
+                "views": 5460,
+                "resources_downloads": 520
+              },
+              "organization": {
+                "badges": [
+                  {
+                    "kind": "public-service"
+                  },
+                  {
+                    "kind": "certified"
+                  }
+                ],
+                "name": "Institut national de la statistique et des études économiques (Insee)",
+                "acronym": null,
+                "slug": "institut-national-de-la-statistique-et-des-etudes-economiques-insee",
+                "logo": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/64/f90b7bc5674a8c9160fad0ec1def4d.png",
+                "logo_thumbnail": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/64/f90b7bc5674a8c9160fad0ec1def4d-100.png",
+                "page": "https://www.data.gouv.fr/organizations/institut-national-de-la-statistique-et-des-etudes-economiques-insee",
+                "permissions": {
+                  "edit": false,
+                  "delete": false,
+                  "members": false,
+                  "harvest": false,
+                  "private": false
+                },
+                "uri": "https://www.data.gouv.fr/api/1/organizations/institut-national-de-la-statistique-et-des-etudes-economiques-insee/",
+                "id": "534fff81a3a7292c64a77e5c",
+                "class": "Organization"
+              },
+              "owner": null,
+              "temporal_coverage": {
+                "start": "2019-04-14",
+                "end": "2026-03-15"
+              },
+              "spatial": {
+                "geom": null,
+                "zones": [],
+                "granularity": "fr:commune"
+              },
+              "license": "lov2",
+              "access_type": "open",
+              "access_audiences": [],
+              "access_type_reason_category": null,
+              "access_type_reason": null,
+              "authorization_request_url": null,
+              "uri": "https://www.data.gouv.fr/api/1/datasets/caracteristiques-du-corps-electoral/",
+              "page": "https://www.data.gouv.fr/datasets/caracteristiques-du-corps-electoral",
+              "last_update": "2026-08-03T17:15:20.057000+00:00",
+              "archived": null,
+              "doi": null,
+              "quality": {
+                "license": true,
+                "temporal_coverage": true,
+                "spatial": true,
+                "update_frequency": true,
+                "dataset_description_quality": true,
+                "has_resources": true,
+                "has_open_format": false,
+                "all_resources_available": true,
+                "resources_documentation": true,
+                "update_fulfilled_in_time": true,
+                "score": 0.8888888888888888
+              },
+              "harvest": {
+                "backend": "DCAT",
+                "domain": "api.insee.fr",
+                "source_id": "666854d2ae020ef75f404615",
+                "source_url": "https://api.insee.fr/melodi/catalog/dcat",
+                "remote_id": "DS_ELECTORAL",
+                "remote_url": "https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_ELECTORAL",
+                "issued_at": "2024-10-08T13:24:37+00:00",
+                "last_update": "2026-12-02T00:01:01.641000+00:00",
+                "uri": "http://id.insee.fr/catalogues/jeuDeDonnees/698ca5a9-e147-4afe-adae-a60e9938bb12",
+                "dct_identifier": "DS_ELECTORAL"
+              },
+              "geopf": null,
+              "internal": {
+                "created_at_internal": "2025-03-15T00:10:06.479000+00:00",
+                "last_modified_internal": "2025-04-29T07:19:59.499000+00:00"
+              },
+              "contact_points": [
+                {
+                  "id": "66b55ec36b804a73cba06f15",
+                  "owner": null,
+                  "organization": {
+                    "badges": [
+                      {
+                        "kind": "public-service"
+                      },
+                      {
+                        "kind": "certified"
+                      }
+                    ],
+                    "name": "Institut national de la statistique et des études économiques (Insee)",
+                    "acronym": null,
+                    "slug": "institut-national-de-la-statistique-et-des-etudes-economiques-insee",
+                    "logo": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/64/f90b7bc5674a8c9160fad0ec1def4d.png",
+                    "logo_thumbnail": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/64/f90b7bc5674a8c9160fad0ec1def4d-100.png",
+                    "page": "https://www.data.gouv.fr/organizations/institut-national-de-la-statistique-et-des-etudes-economiques-insee",
+                    "permissions": {
+                      "edit": false,
+                      "delete": false,
+                      "members": false,
+                      "harvest": false,
+                      "private": false
+                    },
+                    "uri": "https://www.data.gouv.fr/api/1/organizations/institut-national-de-la-statistique-et-des-etudes-economiques-insee/",
+                    "id": "534fff81a3a7292c64a77e5c",
+                    "class": "Organization"
+                  },
+                  "name": "Contact pour le portail des API",
+                  "email": "support-apim@insee.fr",
+                  "contact_form": null,
+                  "role": "contact"
+                }
+              ],
+              "featured": false,
+              "permissions": {
+                "delete": false,
+                "edit": false,
+                "edit_resources": false
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

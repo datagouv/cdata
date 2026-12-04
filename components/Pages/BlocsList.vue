@@ -154,12 +154,14 @@
       v-else-if="edit"
       class="flex justify-center"
     >
+      <!-- PROTOTYPE pages-playlists : commentaire sorti du slot ; en développement, Vue garde les commentaires et
+           le MenuButton (as="template") recevait deux nœuds, ce qui empêchait d’ajouter un bloc dans une nouvelle section -->
+      <!-- Without the grey background the DSFR gives a hovered button, as the subtitle one
+           of `TitleBloc` -->
       <AddBlocDropdown
         :level
         @new-blocs="blocs.push(...($event as Array<T>))"
       >
-        <!-- Without the grey background the DSFR gives a hovered button, as the subtitle one
-             of `TitleBloc` -->
         <button
           type="button"
           class="flex items-center gap-1 text-sm whitespace-nowrap hover:!bg-transparent"

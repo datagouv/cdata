@@ -1,6 +1,7 @@
 <template>
+  <!-- PROTOTYPE pages-playlists : un écart (gap) plutôt que space-y, que le mb-0 du titre annulait : le sous-titre touchait le titre -->
   <div
-    class="space-y-2.5 max-w-4xl"
+    class="flex flex-col gap-2.5 max-w-4xl"
     :class="{ 'pb-6': isPageTitle && !sectionColor }"
   >
     <!-- A title is required: emptying it keeps the previous one, the bloc is deleted instead. -->
@@ -39,7 +40,7 @@
     <button
       v-else-if="edit"
       type="button"
-      class="text-sm hover:!bg-transparent"
+      class="self-start text-sm hover:!bg-transparent"
       :class="sectionColor ? 'text-white/70 hover:text-white' : 'text-gray-400 hover:text-gray-600'"
       data-edit-control
       @click="bloc.subtitle = $t('Sous-titre')"
@@ -85,7 +86,8 @@ const style = computed(() => {
   if (sectionColor.value) return { title: `text-white ${heading.class}`, subtitle: 'text-white' }
   // The title of the page outranks the titles of its sections, and those of its texts, which
   // have the size of a section title: that of the title of an article.
-  if (isPageTitle.value) return { title: 'text-gray-title text-4.5xl font-extrabold', subtitle: 'text-gray-plain' }
+  // PROTOTYPE pages-playlists : text-4.5xl ne fixe pas d’interlignage ; en édition, le titre sur deux lignes se chevauchait
+  if (isPageTitle.value) return { title: 'text-gray-title text-4.5xl leading-12 font-extrabold', subtitle: 'text-gray-plain' }
   return { title: `text-gray-title ${heading.class}`, subtitle: 'text-gray-plain' }
 })
 </script>

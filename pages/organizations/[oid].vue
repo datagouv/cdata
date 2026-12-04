@@ -138,6 +138,7 @@ import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'
 import ReportModal from '~/components/Spam/ReportModal.vue'
 import { isUserOrgAdmin, useMaybeMe } from '~/utils/auth'
 import { keepScrollWithinPage } from '~/utils/scroll'
+import { usePrototypeStore } from '~/prototype/store' // PROTOTYPE pages-playlists
 
 definePageMeta({
   scrollToTop: keepScrollWithinPage,
@@ -168,6 +169,10 @@ function onOrganizationUpdated(updated: Organization) {
   organization.value = updated
 }
 
+// PROTOTYPE pages-playlists : nombre de pages publiées, lu dans la couche simulée
+const protoStore = usePrototypeStore()
+const publishedPages = computed(() => organization.value ? protoStore.listPages(organization.value.id).length : 0)
+
 const tabLinks = computed(() => {
   const oid = route.params.oid
   return [
@@ -175,6 +180,8 @@ const tabLinks = computed(() => {
     { label: t('Jeux de données'), href: `/organizations/${oid}/datasets`, count: organization.value?.metrics.datasets },
     { label: t('API'), href: `/organizations/${oid}/dataservices`, count: organization.value?.metrics.dataservices },
     { label: t('Réutilisations'), href: `/organizations/${oid}/reuses`, count: organization.value?.metrics.reuses },
+    // PROTOTYPE pages-playlists : onglet des pages publiées (P3.1, RG-5)
+    ...(publishedPages.value ? [{ label: t('Pages'), href: `/organizations/${oid}/pages`, count: publishedPages.value }] : []),
     { label: t('Informations'), href: `/organizations/${oid}/information` },
   ]
 })
