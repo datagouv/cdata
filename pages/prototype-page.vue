@@ -117,6 +117,53 @@
             </BreadcrumbItem>
             <BreadcrumbItem>{{ content.name }}</BreadcrumbItem>
           </Breadcrumb>
+          <!-- Métadonnées de la page : organisation et date de mise à jour, comme l’en-tête d’une thématique (pages/topics/[id].vue).
+               Juste au-dessus du titre (premier bloc titre de la page pleine). -->
+          <div
+            class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-6"
+            data-testid="page-meta"
+          >
+            <div class="flex gap-2 items-center">
+              <div
+                v-if="realOrganization"
+                class="bg-white p-1 rounded-xs border border-gray-default object-contain"
+              >
+                <OrganizationLogo
+                  :organization="realOrganization"
+                  size-class="size-8"
+                />
+              </div>
+              <CdataLink
+                class="link block"
+                :to="`/organizations/${organization.slug}`"
+              >
+                <OrganizationNameWithCertificate
+                  v-if="realOrganization"
+                  :organization="realOrganization"
+                />
+                <template v-else>
+                  {{ organization.name }}
+                </template>
+              </CdataLink>
+            </div>
+            <!-- Visiteurs : date de la version en ligne (dernière publication). Membres : le brouillon n’a pas encore de date publique. -->
+            <TranslationT
+              v-if="page.published"
+              tag="p"
+              class="text-sm text-gray-medium m-0"
+              keypath="Mise à jour le {date}"
+            >
+              <template #date>
+                <FormattedDate :date="page.published" />
+              </template>
+            </TranslationT>
+            <p
+              v-else
+              class="text-sm text-gray-medium m-0"
+            >
+              {{ $t('Pas encore publiée') }}
+            </p>
+          </div>
         </template>
         <template #save-extra>
           <!-- P2.4 : publication depuis la barre de sauvegarde, comme la présentation d’organisation -->
@@ -146,7 +193,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, SegmentedControl, SimpleBanner, useFormatDate } from '@datagouv/components-next'
+import { BrandedButton, FormattedDate, OrganizationLogo, OrganizationNameWithCertificate, SegmentedControl, SimpleBanner, TranslationT, useFormatDate, type Organization } from '@datagouv/components-next'
 import { RiEditLine, RiEyeLine, RiSettings3Line } from '@remixicon/vue'
 import { toast } from 'vue-sonner'
 import Breadcrumb from '~/components/Breadcrumb/Breadcrumb.vue'
@@ -170,6 +217,8 @@ const store = usePrototypeStore()
 
 const organization = computed(() => findProtoOrganization(route.params.oid as string))
 const isMember = computed(() => store.isMemberOf(route.params.oid as string))
+// Organisation réelle (logo, certification), lue sur l’API publique, pour les métadonnées de la page
+const { data: realOrganization } = await useAPI<Organization>(`/api/1/organizations/${route.params.oid}/`, { lazy: true, server: false })
 
 // Visiteurs : version publiée seulement (RG-3, RG-4). Membres : brouillons compris.
 const page = computed(() => {

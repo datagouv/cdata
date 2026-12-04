@@ -180,6 +180,10 @@ test('09 page publique d’une collectivité (P2.5, P3.1)', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Les élections municipales sur notre territoire', level: 1 })).toBeVisible()
   await expect(page.getByRole('link', { name: /^Jeux de données/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Grand Poitiers Open Data' }).first()).toBeVisible()
+  // Métadonnées au-dessus du titre : organisation et date de la version en ligne
+  const meta = page.getByTestId('page-meta')
+  await expect(meta.getByRole('link', { name: /Grand Poitiers Open Data/ })).toBeVisible()
+  await expect(meta.getByText(/^Mise à jour le 24 novembre 2026/)).toBeVisible()
   await expect(page.getByText(/Les élections municipales désignent les conseillers municipaux/)).toBeVisible()
   // Blocs jeu de données existants : résultats et candidatures de l’Intérieur, corps électoral de l’Insee
   await expect(page.getByTestId('bloc-DatasetBloc')).toHaveCount(4)
