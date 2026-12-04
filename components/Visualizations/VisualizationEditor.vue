@@ -194,7 +194,7 @@
                     :columns="columns"
                     :resource="chatResource"
                     :locked="saving"
-                    @visualization-result="result => applyAssistantResult(drafts, result)"
+                    @visualization-result="applyResult"
                   />
                 </ClientOnly>
               </TabPanel>
@@ -356,7 +356,8 @@ import { required, ruleIf, useForm } from '~/composables/useForm'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
 import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
-import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
+import type { AssistantResultOutcome, VisualizationDrafts } from '~/utils/visualizationDrafts'
+import type { VisualizationToolResult } from '~/utils/assistant'
 
 const drafts = defineModel<VisualizationDrafts>({ required: true })
 
@@ -501,6 +502,16 @@ watch(() => drafts.value.resourceId, (id) => {
 watch(() => columnsOf(drafts.value.resourceId), (resourceColumns) => {
   fitDraftToColumns(drafts.value, resourceColumns)
 })
+
+// The chat already says the tool succeeded: the user must learn the page did not follow.
+function applyResult(result: VisualizationToolResult) {
+  const reasons: Record<Exclude<AssistantResultOutcome, 'applied'>, string> = {
+    'not-a-chart': t('Le résultat de l’assistant n’a pas été appliqué : la visualisation affichée n’est pas un graphique.'),
+    'other-resource': t('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.'),
+  }
+  const outcome = applyAssistantResult(drafts.value, result)
+  if (outcome !== 'applied') toast.warning(reasons[outcome])
+}
 
 async function focusFirstMissingField() {
   // The fields live in the manual tab: open it first when the assistant is shown.

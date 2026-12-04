@@ -28,7 +28,7 @@
         data-testid="visualization-unsupported"
         :icon="RiErrorWarningLine"
         :title="t('Ce type de visualisation ne peut pas encore être modifié')"
-        :description="t('Les visualisations « {type} » ne s’éditent pas encore ici.', { type: typeName(visualization) })"
+        :description="visualizationTypeLabel(visualization, t)"
       >
         <template #actions>
           <BrandedButton
@@ -45,7 +45,7 @@
 
 <script setup lang="ts">
 import type { Visualization } from '@datagouv/components-next'
-import { BlankState, BrandedButton, isChart, isIndicator, LoadingBlock, visualizationTypeOptions } from '@datagouv/components-next'
+import { BlankState, BrandedButton, isChart, isIndicator, LoadingBlock, visualizationTypeLabel } from '@datagouv/components-next'
 import { RiErrorWarningLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import VisualizationEditor from '~/components/Visualizations/VisualizationEditor.vue'
@@ -59,14 +59,9 @@ const id = route.params.id as string
 
 const { data: loadedVisualization, status } = await useAPI<Visualization>(`/api/1/visualizations/${id}/`, { lazy: true, server: false })
 
-// A type udata ships before cdata has no label: its raw class tells the admin which one it is.
-function typeName(visualization: Visualization): string {
-  return visualizationTypeOptions(t).find(option => option.class === visualization.content.class)?.label ?? visualization.content.class
-}
-
 const drafts = ref<VisualizationDrafts | null>(null)
-watchEffect(() => {
-  const visualization = loadedVisualization.value
+// On the loaded visualization only: t is reactive, and translations arriving late would drop the unsaved edits.
+watch(loadedVisualization, (visualization) => {
   if (visualization && (isChart(visualization) || isIndicator(visualization))) drafts.value = draftsFrom(visualization, t)
-})
+}, { immediate: true })
 </script>

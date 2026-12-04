@@ -15,7 +15,7 @@
           class="w-full fr-select"
         >
           <option
-            v-for="option in aggregateOptions(t, columns ?? [])"
+            v-for="option in aggregateOptions(t, columns)"
             :key="option.value"
             :value="option.value"
             :disabled="option.disabled"
