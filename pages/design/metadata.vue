@@ -156,7 +156,7 @@
         id="metadonnees-laterales"
         class="[&>div]:bg-white"
         title="Métadonnées latérales"
-        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation, montrée ici à sa largeur réelle (384 px au maximum, à partir de md). Une seule colonne, les lignes absentes disparaissent. Le bouton de demande d'accès vient après les lignes, les bannières tout à la fin. Ces exemples remplissent toutes les métadonnées possibles. Licence, statistiques, qualité et labels n'existent qu'en accès ouvert, le panneau d'accès et le bouton de demande qu'en accès restreint : le jeu de données a donc deux exemples. Les statistiques sont réelles et disparaissent si l'API de statistiques ne répond pas."
+        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation, montrée ici à sa largeur réelle (384 px au maximum, à partir de md). Une seule colonne, les lignes absentes disparaissent. Le bouton de demande d'accès vient après les lignes, les bannières tout à la fin. Ces exemples remplissent toutes les métadonnées possibles. Licence, téléchargements, qualité et labels n'existent qu'en accès ouvert, le panneau d'accès et le bouton de demande qu'en accès restreint : le jeu de données a donc deux exemples. Les statistiques sont réelles et disparaissent si l'API de statistiques ne répond pas."
       >
         <div class="flex flex-wrap items-start gap-6">
           <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
@@ -175,7 +175,6 @@
             <DatasetSidebar
               v-if="richDataset"
               :dataset="richDataset"
-              :show-metrics="false"
             />
           </article>
           <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">

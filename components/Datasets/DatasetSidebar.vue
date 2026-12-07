@@ -1,98 +1,98 @@
 <template>
-  <dl
-    class="w-full min-w-0 space-y-4 pl-0"
-  >
-    <div>
-      <DescriptionListTerm>
-        <template v-if="hasContactPointsWithSpecificRole">
-          {{ $t("Diffuseur") }}
-        </template>
-        <template v-else>
-          {{ $t("Producteur") }}
-        </template>
-      </DescriptionListTerm>
-      <DescriptionListDetails>
-        <OrganizationIdentity
-          v-if="dataset.organization"
-          :organization="dataset.organization"
-          as="h2"
-        />
-        <UserIdentity
-          v-if="dataset.owner"
-          :user="dataset.owner"
-        />
-        <SimpleBanner
-          v-if="dataset.owner"
-          type="warning"
-          class="text-sm"
-        >
-          {{
-            $t(
-              "Ce jeu de données a été publié à l'initiative et sous la responsabilité de {author}.",
-              {
-                author: `${dataset.owner.first_name} ${dataset.owner.last_name}`,
-              },
-            )
-          }}
-        </SimpleBanner>
-      </DescriptionListDetails>
-    </div>
+  <div class="w-full min-w-0 space-y-4">
+    <dl class="m-0 space-y-4 p-0">
+      <div>
+        <DescriptionListTerm>
+          <template v-if="hasContactPointsWithSpecificRole">
+            {{ $t("Diffuseur") }}
+          </template>
+          <template v-else>
+            {{ $t("Producteur") }}
+          </template>
+        </DescriptionListTerm>
+        <DescriptionListDetails>
+          <OrganizationIdentity
+            v-if="dataset.organization"
+            :organization="dataset.organization"
+            as="h2"
+          />
+          <UserIdentity
+            v-if="dataset.owner"
+            :user="dataset.owner"
+          />
+          <SimpleBanner
+            v-if="dataset.owner"
+            type="warning"
+            class="text-sm"
+          >
+            {{
+              $t(
+                "Ce jeu de données a été publié à l'initiative et sous la responsabilité de {author}.",
+                {
+                  author: `${dataset.owner.first_name} ${dataset.owner.last_name}`,
+                },
+              )
+            }}
+          </SimpleBanner>
+        </DescriptionListDetails>
+      </div>
 
-    <div v-if="dataset.contact_points.length">
-      <DescriptionListTerm>
-        <template v-if="hasContactPointsWithSpecificRole">
-          {{ $t("Attributions") }}
-        </template>
-        <template v-else>
-          {{ $t("Contacts") }}
-        </template>
-      </DescriptionListTerm>
-      <DescriptionListDetails class="space-y-1">
-        <ContactPoint
-          v-for="contact in dataset.contact_points"
-          :key="contact.id"
-          :contact
-        />
-      </DescriptionListDetails>
-    </div>
+      <div v-if="dataset.contact_points.length">
+        <DescriptionListTerm>
+          <template v-if="hasContactPointsWithSpecificRole">
+            {{ $t("Attributions") }}
+          </template>
+          <template v-else>
+            {{ $t("Contacts") }}
+          </template>
+        </DescriptionListTerm>
+        <DescriptionListDetails class="space-y-1">
+          <ContactPoint
+            v-for="contact in dataset.contact_points"
+            :key="contact.id"
+            :contact
+          />
+        </DescriptionListDetails>
+      </div>
+
+      <div
+        v-if="dataset.license && dataset.access_type === 'open'"
+      >
+        <DescriptionListTerm>
+          {{ $t("Licence") }}
+        </DescriptionListTerm>
+        <DescriptionListDetails>
+          <!-- A license is read, not reused elsewhere: a link to its text, no copy. -->
+          <CdataLink
+            v-if="dataset.license.url"
+            :href="dataset.license.url"
+            class="metadata-link"
+          >
+            {{ dataset.license.title }}
+          </CdataLink>
+          <template v-else>
+            {{ dataset.license.title }}
+          </template>
+        </DescriptionListDetails>
+      </div>
+
+      <div>
+        <DescriptionListTerm>
+          {{ $t("Dernière mise à jour") }}
+        </DescriptionListTerm>
+        <DescriptionListDetails>
+          <FormattedDate :date="dataset.last_update" />
+        </DescriptionListDetails>
+      </div>
+
+      <AccessTypePanel
+        v-if="dataset.access_type !== 'open'"
+        :object="dataset"
+      />
+    </dl>
 
     <div
-      v-if="dataset.license && dataset.access_type === 'open'"
-    >
-      <DescriptionListTerm>
-        {{ $t("Licence") }}
-      </DescriptionListTerm>
-      <DescriptionListDetails>
-        <!-- A license is read, not reused elsewhere: a link to its text, no copy. -->
-        <CdataLink
-          v-if="dataset.license.url"
-          :href="dataset.license.url"
-          class="metadata-link"
-        >
-          {{ dataset.license.title }}
-        </CdataLink>
-        <template v-else>
-          {{ dataset.license.title }}
-        </template>
-      </DescriptionListDetails>
-    </div>
-
-    <div>
-      <DescriptionListTerm>
-        {{ $t("Dernière mise à jour") }}
-      </DescriptionListTerm>
-      <DescriptionListDetails>
-        <FormattedDate :date="dataset.last_update" />
-      </DescriptionListDetails>
-    </div>
-
-    <AccessTypePanel
-      v-if="dataset.access_type !== 'open'"
-      :object="dataset"
-    />
-
-    <div
-      v-if="showMetrics && !metricsError"
+      v-if="!metricsError"
       class="grid gap-4 xl:grid-cols-2"
     >
       <!-- ClientOnly: the loading skeletons of StatBox get their ids from
@@ -128,7 +128,7 @@
     </div>
 
     <SimpleBanner
-      v-if="hideWarnings"
+      v-if="isQualityUnreliable"
       type="primary-frame"
       class="text-sm"
     >
@@ -139,71 +139,76 @@
       }}
     </SimpleBanner>
 
-    <div v-if="badges.length > 0">
-      <!-- Same trigger and content as the quality toggletip: the icon and the term in one button,
+    <dl
+      v-if="badges.length > 0"
+      class="m-0 p-0"
+    >
+      <div>
+        <!-- Same trigger and content as the quality toggletip: the icon and the term in one button,
            a title, the text and a link in the panel. -->
-      <DescriptionListTerm>
-        <Toggletip
-          class="flex"
-          :styled-button="false"
-          button-class="-m-1.5 inline-flex items-center gap-1 rounded-sm border-transparent p-1.5 text-left -outline-offset-2 transition-colors hover:bg-gray-some"
-          :button-props="{
-            'title': $t('Label'),
-            'data-testid': 'label-toggletip-button',
-          }"
-        >
-          <RiInformationLine
-            class="size-4 shrink-0 text-gray-secondary"
-            aria-hidden="true"
-          />
-          <span class="text-sm/5 font-normal text-gray-secondary">{{ $t("Label") }}</span>
-          <template #toggletip>
-            <section
-              class="flex flex-col gap-3"
-              data-testid="label-toggletip-content"
-            >
-              <p class="m-0 text-sm/[22px] font-semibold text-gray-title">
-                {{ $t("Label") }}
-              </p>
-              <p class="m-0 text-sm/[22px] text-gray-title">
-                {{
-                  $t(
-                    "Certains jeux de données bénéficient d’un ou plusieurs labels reconnus au niveau national, européen ou international.",
-                  )
-                }}
-                {{
-                  $t(
-                    "Ces labels peuvent signaler une valeur réglementaire ou une importance stratégique.",
-                  )
-                }}
-              </p>
-              <p
-                v-if="config.public.guidesLabelsUrl"
-                class="m-0 text-sm/[22px] font-medium"
+        <DescriptionListTerm>
+          <Toggletip
+            class="flex"
+            :styled-button="false"
+            button-class="-m-1.5 inline-flex items-center gap-1 rounded-sm border-transparent p-1.5 text-left -outline-offset-2 transition-colors hover:bg-gray-some"
+            :button-props="{
+              'title': $t('Label'),
+              'data-testid': 'label-toggletip-button',
+            }"
+          >
+            <RiInformationLine
+              class="size-4 shrink-0 text-gray-secondary"
+              aria-hidden="true"
+            />
+            <span class="text-sm/5 font-normal text-gray-secondary">{{ $t("Label") }}</span>
+            <template #toggletip>
+              <section
+                class="flex flex-col gap-3"
+                data-testid="label-toggletip-content"
               >
-                <a
-                  :href="config.public.guidesLabelsUrl"
-                  class="metadata-link"
+                <p class="m-0 text-sm/[22px] font-semibold text-gray-title">
+                  {{ $t("Label") }}
+                </p>
+                <p class="m-0 text-sm/[22px] text-gray-title">
+                  {{
+                    $t(
+                      "Certains jeux de données bénéficient d’un ou plusieurs labels reconnus au niveau national, européen ou international.",
+                    )
+                  }}
+                  {{
+                    $t(
+                      "Ces labels peuvent signaler une valeur réglementaire ou une importance stratégique.",
+                    )
+                  }}
+                </p>
+                <p
+                  v-if="config.public.guidesLabelsUrl"
+                  class="m-0 text-sm/[22px] font-medium"
                 >
-                  {{ $t("Voir les labels de données") }}
-                </a>
-              </p>
-            </section>
-          </template>
-        </Toggletip>
-      </DescriptionListTerm>
-      <DescriptionListDetails
-        class="flex flex-wrap gap-1"
-        data-testid="label-list"
-      >
-        <LabelTag
-          v-for="badge in badges"
-          :key="badge.kind"
-          :badge
-          :url="`/datasets/search?badge=${badge.kind}`"
-        />
-      </DescriptionListDetails>
-    </div>
+                  <a
+                    :href="config.public.guidesLabelsUrl"
+                    class="metadata-link"
+                  >
+                    {{ $t("Voir les labels de données") }}
+                  </a>
+                </p>
+              </section>
+            </template>
+          </Toggletip>
+        </DescriptionListTerm>
+        <DescriptionListDetails
+          class="flex flex-wrap gap-1"
+          data-testid="label-list"
+        >
+          <LabelTag
+            v-for="badge in badges"
+            :key="badge.kind"
+            :badge
+            :url="`/datasets/search?badge=${badge.kind}`"
+          />
+        </DescriptionListDetails>
+      </div>
+    </dl>
 
     <AccessRequestButton
       v-if="dataset.access_type !== 'open'"
@@ -260,7 +265,7 @@
         </template>
       </TranslationT>
     </SimpleBanner>
-  </dl>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -274,18 +279,14 @@ import UserIdentity from '~/components/User/UserIdentity.vue'
 
 // Side metadata of a dataset page. Also shown on /design/metadata: the design page and
 // the dataset pages render this same component, so they cannot drift apart.
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   dataset: DatasetV2WithFullObject
-  // The design page leaves the statistics out of its demonstration.
-  showMetrics?: boolean
-}>(), {
-  showMetrics: true,
-})
+}>()
 
 const config = useRuntimeConfig()
 const siteConfig = useSiteConfig()
 
-const hideWarnings = computed(() => {
+const isQualityUnreliable = computed(() => {
   if (!props.dataset.harvest) return false
   if (!props.dataset.harvest.backend) return false
 
@@ -336,6 +337,6 @@ const { getDatasetMetrics } = useMetrics()
 const { data: datasetMetrics, error: metricsError } = useAsyncData(
   'dataset-metrics',
   () => props.dataset.id ? getDatasetMetrics(props.dataset.id) : Promise.resolve(null),
-  { lazy: true, server: false, immediate: props.showMetrics, watch: [() => props.dataset.id] },
+  { lazy: true, server: false, watch: [() => props.dataset.id] },
 )
 </script>

@@ -1,42 +1,44 @@
 <template>
-  <dl class="m-0 space-y-4 p-0">
-    <div>
-      <DescriptionListTerm>{{ $t('Thématique') }}</DescriptionListTerm>
-      <DescriptionListDetails>
-        {{ topic }}
-      </DescriptionListDetails>
-    </div>
-    <div>
-      <DescriptionListTerm>{{ $t('Type') }}</DescriptionListTerm>
-      <DescriptionListDetails>
-        {{ type }}
-      </DescriptionListDetails>
-    </div>
-    <div v-if="reuse.tags?.length">
-      <DescriptionListTerm>{{ $t('Mots-clés') }}</DescriptionListTerm>
-      <DescriptionListDetails class="flex flex-wrap gap-2">
-        <Tag
-          v-for="tag in reuse.tags"
-          :key="tag"
-          :to="{ path: '/reuses/search', query: { tag } }"
-        >
-          {{ tag }}
-        </Tag>
-      </DescriptionListDetails>
-    </div>
-    <div>
-      <DescriptionListTerm>{{ $t('Dernière mise à jour') }}</DescriptionListTerm>
-      <DescriptionListDetails>
-        <FormattedDate :date="reuse.last_modified" />
-      </DescriptionListDetails>
-    </div>
-    <div>
-      <DescriptionListTerm>{{ $t('Date de création') }}</DescriptionListTerm>
-      <DescriptionListDetails>
-        <FormattedDate :date="reuse.created_at" />
-      </DescriptionListDetails>
-    </div>
-    <div v-if="showMetrics && !metricsError">
+  <div class="space-y-4">
+    <dl class="m-0 space-y-4 p-0">
+      <div>
+        <DescriptionListTerm>{{ $t('Thématique') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          {{ topic }}
+        </DescriptionListDetails>
+      </div>
+      <div>
+        <DescriptionListTerm>{{ $t('Type') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          {{ type }}
+        </DescriptionListDetails>
+      </div>
+      <div v-if="reuse.tags?.length">
+        <DescriptionListTerm>{{ $t('Mots-clés') }}</DescriptionListTerm>
+        <DescriptionListDetails class="flex flex-wrap gap-2">
+          <Tag
+            v-for="tag in reuse.tags"
+            :key="tag"
+            :to="{ path: '/reuses/search', query: { tag } }"
+          >
+            {{ tag }}
+          </Tag>
+        </DescriptionListDetails>
+      </div>
+      <div>
+        <DescriptionListTerm>{{ $t('Dernière mise à jour') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <FormattedDate :date="reuse.last_modified" />
+        </DescriptionListDetails>
+      </div>
+      <div>
+        <DescriptionListTerm>{{ $t('Date de création') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <FormattedDate :date="reuse.created_at" />
+        </DescriptionListDetails>
+      </div>
+    </dl>
+    <div v-if="!metricsError">
       <!-- ClientOnly: the loading skeletons of StatBox get their ids from
            `Math.random()`, which differ between the server and the client render. -->
       <ClientOnly>
@@ -52,7 +54,7 @@
         />
       </ClientOnly>
     </div>
-  </dl>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -60,13 +62,9 @@ import { DescriptionListDetails, DescriptionListTerm, FormattedDate, getTopic, g
 
 // Side metadata of a reuse page. Also shown on /design/metadata: the design page and
 // the reuse pages render this same component, so they cannot drift apart.
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   reuse: Reuse
-  // The design page leaves the statistics out of its demonstration.
-  showMetrics?: boolean
-}>(), {
-  showMetrics: true,
-})
+}>()
 
 const config = useRuntimeConfig()
 
@@ -90,6 +88,6 @@ const { getReuseMetrics } = useMetrics()
 const { data: reuseMetrics, error: metricsError } = useAsyncData(
   'reuse-metrics',
   () => props.reuse.id ? getReuseMetrics(props.reuse.id) : Promise.resolve(null),
-  { lazy: true, server: false, immediate: props.showMetrics, watch: [() => props.reuse.id] },
+  { lazy: true, server: false, watch: [() => props.reuse.id] },
 )
 </script>
