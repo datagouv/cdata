@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { getDisplayedLanguages } from './displayedLanguages'
 
 // Declare useRequestHeaders for TypeScript (Nuxt composable)
 declare const useRequestHeader: ((header: string) => string | undefined) | undefined
@@ -14,29 +15,34 @@ const translationModules = import.meta.glob<Record<string, string>>('../../../lo
   import: 'default',
 })
 
-const LANGUAGE_SUBTAG_REGEX = /^[a-z]{2,3}$/
+// Only compared to the declared languages: a malformed value never becomes the locale.
+function primarySubtag(range: string | undefined | null): string | null {
+  return range ? range.split('-')[0]!.trim().toLowerCase() : null
+}
 
-/**
- * Extract the language subtag of an `accept-language` header or of
- * `navigator.language`, and return it only if it is a well-formed one.
- *
- * Both are user-controlled, and the locale is handed over to `Intl` formatters,
- * which throw a `RangeError` on anything that is not a valid language tag. The
- * wildcard `*` is rejected here too: it means "any language", so it must fall
- * back to the next detection step.
- */
-function parseLanguage(value: string | undefined | null): string | null {
-  if (!value) {
-    return null
+function parseAcceptLanguage(header: string | undefined): string[] {
+  if (!header) {
+    return []
   }
-  const language = value.split(';')[0]!.split(',')[0]!.split('-')[0]!.toLowerCase()
-  return LANGUAGE_SUBTAG_REGEX.test(language) ? language : null
+  return header
+    .split(',')
+    .map((entry) => {
+      const [range, ...params] = entry.split(';')
+      const weight = params.map(param => param.trim()).find(param => param.toLowerCase().startsWith('q='))
+      return { language: primarySubtag(range), q: weight ? Number(weight.slice(2)) : 1 }
+    })
+    .filter((entry): entry is { language: string, q: number } => entry.language !== null && entry.q > 0)
+    .sort((a, b) => b.q - a.q)
+    .map(entry => entry.language)
 }
 
 function detectLanguage(): string {
+  const displayedLanguages = getDisplayedLanguages()
+
   // Server-side (Nuxt)
   try {
-    const language = parseLanguage(useRequestHeader?.('accept-language'))
+    const accepted = parseAcceptLanguage(useRequestHeader?.('accept-language'))
+    const language = accepted.find(candidate => displayedLanguages.includes(candidate))
     if (language) return language
   }
   catch {
@@ -45,11 +51,11 @@ function detectLanguage(): string {
 
   // Client-side
   if (typeof window !== 'undefined') {
-    const language = parseLanguage(navigator.language)
-    if (language) return language
+    const language = primarySubtag(navigator.language)
+    if (language && displayedLanguages.includes(language)) return language
   }
 
-  return 'fr'
+  return displayedLanguages[0]!
 }
 
 async function loadTranslationFile(lang: string): Promise<Record<string, string>> {
