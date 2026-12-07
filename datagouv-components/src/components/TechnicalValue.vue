@@ -3,6 +3,7 @@
     <AppLink
       v-if="href"
       :to="href"
+      :rel
       class="inline-flex items-center min-w-0 max-w-full bg-none text-gray-title visited:text-gray-title font-mono text-technical font-normal underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus"
       :title="value"
     >
@@ -49,6 +50,8 @@ defineProps<{
   value: string
   copyText?: string
   href?: string | RouteLocationRaw | null
+  // `ugc nofollow` for a URL typed by a producer.
+  rel?: string
   // Without a label, no copy button: only for values that are read or followed, not reused
   // elsewhere (see the best practices of /design/metadata).
   label?: string
