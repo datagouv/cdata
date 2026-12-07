@@ -50,6 +50,11 @@ describe('routeBreaksOutOfSegments', () => {
     expect(routeBreaksOutOfSegments({}, { organization: '../../2/datasets/abc/extras' })).toBe(true)
   })
 
+  // The dataset of /design/cards: `encodeURIComponent` keeps the slash, udata decodes its `%2F`.
+  it('rejects a dataset from the query opening another segment', () => {
+    expect(routeBreaksOutOfSegments({}, { dataset: 'abc/extras' })).toBe(true)
+  })
+
   it('leaves the query values that are not interpolated into a path alone', () => {
     expect(routeBreaksOutOfSegments({}, {
       next: '/datasets/abc',

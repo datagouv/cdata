@@ -25,7 +25,7 @@ function isSingleSegment(value: string): boolean {
 // stay out of it, as they legitimately carry slashes (`next`, `q`, `schema`, `redirect_uri`,
 // the filters of the tabular and Grist pages…): a new key interpolated into a path must be
 // added here.
-const PATH_QUERY_KEYS = new Set(['dataset_id', 'dataservice_id', 'resource_id', 'discussion_id', 'organization'])
+const PATH_QUERY_KEYS = new Set(['dataset', 'dataset_id', 'dataservice_id', 'resource_id', 'discussion_id', 'organization'])
 
 export function routeBreaksOutOfSegments(params: RouteParams, query: LocationQuery): boolean {
   // A catch-all param is an array of segments: each one must stay a segment.
