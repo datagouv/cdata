@@ -17,7 +17,6 @@ const props = defineProps<{
   resource: Resource
 }>()
 
-const hasExtras = computed(() => Object.keys(props.resource.extras).length)
 const resourceFilesize = computed(() => getResourceFilesize(props.resource))
 
 const { t } = useTranslation()
@@ -133,7 +132,6 @@ const { t } = useTranslation()
       </div>
     </dl>
     <MetadataExtras
-      v-if="hasExtras"
       class="mt-4 border-y border-gray-default py-4 sm:col-span-2"
       :button-text="t('Voir les extras')"
       :title-text="t('Extras de la ressource')"
