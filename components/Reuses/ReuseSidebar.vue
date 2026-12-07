@@ -9,7 +9,7 @@
     <div>
       <DescriptionListTerm>{{ $t('Type') }}</DescriptionListTerm>
       <DescriptionListDetails>
-        {{ label }}
+        {{ type }}
       </DescriptionListDetails>
     </div>
     <div v-if="reuse.tags?.length">
@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { DescriptionListDetails, DescriptionListTerm, FormattedDate, getTopic, StatBox, Tag, useMetrics, useReuseType, type Reuse, type ReuseTopic } from '@datagouv/components-next'
+import { DescriptionListDetails, DescriptionListTerm, FormattedDate, getTopic, getType, StatBox, Tag, useMetrics, type Reuse, type ReuseTopic, type ReuseType } from '@datagouv/components-next'
 
 // Side metadata of a reuse page. Also shown on /design/metadata: the design page and
 // the reuse pages render this same component, so they cannot drift apart.
@@ -70,7 +70,10 @@ const props = withDefaults(defineProps<{
 
 const config = useRuntimeConfig()
 
-const { label } = useReuseType(props.reuse.type)
+// Loaded with `useAPI` rather than `useReuseType`, whose client-side fetch leaves the label
+// empty during hydration and makes it differ from the server render.
+const { data: types } = await useAPI<Array<ReuseType>>('/api/1/reuses/types/')
+const type = computed(() => getType(types.value ?? [], props.reuse.type))
 const { data: topics } = await useAPI<Array<ReuseTopic>>('/api/1/reuses/topics/')
 const topic = computed(() => getTopic(topics.value ?? [], props.reuse.topic))
 
