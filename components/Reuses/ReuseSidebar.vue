@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4">
+  <div class="flex flex-col gap-4">
     <dl class="m-0 space-y-4 p-0">
       <div>
         <DescriptionListTerm>{{ $t('Thématique') }}</DescriptionListTerm>
