@@ -10,7 +10,7 @@
             :href="`https://doi.org/${doi}`"
             :copy-text="`https://doi.org/${doi}`"
             :label="$t('Copier le lien du DOI')"
-            :copied-label="$t('DOI copié !')"
+            :copied-label="$t('Lien du DOI copié !')"
           />
         </DescriptionListDetails>
         <DescriptionListDetails

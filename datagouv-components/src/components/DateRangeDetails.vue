@@ -15,7 +15,7 @@ const { t } = useTranslation()
 const start = computed(() => new Date(props.range.start))
 const end = computed(() => props.range.end ? new Date(props.range.end) : null)
 
-// A metadata value starts with a capital letter: "Depuis 2019", "Du 1 au 31 mars 2024".
+// A metadata value starts with a capital letter: "Depuis 2019", "Mars 2024".
 const display = computed(() => {
   const text = String(rawDisplay.value)
   return text.charAt(0).toLocaleUpperCase('fr-FR') + text.slice(1)
