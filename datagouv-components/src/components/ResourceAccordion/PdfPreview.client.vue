@@ -54,8 +54,10 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
-import * as pdfjsLib from 'pdfjs-dist'
-import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+// The legacy build polyfills recent APIs (`Map.prototype.getOrInsertComputed`…) that the
+// modern one calls directly, which would break the preview on browsers a few versions old.
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
+import pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import jbig2Wasm from 'pdfjs-dist/wasm/jbig2.wasm?url'
 import openjpegWasm from 'pdfjs-dist/wasm/openjpeg.wasm?url'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
