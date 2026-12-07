@@ -1,28 +1,10 @@
 <template>
-  <!-- Same display and behaviour for datasets and dataservices: the information icon and the
-       label, then the full-width score. The missing items are listed only on request
-       (`hide-warnings` false), the details being in the toggletip. -->
+  <!-- The missing items are listed only on request (`hide-warnings` false), the details being
+       in the toggletip. -->
   <div class="grid gap-2">
-    <Toggletip
-      :styled-button="false"
-      button-class="grid w-full gap-1.5 rounded-sm p-1.5 -m-1.5 border-transparent -outline-offset-2 text-left transition-colors hover:bg-gray-some"
-      :button-props="{ title: t('Qualité des métadonnées') }"
-    >
-      <span class="flex items-center gap-1">
-        <RiInformationLine
-          class="size-4 shrink-0 text-gray-secondary"
-          aria-hidden="true"
-        />
-        <span class="text-sm/5 font-normal text-gray-secondary">{{ t('Qualité des métadonnées') }}</span>
-      </span>
-      <QualityScore
-        :score="quality.score"
-        class="w-full"
-      />
-      <template #toggletip>
-        <DataserviceQualityTooltipContent :quality />
-      </template>
-    </Toggletip>
+    <QualityToggletip :score="quality.score">
+      <DataserviceQualityTooltipContent :quality />
+    </QualityToggletip>
     <template v-if="!hideWarnings">
       <ul class="m-0 grid list-none gap-1 p-0 [&>li]:p-0">
         <QualityItemWarning
@@ -67,12 +49,10 @@
 </template>
 
 <script setup lang="ts">
-import { RiInformationLine } from '@remixicon/vue'
 import type { DataserviceQuality } from '../types/dataservices'
-import QualityScore from './QualityScore.vue'
 import QualityItemWarning from './QualityItemWarning.vue'
+import QualityToggletip from './QualityToggletip.vue'
 import DataserviceQualityTooltipContent from './DataserviceQualityTooltipContent.vue'
-import Toggletip from './Toggletip.vue'
 import { useTranslation } from '../composables/useTranslation'
 
 withDefaults(defineProps<{
