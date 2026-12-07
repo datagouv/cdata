@@ -7,12 +7,13 @@
   <div
     v-else
     ref="mapRef"
-    class="size-full"
+    class="map size-full"
   />
 </template>
 
 <script setup lang = "ts">
-import { onMounted, ref, useTemplateRef } from 'vue'
+import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import type OlMap from 'ol/Map'
 import { toast } from 'vue-sonner'
 import PreviewError from './PreviewError.vue'
 import type { Resource } from '../../types/resources'
@@ -31,7 +32,8 @@ const props = defineProps<{ resource: Resource }>()
 
 const { t } = useTranslation()
 
-let map = null
+let map: OlMap | null = null
+let unmounted = false
 const mapRef = useTemplateRef('mapRef')
 const hasError = ref(false)
 
@@ -59,6 +61,10 @@ async function displayMap() {
   await import('@gouvfr/dsfr/dist/dsfr.css')
   await import('@gouvfr/dsfr/dist/utility/icons/icons.css')
   await import('geopf-extensions-openlayers/css/Dsfr.css')
+
+  // The component may have been unmounted while the libraries were loading
+  if (unmounted)
+    return
 
   CRS.load()
   map = new Map({
@@ -90,11 +96,9 @@ async function displayMap() {
   // In DSFR mode the magnifier button submits the search instead of toggling the bar,
   // so the bar has to stay open.
   const searchEngine = new SearchEngine({
-    // @ts-expect-error `position` and `collapsed` are handled by the control but missing from the published types
+    // @ts-expect-error `position` is handled by the base control but missing from the published types
     position: 'top-left',
     collapsed: false,
-    // zoom level picked from the result type (city, street, address…)
-    zoomTo: 'auto',
   })
   map.addControl(searchEngine)
 
@@ -158,9 +162,23 @@ async function displayMap() {
 onMounted(() => {
   displayMap()
 })
+
+onUnmounted(() => {
+  unmounted = true
+  // Detach the controls and the map so nothing keeps them alive: the SearchEngine control
+  // registers a `pointerdown` listener on `document` that it never removes.
+  map?.getControls().clear()
+  map?.setTarget(undefined)
+  map = null
+})
 </script>
 
 <style scoped>
+/* lets the search bar width be capped relative to the map (cqw units) */
+.map {
+  container-type: inline-size;
+}
+
 /* The DSFR position containers are as wide as an icon button, which squeezes the search bar:
    let the widget size to its content and give the input a usable width. */
 :deep([id^="GPsearchEngine-"]) {
@@ -168,12 +186,14 @@ onMounted(() => {
 }
 
 :deep([id^="GPsearchEngine-"] form[id^="GPsearchInput-"]) {
-  width: 280px;
+  /* capped to keep clear of the top-right column (fullscreen, layer switcher) on narrow
+     maps; set on `width` because the library's own `max-width` rule is more specific */
+  width: min(280px, calc(100cqw - 8rem));
 }
 
 /* Reset button: keep room for it in the input, match the input height, drop the
    DSFR secondary border (drawn by the first four mask layers of its ::after, the
-   fifth being the icon), and hide it while the input is empty. */
+   fifth being the icon). */
 :deep([id^="GPsearchEngine-"] input[id^="GPsearchInputText-"]) {
   padding-right: 2.5rem;
 }
@@ -195,9 +215,5 @@ onMounted(() => {
 
 :deep([id^="GPsearchEngine-"] button[id^="GPsearchInputReset-"]::after) {
   mask-size: 0 0, 0 0, 0 0, 0 0, auto;
-}
-
-:deep([id^="GPsearchEngine-"] input[id^="GPsearchInputText-"]:placeholder-shown + button[id^="GPsearchInputReset-"]) {
-  display: none;
 }
 </style>
