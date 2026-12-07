@@ -53,7 +53,7 @@ async function displayMap() {
     import('geopf-extensions-openlayers'),
   ])
 
-  const { CRS, GeoportalAttribution, GeoportalFullScreen, GeoportalZoom, LayerImport, LayerSwitcher } = geopf
+  const { CRS, GeoportalAttribution, GeoportalFullScreen, GeoportalZoom, LayerImport, LayerSwitcher, SearchEngine } = geopf
 
   await import('ol/ol.css')
   await import('@gouvfr/dsfr/dist/dsfr.css')
@@ -85,6 +85,18 @@ async function displayMap() {
     position: 'top-right',
   })
   map.addControl(fullscreen)
+
+  // Place and address search, with autocomplete, backed by the IGN geocoding service.
+  // In DSFR mode the magnifier button submits the search instead of toggling the bar,
+  // so the bar has to stay open.
+  const searchEngine = new SearchEngine({
+    // @ts-expect-error `position` and `collapsed` are handled by the control but missing from the published types
+    position: 'top-left',
+    collapsed: false,
+    // zoom level picked from the result type (city, street, address…)
+    zoomTo: 'auto',
+  })
+  map.addControl(searchEngine)
 
   const zoom = new GeoportalZoom({
     position: 'bottom-left',
@@ -147,3 +159,45 @@ onMounted(() => {
   displayMap()
 })
 </script>
+
+<style scoped>
+/* The DSFR position containers are as wide as an icon button, which squeezes the search bar:
+   let the widget size to its content and give the input a usable width. */
+:deep([id^="GPsearchEngine-"]) {
+  width: max-content;
+}
+
+:deep([id^="GPsearchEngine-"] form[id^="GPsearchInput-"]) {
+  width: 280px;
+}
+
+/* Reset button: keep room for it in the input, match the input height, drop the
+   DSFR secondary border (drawn by the first four mask layers of its ::after, the
+   fifth being the icon), and hide it while the input is empty. */
+:deep([id^="GPsearchEngine-"] input[id^="GPsearchInputText-"]) {
+  padding-right: 2.5rem;
+}
+
+/* stops above the input's 2px bottom border so its hover background doesn't cover it */
+:deep([id^="GPsearchEngine-"] button[id^="GPsearchInputReset-"]) {
+  top: 0;
+  height: calc(100% - 2px);
+  box-shadow: none;
+}
+
+:deep([id^="GPsearchEngine-"] button[id^="GPsearchInputReset-"]:hover) {
+  background-color: var(--background-contrast-grey-hover);
+}
+
+:deep([id^="GPsearchEngine-"] button[id^="GPsearchInputReset-"]:active) {
+  background-color: var(--background-contrast-grey-active);
+}
+
+:deep([id^="GPsearchEngine-"] button[id^="GPsearchInputReset-"]::after) {
+  mask-size: 0 0, 0 0, 0 0, 0 0, auto;
+}
+
+:deep([id^="GPsearchEngine-"] input[id^="GPsearchInputText-"]:placeholder-shown + button[id^="GPsearchInputReset-"]) {
+  display: none;
+}
+</style>
