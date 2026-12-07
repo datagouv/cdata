@@ -4,7 +4,7 @@
       v-if="href"
       :to="href"
       :rel
-      class="inline-flex items-center min-w-0 max-w-full bg-none text-gray-title visited:text-gray-title font-mono text-technical font-normal underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus"
+      class="metadata-link inline-flex items-center min-w-0 max-w-full font-mono text-technical font-normal"
       :title="value"
     >
       <code :class="codeClasses"><span class="block min-w-0 truncate">{{ value }}</span></code>

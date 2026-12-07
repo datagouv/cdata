@@ -67,7 +67,7 @@
         <CdataLink
           v-if="dataset.license.url"
           :href="dataset.license.url"
-          class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+          class="metadata-link"
         >
           {{ dataset.license.title }}
         </CdataLink>
@@ -183,7 +183,7 @@
               >
                 <a
                   :href="config.public.guidesLabelsUrl"
-                  class="text-gray-title bg-none underline underline-offset-3"
+                  class="metadata-link"
                 >
                   {{ $t("Voir les labels de données") }}
                 </a>

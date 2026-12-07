@@ -5,7 +5,7 @@
       :href="link"
       :rel="link ? 'ugc nofollow noopener' : undefined"
       :title="label"
-      :class="{ 'bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus': link }"
+      :class="{ 'metadata-link': link }"
     >
       {{ label || t('Contact non renseigné') }}
     </component>

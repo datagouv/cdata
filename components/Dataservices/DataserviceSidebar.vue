@@ -62,7 +62,7 @@
             :href="dataservice.rate_limiting_url"
             external
             rel="ugc nofollow noopener"
-            class="block bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            class="block metadata-link"
           >
             {{ $t(`Consulter les limites d'appels`) }}
           </CdataLink>
@@ -87,7 +87,7 @@
             :href="dataservice.business_documentation_url"
             external
             rel="ugc nofollow noopener"
-            class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            class="metadata-link"
             @click="$matomo.trackEvent('API', `Accéder à l'api`, 'Bouton : documentation métier')"
           >
             {{ $t('Consulter la documentation métier') }}
@@ -104,7 +104,7 @@
             :href="dataservice.technical_documentation_url"
             external
             rel="ugc nofollow noopener"
-            class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            class="metadata-link"
           >
             {{ $t('Consulter la documentation technique') }}
           </CdataLink>
@@ -121,7 +121,7 @@
           <button
             v-if="onOpenSwagger"
             type="button"
-            class="inline-flex items-center gap-1 text-left text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            class="inline-flex items-center gap-1 text-left metadata-link"
             @click="onOpenSwagger"
           >
             {{ $t('Consulter le Swagger') }}
@@ -135,7 +135,7 @@
             :href="dataservice.machine_documentation_url"
             external
             rel="ugc nofollow noopener"
-            class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            class="metadata-link"
           >
             {{ $t('Swagger / OpenAPI') }}
           </CdataLink>

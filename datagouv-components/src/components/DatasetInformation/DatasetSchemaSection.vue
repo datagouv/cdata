@@ -16,14 +16,16 @@
           <span class="sr-only">{{ t(`Qu'est-ce qu'un schéma de données ?`) }}</span>
           <template #toggletip>
             <p class="m-0 text-sm/5 normal-case font-normal">
-              {{ t(`Les schémas de données permettent de décrire des modèles de données, découvrez comment les schémas améliorent la qualité des données et quels sont les cas d'usages possibles sur schema.data.gouv.fr.`) }}
-              <AppLink
-                v-if="config.schemasSiteUrl"
-                :to="config.schemasSiteUrl"
-                class="text-current underline underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
-              >
-                {{ t('En savoir plus sur schema.data.gouv.fr') }}
-              </AppLink>
+              {{ t(`Les schémas de données permettent de décrire des modèles de données.`) }}
+              <template v-if="config.schemasSiteUrl && config.schemasSiteName">
+                {{ t(`Découvrez comment les schémas améliorent la qualité des données et quels sont les cas d'usages possibles sur {site}.`, { site: config.schemasSiteName }) }}
+                <AppLink
+                  :to="config.schemasSiteUrl"
+                  class="metadata-link"
+                >
+                  {{ t('En savoir plus sur {site}', { site: config.schemasSiteName }) }}
+                </AppLink>
+              </template>
             </p>
           </template>
         </Toggletip>
@@ -43,20 +45,20 @@
           v-if="schema.version"
           class="m-0 text-xs/4 text-gray-secondary"
         >
-          {{ t('Version') }} : {{ schema.version }}
+          {{ t('Version : {version}', { version: schema.version }) }}
         </p>
         <div class="mt-auto flex flex-col items-start gap-2 text-sm/5">
           <AppLink
             v-if="schema.url || schema.name"
-            :to="schemaDocumentationUrl(schema)"
-            class="bg-none text-gray-title underline underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            :to="schema.url || getSchemaDocumentation(schema.name!)"
+            class="metadata-link"
           >
             {{ t('Lire la documentation du schéma') }}
           </AppLink>
           <AppLink
             v-if="schema.name"
             :to="`${config.baseUrl}/datasets/search?schema=${encodeURIComponent(schema.name)}`"
-            class="bg-none text-gray-title underline underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            class="metadata-link"
           >
             {{ t('Explorer les fichiers sur data.gouv.fr') }}
           </AppLink>
@@ -70,6 +72,7 @@
 import { useTranslation } from '../../composables/useTranslation'
 import { useComponentsConfig } from '../../config'
 import { useFetch } from '../../functions/api'
+import { useGetSchemaDocumentation } from '../../functions/schemas'
 import type { Dataset, DatasetV2, DatasetV2WithFullObject } from '../../types/datasets'
 import type { Schema } from '../../types/schemas'
 import AppLink from '../AppLink.vue'
@@ -86,11 +89,5 @@ const config = useComponentsConfig()
 
 const { data } = await useFetch<Array<Schema>>(`/api/2/datasets/${props.dataset.id}/schemas/`)
 const schemas = data
-
-function schemaDocumentationUrl(schema: Schema): string | null {
-  if (schema.url) return schema.url
-  if (!schema.name || !config.schemasSiteUrl) return null
-  const base = config.schemasSiteUrl.endsWith('/') ? config.schemasSiteUrl : `${config.schemasSiteUrl}/`
-  return `${base}${schema.name}/`
-}
+const getSchemaDocumentation = useGetSchemaDocumentation()
 </script>

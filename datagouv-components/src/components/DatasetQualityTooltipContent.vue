@@ -51,7 +51,7 @@
     >
       <a
         :href="config.datasetQualityGuideUrl"
-        class="text-gray-title bg-none underline underline-offset-3"
+        class="metadata-link"
       >
         {{ t("En savoir plus sur cet indicateur") }}
       </a>

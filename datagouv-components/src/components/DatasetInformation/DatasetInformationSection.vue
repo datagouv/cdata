@@ -18,7 +18,7 @@
           <AppLink
             v-if="dataset.license?.url"
             :to="dataset.license.url"
-            class="bg-none text-gray-title visited:text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary focus-visible:text-new-primary"
+            class="metadata-link"
           >
             {{ dataset.license.title }}
           </AppLink>
