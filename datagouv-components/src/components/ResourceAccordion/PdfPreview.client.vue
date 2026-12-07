@@ -56,6 +56,8 @@
 import { onBeforeUnmount, ref } from 'vue'
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import jbig2Wasm from 'pdfjs-dist/wasm/jbig2.wasm?url'
+import openjpegWasm from 'pdfjs-dist/wasm/openjpeg.wasm?url'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import PreviewWrapper from './PreviewWrapper.vue'
 import PdfSkeleton from './PdfSkeleton.vue'
@@ -65,6 +67,24 @@ import { useTranslation } from '../../composables/useTranslation'
 import type { Resource } from '../../types/resources'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker
+
+// pdf.js decodes JBIG2 and JPEG 2000 images (most scanned documents) with WebAssembly
+// modules it requests by file name under a `wasmUrl` folder. Vite hashes asset names, so
+// no such folder exists: the worker asks this page for the files instead.
+const wasmFiles: Record<string, string> = {
+  'jbig2.wasm': jbig2Wasm,
+  'openjpeg.wasm': openjpegWasm,
+}
+
+class BinaryDataFactory {
+  async fetch({ kind, filename }: { kind: string, filename: string }): Promise<Uint8Array> {
+    const url = kind === 'wasmUrl' ? wasmFiles[filename] : undefined
+    if (!url) throw new Error(`No ${kind} file bundled for ${filename}`)
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`Unable to load ${url}: HTTP ${response.status}`)
+    return new Uint8Array(await response.arrayBuffer())
+  }
+}
 
 const props = defineProps<{
   resource: Resource
@@ -113,7 +133,7 @@ async function renderPage(pageNum: number) {
 }
 
 const load = async () => {
-  loadingTask = pdfjsLib.getDocument({ url: props.resource.url })
+  loadingTask = pdfjsLib.getDocument({ url: props.resource.url, BinaryDataFactory })
   pdfDoc = await loadingTask.promise
   return pdfDoc
 }

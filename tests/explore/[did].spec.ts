@@ -145,14 +145,17 @@ test('only resources with a preview are labelled explorable in the sidebar', asy
 })
 
 // A one-page PDF filled with a black square, written by hand: `page.pdf()` only runs on
-// Chromium.
+// Chromium. The square is a JPEG 2000 image, as in many scanned documents: pdf.js decodes
+// it with a WebAssembly module loaded apart from its worker.
 function blackSquarePdf(): Buffer {
-  const drawing = '0 0 0 rg 0 0 200 200 re f'
+  const image = readFileSync(new URL('../fixtures/black-square.j2k', import.meta.url)).toString('latin1')
+  const drawing = 'q 200 0 0 200 0 0 cm /Square Do Q'
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Square 5 0 R >> >> /Contents 4 0 R >>',
     `<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`,
+    `<< /Type /XObject /Subtype /Image /Width 16 /Height 16 /Filter /JPXDecode /Length ${image.length} >>\nstream\n${image}\nendstream`,
   ]
   let pdf = '%PDF-1.4\n'
   const offsets = objects.map((object, index) => {
