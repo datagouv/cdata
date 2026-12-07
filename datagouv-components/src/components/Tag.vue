@@ -35,7 +35,7 @@
         v-if="dismissible"
         class="sr-only"
       >{{ `${t('Supprimer')} ` }}</span>
-      <slot />
+      <span ref="label"><slot /></span>
     </span>
   </component>
 </template>
@@ -64,13 +64,14 @@ const isButton = computed(() => !props.to && (props.dismissible || !!attrs.onCli
 const displayedIcon = computed(() => props.dismissible ? RiCloseLine : props.icon)
 
 const text = useTemplateRef<HTMLElement>('text')
+const label = useTemplateRef<HTMLElement>('label')
 const truncatedTitle = ref<string | undefined>(undefined)
 
 // Checked when the pointer or the focus reaches the tag, so nothing is measured on render.
 function updateTruncation() {
   const element = text.value
   truncatedTitle.value = element && element.scrollWidth > element.clientWidth
-    ? element.textContent?.trim()
+    ? label.value?.textContent?.trim()
     : undefined
 }
 
