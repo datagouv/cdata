@@ -381,7 +381,7 @@
         id="producteur"
         class="[&>div]:bg-white"
         title="Producteur et contacts"
-        description="OrganizationOwner affiche le logo, le nom et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est en 16 px dans les métadonnées latérales (taille par défaut) et en 14 px (sm) ailleurs. La taille xs, pour les notifications et la modération, garde une seule ligne compacte : petit logo, nom tronqué et icône de certification. Le nom est un lien noir souligné qui passe en bleu au survol et au focus, du nom comme du logo, comme tous les liens des métadonnées. Un producteur utilisateur (UserOwner) suit la même mise en page, avec un avatar rond. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
+        description="OrganizationIdentity affiche le logo, le nom en 16 px et les badges (certifiée, type d'organisation) avec une infobulle ; le logo prend la hauteur du nom et des badges, alignés au milieu. Le nom est un lien noir souligné qui passe en bleu au survol et au focus, du nom comme du logo, comme tous les liens des métadonnées. Un producteur utilisateur (UserIdentity) suit la même mise en page, avec un avatar rond. Les notifications et la modération gardent OrganizationOwner, sur une seule ligne compacte : petit logo, nom tronqué et icône de certification. ContactPoint affiche chaque contact avec son rôle et son moyen de contact."
       >
         <div class="grid gap-6 md:grid-cols-2">
           <div
@@ -389,13 +389,9 @@
             class="space-y-4"
           >
             <p class="text-xs text-gray-medium m-0">
-              OrganizationOwner (base, sm, xs)
+              OrganizationIdentity, OrganizationOwner
             </p>
-            <OrganizationOwner :organization="dataset.organization" />
-            <OrganizationOwner
-              :organization="dataset.organization"
-              name-size="sm"
-            />
+            <OrganizationIdentity :organization="dataset.organization" />
             <OrganizationOwner
               :organization="dataset.organization"
               name-size="xs"
@@ -403,9 +399,9 @@
           </div>
           <div class="space-y-4">
             <p class="text-xs text-gray-medium m-0">
-              UserOwner
+              UserIdentity
             </p>
-            <UserOwner :user="demoUser" />
+            <UserIdentity :user="demoUser" />
           </div>
           <div>
             <p class="text-xs text-gray-medium mb-3">
@@ -474,8 +470,9 @@ import DatasetSidebar from '~/components/Datasets/DatasetSidebar.vue'
 import OrganizationEmbedSection from '~/components/Organization/OrganizationEmbedSection.vue'
 import OrganizationTechnicalSection from '~/components/Organization/OrganizationTechnicalSection.vue'
 import ReuseSidebar from '~/components/Reuses/ReuseSidebar.vue'
+import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
 import OrganizationOwner from '~/components/OrganizationOwner.vue'
-import UserOwner from '~/components/UserOwner.vue'
+import UserIdentity from '~/components/User/UserIdentity.vue'
 import DocSection from '~/design-system/DocSection.vue'
 
 const { t } = useTranslation()

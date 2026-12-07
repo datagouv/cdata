@@ -3,6 +3,12 @@
 
 @config './tailwind.config.js';
 
+/* A link among metadata: black, underlined, blue on hover and focus. `bg-none` removes the DSFR
+   underline drawn as a background, which would double the real one. */
+@utility metadata-link {
+  @apply bg-none text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary;
+}
+
 @theme {
   --breakpoint-sm: 576px;
   --breakpoint-md: 768px;

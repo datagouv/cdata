@@ -12,14 +12,12 @@
         </template>
       </DescriptionListTerm>
       <DescriptionListDetails>
-        <OrganizationOwner
+        <OrganizationIdentity
           v-if="dataset.organization"
           :organization="dataset.organization"
           as="h2"
-          name-size="base"
-          name-color="text-gray-title"
         />
-        <UserOwner
+        <UserIdentity
           v-if="dataset.owner"
           :user="dataset.owner"
         />
@@ -271,8 +269,8 @@ import { RiInformationLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
-import OrganizationOwner from '~/components/OrganizationOwner.vue'
-import UserOwner from '~/components/UserOwner.vue'
+import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
+import UserIdentity from '~/components/User/UserIdentity.vue'
 
 // Side metadata of a dataset page. Also shown on /design/metadata: the design page and
 // the dataset pages render this same component, so they cannot drift apart.

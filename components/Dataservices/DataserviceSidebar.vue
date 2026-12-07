@@ -8,14 +8,12 @@
           {{ $t('Producteur') }}
         </DescriptionListTerm>
         <DescriptionListDetails>
-          <OrganizationOwner
+          <OrganizationIdentity
             v-if="dataservice.organization"
             :organization="dataservice.organization"
             as="h2"
-            name-size="base"
-            name-color="text-gray-title"
           />
-          <UserOwner
+          <UserIdentity
             v-if="dataservice.owner"
             :user="dataservice.owner"
           />
@@ -161,8 +159,8 @@ import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vu
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import CdataLink from '~/components/CdataLink.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
-import OrganizationOwner from '~/components/OrganizationOwner.vue'
-import UserOwner from '~/components/UserOwner.vue'
+import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
+import UserIdentity from '~/components/User/UserIdentity.vue'
 
 // Side metadata of a dataservice page. Also shown on /design/metadata: the design page and
 // the dataservice pages render this same component, so they cannot drift apart.
