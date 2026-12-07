@@ -91,31 +91,39 @@
         >
           {{ userMessageText(message.parts) }}
         </div>
-        <template
-          v-for="(item, index) in displayItems(message)"
-          v-else
-          :key="index"
-        >
-          <ToolTrace
-            v-if="item.kind === 'trace'"
-            :trace="item.trace"
-            class="mb-2"
-          />
-          <ThinkingBlock
-            v-else-if="item.kind === 'thinking'"
-            :text="item.text"
-            class="mb-2"
-          />
+        <template v-else>
+          <div
+            v-if="hasTurnBlocks(message)"
+            class="mb-2 space-y-0.5"
+            data-testid="assistant-turn-blocks"
+          >
+            <AssistantTimeline
+              v-if="liveTimelineOf(message)"
+              :timeline="liveTimelineOf(message)!"
+            />
+            <ReasoningBlock
+              v-else-if="messageDisplay(message).reasoning.length"
+              :sentences="messageDisplay(message).reasoning"
+            />
+            <ToolsBlock
+              v-if="messageDisplay(message).traces.length"
+              :traces="messageDisplay(message).traces"
+              :running="message === liveMessage && messageDisplay(message).toolsRunning"
+            />
+          </div>
           <MarkdownViewer
-            v-else-if="item.kind === 'text'"
-            :content="item.text"
+            v-for="(text, index) in messageDisplay(message).texts"
+            :key="index"
+            :content="text"
             generated
+            class="not-last:mb-2"
           />
         </template>
       </article>
-      <AssistantThinking
-        v-if="busy"
-        :responding="replyStarted"
+      <!-- Before the SDK creates the assistant message (status submitted). -->
+      <AssistantTimeline
+        v-if="liveTimeline && !liveMessage"
+        :timeline="liveTimeline"
       />
     </div>
 
@@ -126,7 +134,7 @@
     >
       {{ errorMessage }}
       <button
-        v-if="conversationUnreadable"
+        v-if="conversationClosed"
         type="button"
         class="ml-1 underline hover:no-underline"
         @click="startNewConversation"
@@ -141,7 +149,7 @@
       @submit.prevent="submit"
     >
       <div
-        class="overflow-hidden rounded-md border border-gray-default bg-white transition-[border-color,box-shadow] focus-within:border-new-primary focus-within:shadow-[0_0_0_2px_var(--color-blue-light)]"
+        class="rounded-md border border-gray-default bg-white transition-[border-color,box-shadow] focus-within:border-new-primary focus-within:shadow-[0_0_0_2px_var(--color-blue-light)]"
       >
         <div
           v-if="resource"
@@ -189,19 +197,33 @@
             :maxlength="MAX_INPUT_LENGTH"
             class="min-h-0 w-full flex-1 resize-none border-0 bg-transparent text-[11px] leading-5 text-new-gray-dark outline-none placeholder:text-gray-medium"
             :aria-label="$t('Votre demande')"
-            :aria-describedby="input.length >= COUNTER_THRESHOLD ? 'assistant-input-counter' : undefined"
+            :aria-describedby="input.length >= COUNTER_THRESHOLD ? counterId : undefined"
             :disabled="composerDisabled"
             :placeholder="$t('Décrivez le graphique souhaité…')"
             @keydown.enter="handleEnter"
           />
-          <footer class="flex items-center justify-end gap-2">
-            <!-- Read with the field it describes. -->
-            <span
-              v-if="input.length >= COUNTER_THRESHOLD"
-              id="assistant-input-counter"
-              class="mr-auto text-[11px] tabular-nums"
-              :class="input.length >= MAX_INPUT_LENGTH ? 'text-new-error' : 'text-new-gray-medium'"
-            >{{ input.length.toLocaleString(locale) }} / {{ MAX_INPUT_LENGTH.toLocaleString(locale) }}<span class="sr-only"> {{ $t('caractères') }}</span></span>
+          <footer class="flex items-center gap-2">
+            <div class="mr-auto flex min-w-0 items-center gap-1">
+              <!-- Read with the field it describes. -->
+              <span
+                v-if="input.length >= COUNTER_THRESHOLD"
+                :id="counterId"
+                data-testid="assistant-input-counter"
+                class="mr-1 text-[11px] tabular-nums"
+                :class="input.length >= MAX_INPUT_LENGTH ? 'text-new-error' : 'text-new-gray-medium'"
+              >{{ input.length.toLocaleString(locale) }} / {{ MAX_INPUT_LENGTH.toLocaleString(locale) }}<span class="sr-only"> {{ $t('caractères') }}</span></span>
+              <TokenUsage
+                v-if="usage !== 'hidden'"
+                :usage
+              />
+              <ModelSelector
+                v-if="models.length > 1"
+                :models
+                :model-value="currentModelId"
+                :disabled="busy"
+                @update:model-value="changeModel"
+              />
+            </div>
             <!-- RGAA 7.5: announced when a threshold is first crossed, not on every keystroke. -->
             <span
               class="sr-only"
@@ -244,21 +266,51 @@
         >{{ $t('En savoir plus') }}</a>
       </p>
     </form>
+
+    <ModalWithButton
+      v-model="confirmingModelChange"
+      :title="$t('Changer de modèle ?')"
+    >
+      <p class="m-0">
+        {{ $t('Changer de modèle démarre une nouvelle conversation : la conversation en cours sera effacée.') }}
+      </p>
+      <template #footer="{ close }">
+        <div class="flex w-full justify-end gap-4">
+          <BrandedButton
+            color="secondary"
+            @click="close"
+          >
+            {{ $t('Annuler') }}
+          </BrandedButton>
+          <BrandedButton
+            color="danger"
+            @click="confirmModelChange"
+          >
+            {{ $t('Changer de modèle') }}
+          </BrandedButton>
+        </div>
+      </template>
+    </ModalWithButton>
   </section>
 </template>
 
 <script setup lang="ts">
 import { RiAddLine, RiArrowUpLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
-import { computed, nextTick, ref, toRef, watch } from 'vue'
-import { MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
-import ToolTrace from './ToolTrace.vue'
-import AssistantThinking from './AssistantThinking.vue'
-import ThinkingBlock from './ThinkingBlock.vue'
+import { computed, nextTick, ref, toRef, useId, watch } from 'vue'
+import { BrandedButton, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
+import AssistantTimeline from './AssistantTimeline.vue'
+import ModelSelector from './ModelSelector.vue'
+import ReasoningBlock from './ReasoningBlock.vue'
+import TokenUsage from './TokenUsage.vue'
+import ToolsBlock from './ToolsBlock.vue'
 import { useAssistantChat } from './useAssistantChat'
+import { useAssistantModels } from './useAssistantModels'
 import { chartToolResults, isNearChatBottom } from '~/utils/assistant'
-import { useAssistantErrorMessage } from './useAssistantErrorMessage'
-import { useChatDisplayItems, type ChatDisplayItem } from './useChatDisplayItems'
+import { errorStatusCode, useAssistantErrorMessage } from './useAssistantErrorMessage'
+import { useMessageDisplay, type ChatMessageDisplay } from './useMessageDisplay'
 import { useStarterQuestions } from './useStarterQuestions'
+import { useTurnTimeline, type TurnTimeline } from './useTurnTimeline'
+import ModalWithButton from '~/components/Modal/ModalWithButton.vue'
 import type { AssistantVisualization, ChartToolResult } from '~/utils/assistant'
 
 const props = withDefaults(defineProps<{
@@ -276,7 +328,11 @@ const emit = defineEmits<{
 }>()
 
 const config = useRuntimeConfig()
-const { error, messages, newConversation, sendMessage, status, stop } = useAssistantChat(toRef(props, 'resourceId'), () => props.visualization)
+const { models, reload: reloadModels } = useAssistantModels()
+const chosenModel = ref<string | null>(null)
+// null once udata no longer lists the chosen model: the server then answers with its default one.
+const offeredChoice = computed(() => models.value.some(model => model.id === chosenModel.value) ? chosenModel.value : null)
+const { error, messages, newConversation, sendMessage, status, stop, usage } = useAssistantChat(toRef(props, 'resourceId'), () => props.visualization, () => offeredChoice.value)
 
 // Bound, not literal: the asset stays a plain public URL instead of being inlined by the build.
 const ASSISTANT_LOGO = '/nuxt_images/assistant/assistant-logo.svg'
@@ -286,6 +342,7 @@ const MAX_INPUT_LENGTH = 4000
 const COUNTER_THRESHOLD = 3600
 
 const input = ref('')
+const counterId = useId()
 // 0 below the counter threshold, 1 past it, 2 at the limit.
 const lengthLevel = computed(() => input.value.length >= MAX_INPUT_LENGTH ? 2 : input.value.length >= COUNTER_THRESHOLD ? 1 : 0)
 // Changed only when a higher level is reached: editing at the limit would otherwise
@@ -330,17 +387,19 @@ watch(messages, () => {
 
 type ChatMessage = (typeof messages.value)[number]
 
-const buildChatDisplayItems = useChatDisplayItems()
-const displayItemsCache = new WeakMap<ChatMessage, Array<ChatDisplayItem>>()
+const buildMessageDisplay = useMessageDisplay()
+const messageDisplayCache = new WeakMap<ChatMessage, ChatMessageDisplay>()
 
-function displayItems(message: ChatMessage): Array<ChatDisplayItem> {
-  let items = displayItemsCache.get(message)
-  if (!items) {
-    items = buildChatDisplayItems(message.parts)
-    displayItemsCache.set(message, items)
+function messageDisplay(message: ChatMessage): ChatMessageDisplay {
+  let display = messageDisplayCache.get(message)
+  if (!display) {
+    display = buildMessageDisplay(message.parts)
+    messageDisplayCache.set(message, display)
   }
-  return items
+  return display
 }
+
+const buildTimeline = useTurnTimeline()
 
 // Each update lists every chart of the conversation again: one already applied must not undo the user's form changes since.
 const emittedToolCalls = new Set<string>()
@@ -361,11 +420,22 @@ const busy = computed(() => status.value === 'submitted' || status.value === 'st
 const composerDisabled = computed(() => waiting.value || busy.value || props.locked)
 const assistantErrorMessage = useAssistantErrorMessage()
 const errorMessage = computed(() => (error.value ? assistantErrorMessage(error.value) : null))
-const conversationUnreadable = computed(() => (error.value as { statusCode?: unknown } | undefined)?.statusCode === 409)
-const replyStarted = computed(() => {
+const conversationClosed = computed(() => errorStatusCode(error.value) === 409)
+// The message the turn is being written in, once the SDK has created it.
+const liveMessage = computed(() => {
   const last = messages.value.at(-1)
-  return last?.role === 'assistant' && displayItems(last).length > 0
+  return busy.value && last?.role === 'assistant' ? last : null
 })
+const liveTimeline = computed(() => (busy.value ? buildTimeline(liveMessage.value?.parts ?? []) : null))
+
+function liveTimelineOf(message: ChatMessage): TurnTimeline | null {
+  return message === liveMessage.value ? liveTimeline.value : null
+}
+
+function hasTurnBlocks(message: ChatMessage): boolean {
+  const display = messageDisplay(message)
+  return liveTimelineOf(message) !== null || display.reasoning.length > 0 || display.traces.length > 0
+}
 
 // User input is plain text, not markdown: render it as-is.
 function userMessageText(parts: Array<{ type: string, text?: unknown }>): string {
@@ -380,6 +450,41 @@ async function startNewConversation() {
   newConversation()
   await nextTick()
   textareaRef.value?.focus()
+}
+
+// The server runs its default model, the first of the list, while none is chosen.
+const currentModelId = computed(() => offeredChoice.value ?? models.value[0]?.id ?? null)
+
+// udata refuses a model it no longer offers with a 400, and a conversation kept under one with a 409.
+watch(error, (value) => {
+  const statusCode = errorStatusCode(value)
+  if (statusCode === 400 || statusCode === 409) reloadModels()
+})
+
+const pendingModelId = ref<string | null>(null)
+const confirmingModelChange = computed({
+  get: () => pendingModelId.value !== null,
+  set: (open) => {
+    if (!open) pendingModelId.value = null
+  },
+})
+
+// The stored history never mixes two models: switching starts a new conversation.
+function switchModel(id: string) {
+  chosenModel.value = id
+  newConversation()
+}
+
+function changeModel(id: string) {
+  if (id === currentModelId.value) return
+  if (messages.value.length) pendingModelId.value = id
+  else switchModel(id)
+}
+
+function confirmModelChange() {
+  const id = pendingModelId.value
+  pendingModelId.value = null
+  if (id !== null) switchModel(id)
 }
 
 // A suggestion only fills the composer: the user reviews it before sending.
@@ -423,6 +528,9 @@ watch(status, async (value) => {
   if (value === 'error' && lastSentText !== null) dropLastTurn(lastSentText)
   lastSentText = null
   await nextTick()
+  // The user may have moved to another control while waiting, such as the token usage.
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active !== document.body && !active.matches(':disabled')) return
   textareaRef.value?.focus()
 })
 

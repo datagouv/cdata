@@ -144,6 +144,64 @@ test('only resources with a preview are labelled explorable in the sidebar', asy
   await expect(hoverCard.getByText('Explorable')).toHaveCount(0)
 })
 
+// A one-page PDF filled with a black square, written by hand: `page.pdf()` only runs on
+// Chromium. The square is a JPEG 2000 image, as in many scanned documents: pdf.js decodes
+// it with a WebAssembly module loaded apart from its worker.
+function blackSquarePdf(): Buffer {
+  const image = readFileSync(new URL('../fixtures/black-square.j2k', import.meta.url)).toString('latin1')
+  const drawing = 'q 200 0 0 200 0 0 cm /Square Do Q'
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Square 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`,
+    `<< /Type /XObject /Subtype /Image /Width 16 /Height 16 /Filter /JPXDecode /Length ${image.length} >>\nstream\n${image}\nendstream`,
+  ]
+  let pdf = '%PDF-1.4\n'
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return offset
+  })
+  const xref = pdf.length
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  pdf += offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(pdf, 'latin1')
+}
+
+test('a PDF resource is drawn in the viewer, and left without errors', async ({ page, request }) => {
+  const pdf = blackSquarePdf()
+  const dataset = await createDataset(request, `Test explore PDF preview ${Date.now()}`, 'Dataset de test E2E')
+  createdDatasets.push(dataset.id)
+  const other = await createRemoteResource(request, dataset.id, 'Autre fichier')
+  const pdfResource = await createRemoteResource(request, dataset.id, 'Rapport PDF', {
+    format: 'pdf',
+    extras: { 'analysis:content-length': pdf.length },
+  })
+  await page.route(pdfResource.url, route => route.fulfill({
+    body: pdf,
+    contentType: 'application/pdf',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+  }))
+
+  await page.goto(`/explore/${dataset.id}?resource_id=${pdfResource.id}`)
+
+  const canvas = page.getByRole('region', { name: 'Détail de la ressource' }).locator('canvas')
+  await expect(canvas).toHaveCount(1, { timeout: 30000 })
+  // A canvas sized for the page but never drawn stays transparent: the square has to
+  // leave dark pixels.
+  await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
+    const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
+    return data.some((value, index) => index % 4 === 0 && value < 100 && data[index + 3]! > 0)
+  })).toBe(true)
+
+  // Leaving the resource unmounts the preview, which destroys its pdf.js document.
+  await page.locator('aside').getByRole('link', { name: other.title }).click()
+  await expect(page.locator('header').getByText(other.title, { exact: true })).toBeVisible()
+  await expect(canvas).toHaveCount(0)
+})
+
 test('the full-width list labels explorable resources on the row, without a hover card', async ({ page, request }) => {
   const dataset = await createDataset(request, `Test explore expanded preview mark ${Date.now()}`, 'Dataset de test E2E')
   createdDatasets.push(dataset.id)

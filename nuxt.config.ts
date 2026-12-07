@@ -343,7 +343,7 @@ export default defineNuxtConfig({
         'geopf-extensions-openlayers',
         'vue3-xml-viewer', // CJS
         'uqr',
-        'pdfjs-dist',
+        'pdfjs-dist/legacy/build/pdf.mjs',
         '@vue/devtools-core',
         '@vue/devtools-kit',
       ],
