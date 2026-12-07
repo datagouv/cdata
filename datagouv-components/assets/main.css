@@ -1,5 +1,4 @@
 @import 'tailwindcss' important;
-@import '@fontsource/geist-mono/400.css';
 @plugin "@tailwindcss/typography";
 
 @config './tailwind.config.js';
