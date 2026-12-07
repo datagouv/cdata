@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { RiCheckLine, RiFileCopyLine } from '@remixicon/vue'
-import { computed, onBeforeUnmount, ref, useSlots } from 'vue'
+import { computed, onBeforeUnmount, ref, useAttrs, useSlots } from 'vue'
 import { toast } from 'vue-sonner'
 import { useTranslation } from '../composables/useTranslation'
+import Tooltip from './Tooltip.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -23,7 +24,7 @@ const props = withDefaults(defineProps<{
   size?: 'md' | 'sm'
   // Only for the `icon` variant: set to false when the label is already visible nearby.
   tooltip?: boolean
-  /** @deprecated use `variant="icon"`: icon in a bordered box. */
+  /** @deprecated use `variant="icon"`, which drops the bordered box of this option. */
   hideLabel?: boolean
   /** @deprecated use `variant="icon"`. */
   iconOnly?: boolean
@@ -39,7 +40,12 @@ const props = withDefaults(defineProps<{
 })
 
 const slots = useSlots()
+const attrs = useAttrs()
 const { t } = useTranslation()
+
+// The caller's classes (margins, `hidden md:inline-flex`, opacity…) lay out the component as a
+// whole, on its root; the other attributes (`aria-*`, `data-*`) describe the button.
+const buttonAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class')))
 
 const resolvedVariant = computed<CopyButtonVariant>(() => {
   if (props.variant) return props.variant
@@ -47,8 +53,11 @@ const resolvedVariant = computed<CopyButtonVariant>(() => {
   return slots.default ? 'inline' : 'reveal'
 })
 
-// `reveal` and `label` keep their label in the button text (hidden visually for `reveal`).
-const hasTextLabel = computed(() => resolvedVariant.value === 'reveal' || resolvedVariant.value === 'label')
+// `reveal` and `label` keep their label in the button text (hidden visually for `reveal`), and
+// `inline` keeps it next to the value, for screen readers only: the visible text stays in the
+// accessible name. Only `icon` has no text to name it.
+const hasTextLabel = computed(() => resolvedVariant.value !== 'icon')
+const hasTooltip = computed(() => resolvedVariant.value === 'icon' && props.tooltip)
 
 const copied = ref(false)
 const COPY_FEEDBACK_DURATION_MS = 2000
@@ -96,50 +105,61 @@ const revealClasses = computed(() => copied.value
 
 <template>
   <span
-    class="relative inline-flex flex-none align-middle"
-    :class="{ 'max-w-full min-w-0': resolvedVariant === 'inline' }"
+    class="copy-button relative flex-none align-middle"
+    :class="[{ 'max-w-full min-w-0': resolvedVariant === 'inline' }, attrs.class]"
+    :data-copied="copied"
   >
-    <button
-      v-bind="$attrs"
-      type="button"
-      class="group/copy inline-flex items-center justify-center gap-1.5 m-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus disabled:cursor-default disabled:opacity-56 [&_svg]:size-4 [&_svg]:flex-none"
-      :class="buttonClasses"
-      :data-copied="copied"
-      :aria-label="hasTextLabel ? undefined : (copied ? copiedLabel : label)"
-      @click="copy"
+    <component
+      :is="hasTooltip ? Tooltip : 'span'"
+      v-bind="hasTooltip ? { as: 'span' } : {}"
+      class="inline-flex max-w-full min-w-0"
     >
-      <span
-        v-if="resolvedVariant === 'inline'"
-        class="block min-w-0 truncate"
-      ><slot /></span>
-      <span
-        class="relative inline-grid leading-0 *:[grid-area:1/1] *:transition-[opacity,filter,scale] *:duration-150 *:ease-in-out motion-reduce:*:transition-none"
-        :class="resolvedVariant === 'inline' && revealClasses"
-        aria-hidden="true"
+      <button
+        v-bind="buttonAttrs"
+        type="button"
+        class="group/copy inline-flex items-center justify-center gap-1.5 max-w-full m-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus disabled:cursor-default disabled:opacity-56 [&_svg]:size-4 [&_svg]:flex-none"
+        :class="buttonClasses"
+        :aria-label="hasTextLabel ? undefined : (copied ? copiedLabel : label)"
+        @click="copy"
       >
-        <RiFileCopyLine
-          :class="copied && hiddenIconClasses"
-          focusable="false"
-        />
-        <RiCheckLine
-          :class="!copied && hiddenIconClasses"
-          focusable="false"
-        />
-      </span>
-      <span
-        v-if="hasTextLabel"
-        :class="resolvedVariant === 'reveal' && revealClasses"
-      >{{ copied ? copiedLabel : label }}</span>
-      <span
-        v-else-if="resolvedVariant === 'icon' && tooltip"
-        class="absolute z-10 top-full right-0 w-max max-w-[min(22rem,calc(100vw-2rem))] mt-2 p-3 border border-gray-default rounded bg-white shadow-[0_4px_12px_rgb(0_0_0/12%)] text-gray-title font-normal wrap-anywhere group-hover/copy:block group-focus-visible/copy:block"
-        :class="copied ? 'block' : 'hidden'"
-        aria-hidden="true"
-      >{{ copied ? copiedLabel : label }}</span>
-    </button>
+        <span
+          v-if="resolvedVariant === 'inline'"
+          class="block min-w-0 truncate"
+        ><slot /></span>
+        <span
+          class="relative inline-grid leading-0 *:[grid-area:1/1] *:transition-[opacity,filter,scale] *:duration-150 *:ease-in-out motion-reduce:*:transition-none"
+          :class="resolvedVariant === 'inline' && revealClasses"
+          aria-hidden="true"
+        >
+          <RiFileCopyLine
+            :class="copied && hiddenIconClasses"
+            focusable="false"
+          />
+          <RiCheckLine
+            :class="!copied && hiddenIconClasses"
+            focusable="false"
+          />
+        </span>
+        <span
+          v-if="hasTextLabel"
+          :class="resolvedVariant === 'inline' ? 'sr-only' : resolvedVariant === 'reveal' && revealClasses"
+        >{{ copied ? copiedLabel : label }}</span>
+      </button>
+      <template #tooltip>
+        {{ copied ? copiedLabel : label }}
+      </template>
+    </component>
     <span
       class="sr-only"
       role="status"
     >{{ copied ? copiedLabel : '' }}</span>
   </span>
 </template>
+
+<style scoped>
+/* Not a utility class: the utilities are `!important`, so the caller's `hidden` or
+   `md:inline-flex` would compete with it, and the last one in the stylesheet would win. */
+.copy-button {
+  display: inline-flex;
+}
+</style>
