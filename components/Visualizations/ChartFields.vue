@@ -117,10 +117,10 @@
             :id="`${calculationId}-${index}`"
             :value="getSerieCalculation(serie)"
             class="w-full fr-select"
-            @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columns)"
+            @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columnsOf(serie.resource_id))"
           >
             <option
-              v-for="option in calculationOptions"
+              v-for="option in calculationOptions(serie)"
               :key="option.value"
               :value="option.value"
               :disabled="option.disabled"
@@ -135,12 +135,12 @@
           :ref="(field) => setColumnYField(index, field)"
         >
           <SearchableSelect
-            :model-value="columnValue(serie.column_y, columns)"
+            :model-value="columnValue(serie.column_y, columnsOf(serie.resource_id) ?? [])"
             :label="$t('Colonne Y')"
             :placeholder="$t('Rechercher une colonne Y...')"
-            :error-text="serieLacksColumnY(serie) ? columnYError : undefined"
+            :error-text="showColumnYErrors && serieRequiresColumnY(serie, columnsOf) ? columnYMessage(t, serie) : undefined"
             :required="true"
-            :options="getSerieColumnYOptions(getSerieCalculation(serie), columns)"
+            :options="getSerieColumnYOptions(getSerieCalculation(serie), columnsOf(serie.resource_id) ?? [])"
             :display-value="(opt: ColumnDefinition) => opt.name"
             :get-option-id="(opt: ColumnDefinition) => opt.name"
             :group-by="(opt: ColumnDefinition) => columnTypeLabel(typeConfig, opt.type)"
@@ -226,7 +226,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ChartForm, ColumnDefinition, CombinedSort } from '@datagouv/components-next'
+import type { ChartForm, ColumnDefinition, CombinedSort, DataSeriesForm } from '@datagouv/components-next'
 import { CHART_PAGE_SIZE, Listbox, SearchableSelect, buildTypeConfig, useTranslation } from '@datagouv/components-next'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine } from '@remixicon/vue'
@@ -234,8 +234,8 @@ import type { Component, ComponentPublicInstance } from 'vue'
 import { computed, useId, watch } from 'vue'
 import type { ResourceProfile } from './useResourceProfiles'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieLacksColumnY } from '~/utils/charts'
-import type { SerieCalculation } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
+import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
 import { setColumnX } from '~/utils/visualizationDrafts'
 
@@ -254,8 +254,8 @@ const form = defineModel<ChartForm>({ required: true })
 
 const props = defineProps<{
   profiles: Record<string, ResourceProfile>
-  columns: Array<ColumnDefinition>
-  columnYError?: string
+  columnsOf: ColumnsOf
+  showColumnYErrors: boolean
 }>()
 
 const { t } = useTranslation()
@@ -284,10 +284,12 @@ const xAxisColumnProxy = computed<ColumnDefinition | null>({
   set: column => setColumnX(form.value, column),
 })
 
-const calculationOptions = computed(() => [
-  ...aggregateOptions(t, props.columns),
-  { value: 'none', label: t('Aucun (valeurs brutes)'), disabled: false },
-] satisfies Array<{ value: SerieCalculation, label: string, disabled: boolean }>)
+function calculationOptions(serie: DataSeriesForm): Array<{ value: SerieCalculation, label: string, disabled: boolean }> {
+  return [
+    ...aggregateOptions(t, props.columnsOf(serie.resource_id)),
+    { value: 'none', label: t('Aucun (valeurs brutes)'), disabled: false },
+  ]
+}
 
 const sortOptions = computed<SortOption[]>(() => {
   const xAxisColumn = form.value.x_axis.column_x
@@ -342,7 +344,7 @@ function formatColumnLabel(opt: { column: string, label: string } | null): strin
 }
 
 function focusColumnY() {
-  const field = columnYFields[form.value.series.findIndex(serieLacksColumnY)]
+  const field = columnYFields[form.value.series.findIndex(serie => serieRequiresColumnY(serie, props.columnsOf))]
   field?.querySelector('input')?.focus()
   // Focus alone scrolls to the input, leaving its error below it out of view.
   field?.scrollIntoView({ block: 'nearest' })

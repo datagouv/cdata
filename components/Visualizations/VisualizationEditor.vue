@@ -307,8 +307,8 @@
                       ref="chartFields"
                       v-model="drafts.chart"
                       :profiles="profiles"
-                      :columns="columns"
-                      :column-y-error="getFirstError('series') ?? undefined"
+                      :columns-of="columnsOf"
+                      :show-column-y-errors="!!getFirstError('series')"
                     />
                     <IndicatorFields
                       v-else
@@ -361,7 +361,7 @@ import VisualizationFilters from './VisualizationFilters.vue'
 import VisualizationSourceBand from './VisualizationSourceBand.vue'
 import VisualizationTypeChooser from './VisualizationTypeChooser.vue'
 import { required, ruleIf, useForm } from '~/composables/useForm'
-import { serieLacksColumnY } from '~/utils/charts'
+import { columnYMessage, serieRequiresColumnY } from '~/utils/charts'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
 import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
@@ -414,6 +414,7 @@ const visualizationClass = computed<VisualizationClass>({
   set: (to) => {
     // Not a lock: the request being sent and the image to capture belong to the class shown.
     if (saving.value) return
+    forgetPublishAttempt()
     switchClass(drafts.value, to, columnsOf(drafts.value.resourceId), t)
   },
 })
@@ -427,14 +428,15 @@ const tabs = computed(() => [
 const selectedTab = ref<EditorTab>(props.initialVisualization || !assistantEnabled ? 'manual' : 'assistant')
 
 const hasChart = computed(() => isChartShowable(drafts.value.chart))
-const chartLacksColumnY = computed(() => drafts.value.class === 'Chart' && drafts.value.chart.series.some(serieLacksColumnY))
+const serieRequiringColumnY = computed(() => drafts.value.class === 'Chart' ? drafts.value.chart.series.find(serie => serieRequiresColumnY(serie, columnsOf)) : undefined)
+const chartLacksColumnY = computed(() => !!serieRequiringColumnY.value)
 // An indicator always previews: its missing column is a field error, named by the publish warning.
 const hasVisualization = computed(() => drafts.value.class === 'Indicator' || hasChart.value)
 // A chart created through the API may have them; the assistant gives every series one type and one filter.
 const mixedSeries = computed(() => drafts.value.class === 'Chart' && hasMixedSeries(drafts.value.chart))
 
 const isSaved = computed(() => !!savedVisualization.value)
-const assistantContext = computed(() => assistantVisualization(drafts.value, isSaved.value))
+const assistantContext = computed(() => assistantVisualization(drafts.value, isSaved.value, columnsOf))
 
 const chatResource = computed(() => resource.value ? { title: resource.value.title, format: resource.value.format || null } : null)
 
@@ -459,11 +461,11 @@ watch(
 )
 
 const indicatorNeedsColumn = computed(() => drafts.value.class === 'Indicator' && aggregateNeedsColumn(drafts.value.indicator.aggregate))
-const { touch, isTouched, getFirstError, validate } = useForm<ChartForm | IndicatorForm>(form, {
+const { touch, isTouched, getFirstError, validate, removeErrorsAndWarnings } = useForm<ChartForm | IndicatorForm>(form, {
   title: [required()],
   description: [required()],
   column: [ruleIf(indicatorNeedsColumn, required(t('Choisissez une colonne pour ce calcul.')))],
-  series: [() => chartLacksColumnY.value ? t('Choisissez une colonne pour ce calcul.') : null],
+  series: [() => serieRequiringColumnY.value ? columnYMessage(t, serieRequiringColumnY.value) : null],
 })
 const titleInput = useTemplateRef('titleInput')
 const descriptionInput = useTemplateRef('descriptionInput')
@@ -498,10 +500,17 @@ watch(() => [requiredFields.value.map(field => (form.value as Record<string, unk
   if (saveBlocked.value && await validate()) saveBlocked.value = false
 })
 
-for (const field of ['title', 'description', 'column', 'series'] as const) {
-  watch(() => [(form.value as Record<string, unknown>)[field], indicatorNeedsColumn.value, chartLacksColumnY.value], () => {
+const VALIDATED_FIELDS = ['title', 'description', 'column', 'series'] as const
+watch(() => [VALIDATED_FIELDS.map(field => (form.value as Record<string, unknown>)[field]), indicatorNeedsColumn.value, chartLacksColumnY.value], () => {
+  for (const field of VALIDATED_FIELDS) {
     if (isTouched(field)) touch(field)
-  })
+  }
+})
+
+// The errors of the type left would otherwise show on the new one before any publish attempt.
+function forgetPublishAttempt() {
+  removeErrorsAndWarnings()
+  saveBlocked.value = false
 }
 
 watch(producer, (owned) => {
@@ -523,8 +532,10 @@ function applyResult(result: VisualizationToolResult) {
     'not-a-chart': t('Le résultat de l’assistant n’a pas été appliqué : la visualisation affichée n’est pas un graphique.'),
     'other-resource': t('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.'),
   }
+  const shown = drafts.value.class
   const outcome = applyAssistantResult(drafts.value, result)
   if (outcome !== 'applied') toast.warning(reasons[outcome])
+  else if (drafts.value.class !== shown) forgetPublishAttempt()
 }
 
 async function focusFirstMissingField() {
