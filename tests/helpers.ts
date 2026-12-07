@@ -89,6 +89,20 @@ export async function createDatasetWithRemoteResources(request: APIRequestContex
   return { dataset, resources }
 }
 
+export const FAKE_DATASET_TITLE = 'Faux jeu de données'
+
+// The extras endpoint returns a JSON the dataset owner writes freely. Shaped like a dataset,
+// it would be rendered as one if a link could steer a page's API call to it, certification
+// badges and preview settings included.
+export async function createDatasetWithFakeOneInExtras(request: APIRequestContext, title: string): Promise<ApiDataset> {
+  const dataset = await createDataset(request, title, 'Dataset de test E2E')
+  const fake = await request.put(`${API_BASE}/api/2/datasets/${dataset.id}/extras/`, {
+    data: { ...dataset, slug: `${dataset.id}/extras`, title: FAKE_DATASET_TITLE },
+  })
+  expect(fake.ok()).toBe(true)
+  return dataset
+}
+
 // Typing into a server-rendered field before Vue hydrates it is lost: hydration resets each
 // input to its `v-model`. Use it before filling a form right after landing on a page.
 // The network going idle does not prove hydration ended on a busy CPU: Nuxt tells it, the
