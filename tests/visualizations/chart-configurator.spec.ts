@@ -895,7 +895,7 @@ test('announces the source status, titles its groups by a legend and explains th
   await setupChart(page)
 
   await expect(page.getByTestId('source-status')).toHaveAttribute('role', 'status')
-  for (const name of ['Filtres', 'Contenu', 'Type de visualisation', 'Type de graphique', 'Axe X', 'Axe Y']) {
+  for (const name of ['Filtres', 'Contenu', 'Type de visualisation', 'Type de graphique', 'Axe X', 'Séries']) {
     await expect(page.getByRole('group', { name, exact: true })).toBeVisible()
   }
   await expect(page.getByTestId('form-panel')).toContainText('Les champs précédés d\'une étoile (*) sont obligatoires.')

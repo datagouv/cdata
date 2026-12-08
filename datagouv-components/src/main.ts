@@ -192,7 +192,7 @@ export * from './functions/tabularApi'
 export * from './functions/charts'
 export * from './functions/indicators'
 export * from './functions/visualizations'
-export { CHART_PAGE_SIZE } from './functions/chartData'
+export { CHART_PAGE_SIZE, firstDrawnSeriesIndex } from './functions/chartData'
 export { FILTER_CONDITIONS } from './types/visualizations'
 export * from './types/access_types'
 

@@ -17,7 +17,7 @@ import { init, type ECharts as EChartsType } from 'echarts'
 import { useElementSize } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, formatYAxisValue, seriesLabel, seriesNames } from '../../functions/charts'
-import { CHART_PAGE_SIZE, seriesColumnX } from '../../functions/chartData'
+import { CHART_PAGE_SIZE, requestedSeriesOf, seriesColumnX } from '../../functions/chartData'
 import { BAR_DECALS, CHART_COLORS, LEGEND_FONT, LEGEND_GAP, LEGEND_ITEM_HEIGHT, LEGEND_ITEM_WIDTH, LEGEND_PADDING, LEGEND_ROW_STEP, LINE_SYMBOLS, LINE_TYPES, legendHeight, legendLabelMaxWidth, legendLabels, legendRows } from '../../functions/chartStyle'
 import { useFormatDate } from '../../functions/dates'
 import { humanJoin } from '../../functions/helpers'
@@ -175,14 +175,15 @@ const drawnChart = computed(() => {
   const isTimeAxis = xAxisType === 'time'
 
   const names = seriesNames(props.chart.content.series, t)
-  const seriesArray = props.chart.content.series.map((s, seriesIndex) => {
+  // The rule of the data loading and of the form's Y sort: a series whose profile failed is neither drawn nor the reference.
+  const requested = requestedSeriesOf(props.chart.content, id => id in props.series.columns)
+  const referenceIndex = requested[0]?.index ?? -1
+  const seriesArray = requested.map(({ serie: s, index: seriesIndex }) => {
     const xColumn = seriesColumnX(s, props.chart.content.x_axis.column_x)
     const yColumn = s.aggregate_y ? `${s.column_y}__${s.aggregate_y}` : s.column_y
-    const resourceId = s.resource_id
-
-    const resourceColumns = props.series.columns[resourceId]
+    const resourceColumns = props.series.columns[s.resource_id]!
     const rawData = props.series.data[seriesIndex]
-    if (!xColumn || !yColumn || !resourceId || !s.type || !rawData || !resourceColumns) {
+    if (!s.type || !rawData) {
       return null
     }
 
@@ -191,11 +192,13 @@ const drawnChart = computed(() => {
     const sortedData = isTimeAxis
       ? rawData.map(row => parseXValueAsDate(row, xColumn))
       : [...rawData]
+    const isReference = seriesIndex === referenceIndex
     const sortBy = props.chart.content.x_axis.sort_x_by ?? (isDateAxis.value ? 'axis_x' : null)
+    const ownSortBy = sortBy === 'axis_y' && !isReference ? null : sortBy
     const sortDirection = props.chart.content.x_axis.sort_x_direction ?? 'asc'
 
-    if (sortBy && sortDirection && props.chart.content.x_axis.column_x) {
-      const sortKey = sortBy === 'axis_y' ? yColumn : xColumn
+    if (ownSortBy && sortDirection && props.chart.content.x_axis.column_x) {
+      const sortKey = ownSortBy === 'axis_y' ? yColumn : xColumn
       sortedData.sort((a, b) => {
         const valA = a[sortKey]
         const valB = b[sortKey]
@@ -240,18 +243,19 @@ const drawnChart = computed(() => {
       })
     }
 
-    // The first series decides the X order and, with a limit, the kept X
-    // values. When sorting by Y each series would otherwise rank X on its own
-    // column: the other series are reordered and cut to the first series' X
-    // values (a missing X gives an empty point) so they stay aligned.
+    // The first series requested, the one the form's Y sort names, decides the X
+    // order and, with a limit, the kept X values. When sorting by Y each series
+    // would otherwise rank X on its own column: the other series are reordered
+    // and cut to its X values (a missing X gives an empty point) so they stay
+    // aligned. When it failed, no other series ranks X in its place.
     const limit = props.chart.content.x_axis.limit
     const limited = limit != null && limit < sortedData.length
     if (s.filters || rawData.length >= CHART_PAGE_SIZE || limited) valuesLeftOut = true
     let limitedData = limited ? sortedData.slice(0, limit) : sortedData
-    if (!referenceXs) {
+    if (isReference) {
       referenceXs = limitedData.map(row => row[xColumn])
     }
-    else if (sortBy === 'axis_y') {
+    else if (sortBy === 'axis_y' && referenceXs) {
       const byX = new Map(sortedData.map(row => [xKey(row[xColumn]), row]))
       limitedData = referenceXs.map(x => byX.get(xKey(x)) ?? { [xColumn]: x })
     }

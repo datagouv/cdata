@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage, requestedSeriesOf, seriesColumnX } from '~/datagouv-components/src/functions/chartData'
+import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, firstDrawnSeriesIndex, groupsBeyondPage, requestedSeriesOf, seriesColumnX } from '~/datagouv-components/src/functions/chartData'
 import type { ChartForApi } from '~/datagouv-components/src/types/visualizations'
 
 const chart = {
@@ -87,6 +87,31 @@ describe('groupsBeyondPage', () => {
     expect(groupsBeyondPage({ rowCount: full, aggregated: true, next: null })).toBe(false)
     expect(groupsBeyondPage({ rowCount: full, aggregated: true })).toBe(false)
     expect(groupsBeyondPage({ rowCount: full, aggregated: true, next })).toBe(true)
+  })
+})
+
+describe('firstDrawnSeriesIndex', () => {
+  const serie = chart.content.series[0]!
+  const allColumns = () => true
+
+  it('skips the series without a Y column or a resource', () => {
+    expect(firstDrawnSeriesIndex({ ...chart.content, series: [{ ...serie, column_y: '' }, { ...serie, resource_id: '' }, serie] }, allColumns)).toBe(2)
+  })
+
+  it('skips a series whose resource has no columns', () => {
+    const failed = { ...serie, resource_id: 'failed' }
+    expect(firstDrawnSeriesIndex({ ...chart.content, series: [failed, serie] }, id => id !== 'failed')).toBe(1)
+  })
+
+  // As the viewer, which requests nothing without a chart X column.
+  it('gives -1 without a chart X column, whatever a series X override', () => {
+    const noX = { ...chart.content, x_axis: { ...chart.content.x_axis, column_x: '' } }
+    expect(firstDrawnSeriesIndex({ ...noX, series: [serie, { ...serie, column_x_name_override: 'region' }] }, allColumns)).toBe(-1)
+  })
+
+  it('gives -1 when no series can be drawn', () => {
+    expect(firstDrawnSeriesIndex({ ...chart.content, series: [{ ...serie, column_y: '' }] }, allColumns)).toBe(-1)
+    expect(firstDrawnSeriesIndex({ ...chart.content, series: [] }, allColumns)).toBe(-1)
   })
 })
 

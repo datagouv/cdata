@@ -168,6 +168,30 @@ describe('ChartViewer limit', () => {
     expect(option.dataset.map((d: { source: Array<{ year: number }> }) => d.source.map(r => r.year))).toEqual([[2021, 2023], [2021, 2023]])
   })
 
+  // As the Y sort of the form names it: the first series requested, not the first one that loaded.
+  it('ranks X by the first series alone: when it failed, the next one keeps the order it was fetched in', async () => {
+    const rows = [{ year: 2020, nb: 3, rate: 50 }, { year: 2021, nb: 9, rate: 10 }, { year: 2022, nb: 1, rate: 40 }, { year: 2023, nb: 7, rate: 20 }]
+    const chart = chartConfig([{ column_y: 'nb', type: 'histogram' }, { column_y: 'rate', type: 'histogram' }], { sort_x_by: 'axis_y', sort_x_direction: 'desc' })
+    const wrapper = mount(ChartViewer, { props: { chart, series: { data: [null, rows], columns: COLUMNS } } })
+    await flushPromises()
+    const option = drawnOption()
+    wrapper.unmount()
+
+    expect(option.dataset.map((d: { source: Array<{ year: number }> }) => d.source.map(r => r.year))).toEqual([[2020, 2021, 2022, 2023]])
+  })
+
+  it('ranks X by the next series when the first one has no columns, its profile having failed', async () => {
+    const rows = [{ year: 2020, nb: 3, rate: 50 }, { year: 2021, nb: 9, rate: 10 }, { year: 2022, nb: 1, rate: 40 }]
+    const chart = chartConfig([{ column_y: 'nb', type: 'histogram' }, { column_y: 'rate', type: 'histogram' }, { column_y: 'nb', type: 'histogram' }], { sort_x_by: 'axis_y', sort_x_direction: 'desc' })
+    chart.content.series[0]!.resource_id = 'failed-profile'
+    const wrapper = mount(ChartViewer, { props: { chart, series: { data: [rows, rows, rows], columns: COLUMNS } } })
+    await flushPromises()
+    const option = drawnOption()
+    wrapper.unmount()
+
+    expect(option.dataset.map((d: { source: Array<{ year: number }> }) => d.source.map(r => r.year))).toEqual([[2020, 2022, 2021], [2020, 2022, 2021]])
+  })
+
   it('keeps the earliest dates when limiting a date axis with the default sort', async () => {
     const data = { [RESOURCE_ID]: [
       { year: '2022-01-01', nb: 1 }, { year: '2020-01-01', nb: 2 }, { year: '2021-01-01', nb: 3 }, { year: '2019-01-01', nb: 4 },

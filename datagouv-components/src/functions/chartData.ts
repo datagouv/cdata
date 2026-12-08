@@ -23,11 +23,20 @@ function isSeriesDrawn<S extends DrawnSeriesFields>(serie: S, columnX: string): 
   return !!seriesColumnX(serie, columnX) && !!serie.resource_id && !!serie.column_y
 }
 
-// Without a chart X column nothing is requested, whatever a series' X override.
-export function requestedSeriesOf<S extends DrawnSeriesFields>(chart: { x_axis: { column_x: string }, series: Array<S> }): Array<{ serie: S & { column_y: string }, index: number }> {
+type ChartSeriesFields<S> = { x_axis: { column_x: string }, series: Array<S> }
+
+/**
+ * Without a chart X column nothing is requested, whatever a series' X override. Once the profiles
+ * are known, `hasColumns` leaves out a series whose resource has none: it cannot be drawn.
+ */
+export function requestedSeriesOf<S extends DrawnSeriesFields>(chart: ChartSeriesFields<S>, hasColumns: (resourceId: string) => boolean = () => true): Array<{ serie: S & { column_y: string }, index: number }> {
   const columnX = chart.x_axis.column_x
   if (!columnX) return []
-  return chart.series.flatMap((serie, index) => isSeriesDrawn(serie, columnX) ? [{ serie, index }] : [])
+  return chart.series.flatMap((serie, index) => isSeriesDrawn(serie, columnX) && hasColumns(serie.resource_id) ? [{ serie, index }] : [])
+}
+
+export function firstDrawnSeriesIndex(chart: ChartSeriesFields<DrawnSeriesFields>, hasColumns: (resourceId: string) => boolean): number {
+  return requestedSeriesOf(chart, hasColumns)[0]?.index ?? -1
 }
 
 /**

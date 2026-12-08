@@ -527,6 +527,21 @@ describe('ChartViewerWrapper data fetching', () => {
     })
   })
 
+  it('names a series whose profile failed among the failed ones, and gives no image', async () => {
+    const OTHER_ID = '11111111-2222-4333-8444-555555555555'
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes(`${OTHER_ID}/profile/`)) throw tabularError(500)
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      return tabularResponse([{ dep: 'a', n__max: 1, m__max: 2 }])
+    })
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm', resource_id: OTHER_ID })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('La série Maximum de m n’a pas pu être chargée.')
+    await expect((wrapper.vm as unknown as { capture: () => Promise<string | null> }).capture()).resolves.toBeNull()
+  })
+
   it('numbers a failed series as the legend does when an earlier one has its name', async () => {
     ofetchMock.mockImplementation(async (url: string) => {
       if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }

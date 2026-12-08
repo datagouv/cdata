@@ -249,8 +249,8 @@ async function fetchSeriesData() {
     }
 
     const sortDirection = chartRequestSortDirection(props.chart)
-    const drawnSeries = requestedSeriesOf(props.chart.content)
-    const fetchPromises = drawnSeries
+    const requested = requestedSeriesOf(props.chart.content)
+    const fetchPromises = requested
       .map(async ({ serie, index }) => {
         const xColumn = seriesColumnX(serie, props.chart.content.x_axis.column_x)
         const options: FetchTabularDataOptions = {
@@ -282,7 +282,9 @@ async function fetchSeriesData() {
     series.data = requestedChart.content.series.map((_, index) => rowsByIndex.get(index) ?? null)
     // Named as in the legend, so that two series of the same name are told apart.
     const names = seriesNames(requestedChart.content.series, t)
-    failedSeriesLabels.value = drawnSeries.filter((_, position) => settled[position]!.status === 'rejected').map(({ index }) => names[index]!)
+    // A series whose resource has no columns (failed profile) is not drawn either.
+    const drawn = new Set(requestedSeriesOf(requestedChart.content, id => id in columns).map(({ index }) => index))
+    failedSeriesLabels.value = requested.filter(({ index }, position) => settled[position]!.status === 'rejected' || !drawn.has(index)).map(({ index }) => names[index]!)
     // Each reason once: two series refused for the same column read one sentence.
     const reasons = new Set(failures.map(({ reason }) => tabularErrorMessage(reason, t)).filter(message => message !== null))
     seriesFailureMessage.value = [...reasons].join(' ') || null
