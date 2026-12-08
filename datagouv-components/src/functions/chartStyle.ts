@@ -16,11 +16,14 @@ export const BAR_DECALS = [
   { symbol: 'diamond', symbolSize: 0.8, dashArrayX: [[6, 6], [0, 6, 6, 0]], dashArrayY: [6, 0], color: DECAL_COLOR },
 ]
 
-// ECharts' horizontal legend defaults (25px icon + 5px gap): the room left must match what it draws.
-const LEGEND_ICON_WIDTH = 30
-const LEGEND_GAP = 10
-const LEGEND_ROW_HEIGHT = 14
-const LEGEND_PADDING = 5
+// Set on the legend option too: ECharts' default gap (8) would not draw the rows legendRows computes.
+export const LEGEND_ITEM_WIDTH = 25
+export const LEGEND_GAP = 10
+export const LEGEND_PADDING = 5
+// No taller than the LEGEND_FONT text, so the text alone sets the row height.
+export const LEGEND_ITEM_HEIGHT = 12
+// ECharts puts 5px between the icon and its text.
+const LEGEND_ICON_WIDTH = LEGEND_ITEM_WIDTH + 5
 export const LEGEND_FONT = '12px Marianne, arial, sans-serif'
 
 // Long labels share a row two or three at a time, instead of one row each.
@@ -30,19 +33,44 @@ export function legendLabelMaxWidth(chartWidth: number): number {
   return Math.max(0, Math.min(LEGEND_LABEL_MAX_WIDTH, chartWidth - 2 * LEGEND_PADDING - LEGEND_ICON_WIDTH))
 }
 
-// Labels that would still read the same once cut stay whole, so that no two series share one.
-export function legendLabels(labels: Array<string>, maxWidth: number, measure: (text: string) => number): Array<string> {
-  const cut = labels.map(label => cutMiddle(label, maxWidth, measure))
-  return cut.map((label, index) => cut.indexOf(label) === cut.lastIndexOf(label) ? label : labels[index]!)
+// Cut in the middle: series labels differ by their calculation or their column's end (« Somme de Part_…_OPH (%) »).
+export function legendLabels(
+  labels: Array<string>,
+  maxWidth: number,
+  measure: (text: string) => number,
+  numbers: Array<number>,
+): Array<string> {
+  return numberAlike(
+    labels.map(label => cutMiddle(label, '', maxWidth, measure)),
+    index => cutMiddle(labels[index]!, ` (${numbers[index]})`, maxWidth, measure),
+  )
 }
 
-function cutMiddle(label: string, maxWidth: number, measure: (text: string) => number): string {
-  if (measure(label) <= maxWidth) return label
+/** Gives every label that reads like another its numbered form, the first one included. */
+export function numberAlike(labels: Array<string>, numbered: (index: number) => string): Array<string> {
+  const drawn = [...labels]
+  const done = new Set<number>()
+  // A numbered label can still read like an unnumbered one: number that one too.
+  for (let alike = alikeIndexes(drawn, done); alike.length > 0; alike = alikeIndexes(drawn, done)) {
+    for (const index of alike) {
+      drawn[index] = numbered(index)
+      done.add(index)
+    }
+  }
+  return drawn
+}
+
+function alikeIndexes(drawn: Array<string>, numbered: Set<number>): Array<number> {
+  return drawn.flatMap((label, index) => !numbered.has(index) && drawn.indexOf(label) !== drawn.lastIndexOf(label) ? [index] : [])
+}
+
+function cutMiddle(label: string, suffix: string, maxWidth: number, measure: (text: string) => number): string {
+  if (measure(label + suffix) <= maxWidth) return label + suffix
   // Code points, not UTF-16 units: a cut never splits a character.
   const chars = Array.from(label)
   const keeping = (kept: number) => {
     const head = Math.ceil(kept / 2)
-    return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - kept + head).join('')}`
+    return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - kept + head).join('')}${suffix}`
   }
   // A cut keeping more characters is never narrower: search the most that fit.
   let fits = 0
@@ -73,7 +101,7 @@ export function legendRows(labelWidths: Array<number>, chartWidth: number): numb
 
 export function legendHeight(rows: number): number {
   if (rows === 0) return 0
-  return rows * LEGEND_ROW_HEIGHT + (rows - 1) * LEGEND_GAP + 2 * LEGEND_PADDING
+  return rows * LEGEND_ITEM_HEIGHT + (rows - 1) * LEGEND_GAP + 2 * LEGEND_PADDING
 }
 
-export const LEGEND_ROW_STEP = LEGEND_ROW_HEIGHT + LEGEND_GAP
+export const LEGEND_ROW_STEP = LEGEND_ITEM_HEIGHT + LEGEND_GAP

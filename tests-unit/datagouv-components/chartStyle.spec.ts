@@ -39,9 +39,10 @@ describe('legendRows', () => {
     expect(legendHeight(0)).toBe(0)
   })
 
+  // Rows as ECharts draws them: 12px tall, 10px apart, 5px padding.
   it('adds a row and a gap per row', () => {
-    expect(legendHeight(1)).toBe(24)
-    expect(legendHeight(3)).toBe(72)
+    expect(legendHeight(1)).toBe(22)
+    expect(legendHeight(3)).toBe(66)
   })
 })
 
@@ -50,11 +51,11 @@ describe('legendLabels', () => {
   const measure = (text: string) => text.length
 
   it('leaves the labels that fit as they are', () => {
-    expect(legendLabels(['Somme de nb', 'nb (2)'], 20, measure)).toEqual(['Somme de nb', 'nb (2)'])
+    expect(legendLabels(['Somme de nb', 'nb (2)'], 20, measure, [1, 2])).toEqual(['Somme de nb', 'nb (2)'])
   })
 
   it('cuts a long label in the middle, to the width, keeping its start and its end', () => {
-    expect(legendLabels(['Somme de Part_logement_sociaux_gérés_OPH (%)'], 21, measure)).toEqual(['Somme de P…és_OPH (%)'])
+    expect(legendLabels(['Somme de Part_logement_sociaux_gérés_OPH (%)'], 21, measure, [1])).toEqual(['Somme de P…és_OPH (%)'])
   })
 
   it('keeps apart labels that differ by their end or by their start', () => {
@@ -65,7 +66,7 @@ describe('legendLabels', () => {
       'Moyenne de Part_logement_sociaux_gérés_SEM (%)',
       'Somme de Part_logement_sociaux_gérés_OPH (%) (2)',
     ]
-    const cut = legendLabels(labels, 21, measure)
+    const cut = legendLabels(labels, 21, measure, [1, 2, 3, 4, 5])
     expect(new Set(cut).size).toBe(labels.length)
     expect(cut.every(label => measure(label) <= 21)).toBe(true)
   })
@@ -76,13 +77,32 @@ describe('legendLabels', () => {
       measured++
       return text.length
     }
-    expect(legendLabels(['x'.repeat(1000)], 21, counting)).toEqual([`${'x'.repeat(10)}…${'x'.repeat(10)}`])
+    expect(legendLabels(['x'.repeat(1000)], 21, counting, [1])).toEqual([`${'x'.repeat(10)}…${'x'.repeat(10)}`])
     expect(measured).toBeLessThan(20)
   })
 
-  // Cut alike, they would read the same: whole, they differ.
-  it('leaves whole the labels that differ only by their middle', () => {
+  it('numbers the labels that differ only by their middle', () => {
     const labels = ['Somme de Part_logement_OPH_gérés (%)', 'Somme de Part_logement_ESH_gérés (%)', 'Somme de nb']
-    expect(legendLabels(labels, 21, measure)).toEqual(labels)
+    expect(legendLabels(labels, 21, measure, [1, 2, 3])).toEqual(['Somme de…érés (%) (1)', 'Somme de…érés (%) (2)', 'Somme de nb'])
+  })
+
+  it('colliding cut labels stay within the width', () => {
+    const labels = ['OPH', 'ESH', 'SEM', 'SA', 'COOP', 'EPL', 'OPAC', 'SCIC'].map(kind => `Somme de Part_logement_${kind}_gérés (%)`)
+    const cut = legendLabels(labels, 21, measure, labels.map((_, index) => index + 1))
+    expect(cut.every(label => measure(label) <= 21)).toBe(true)
+    expect(new Set(cut).size).toBe(labels.length)
+    expect(cut.every((label, index) => label.endsWith(` (${index + 1})`))).toBe(true)
+  })
+
+  it('numbers the colliding labels with the numbers given', () => {
+    const labels = ['Somme de Part_logement_OPH_gérés (%)', 'Somme de Part_logement_ESH_gérés (%)']
+    expect(legendLabels(labels, 21, measure, [2, 3])).toEqual(['Somme de…érés (%) (2)', 'Somme de…érés (%) (3)'])
+  })
+
+  it('numbers a label whose cut reads like another series label', () => {
+    const labels = ['Somme de Part_logement_OPH_gérés (%)', 'Somme de …érés (%)']
+    const cut = legendLabels(labels, 18, measure, [1, 2])
+    expect(new Set(cut).size).toBe(2)
+    expect(cut.every(label => measure(label) <= 18)).toBe(true)
   })
 })

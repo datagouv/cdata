@@ -2,6 +2,7 @@ import type { Chart, ChartDraftForm, ChartForm, ChartForApi, DataSeries, ColumnD
 import type { ColumnType, TabularProfile } from '../components/TabularExplorer/types'
 import type { TranslationFunction } from '../composables/useTranslation'
 import { CHART_PAGE_SIZE } from './chartData'
+import { numberAlike } from './chartStyle'
 import { resolveColumnType } from './tabular'
 import { TABULAR_ROW_ID_COLUMN } from './tabularApi'
 import { copyFilter, normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualizations'
@@ -171,4 +172,10 @@ export function seriesLabel(serie: Pick<DataSeries, 'column_y' | 'aggregate_y'>,
     case 'count': return t('Nombre de lignes')
     default: return column
   }
+}
+
+/** The label of each series, numbered by its place in the chart as the legend numbers cut labels: ECharts merges same-named series. */
+export function seriesNames(series: Array<Pick<DataSeries, 'column_y' | 'aggregate_y'>>, t: TranslationFunction): Array<string> {
+  const labels = series.map(serie => seriesLabel(serie, t))
+  return numberAlike(labels, index => `${labels[index]} (${index + 1})`)
 }

@@ -94,7 +94,7 @@ import type { Chart, ChartForApi, ChartSeriesData, ColumnDefinition, ColumnsDefi
 import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { until, watchDebounced } from '@vueuse/shared'
-import { buildColumnsFromProfile, seriesLabel } from '../../functions/charts'
+import { buildColumnsFromProfile, seriesNames } from '../../functions/charts'
 import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage, requestedSeriesOf, seriesColumnX, truncationWarning } from '../../functions/chartData'
 import { humanJoin } from '../../functions/helpers'
 
@@ -279,7 +279,9 @@ async function fetchSeriesData() {
     series.columns = columns
     const rowsByIndex = new Map(results.map(result => [result.index, result.rows]))
     series.data = requestedChart.content.series.map((_, index) => rowsByIndex.get(index) ?? null)
-    failedSeriesLabels.value = drawnSeries.filter((_, position) => settled[position]!.status === 'rejected').map(({ serie }) => seriesLabel(serie, t))
+    // Named as in the legend, so that two series of the same name are told apart.
+    const names = seriesNames(requestedChart.content.series, t)
+    failedSeriesLabels.value = drawnSeries.filter((_, position) => settled[position]!.status === 'rejected').map(({ index }) => names[index]!)
     // Each reason once: two series refused for the same column read one sentence.
     const reasons = new Set(failures.map(({ reason }) => tabularErrorMessage(reason, t)).filter(message => message !== null))
     seriesFailureMessage.value = [...reasons].join(' ') || null

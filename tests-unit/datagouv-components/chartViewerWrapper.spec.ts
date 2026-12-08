@@ -440,6 +440,20 @@ describe('ChartViewerWrapper data fetching', () => {
     expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('Les séries Maximum de m et Somme de p n’ont pas pu être chargées.')
   })
 
+  it('numbers a failed series as the legend does when an earlier one has its name', async () => {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (url.includes('m__max')) throw new Error('400 Bad Request')
+      return tabularResponse([{ dep: 'a', n__max: 1 }])
+    })
+    const chart = chartFixture()
+    const filters = { _cls: 'Filter' as const, column: 'dep', condition: 'exact' as const, value: 'a' }
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' }, { ...chart.content.series[0]!, column_y: 'm', filters })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('Les séries Maximum de m (2) et Maximum de m (3) n’ont pas pu être chargées.')
+  })
+
   it('adds the readable reason of the failed series to its note', async () => {
     ofetchMock.mockImplementation(async (url: string) => {
       if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }

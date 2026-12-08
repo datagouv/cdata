@@ -4,7 +4,7 @@
     role="img"
     :aria-label="description"
     class="w-full"
-    :style="{ minHeight: `${PREVIEW_MIN_HEIGHT + legendExtraHeight}px` }"
+    :style="{ height: `${previewHeight}px` }"
   />
 </template>
 
@@ -14,10 +14,11 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { LineChart, BarChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts'
 import { TitleComponent, TooltipComponent, LegendComponent, GridComponent, DatasetComponent } from 'echarts/components'
 import { init, type ECharts as EChartsType } from 'echarts'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, formatYAxisValue, seriesLabel } from '../../functions/charts'
-import { CHART_PAGE_SIZE } from '../../functions/chartData'
-import { BAR_DECALS, CHART_COLORS, LEGEND_FONT, LEGEND_ROW_STEP, LINE_SYMBOLS, LINE_TYPES, legendHeight, legendLabelMaxWidth, legendLabels, legendRows } from '../../functions/chartStyle'
+import { useElementSize } from '@vueuse/core'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, formatYAxisValue, seriesLabel, seriesNames } from '../../functions/charts'
+import { CHART_PAGE_SIZE, seriesColumnX } from '../../functions/chartData'
+import { BAR_DECALS, CHART_COLORS, LEGEND_FONT, LEGEND_GAP, LEGEND_ITEM_HEIGHT, LEGEND_ITEM_WIDTH, LEGEND_PADDING, LEGEND_ROW_STEP, LINE_SYMBOLS, LINE_TYPES, legendHeight, legendLabelMaxWidth, legendLabels, legendRows } from '../../functions/chartStyle'
 import { useFormatDate } from '../../functions/dates'
 import { humanJoin } from '../../functions/helpers'
 import type { Chart, ChartSeriesData, ColumnDefinition, ColumnsDefinition, XAxis, XAxisForm, ChartForApi } from '../../types/visualizations'
@@ -41,10 +42,10 @@ let echartsInstance: EChartsType | null = null
 
 // Room under the plot for the X labels and the X axis name (nameLocation 'middle').
 const GRID_BOTTOM = 60
-// Below the grid, which holds the axis labels: the X axis name (`nameGap` from the axis line).
-const AXIS_NAME_ROOM = 24
-// Inline rather than min-h-96: the site's Tailwind utilities are !important, they would win.
-const PREVIEW_MIN_HEIGHT = 384
+// Below the grid: the X axis name, plus a gap wider than between legend rows.
+const AXIS_NAME_ROOM = 30
+// Inline rather than h-96: the site's Tailwind utilities are !important, they would win.
+const PREVIEW_HEIGHT = 384
 
 // Long category labels end with an ellipsis; the axis tooltip shows them whole.
 const CATEGORY_LABEL_WIDTH = 80
@@ -160,7 +161,7 @@ function xAxisBounds(plotted: Array<PlottedSeries>): { min: number | undefined, 
   return { min, max }
 }
 
-const echartsOption = computed(() => {
+const drawnChart = computed(() => {
   const seriesCount = props.chart.content.series.length
   if (seriesCount === 0) return
 
@@ -173,8 +174,9 @@ const echartsOption = computed(() => {
   const xAxisType = mapXAxisType(props.chart.content.x_axis)
   const isTimeAxis = xAxisType === 'time'
 
+  const names = seriesNames(props.chart.content.series, t)
   const seriesArray = props.chart.content.series.map((s, seriesIndex) => {
-    const xColumn = s.column_x_name_override ?? props.chart.content.x_axis.column_x
+    const xColumn = seriesColumnX(s, props.chart.content.x_axis.column_x)
     const yColumn = s.aggregate_y ? `${s.column_y}__${s.aggregate_y}` : s.column_y
     const resourceId = s.resource_id
 
@@ -272,7 +274,8 @@ const echartsOption = computed(() => {
     return {
       xColumn,
       yColumn,
-      label: seriesLabel(s, t),
+      name: names[seriesIndex]!,
+      number: seriesIndex + 1,
       series: {
         type: s.type === 'histogram' ? 'bar' : 'line',
         ...lineOptions,
@@ -295,16 +298,15 @@ const echartsOption = computed(() => {
     data: [] as Array<Record<string, unknown>>,
   }
   const plotted: Array<PlottedSeries> = []
-  const labelCounts = new Map<string, number>()
+  // A failed series leaves its number unused, as in the form's « Série N ».
+  const seriesNumbers: Array<number> = []
 
   for (const curr of seriesArray) {
     if (!curr) continue
-    // ECharts merges the legend entries of series sharing a name.
-    const count = (labelCounts.get(curr.label) ?? 0) + 1
-    labelCounts.set(curr.label, count)
-    seriesData.series.push({ ...curr.series, name: count > 1 ? `${curr.label} (${count})` : curr.label, datasetIndex: seriesData.data.length })
+    seriesData.series.push({ ...curr.series, name: curr.name, datasetIndex: seriesData.data.length })
     seriesData.data.push(curr.data)
     plotted.push({ xColumn: curr.xColumn, yColumn: curr.yColumn, rows: curr.data.source })
+    seriesNumbers.push(curr.number)
   }
 
   const shownBounds = xAxisBounds(plotted)
@@ -313,7 +315,7 @@ const echartsOption = computed(() => {
   const xMin = valuesLeftOut ? shownBounds.min : xAxisColumn.value?.min ?? shownBounds.min
   const xMax = valuesLeftOut ? shownBounds.max : xAxisColumn.value?.max ?? shownBounds.max
 
-  return {
+  const option = {
     dataset: [...seriesData.data],
     textStyle: {
       fontFamily: 'Marianne, arial, sans-serif',
@@ -341,6 +343,12 @@ const echartsOption = computed(() => {
     legend: {
       show: seriesCount > 1,
       bottom: 0,
+      itemGap: LEGEND_GAP,
+      itemWidth: LEGEND_ITEM_WIDTH,
+      itemHeight: LEGEND_ITEM_HEIGHT,
+      padding: LEGEND_PADDING,
+      // A click would hide a series, which no keyboard control can do (RGAA 7.3).
+      selectedMode: false,
       // A cut label reads whole on hover.
       tooltip: { show: true },
     },
@@ -391,7 +399,10 @@ const echartsOption = computed(() => {
     | BarSeriesOption
     | LineSeriesOption
   >
+  return { option, seriesNumbers }
 })
+
+const echartsOption = computed(() => drawnChart.value?.option)
 
 let measureContext: CanvasRenderingContext2D | undefined
 function measureLabel(label: string): number {
@@ -402,37 +413,32 @@ function measureLabel(label: string): number {
 }
 
 type ChartOption = NonNullable<typeof echartsOption.value>
+type LegendLayout = { labels: Array<string>, rows: number }
 
 // Cut here, not by ECharts' truncation: it keeps the start, and series differing by their end would read the same.
-function legendLabelsAt(option: ChartOption, width: number): Array<string> {
+function legendLayoutAt(option: ChartOption, seriesNumbers: Array<number>, width: number): LegendLayout {
   const names = option.series.map(serie => String(serie.name))
+  if (!option.legend.show) return { labels: names, rows: 0 }
   // Before the container is laid out its width is 0: nothing to cut the labels to yet.
-  return width > 0 ? legendLabels(names, legendLabelMaxWidth(width), measureLabel) : names
-}
-
-function legendRowsAt(option: ChartOption, width: number): number {
-  if (!option.legend.show || width <= 0) return option.legend.show ? 1 : 0
-  return legendRows(legendLabelsAt(option, width).map(measureLabel), width)
+  if (width <= 0) return { labels: names, rows: 1 }
+  const labels = legendLabels(names, legendLabelMaxWidth(width), measureLabel, seriesNumbers)
+  return { labels, rows: legendRows(labels.map(measureLabel), width) }
 }
 
 // ECharts lays the grid out without its wrapped legend, which at several rows would cover the X axis.
-function legendLayout(option: ChartOption, width: number) {
+function legendOption(option: ChartOption, layout: LegendLayout) {
   if (!option.legend.show) return {}
-  const drawn = legendLabelsAt(option, width)
-  const labels = new Map(option.series.map((serie, index) => [String(serie.name), drawn[index]!]))
+  const labels = new Map(option.series.map((serie, index) => [String(serie.name), layout.labels[index]!]))
   return {
     legend: { ...option.legend, formatter: (name: string) => labels.get(name) ?? name },
-    grid: { ...option.grid, bottom: AXIS_NAME_ROOM + legendHeight(legendRowsAt(option, width)) },
+    grid: { ...option.grid, bottom: AXIS_NAME_ROOM + legendHeight(layout.rows) },
   }
 }
 
-const containerWidth = ref(0)
+const { width: containerWidth } = useElementSize(chartContainer)
+const legendLayout = computed(() => drawnChart.value && legendLayoutAt(drawnChart.value.option, drawnChart.value.seriesNumbers, containerWidth.value))
 // The preview grows by the legend rows after the first: the plot keeps its height.
-const legendExtraHeight = computed(() => {
-  const option = echartsOption.value
-  if (!option) return 0
-  return Math.max(0, legendRowsAt(option, containerWidth.value) - 1) * LEGEND_ROW_STEP
-})
+const previewHeight = computed(() => PREVIEW_HEIGHT + Math.max(0, (legendLayout.value?.rows ?? 0) - 1) * LEGEND_ROW_STEP)
 
 // Describes what is drawn: a series that failed is left out, and the values are those
 // kept by the limit and by the alignment on the first series.
@@ -454,22 +460,14 @@ const description = computed(() => {
   })
 })
 
-let resizeObserver: ResizeObserver | null = null
-
 onMounted(() => {
   if (chartContainer.value) {
-    containerWidth.value = chartContainer.value.clientWidth
     echartsInstance = init(chartContainer.value)
     updateChart()
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(handleResize)
-      resizeObserver.observe(chartContainer.value)
-    }
   }
 })
 
 onUnmounted(() => {
-  resizeObserver?.disconnect()
   if (echartsInstance) {
     echartsInstance.dispose()
     echartsInstance = null
@@ -480,24 +478,21 @@ watch(() => props.chart, updateChart, { deep: true })
 
 watch(() => props.series, updateChart, { deep: true })
 
-function updateChart() {
-  if (!echartsInstance) return
+// ECharts keeps its canvas size until told: resize once the container has its new width and height.
+watch([containerWidth, previewHeight], async () => {
+  await nextTick()
+  echartsInstance?.resize()
+  // Merged into the drawn chart: a full update would replay its animation at every step of the resize.
   const option = echartsOption.value
-  if (option) {
-    echartsInstance.setOption({ ...option, ...legendLayout(option, containerWidth.value) }, { notMerge: true })
-  }
-}
+  const layout = legendLayout.value
+  if (echartsInstance && option && layout) echartsInstance.setOption(legendOption(option, layout))
+})
 
-// Also follows the height the legend adds to the container.
-function handleResize() {
-  if (!echartsInstance || !chartContainer.value) return
-  const width = chartContainer.value.clientWidth
-  echartsInstance.resize()
-  if (width !== containerWidth.value) {
-    containerWidth.value = width
-    // Merged into the drawn chart: a full update would replay its animation at every step of the resize.
-    const option = echartsOption.value
-    if (option) echartsInstance.setOption(legendLayout(option, width))
+function updateChart() {
+  const option = echartsOption.value
+  const layout = legendLayout.value
+  if (echartsInstance && option && layout) {
+    echartsInstance.setOption({ ...option, ...legendOption(option, layout) }, { notMerge: true })
   }
 }
 </script>
