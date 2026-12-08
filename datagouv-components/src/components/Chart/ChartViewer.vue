@@ -3,7 +3,8 @@
     ref="chartContainer"
     role="img"
     :aria-label="description"
-    class="w-full min-h-96"
+    class="w-full"
+    :style="{ minHeight: `${PREVIEW_MIN_HEIGHT + legendExtraHeight}px` }"
   />
 </template>
 
@@ -16,9 +17,10 @@ import { init, type ECharts as EChartsType } from 'echarts'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, formatYAxisValue, seriesLabel } from '../../functions/charts'
 import { CHART_PAGE_SIZE } from '../../functions/chartData'
+import { BAR_DECALS, CHART_COLORS, LEGEND_FONT, LEGEND_ROW_STEP, LINE_SYMBOLS, LINE_TYPES, legendHeight, legendLabelMaxWidth, legendLabels, legendRows } from '../../functions/chartStyle'
 import { useFormatDate } from '../../functions/dates'
 import { humanJoin } from '../../functions/helpers'
-import type { Chart, ColumnDefinition, ColumnsDefinition, XAxis, XAxisForm, ChartForApi } from '../../types/visualizations'
+import type { Chart, ChartSeriesData, ColumnDefinition, ColumnsDefinition, XAxis, XAxisForm, ChartForApi } from '../../types/visualizations'
 import { useTranslation } from '../../composables/useTranslation'
 
 use([CanvasRenderer, LineChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent, DatasetComponent])
@@ -26,8 +28,7 @@ use([CanvasRenderer, LineChart, BarChart, TitleComponent, TooltipComponent, Lege
 const props = defineProps<{
   chart: Chart | ChartForApi
   series: {
-    /** Rows of each series, keyed by the series index. */
-    data: Record<string, Array<Record<string, unknown>>>
+    data: ChartSeriesData
     /** Columns of each resource, keyed by resource id. */
     columns: ColumnsDefinition
   }
@@ -38,18 +39,13 @@ const { formatDate } = useFormatDate()
 const chartContainer = ref<HTMLElement | null>(null)
 let echartsInstance: EChartsType | null = null
 
-// One color per series, cycled by ECharts: DSFR illustrative colors that reach 3:1 on white (RGAA 3.3).
-const CHART_COLORS = ['#000091', '#CE614A', '#009081', '#A558A0', '#417DC4', '#695240', '#447049', '#B34000']
-// The color is not the only cue (RGAA 3.1): each line series has its own marker and dash, each bar series its own pattern.
-const LINE_SYMBOLS = ['circle', 'rect', 'triangle', 'diamond', 'emptyCircle', 'emptyRect', 'emptyTriangle', 'emptyDiamond']
-const LINE_TYPES = ['solid', 'dashed', 'dotted'] as const
-const BAR_DECALS = [
-  undefined,
-  { symbol: 'rect', symbolSize: 1, dashArrayX: [1, 0], dashArrayY: [2, 4], rotation: -Math.PI / 4, color: 'rgba(255, 255, 255, 0.6)' },
-  { symbol: 'circle', symbolSize: 0.6, dashArrayX: [[4, 4], [0, 4, 4, 0]], dashArrayY: [4, 0], color: 'rgba(255, 255, 255, 0.6)' },
-  { symbol: 'rect', symbolSize: 1, dashArrayX: [1, 0], dashArrayY: [2, 4], rotation: Math.PI / 4, color: 'rgba(255, 255, 255, 0.6)' },
-  { symbol: 'rect', symbolSize: 1, dashArrayX: [1, 0], dashArrayY: [2, 4], rotation: 0, color: 'rgba(255, 255, 255, 0.6)' },
-]
+// Room under the plot for the X labels and the X axis name (nameLocation 'middle').
+const GRID_BOTTOM = 60
+// Below the grid, which holds the axis labels: the X axis name (`nameGap` from the axis line).
+const AXIS_NAME_ROOM = 24
+// Inline rather than min-h-96: the site's Tailwind utilities are !important, they would win.
+const PREVIEW_MIN_HEIGHT = 384
+
 // Long category labels end with an ellipsis; the axis tooltip shows them whole.
 const CATEGORY_LABEL_WIDTH = 80
 
@@ -68,12 +64,13 @@ function lineSymbolSize(pointCount: number, seriesIndex: number, seriesCount: nu
 }
 
 // Rendered off screen: the preview is wide on desktop and tall on mobile.
+// No legend: at the image size its rows would take the room of the plot.
 function capture(): string | null {
   const option = echartsOption.value
   if (!echartsInstance || !option) return null
   const offscreen = init(document.createElement('div'), null, { width: CHART_IMAGE_WIDTH, height: CHART_IMAGE_HEIGHT })
   try {
-    offscreen.setOption({ ...option, animation: false })
+    offscreen.setOption({ ...option, legend: { ...option.legend, show: false }, animation: false })
     return offscreen.getDataURL({ type: 'png', pixelRatio: 1, backgroundColor: '#fff' })
   }
   finally {
@@ -182,7 +179,7 @@ const echartsOption = computed(() => {
     const resourceId = s.resource_id
 
     const resourceColumns = props.series.columns[resourceId]
-    const rawData = props.series.data[String(seriesIndex)]
+    const rawData = props.series.data[seriesIndex]
     if (!xColumn || !yColumn || !resourceId || !s.type || !rawData || !resourceColumns) {
       return null
     }
@@ -257,6 +254,9 @@ const echartsOption = computed(() => {
       limitedData = referenceXs.map(x => byX.get(xKey(x)) ?? { [xColumn]: x })
     }
 
+    // Coloured by its index, not its drawing order: a series that failed leaves its colour unused.
+    const color = CHART_COLORS[seriesIndex % CHART_COLORS.length]
+    const decal = s.type === 'histogram' ? BAR_DECALS[seriesIndex % BAR_DECALS.length] : undefined
     const lineOptions = s.type === 'histogram'
       ? {}
       // showAllSymbol: ECharts' own 'auto' thinning (category axes) would
@@ -266,11 +266,8 @@ const echartsOption = computed(() => {
           showAllSymbol: true,
           symbol: LINE_SYMBOLS[seriesIndex % LINE_SYMBOLS.length],
           symbolSize: lineSymbolSize(limitedData.length, seriesIndex, seriesCount),
-          lineStyle: { type: LINE_TYPES[seriesIndex % LINE_TYPES.length] },
+          lineStyle: { type: LINE_TYPES[seriesIndex % LINE_TYPES.length], color },
         }
-    const barOptions = s.type === 'histogram' && BAR_DECALS[seriesIndex % BAR_DECALS.length]
-      ? { itemStyle: { decal: BAR_DECALS[seriesIndex % BAR_DECALS.length] } }
-      : {}
 
     return {
       xColumn,
@@ -279,7 +276,7 @@ const echartsOption = computed(() => {
       series: {
         type: s.type === 'histogram' ? 'bar' : 'line',
         ...lineOptions,
-        ...barOptions,
+        itemStyle: decal ? { color, decal } : { color },
         dimensions: s.aggregate_y ? [xColumn, yColumn] : resourceColumns.map(c => c.name),
         encode: {
           x: xColumn,
@@ -321,7 +318,6 @@ const echartsOption = computed(() => {
     textStyle: {
       fontFamily: 'Marianne, arial, sans-serif',
     },
-    color: CHART_COLORS,
     tooltip: {
       trigger: 'axis' as const,
       formatter: (params: Array<{ value: Record<string, unknown>, axisValue: unknown, axisValueLabel: string, seriesName: string, seriesIndex: number }>) => {
@@ -345,12 +341,12 @@ const echartsOption = computed(() => {
     legend: {
       show: seriesCount > 1,
       bottom: 0,
+      // A cut label reads whole on hover.
+      tooltip: { show: true },
     },
     grid: {
       top: 60,
-      // Labels + nameLocation 'middle' name; more room for the legend row when
-      // several series are shown.
-      bottom: seriesCount > 1 ? 80 : 60,
+      bottom: GRID_BOTTOM,
       left: 20,
       right: 20,
       containLabel: true,
@@ -397,6 +393,47 @@ const echartsOption = computed(() => {
   >
 })
 
+let measureContext: CanvasRenderingContext2D | undefined
+function measureLabel(label: string): number {
+  // Only measured once laid out, in a browser, where a canvas has a 2D context.
+  measureContext ??= document.createElement('canvas').getContext('2d')!
+  measureContext.font = LEGEND_FONT
+  return measureContext.measureText(label).width
+}
+
+type ChartOption = NonNullable<typeof echartsOption.value>
+
+// Cut here, not by ECharts' truncation: it keeps the start, and series differing by their end would read the same.
+function legendLabelsAt(option: ChartOption, width: number): Array<string> {
+  const names = option.series.map(serie => String(serie.name))
+  // Before the container is laid out its width is 0: nothing to cut the labels to yet.
+  return width > 0 ? legendLabels(names, legendLabelMaxWidth(width), measureLabel) : names
+}
+
+function legendRowsAt(option: ChartOption, width: number): number {
+  if (!option.legend.show || width <= 0) return option.legend.show ? 1 : 0
+  return legendRows(legendLabelsAt(option, width).map(measureLabel), width)
+}
+
+// ECharts lays the grid out without its wrapped legend, which at several rows would cover the X axis.
+function legendLayout(option: ChartOption, width: number) {
+  if (!option.legend.show) return {}
+  const drawn = legendLabelsAt(option, width)
+  const labels = new Map(option.series.map((serie, index) => [String(serie.name), drawn[index]!]))
+  return {
+    legend: { ...option.legend, formatter: (name: string) => labels.get(name) ?? name },
+    grid: { ...option.grid, bottom: AXIS_NAME_ROOM + legendHeight(legendRowsAt(option, width)) },
+  }
+}
+
+const containerWidth = ref(0)
+// The preview grows by the legend rows after the first: the plot keeps its height.
+const legendExtraHeight = computed(() => {
+  const option = echartsOption.value
+  if (!option) return 0
+  return Math.max(0, legendRowsAt(option, containerWidth.value) - 1) * LEGEND_ROW_STEP
+})
+
 // Describes what is drawn: a series that failed is left out, and the values are those
 // kept by the limit and by the alignment on the first series.
 const description = computed(() => {
@@ -417,14 +454,22 @@ const description = computed(() => {
   })
 })
 
+let resizeObserver: ResizeObserver | null = null
+
 onMounted(() => {
   if (chartContainer.value) {
+    containerWidth.value = chartContainer.value.clientWidth
     echartsInstance = init(chartContainer.value)
     updateChart()
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(handleResize)
+      resizeObserver.observe(chartContainer.value)
+    }
   }
 })
 
 onUnmounted(() => {
+  resizeObserver?.disconnect()
   if (echartsInstance) {
     echartsInstance.dispose()
     echartsInstance = null
@@ -439,21 +484,20 @@ function updateChart() {
   if (!echartsInstance) return
   const option = echartsOption.value
   if (option) {
-    echartsInstance.setOption(option, { notMerge: true })
+    echartsInstance.setOption({ ...option, ...legendLayout(option, containerWidth.value) }, { notMerge: true })
   }
 }
 
-const handleResize = () => {
-  if (echartsInstance) {
-    echartsInstance.resize()
+// Also follows the height the legend adds to the container.
+function handleResize() {
+  if (!echartsInstance || !chartContainer.value) return
+  const width = chartContainer.value.clientWidth
+  echartsInstance.resize()
+  if (width !== containerWidth.value) {
+    containerWidth.value = width
+    // Merged into the drawn chart: a full update would replay its animation at every step of the resize.
+    const option = echartsOption.value
+    if (option) echartsInstance.setOption(legendLayout(option, width))
   }
 }
-
-onMounted(() => {
-  window.addEventListener('resize', handleResize)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize)
-})
 </script>

@@ -2,7 +2,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ChartViewer from '~/datagouv-components/src/components/Chart/ChartViewer.vue'
-import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH } from '~/datagouv-components/src/functions/charts'
+import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, MAX_CHART_SERIES } from '~/datagouv-components/src/functions/charts'
+import { CHART_COLORS, legendHeight } from '~/datagouv-components/src/functions/chartStyle'
 import type { ChartForApi, ColumnsDefinition, DataSeriesType } from '~/datagouv-components/src/types/visualizations'
 
 const setOptionMock = vi.hoisted(() => vi.fn())
@@ -22,6 +23,9 @@ function fakeInstance() {
   }
 }
 initMock.mockImplementation(fakeInstance)
+
+// happy-dom has no 2D canvas: labels measure 7 px per character.
+vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ font: '', measureText: (text: string) => ({ width: text.length * 7 }) } as unknown as CanvasRenderingContext2D)
 
 const RESOURCE_ID = '847057e0-4c03-4099-85aa-9796fb6003bf'
 
@@ -63,7 +67,7 @@ function chartConfig(series: Array<SerieSpec>, xAxis: XAxisOverrides = {}): Char
 // The viewer reads the data of each series by its index: give every series the
 // rows of the shared resource.
 function perSeries(count: number, data: Record<string, Array<Record<string, unknown>>>) {
-  return Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i), data[RESOURCE_ID]!]))
+  return Array.from({ length: count }, () => data[RESOURCE_ID]!)
 }
 
 async function mountViewer(
@@ -180,7 +184,7 @@ describe('ChartViewer rendering', () => {
     const option = await capture([{ column_y: 'nb', type: 'line' }, { column_y: 'rate', type: 'line' }])
 
     expect(option.legend.show).toBe(true)
-    expect(option.grid.bottom).toBe(80)
+    expect(option.grid.bottom).toBe(24 + legendHeight(1))
     expect(option.series.map((s: { name: string }) => s.name)).toEqual(['nb', 'rate'])
   })
 
@@ -189,7 +193,7 @@ describe('ChartViewer rendering', () => {
     chart.content.series[0]!.aggregate_y = 'sum'
     chart.content.series[1]!.aggregate_y = 'avg'
     chart.content.series[2]!.aggregate_y = 'count'
-    const data = { 0: [{ year: 2020, nb__sum: 3 }], 1: [{ year: 2020, nb__avg: 1.5 }], 2: [{ year: 2020, year__count: 2 }] }
+    const data = [[{ year: 2020, nb__sum: 3 }], [{ year: 2020, nb__avg: 1.5 }], [{ year: 2020, year__count: 2 }]]
     const wrapper = mount(ChartViewer, { props: { chart, series: { data, columns: COLUMNS } } })
     await flushPromises()
     const option = setOptionMock.mock.calls.at(-1)![0]
@@ -208,7 +212,7 @@ describe('ChartViewer rendering', () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'line' }, { column_y: 'nb', type: 'line' }])
     chart.content.series[0]!.aggregate_y = 'sum'
     chart.content.series[1]!.aggregate_y = 'max'
-    const data = { 0: [{ year: 2020, nb__sum: 3 }], 1: [{ year: 2020, nb__max: 2 }] }
+    const data = [[{ year: 2020, nb__sum: 3 }], [{ year: 2020, nb__max: 2 }]]
     const wrapper = mount(ChartViewer, { props: { chart, series: { data, columns: COLUMNS } } })
     await flushPromises()
     const option = setOptionMock.mock.calls.at(-1)![0]
@@ -224,13 +228,12 @@ describe('ChartViewer rendering', () => {
 
   // RGAA 3.3: a series color reaches 3:1 against the white background
   it('only uses series colors that reach a 3:1 contrast on white', async () => {
-    const option = await capture([{ column_y: 'nb', type: 'line' }])
     const luminance = (hex: string) => {
       const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
         .map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
     }
-    for (const color of option.color as Array<string>) {
+    for (const color of CHART_COLORS) {
       expect(1.05 / (luminance(color) + 0.05), color).toBeGreaterThanOrEqual(3)
     }
   })
@@ -241,9 +244,9 @@ describe('ChartViewer rendering', () => {
     expect(new Set(lines.series.map((serie: { symbol: string }) => serie.symbol)).size).toBe(3)
     expect(new Set(lines.series.map((serie: { lineStyle: { type: string } }) => serie.lineStyle.type)).size).toBe(3)
 
-    const bars = await capture([{ column_y: 'nb', type: 'histogram' }, { column_y: 'rate', type: 'histogram' }, { column_y: 'nb', type: 'histogram' }])
+    const bars = await capture(Array.from({ length: MAX_CHART_SERIES }, () => ({ column_y: 'nb', type: 'histogram' as const })))
     const decals = bars.series.map((serie: { itemStyle?: { decal?: unknown } }) => JSON.stringify(serie.itemStyle?.decal ?? null))
-    expect(new Set(decals).size).toBe(3)
+    expect(new Set(decals).size).toBe(MAX_CHART_SERIES)
   })
 
   // RGAA 1.1: the canvas gets a text alternative summing up the chart
@@ -261,17 +264,31 @@ describe('ChartViewer rendering', () => {
 
   it('describes only the series drawn when the first one failed', async () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'histogram' }, { column_y: 'rate', type: 'line' }])
-    // The wrapper keeps only the series that loaded: here the second one.
-    const wrapper = mount(ChartViewer, { props: { chart, series: { data: { 1: DATA[RESOURCE_ID]! }, columns: COLUMNS } } })
+    // The wrapper gives a failed series a null slot: here the first one.
+    const wrapper = mount(ChartViewer, { props: { chart, series: { data: [null, DATA[RESOURCE_ID]!], columns: COLUMNS } } })
     await flushPromises()
     expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe('Graphique en courbes : year en abscisse, rate en ordonnée, 2 valeurs.')
+    wrapper.unmount()
+  })
+
+  it('leaves out a series whose slot is null', async () => {
+    const chart = chartConfig([{ column_y: 'nb', type: 'line' }, { column_y: 'rate', type: 'line' }, { column_y: 'nb', type: 'histogram' }])
+    const rows = DATA[RESOURCE_ID]!
+    const wrapper = mount(ChartViewer, { props: { chart, series: { data: [rows, null, rows], columns: COLUMNS } } })
+    await flushPromises()
+    const option = setOptionMock.mock.calls.at(-1)![0]
+
+    expect(option.series.map((s: { name: string }) => s.name)).toEqual(['nb', 'nb (2)'])
+    // The third series keeps the colour of its slot, not the one the failed series left free.
+    expect(option.series.map((s: { itemStyle: { color: string } }) => s.itemStyle.color)).toEqual([CHART_COLORS[0], CHART_COLORS[2]])
+    expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe('Graphique en courbes et en barres : year en abscisse, nb et nb (2) en ordonnée, 2 valeurs.')
     wrapper.unmount()
   })
 
   it('counts the values kept by the limit', async () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'line' }])
     chart.content.x_axis.limit = 1
-    const wrapper = mount(ChartViewer, { props: { chart, series: { data: { 0: DATA[RESOURCE_ID]! }, columns: COLUMNS } } })
+    const wrapper = mount(ChartViewer, { props: { chart, series: { data: [DATA[RESOURCE_ID]!], columns: COLUMNS } } })
     await flushPromises()
     expect(wrapper.find('[role="img"]').attributes('aria-label')).toContain('nb en ordonnée, 1 valeur.')
     wrapper.unmount()
@@ -293,10 +310,10 @@ describe('ChartViewer rendering', () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'histogram' }, { column_y: 'rate', type: 'histogram' }])
     chart.content.series[0]!.aggregate_y = 'max'
     chart.content.series[1]!.aggregate_y = 'max'
-    const data = {
-      0: [{ year: 2020, nb__max: 3 }, { year: 2021, nb__max: 5 }],
-      1: [{ year: 2020, rate__max: 1.5 }, { year: 2021, rate__max: 2.5 }],
-    }
+    const data = [
+      [{ year: 2020, nb__max: 3 }, { year: 2021, nb__max: 5 }],
+      [{ year: 2020, rate__max: 1.5 }, { year: 2021, rate__max: 2.5 }],
+    ]
     const wrapper = mount(ChartViewer, { props: { chart, series: { data, columns: COLUMNS } } })
     await flushPromises()
     const option = setOptionMock.mock.calls.at(-1)![0]
@@ -339,7 +356,7 @@ describe('ChartViewer rendering', () => {
   it('draws a chart stored without a Y axis, with no name, bounds or unit', async () => {
     const chart = chartConfig([{ column_y: 'nb', type: 'histogram' }])
     delete chart.content.y_axis
-    mount(ChartViewer, { props: { chart, series: { data: { 0: DATA[RESOURCE_ID]! }, columns: COLUMNS } } })
+    mount(ChartViewer, { props: { chart, series: { data: [DATA[RESOURCE_ID]!], columns: COLUMNS } } })
     await flushPromises()
     const option = setOptionMock.mock.calls.at(-1)![0]
     expect(option.yAxis).toMatchObject({ name: undefined, min: undefined, max: undefined })
@@ -471,5 +488,17 @@ describe('ChartViewer capture', () => {
     expect(offscreen.getDataURL).toHaveBeenCalledWith(expect.objectContaining({ pixelRatio: 1, backgroundColor: '#fff' }))
     expect(offscreen.dispose).toHaveBeenCalled()
     wrapper.unmount()
+  })
+
+  it('draws no legend in the image, whatever the number of series', async () => {
+    const single = await capture([{ column_y: 'nb', type: 'line' }])
+    const series = Array.from({ length: MAX_CHART_SERIES }, () => ({ column_y: 'nb', type: 'line' as const }))
+    const { wrapper } = await mountViewer(series)
+    ;(wrapper.vm as unknown as { capture: () => string | null }).capture()
+    const image = setOptionMock.mock.calls.at(-1)![0]
+    wrapper.unmount()
+
+    expect(image.legend.show).toBe(false)
+    expect(image.grid).toEqual(single.grid)
   })
 })

@@ -12,6 +12,9 @@ import { copyFilter, normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualiz
 export const CHART_IMAGE_WIDTH = 448
 export const CHART_IMAGE_HEIGHT = 320
 
+// Same limit as udata's MAX_CHART_SERIES (udata/core/visualizations/constants.py).
+export const MAX_CHART_SERIES = 8
+
 /** A chart without its owner, privacy or extras: what the assistant creates too. */
 export type ChartDraft = Pick<Chart, 'title' | 'description' | 'content'>
 
@@ -110,11 +113,8 @@ export function buildColumnsFromProfile(profile: { profile: TabularProfile }): A
   return profile.profile.header.filter(name => name !== TABULAR_ROW_ID_COLUMN).map((name) => {
     const colInfo = profile.profile.columns[name]
     const isCategorical = profile.profile.categorical?.includes(name) ?? false
-    // The chart stack only branches on 'number' and 'date' (continuous axis,
-    // aggregatable series, time formatting): it has no notion of a year column,
-    // and on an axis a year is a number.
-    const resolvedType = resolveColumnType(colInfo ?? { python_type: 'unknown', format: undefined }, isCategorical)
-    const colType = resolvedType === 'year' ? 'number' : resolvedType
+    // api-tabular only sums or averages a column stored as a number, whatever its year format.
+    const colType = resolveColumnType({ python_type: colInfo?.python_type ?? 'unknown' }, isCategorical)
     const colProfile = profile.profile.profile?.[name]
     return {
       name,

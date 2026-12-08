@@ -146,3 +146,5 @@ export type IndicatorDraftForm = Omit<IndicatorForm, VisualizationFormFields>
 /** `values`: distinct values in the profile, a missing value counting as one. */
 export type ColumnDefinition = { name: string, type: ColumnType, min?: number, max?: number, values?: number }
 export type ColumnsDefinition = Record<string, Array<ColumnDefinition>>
+/** Rows of each series, aligned on `chart.content.series`; `null` for a series not requested or whose request failed. */
+export type ChartSeriesData = Array<Array<Record<string, unknown>> | null>

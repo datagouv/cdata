@@ -313,8 +313,38 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const data = wrapper.findComponent(ChartViewerStub).props('series').data
-    expect(data[0]).toEqual([{ dep: 'a', n__max: 1 }])
-    expect(data[1]).toEqual([{ dep: 'a', m__max: 2 }])
+    expect(data).toEqual([[{ dep: 'a', n__max: 1 }], [{ dep: 'a', m__max: 2 }]])
+  })
+
+  it('gives the series left its own rows once the first of two series on one resource is removed', async () => {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (url.includes('m__max')) return tabularResponse([{ dep: 'a', m__max: 2 }])
+      return tabularResponse([{ dep: 'a', n__max: 1 }])
+    })
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    const next = structuredClone(chart)
+    next.content.series.shift()
+    await wrapper.setProps({ chart: next })
+    await settle()
+    expect(wrapper.findComponent(ChartViewerStub).props('series').data).toEqual([[{ dep: 'a', m__max: 2 }]])
+  })
+
+  it('does not refetch when only the type of a series changes', async () => {
+    mockApi(3, false)
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm', type: 'histogram' })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    const count = dataCalls().length
+    const next = structuredClone(chart)
+    next.content.series[1]!.type = 'line'
+    await wrapper.setProps({ chart: next })
+    await settle()
+    expect(dataCalls()).toHaveLength(count)
   })
 
   it('keeps the newest chart when a stale response resolves last', async () => {
@@ -382,7 +412,7 @@ describe('ChartViewerWrapper data fetching', () => {
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(false)
   })
 
-  it('shows the series that loaded and a note when another series fails', async () => {
+  it('gives a null slot to the series that failed, and a note', async () => {
     ofetchMock.mockImplementation(async (url: string) => {
       if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
       if (url.includes('m__max')) throw new Error('400 Bad Request')
@@ -393,7 +423,7 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     expect(loaderStatus(wrapper)).toBe('success')
-    expect(wrapper.findComponent(ChartViewerStub).props('series').data).toEqual({ 0: [{ dep: 'a', n__max: 1 }] })
+    expect(wrapper.findComponent(ChartViewerStub).props('series').data).toEqual([[{ dep: 'a', n__max: 1 }], null])
     expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('Une série n’a pas pu être chargée.')
   })
 

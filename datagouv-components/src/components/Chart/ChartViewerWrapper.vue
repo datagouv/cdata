@@ -90,7 +90,7 @@ import ChartViewer from './ChartViewer.vue'
 import LoadingBlock from '../../components/LoadingBlock.vue'
 import { useComponentsConfig } from '../../config'
 import { canRetryTabularError, fetchTabularData, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions } from '../../functions/tabularApi'
-import type { Chart, ChartForApi, ColumnDefinition, ColumnsDefinition } from '../../types/visualizations'
+import type { Chart, ChartForApi, ChartSeriesData, ColumnDefinition, ColumnsDefinition } from '../../types/visualizations'
 import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { until, watchDebounced } from '@vueuse/shared'
@@ -162,13 +162,12 @@ const truncated = computed(() => {
   return moreGroups.value
 })
 
-// `data` is keyed by series index (several series can read the same
-// resource), `columns` by resource id.
+// `data` follows the series, not the resources: several series can read the same one.
 const series = reactive<{
-  data: Record<string, Array<Record<string, unknown>>>
+  data: ChartSeriesData
   columns: ColumnsDefinition
 }>({
-  data: {},
+  data: [],
   columns: {},
 })
 
@@ -212,7 +211,7 @@ async function fetchSeriesData() {
       if (isStale()) return
       loadedChart.value = requestedChart
       series.columns = columns
-      series.data = {}
+      series.data = requestedChart.content.series.map(() => null)
       resetNotes()
       status.value = 'success'
       return
@@ -243,7 +242,7 @@ async function fetchSeriesData() {
         }
         const response = await fetchTabularData(config, options)
         return {
-          key: String(index),
+          index,
           rows: response.data,
           moreGroups: groupsBeyondPage({
             rowCount: response.data.length,
@@ -261,10 +260,8 @@ async function fetchSeriesData() {
     if (results.length === 0 && failures.length > 0) throw failures[0]!.reason
     loadedChart.value = requestedChart
     series.columns = columns
-    series.data = Object.fromEntries(results.map(result => [
-      result.key,
-      result.rows,
-    ]))
+    const rowsByIndex = new Map(results.map(result => [result.index, result.rows]))
+    series.data = requestedChart.content.series.map((_, index) => rowsByIndex.get(index) ?? null)
     someSeriesFailed.value = failures.length > 0
     seriesFailureMessage.value = failures.length > 0 ? tabularErrorMessage(failures[0]!.reason, t) : null
     moreGroups.value = results.some(result => result.moreGroups)
@@ -275,7 +272,7 @@ async function fetchSeriesData() {
     error.value = err instanceof Error ? err : new Error('Failed to fetch series data')
     status.value = 'error'
     failedChartKey.value = chartDataKey(requestedChart)
-    series.data = {}
+    series.data = []
     resetNotes()
   }
 }
