@@ -14,15 +14,23 @@
     >
       {{ bloc.visualization.title }}
     </component>
-    <!-- Inert while editing: the bloc is moved by dragging it -->
-    <ClientOnly>
+    <!-- Inert while editing: the bloc is moved by dragging it. A key figure is rendered on the
+         server already, its value loading once mounted: only a chart waits for the client. -->
+    <IndicatorViewer
+      v-if="isIndicator(bloc.visualization)"
+      class="min-w-0"
+      :class="{ 'pointer-events-none select-none': edit }"
+      :indicator="bloc.visualization"
+    />
+    <ClientOnly v-else>
       <VisualizationViewer
         class="min-w-0"
         :class="{ 'pointer-events-none select-none': edit }"
         :visualization="bloc.visualization"
       />
+      <!-- The height of the loader the chart first shows -->
       <template #fallback>
-        <div class="h-80 rounded bg-gray-lowest animate-pulse" />
+        <div class="min-h-64 rounded bg-gray-lowest animate-pulse" />
       </template>
     </ClientOnly>
     <MarkdownViewer
@@ -36,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { getVisualizationStatus, isIndicator, MarkdownViewer, VisualizationBadge } from '@datagouv/components-next'
+import { getVisualizationStatus, IndicatorViewer, isIndicator, MarkdownViewer, VisualizationBadge } from '@datagouv/components-next'
 import type { VisualizationBloc } from '~/types/pages'
 import { useBlocTitleTag } from '~/utils/blocsLayout'
 
@@ -46,7 +54,7 @@ defineProps<{
 
 const bloc = defineModel<VisualizationBloc>({ required: true })
 
-// The charting library is only loaded on the pages showing a visualization.
+// The charting library is only loaded on the pages showing a chart.
 const VisualizationViewer = defineAsyncComponent(() => import('@datagouv/components-next/chart').then(m => m.VisualizationViewer))
 
 const tag = useBlocTitleTag()
