@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Dataset } from '@datagouv/components-next'
+import type { Dataset, Resource } from '@datagouv/components-next'
 import type { CommunityResourceForm, FileInfo, ResourceForm } from '~/types/types'
 import { saveResourceForm, sendFile } from '~/utils/datasets'
 
@@ -148,6 +148,39 @@ describe('saveResourceForm', () => {
 
     expect(calls.map(c => c.url)).toEqual(['/api/1/datasets/dataset-1/upload/'])
     expect(JSON.parse(calls[0].fields.metadata as string)).toMatchObject({ title: 'My file' })
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('replaces the file of an existing resource with its metadata in a single request', async () => {
+    const { api, calls } = setupApi()
+    const { resourceForm } = makeForm(10)
+
+    await saveResourceForm(dataset, { ...resourceForm, resource: { id: 'resource-1' } as Resource, title: 'New title' })
+
+    expect(calls.map(c => c.url)).toEqual(['/api/1/datasets/dataset-1/resources/resource-1/upload/'])
+    expect(JSON.parse(calls[0].fields.metadata as string)).toMatchObject({ title: 'New title' })
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('creates a community resource with its publisher in the upload metadata', async () => {
+    const { api, calls } = setupApi()
+    const { resourceForm } = makeForm(10)
+    const communityForm = {
+      ...resourceForm,
+      resource: null,
+      dataset,
+      owned: { organization: { id: 'organization-1' }, owner: null },
+    } as unknown as CommunityResourceForm
+
+    await saveResourceForm(dataset, communityForm)
+
+    expect(calls.map(c => c.url)).toEqual(['/api/1/datasets/dataset-1/upload/community/'])
+    expect(JSON.parse(calls[0].fields.metadata as string)).toMatchObject({
+      title: 'My file',
+      dataset: { id: 'dataset-1' },
+      organization: { id: 'organization-1' },
+      owner: null,
+    })
     expect(api).not.toHaveBeenCalled()
   })
 
