@@ -114,10 +114,6 @@ jobs:
         working-directory: ./datagouv-components
         run: pnpm run typecheck
 
-      - name: Run datagouv-components lint
-        working-directory: ./datagouv-components
-        run: pnpm run lint
-
   # ============================================
   # JOB 2b: Pick the udata ref the E2E tests run against
   # ============================================

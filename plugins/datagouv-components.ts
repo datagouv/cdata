@@ -45,5 +45,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     forumUrl: runtimeConfig.public.forumUrl,
     searchDebounce: runtimeConfig.public.searchDebounce,
     supportUrl: runtimeConfig.public.supportUrl,
+    languages: ['fr'],
   })
 })

@@ -1,30 +1,36 @@
-diff --git a/src/packages/Controls/LayerImport/LayerImportDOM.js b/src/packages/Controls/LayerImport/LayerImportDOM.js
-index 578dd68cd314f99e703607d27d46ad6850ec32ac..b3fa6f31173a9c3b7d9bf18e65511b00b18311ec 100644
---- a/src/packages/Controls/LayerImport/LayerImportDOM.js
-+++ b/src/packages/Controls/LayerImport/LayerImportDOM.js
-@@ -725,7 +725,7 @@ var LayerImportDOM = {
-         var label = document.createElement("label");
-         label.className = "GPimportGetCapRubriqueTitle gpf-label fr-btn fr-btn--secondary";
-         label.htmlFor = input.id;
--        label.innerHTML = title;
-+        label.textContent = title;
-         label.title = title;
-         li.appendChild(label);
- 
-@@ -744,7 +744,7 @@ var LayerImportDOM = {
-     _addImportGetCapResultLayer : function (description, id, container) {
-         var li = document.createElement("li");
-         li.className = "GPimportGetCapProposal gpf-panel__items_layerimport gpf-panel__items";
--        li.innerHTML = description.content;
-+        li.textContent = description.content;
-         li.title = description.title;
-         li.id = "GPimportGetCapProposal_" + id;
- 
+diff --git a/src/packages/Controls/LayerImport/LayerImport.js b/src/packages/Controls/LayerImport/LayerImport.js
+index dd5a3ed5b4c34a96a79eee3799d9c1b244528558..66bf8cedf60b4344aa901478dc83dd853c47b518 100644
+--- a/src/packages/Controls/LayerImport/LayerImport.js
++++ b/src/packages/Controls/LayerImport/LayerImport.js
+@@ -2421,8 +2421,9 @@ class LayerImport extends Control {
+                             // si la projection de la couche est connue par ol.proj,
+                             // on ajoute chaque couche de la réponse dans la liste des couches accessibles
+                             layerDescription = {
+-                                content : sanitizeXmlText(layers[j].Title),
+-                                title : sanitizeXmlText(layers[j].Abstract || layers[j].Title)
++                                // Raw text: _addImportGetCapResultLayer writes it with textContent
++                                content : layers[j].Title,
++                                title : layers[j].Abstract || layers[j].Title
+                             };
+                             if (this._getCapResultsListContainer) {
+                                 this._addImportGetCapResultLayer(layerDescription, j, this._getCapResultsListContainer);
+@@ -2576,8 +2577,9 @@ class LayerImport extends Control {
+                 layerObj._projection = projection;
+                 // on ajoute chaque couche de la réponse dans la liste des couches accessibles
+                 layerDescription = {
+-                    content : sanitizeXmlText(layerObj.Title),
+-                    title : sanitizeXmlText(layerObj.Abstract || layerObj.Title)
++                    // Raw text: _addImportGetCapResultLayer writes it with textContent
++                    content : layerObj.Title,
++                    title : layerObj.Abstract || layerObj.Title
+                 };
+                 // FIXME beurk !?
+                 var _isGoodContainer = layerObj._container;
 diff --git a/src/packages/Controls/LayerSwitcher/LayerSwitcher.js b/src/packages/Controls/LayerSwitcher/LayerSwitcher.js
-index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f6d0c3b36 100644
+index 7fee6d21f3e6c6ae773a071df42ab9e8aad8c7bc..642bff3785c31328c1db96bce04d072ac2847f3b 100644
 --- a/src/packages/Controls/LayerSwitcher/LayerSwitcher.js
 +++ b/src/packages/Controls/LayerSwitcher/LayerSwitcher.js
-@@ -569,7 +569,7 @@ class LayerSwitcher extends Control {
+@@ -552,7 +552,7 @@ class LayerSwitcher extends Control {
              if (config.title) {
                  var nameDiv = document.getElementById(this._addUID("GPname_ID_" + id));
                  if (nameDiv) {
@@ -33,7 +39,7 @@ index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f
                      nameDiv.title = config.description || config.title;
                  }
              }
-@@ -577,7 +577,7 @@ class LayerSwitcher extends Control {
+@@ -560,7 +560,7 @@ class LayerSwitcher extends Control {
              if (config.producer) {
                  let producerDiv = document.getElementById(this._addUID("GPlayerProducer_ID_" + id));
                  if (producerDiv) {
@@ -42,7 +48,7 @@ index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f
                  } else {
                      this.setLayerProducer(id, config.producer);
                  }
-@@ -2298,7 +2298,7 @@ class LayerSwitcher extends Control {
+@@ -2446,7 +2446,7 @@ class LayerSwitcher extends Control {
                  this._layers[id].title = value;
                  var nameDiv = document.getElementById(this._addUID("GPname_ID_" + id));
                  if (nameDiv) {
@@ -51,7 +57,7 @@ index de9772c506924994c4ef60f381b3d28e1ce50bb6..956b8f3ec515ff72808889fb68d43c7f
                      nameDiv.title = value;
                  }
                  break;
-@@ -2313,7 +2313,7 @@ class LayerSwitcher extends Control {
+@@ -2461,7 +2461,7 @@ class LayerSwitcher extends Control {
                  this._layers[id].producer = value;
                  var producerDiv = document.getElementById(this._addUID("GPlayerProducer_ID_" + id));
                  if (producerDiv) {

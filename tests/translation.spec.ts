@@ -84,24 +84,21 @@ test.describe('French translation system', () => {
   })
 })
 
-test.describe('English translation system', () => {
+test.describe('Browser language the interface cannot display', () => {
   test.use({ locale: 'en-US' })
 
-  test('Should translate to English when Accept-Language is en', async ({ page }) => {
+  test('Should stay in French when the browser asks for English', async ({ page }) => {
     await page.goto('/design/translations')
 
-    // Verify basic translation via $t
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+
     await expect(page.locator('p').filter({ hasText: 'Test dans le template avec $t' }))
-      .toContainText('Hello world')
-
-    // Verify translation via composable
+      .toContainText('Bonjour le monde')
     await expect(page.locator('p').filter({ hasText: 'Test depuis le composable' }))
-      .toContainText('Message from composable')
-
-    // Verify TranslationT component
+      .toContainText('Message depuis le composable')
     await expect(page.locator('p').filter({ hasText: 'Test TranslationT avec slot' }))
-      .toContainText('Click on')
+      .toContainText('Cliquez sur')
     await expect(page.locator('p').filter({ hasText: 'Test TranslationT avec slot' }).locator('a'))
-      .toHaveText('this link')
+      .toHaveText('ce lien')
   })
 })

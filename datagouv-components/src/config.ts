@@ -53,6 +53,7 @@ export type PluginConfig = {
   searchDebounce?: number
   forumUrl?: string
   supportUrl?: string
+  languages?: string[] // Languages the interface can display, as primary language subtags (e.g. ['fr', 'en']); the first is the fallback
 }
 
 export const configKey = Symbol() as InjectionKey<PluginConfig>

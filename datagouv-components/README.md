@@ -91,14 +91,12 @@ For general development guidelines and contributing, see the [contributing secti
 
 ### Code Linting and Formatting
 
-This component library uses both ESLint and Prettier for code quality and formatting:
+The component library is linted and formatted by the ESLint config of the main project. Run from the repository root:
 
 ```bash
-pnpm run lint    # Lint and auto-fix ESLint issues
-pnpm run format  # Format code with Prettier
+pnpm run lint      # Check for code style violations and potential issues
+pnpm run lint:fix  # Automatically fix ESLint issues and format code
 ```
-
-**Note:** Make sure to run both commands before submitting contributions to ensure consistent code style.
 
 ### Config
 
