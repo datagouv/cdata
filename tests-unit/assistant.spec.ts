@@ -402,8 +402,7 @@ describe('summarizes chart tool traces', () => {
   it.each([
     ['one row', { status: 'ok', table: 'a\n1', rows: 1, total: 1, more_groups: false }, '1 ligne'],
     ['several rows', { status: 'ok', table: 'a\n1\n2\n3', rows: 3, total: 3, more_groups: false }, '3 lignes'],
-    // Formatted in the locale: happy-dom's navigator is en-US.
-    ['a truncated table', { status: 'ok', table: 'a\n1\n2', rows: 2, total: 2187, more_groups: false }, '2,187 lignes'],
+    ['a truncated table', { status: 'ok', table: 'a\n1\n2', rows: 2, total: 2187, more_groups: false }, `${(2187).toLocaleString(locale)} lignes`],
     ['an aggregate with more groups', { status: 'ok', table: 'a | b\n1 | 2', rows: 50, total: null, more_groups: true }, '50 lignes, plus de 50 valeurs'],
     ['an empty result', { status: 'ok', table: '', rows: 0, total: 0, more_groups: false }, 'Aucune ligne'],
     ['an error', { status: 'error', errors: ['Unknown column: x.'] }, 'Requête non exécutée'],
@@ -431,11 +430,12 @@ describe('summarizes chart tool traces', () => {
     expect(summaryOf({ type: 'tool-create_indicator', output: { status: 'error', errors: ['Colonne inconnue : x', 'Autre'] } })).toBe('Colonne inconnue : x ; Autre')
   })
 
-  // Formatted in the locale: happy-dom's navigator is en-US.
+  const formatted = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)
+
   it.each([
-    [1234567, 'Indicateur créé : 1,234,567'],
-    [12.5, 'Indicateur créé : 12.5'],
-    [12.3456, 'Indicateur créé : 12.35'],
+    [1234567, `Indicateur créé : ${formatted(1234567)}`],
+    [12.5, `Indicateur créé : ${formatted(12.5)}`],
+    [12.3456, `Indicateur créé : ${formatted(12.3456)}`],
     [null, 'Indicateur créé'],
     ['12', 'Indicateur créé'],
   ])('create_indicator with the value %j', (value, summary) => {
@@ -443,7 +443,7 @@ describe('summarizes chart tool traces', () => {
   })
 
   it('create_indicator shows the value with its unit, as the indicator viewer does', () => {
-    for (const [unitPosition, summary] of [['suffix', 'Indicateur créé : 1,234.5\u00A0logements'], ['prefix', 'Indicateur créé : logements\u00A01,234.5']]) {
+    for (const [unitPosition, summary] of [['suffix', `Indicateur créé : ${formatted(1234.5)}\u00A0logements`], ['prefix', `Indicateur créé : logements\u00A0${formatted(1234.5)}`]]) {
       const visualization = { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, unit: 'logements', unit_position: unitPosition } }
       expect(summaryOf({ type: 'tool-create_indicator', toolCallId: 'i1', output: { status: 'ok', visualization, value: 1234.5 } })).toBe(summary)
     }
