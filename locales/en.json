@@ -15,6 +15,7 @@
   "Vous n'avez pas de message": "You have no messages",
   "Vous avez un message": "You have one message", 
   "Vous avez {n} messages": "You have {n} messages",
+  "Vous n'avez pas de message | Vous avez un message | Vous avez {n} messages": "You have no messages | You have one message | You have {n} messages",
   "Tests d'interpolation": "Interpolation tests",
   "Bonjour {name}, bienvenue sur {site}": "Hello {name}, welcome to {site}",
   "Vous avez {count} message(s)": "You have {count} message(s)",

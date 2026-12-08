@@ -313,8 +313,8 @@ describe('summarizes chart tool traces', () => {
   it.each([
     ['one row', { status: 'ok', table: 'a\n1', rows: 1, total: 1, more_groups: false }, '1 ligne'],
     ['several rows', { status: 'ok', table: 'a\n1\n2\n3', rows: 3, total: 3, more_groups: false }, '3 lignes'],
-    // Formatted in the locale: happy-dom's navigator is en-US.
-    ['a truncated table', { status: 'ok', table: 'a\n1\n2', rows: 2, total: 2187, more_groups: false }, '2,187 lignes'],
+    // Formatted in the displayed locale (fr: narrow no-break space), not in happy-dom's en-US navigator language.
+    ['a truncated table', { status: 'ok', table: 'a\n1\n2', rows: 2, total: 2187, more_groups: false }, '2\u202f187 lignes'],
     ['an aggregate with more groups', { status: 'ok', table: 'a | b\n1 | 2', rows: 50, total: null, more_groups: true }, '50 lignes, plus de 50 valeurs'],
     ['an empty result', { status: 'ok', table: '', rows: 0, total: 0, more_groups: false }, 'Aucune ligne'],
     ['an error', { status: 'error', errors: ['Unknown column: x.'] }, 'Requête non exécutée'],
