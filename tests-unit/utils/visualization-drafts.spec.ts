@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Chart, ChartDraft, ColumnDefinition, DataSeriesForm, Filter, Indicator, IndicatorDraft, TranslationFunction } from '@datagouv/components-next'
-import { defaultXColumn } from '~/datagouv-components/src/functions/charts'
-import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import type { Chart, ChartDraft, ChartForApi, ColumnDefinition, DataSeriesForm, Filter, Indicator, IndicatorDraft, TranslationFunction } from '@datagouv/components-next'
+import { defaultXColumn, hasMixedSeries } from '~/datagouv-components/src/functions/charts'
+import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, removeSeries, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { ChartChanges, VisualizationToolResult } from '~/utils/assistant'
+import { newSeriesForm } from '~/utils/charts'
 
 const t: TranslationFunction = key => key
 
@@ -640,6 +641,81 @@ describe('applyAssistantResult', () => {
     applyAssistantResult(drafts, update({ content: { y_axis: { label: null, unit: null } } }), false)
     expect(drafts.chart.y_axis.label).toBe('')
     expect(drafts.chart.y_axis.unit).toBe('')
+  })
+})
+
+const savedSeries = (drafts: VisualizationDrafts) => (draftForApi(drafts) as ChartForApi).content.series
+
+describe('a mixed chart, by hasMixedSeries', () => {
+  const typed = (...types: Array<'histogram' | 'line'>) => types.map(type => ({ type, column_y: 'Nombre de logements', aggregate_y: 'sum' as const, resource_id: 'r1', filters: null, column_x_name_override: null }))
+
+  it('stays false when a series is added after a switch to a line chart', () => {
+    const drafts = draftsFrom(storedChart(typed('histogram')), t)
+    drafts.chart.chart_type = 'line'
+    drafts.chart.series.push(newSeriesForm(drafts.chart, drafts.resourceId, COLUMNS))
+    expect(hasMixedSeries(drafts.chart)).toBe(false)
+    expect(savedSeries(drafts).map(({ type }) => type)).toEqual(['line', 'line'])
+  })
+
+  it('stays false when a series is added after the form filter changed', () => {
+    const drafts = draftsFrom(storedChart(typed('histogram')), t)
+    drafts.chart.filter = structuredClone(bretagne)
+    drafts.chart.series.push(newSeriesForm(drafts.chart, drafts.resourceId, COLUMNS))
+    expect(hasMixedSeries(drafts.chart)).toBe(false)
+    expect(savedSeries(drafts).map(({ filters }) => filters)).toEqual([bretagne, bretagne])
+  })
+
+  it('survives a round trip through Indicator', () => {
+    const drafts = draftsFrom(storedChart(typed('histogram', 'line')), t)
+    switchClass(drafts, 'Indicator', COLUMNS, t)
+    switchClass(drafts, 'Chart', COLUMNS, t)
+    expect(hasMixedSeries(drafts.chart)).toBe(true)
+  })
+
+  it('reads the series of a chart the assistant creates', () => {
+    const drafts = chartDrafts([serie()])
+    const [first] = createdChart.content.series
+    const mixedChart = { ...createdChart, content: { ...createdChart.content, series: [first!, { ...first!, type: 'line' as const }] } }
+    applyAssistantResult(drafts, create(mixedChart), false)
+    expect(hasMixedSeries(drafts.chart)).toBe(true)
+    applyAssistantResult(drafts, create(createdChart), false)
+    expect(hasMixedSeries(drafts.chart)).toBe(false)
+  })
+
+  it('stops once the assistant gives the chart one type, unless the filters still differ', () => {
+    const byType = draftsFrom(storedChart(typed('histogram', 'line')), t)
+    applyAssistantResult(byType, update({ content: { type: 'line' } }), true)
+    expect(hasMixedSeries(byType.chart)).toBe(false)
+    expect(savedSeries(byType).map(({ type }) => type)).toEqual(['line', 'line'])
+
+    const byFilter = draftsFrom(storedChart([...typed('histogram'), { ...typed('line')[0]!, filters: bretagne }]), t)
+    applyAssistantResult(byFilter, update({ content: { type: 'line' } }), true)
+    expect(hasMixedSeries(byFilter.chart)).toBe(true)
+  })
+})
+
+describe('removeSeries', () => {
+  const histogram = { type: 'histogram' as const, column_y: 'Nombre de logements', aggregate_y: 'sum' as const, resource_id: 'r1', filters: bretagne, column_x_name_override: null }
+  const line = { ...histogram, type: 'line' as const, aggregate_y: 'max' as const, filters: null }
+
+  it('unlocks a mixed chart once the series left agree, saving them with their own type and filter', () => {
+    const drafts = draftsFrom(storedChart([histogram, line]), t)
+    removeSeries(drafts.chart, 0)
+    expect(hasMixedSeries(drafts.chart)).toBe(false)
+    expect(savedSeries(drafts)).toMatchObject([{ type: 'line', filters: null, aggregate_y: 'max' }])
+  })
+
+  it('leaves the form as it is while the series still differ, or on a sound chart', () => {
+    const mixed = draftsFrom(storedChart([histogram, line, { ...line, aggregate_y: 'min' }]), t)
+    removeSeries(mixed.chart, 1)
+    expect(hasMixedSeries(mixed.chart)).toBe(true)
+    expect(mixed.chart).toMatchObject({ chart_type: 'histogram', filter: bretagne })
+
+    const sound = chartDrafts([serie(), serie({ aggregate_y: 'min' })])
+    const { chart_type, filter } = sound.chart
+    removeSeries(sound.chart, 0)
+    expect(sound.chart).toMatchObject({ chart_type, filter })
+    expect(sound.chart.series).toMatchObject([{ aggregate_y: 'min' }])
   })
 })
 

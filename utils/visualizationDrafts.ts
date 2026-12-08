@@ -1,4 +1,4 @@
-import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, indicatorDraftToForm, isChart, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
+import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, hasMixedSeries, indicatorDraftToForm, isChart, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
 import type { Chart, ChartDraftForm, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorDraftForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
 import { toAssistantVisualization } from '~/utils/assistant'
 import { columnsTakenByOthers, fillSeriesColumnY, serieRequiresColumnY } from '~/utils/charts'
@@ -128,6 +128,17 @@ export function chooseResource(drafts: VisualizationDrafts, id: string) {
   drafts.resourceId = id
   drafts.indicator.resource_id = id
   ensureDefaultSeries(drafts)
+}
+
+// The form read its type and filter from the first series: once those left agree, it takes theirs, which the save keeps.
+export function removeSeries(chart: ChartDraftForm, index: number) {
+  const wasMixed = hasMixedSeries(chart)
+  chart.series.splice(index, 1)
+  const kept = chart.series.find(serie => serie.type)
+  if (wasMixed && kept && !hasMixedSeries(chart)) {
+    chart.chart_type = kept.type
+    chart.filter = copyFilter(kept.filters)
+  }
 }
 
 export function setProducer(drafts: VisualizationDrafts, producer: Owned | null) {
@@ -281,7 +292,11 @@ export function assistantVisualization(drafts: VisualizationDrafts, saved: boole
 function applyChartChanges(chart: ChartDraftForm, changes: ChartChanges) {
   if (changes.title !== undefined) chart.title = changes.title
   if (changes.description !== undefined) chart.description = changes.description
-  if (changes.content.type !== undefined) chart.chart_type = changes.content.type
+  if (changes.content.type !== undefined) {
+    chart.chart_type = changes.content.type
+    // Saved on every series: a chart mixed by its types alone is no longer.
+    for (const serie of chart.series) serie.type = changes.content.type
+  }
   const y = changes.content.y_axis
   if (y) {
     if ('label' in y) chart.y_axis.label = y.label ?? ''

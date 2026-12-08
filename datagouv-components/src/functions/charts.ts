@@ -21,10 +21,11 @@ export type ChartDraft = Pick<Chart, 'title' | 'description' | 'content'>
 
 /**
  * Whether the series differ in type or filters. The form edits one type and one filter,
- * applied to every series on save: it would overwrite those of such a chart.
+ * applied to every series on save: it would overwrite those of such a chart. A series
+ * added in the form has no type, nor filter, of its own: it is left out.
  */
 export function hasMixedSeries(chart: { series: Array<Pick<DataSeries, 'type' | 'filters'>> }): boolean {
-  const [first, ...others] = chart.series
+  const [first, ...others] = chart.series.filter(serie => serie.type)
   if (!first) return false
   const filters = JSON.stringify(first.filters ?? null)
   return others.some(serie => serie.type !== first.type || JSON.stringify(serie.filters ?? null) !== filters)
