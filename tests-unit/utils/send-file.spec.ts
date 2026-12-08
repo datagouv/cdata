@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Dataset } from '@datagouv/components-next'
 import type { FileInfo, ResourceForm } from '~/types/types'
-import { sendFile } from '~/utils/datasets'
+import { saveResourceForm, sendFile } from '~/utils/datasets'
 
 const CHUNK_SIZE = 100
 
@@ -46,6 +47,7 @@ describe('sendFile', () => {
     expect(calls[0].fields.filename).toEqual('data.bin')
     expect(calls[0].fields.file).toBeInstanceOf(File)
     expect(calls[0].fields.totalparts).toBeUndefined()
+    expect(JSON.parse(calls[0].fields.metadata as string)).toMatchObject({ filetype: 'file', title: 'My file' })
     expect(fileInfo.state).toEqual({ status: 'uploaded', resource })
   })
 
@@ -65,12 +67,14 @@ describe('sendFile', () => {
       expect(chunk.fields.totalparts).toEqual('3')
       expect(chunk.fields.filename).toEqual('data.bin')
       expect(chunk.fields.uuid).toEqual(calls[0].fields.uuid)
+      expect(chunk.fields.metadata).toBeUndefined()
     }
 
     const finalCall = calls[3]
     expect(finalCall.fields.file).toBeUndefined()
     expect(finalCall.fields.totalparts).toEqual('3')
     expect(finalCall.fields.uuid).toEqual(calls[0].fields.uuid)
+    expect(JSON.parse(finalCall.fields.metadata as string)).toMatchObject({ title: 'My file' })
   })
 
   it('retries a failing chunk 3 times before giving up', async () => {
@@ -91,16 +95,6 @@ describe('sendFile', () => {
     expect(fileInfo.state).toEqual({ status: 'failed', message: 'Fichier invalide' })
   })
 
-  it('does not re-upload an already uploaded file', async () => {
-    const { fileApi } = setupFileApi()
-    const { resourceForm, fileInfo } = makeForm(10)
-    const resource = { id: 'resource-1' }
-    fileInfo.state = { status: 'uploaded', resource } as FileInfo['state']
-
-    expect(await sendFile('/upload/', resourceForm, fileInfo)).toEqual(resource)
-    expect(fileApi).not.toHaveBeenCalled()
-  })
-
   it('refuses remote resources and foreign file infos', async () => {
     setupFileApi()
     const { resourceForm, fileInfo } = makeForm(10)
@@ -111,5 +105,43 @@ describe('sendFile', () => {
     const { fileInfo: otherFileInfo } = makeForm(10)
     await expect(sendFile('/upload/', resourceForm, otherFileInfo))
       .rejects.toThrowError('`sendFile` was called with a `fileInfo` not belonging to this `resourceForm`')
+  })
+})
+
+describe('saveResourceForm', () => {
+  const dataset = { id: 'dataset-1' } as Dataset
+
+  function setupApi() {
+    const { calls, fileApi } = setupFileApi()
+    const api = vi.fn(async (_url: string, _options: { method: string, body: string }) => ({ id: 'resource-1' }))
+    vi.stubGlobal('useNuxtApp', () => ({ $api: api, $fileApi: fileApi }))
+    return { api, calls }
+  }
+
+  beforeEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('creates a resource with its file and metadata in a single request', async () => {
+    const { api, calls } = setupApi()
+    const { resourceForm } = makeForm(10)
+
+    await saveResourceForm(dataset, { ...resourceForm, resource: null })
+
+    expect(calls.map(c => c.url)).toEqual(['/api/1/datasets/dataset-1/upload/'])
+    expect(JSON.parse(calls[0].fields.metadata as string)).toMatchObject({ title: 'My file' })
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('only updates the metadata of a resource whose file was already uploaded', async () => {
+    const { api, calls } = setupApi()
+    const { resourceForm, fileInfo } = makeForm(10)
+    fileInfo.state = { status: 'uploaded', resource: { id: 'resource-1' } } as FileInfo['state']
+
+    await saveResourceForm(dataset, { ...resourceForm, resource: null, title: 'New title' })
+
+    expect(calls).toEqual([])
+    expect(api).toHaveBeenCalledExactlyOnceWith('/api/1/datasets/dataset-1/resources/resource-1/', expect.objectContaining({ method: 'PUT' }))
+    expect(JSON.parse(api.mock.calls[0][1].body)).toMatchObject({ title: 'New title' })
   })
 })

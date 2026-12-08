@@ -259,21 +259,18 @@ export async function sendFile(url: string, resourceForm: ResourceForm | Communi
     throw new Error('`sendFile` was called with a `fileInfo` not belonging to this `resourceForm`')
   }
 
-  // If this file was already sent, do not send again.
-  if (fileInfo.state?.status === 'uploaded') {
-    return fileInfo.state.resource
-  }
-
   // We do not check currently if the file is already loading if the user
   // called the function multiple times. But it shouldn't happen?
   fileInfo.state = { status: 'loading', percentage_between_0_and_1: 0 }
 
-  // If it's a local file, first we need to send the file data as multipart/form-data
+  // The request creating the resource carries its metadata, so that it is saved
+  // whole or not at all. A chunked upload sends them with the request assembling the parts.
   const uuid = uuidv4()
   const formData = new FormData()
   formData.set('uuid', uuid)
   formData.set('filename', fileInfo.raw.name)
   formData.set('file', fileInfo.raw)
+  formData.set('metadata', JSON.stringify(resourceToApi(resourceForm)))
 
   const chunkSize = config.public.resourceFileUploadChunk
   try {
@@ -396,30 +393,21 @@ export async function saveResourceForm<T extends ResourceForm | CommunityResourc
     })
   }
 
-  // There is 4 possibilities:
-  // - Create a new resource with a file
-  // - Create a new resource without a file          <- Not allowed
-  // - Update an existing resource with a file
-  // - Update an existing resource without a file
-  let resource
-
-  if (resourceForm.file) {
-    resource = await sendFile(uploadUrl, resourceForm, resourceForm.file)
-  }
-  else {
-    if (resourceForm.resource) {
-      resource = resourceForm.resource
-    }
-    else {
-      throw new Error('Cannot create a new local resource without file.')
-    }
+  // A new file goes with the metadata, in the upload request.
+  if (resourceForm.file && resourceForm.file.state?.status !== 'uploaded') {
+    return await sendFile(uploadUrl, resourceForm, resourceForm.file) as CommunityOrResource<T>
   }
 
-  const { metadataUrl: newMetadataUrl, metadataMethod: alwaysPut } = getResourcesUrls(dataset, resource, 'dataset' in resourceForm)
+  // Otherwise only the metadata change: on the resource being edited, or on the one an
+  // earlier save of this form already created with its file.
+  const resource = resourceForm.file?.state?.status === 'uploaded' ? resourceForm.file.state.resource : resourceForm.resource
+  if (!resource) {
+    throw new Error('Cannot create a new local resource without file.')
+  }
 
-  // Then we need to update the resource's metadata
-  return await $api<CommunityOrResource<T>>(newMetadataUrl, {
-    method: alwaysPut,
+  const { metadataUrl: resourceUrl } = getResourcesUrls(dataset, resource, 'dataset' in resourceForm)
+  return await $api<CommunityOrResource<T>>(resourceUrl, {
+    method: 'PUT',
     body: JSON.stringify(resourceToApi(resourceForm)),
   })
 }
