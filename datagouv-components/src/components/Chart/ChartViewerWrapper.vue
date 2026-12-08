@@ -150,7 +150,8 @@ const requestedChartFailed = computed(() => status.value === 'error' && failedCh
 const captureSettled = computed(() => showsRequestedChart.value || requestedChartFailed.value)
 async function capture(): Promise<string | null> {
   await until(captureSettled).toBe(true, { timeout: CAPTURE_TIMEOUT })
-  if (!showsRequestedChart.value) return null
+  // A series that failed is left out: a thumbnail without it would replace the saved one.
+  if (!showsRequestedChart.value || failedSeriesLabels.value.length > 0) return null
   await nextTick()
   return chartViewerRef.value?.capture() ?? null
 }

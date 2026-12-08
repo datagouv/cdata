@@ -440,6 +440,93 @@ describe('ChartViewerWrapper data fetching', () => {
     expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('Les séries Maximum de m et Somme de p n’ont pas pu être chargées.')
   })
 
+  it('gives no image while a series failed to load, whatever the reason', async () => {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (url.includes('m__max')) throw tabularError(503)
+      return tabularResponse([{ dep: 'a', n__max: 1 }])
+    })
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(loaderStatus(wrapper)).toBe('success')
+    await expect((wrapper.vm as unknown as { capture: () => Promise<string | null> }).capture()).resolves.toBeNull()
+  })
+
+  // The editor and a reader alike are told what api-tabular answers.
+  describe('with tabular-api refusing a column the resource lacks', () => {
+    beforeEach(() => {
+      ofetchMock.mockImplementation(async (url: string) => {
+        if (url.includes('/profile/')) return { profile: { header: ['dep', 'n'], columns: {}, profile: {} } }
+        if (url.includes('gone')) throw tabularError(400, databaseError('42703', 'column "gone" does not exist'))
+        return tabularResponse([{ dep: 'a', n__max: 1 }])
+      })
+    })
+
+    it('names the column in the error of a single series, without a retry or an image', async () => {
+      const chart = chartFixture()
+      chart.content.series[0]!.column_y = 'gone'
+      const wrapper = mountWrapper(chart)
+      await settle()
+      expect(loaderStatus(wrapper)).toBe('error')
+      expect(wrapper.find('[role="alert"]').text()).toBe('La colonne gone n’existe pas dans cette ressource.')
+      expect(wrapper.find('[data-testid="chart-retry"]').exists()).toBe(false)
+      await expect((wrapper.vm as unknown as { capture: () => Promise<string | null> }).capture()).resolves.toBeNull()
+    })
+
+    it('draws the other series and names the failed one in its note', async () => {
+      const chart = chartFixture()
+      chart.content.series.push({ ...chart.content.series[0]!, column_y: 'gone' })
+      const wrapper = mountWrapper(chart)
+      await settle()
+      expect(loaderStatus(wrapper)).toBe('success')
+      expect(wrapper.findComponent(ChartViewerStub).props('series').data).toEqual([[{ dep: 'a', n__max: 1 }], null])
+      expect(wrapper.find('[data-testid="chart-series-error"]').text())
+        .toBe('La série Maximum de gone n’a pas pu être chargée. La colonne gone n’existe pas dans cette ressource.')
+    })
+
+    it('gives no image while a series reads a refused column, an image once it does not', async () => {
+      const chart = chartFixture()
+      chart.content.series.push({ ...chart.content.series[0]!, column_y: 'gone' })
+      const wrapper = mountWrapper(chart)
+      await settle()
+      const vm = wrapper.vm as unknown as { capture: () => Promise<string | null> }
+      await expect(vm.capture()).resolves.toBeNull()
+
+      const next = structuredClone(chart)
+      next.content.series[1]!.column_y = 'n'
+      await wrapper.setProps({ chart: next })
+      const capture = vm.capture()
+      await settle()
+      await expect(capture).resolves.toBe('image of max')
+    })
+
+    it('names each refused column when the series fail for different reasons', async () => {
+      ofetchMock.mockImplementation(async (url: string) => {
+        if (url.includes('/profile/')) return { profile: { header: ['dep', 'n'], columns: {}, profile: {} } }
+        if (url.includes('m__max')) throw new Error('The operation was aborted due to timeout')
+        if (url.includes('gone') || url.includes('lost')) throw tabularError(400, databaseError('42703', `column "${url.includes('gone') ? 'gone' : 'lost'}" does not exist`))
+        return tabularResponse([{ dep: 'a', n__max: 1 }])
+      })
+      const chart = chartFixture()
+      chart.content.series.push(...['m', 'gone', 'lost'].map(column_y => ({ ...chart.content.series[0]!, column_y })))
+      const wrapper = mountWrapper(chart)
+      await settle()
+      expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe(
+        'Les séries Maximum de m, Maximum de gone et Maximum de lost n’ont pas pu être chargées. La colonne gone n’existe pas dans cette ressource. La colonne lost n’existe pas dans cette ressource.',
+      )
+    })
+
+    it('names a missing X column override the same way', async () => {
+      const chart = chartFixture()
+      chart.content.series[0]!.column_x_name_override = 'gone'
+      const wrapper = mountWrapper(chart)
+      await settle()
+      expect(wrapper.find('[role="alert"]').text()).toBe('La colonne gone n’existe pas dans cette ressource.')
+    })
+  })
+
   it('numbers a failed series as the legend does when an earlier one has its name', async () => {
     ofetchMock.mockImplementation(async (url: string) => {
       if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
