@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { RiCursorLine, RiDatabase2Line, RiHeading, RiImageLine, RiLayoutColumnLine, RiLayoutGridLine, RiLineChartLine, RiLink, RiListCheck2, RiMarkdownLine, RiTerminalLine } from '@remixicon/vue'
+import { RiCursorLine, RiDatabase2Line, RiBarChartBoxLine, RiHeading, RiImageLine, RiLayoutColumnLine, RiLayoutGridLine, RiLineChartLine, RiLink, RiListCheck2, RiMarkdownLine, RiTerminalLine } from '@remixicon/vue'
 import { v4 as uuidv4 } from 'uuid'
 import type { AccordionListBloc, BlocWidth, ButtonBloc, CardBloc, ColumnBloc, ImageBloc, LinksListBloc, MarkdownBloc, ObjectBloc, SectionContentBloc, TitleBloc } from '~/types/pages'
 import TitleBlocComponent from '~/components/Pages/TitleBloc.vue'
@@ -11,6 +11,7 @@ import CardBlocComponent from '~/components/Pages/CardBloc.vue'
 import DatasetBlocComponent from '~/components/Pages/DatasetBloc.vue'
 import DataserviceBlocComponent from '~/components/Pages/DataserviceBloc.vue'
 import ReuseBlocComponent from '~/components/Pages/ReuseBloc.vue'
+import VisualizationBlocComponent from '~/components/Pages/VisualizationBloc.vue'
 import AccordionBlocEditorComponent from '~/components/Pages/AccordionBlocEditor.vue'
 import ColumnBlocComponent from '~/components/Pages/ColumnBloc.vue'
 
@@ -26,15 +27,18 @@ export const BLOC_COMPONENTS: Record<string, Component> = {
   DatasetBloc: DatasetBlocComponent,
   DataserviceBloc: DataserviceBlocComponent,
   ReuseBloc: ReuseBlocComponent,
+  VisualizationBloc: VisualizationBlocComponent,
   AccordionListBloc: AccordionBlocEditorComponent,
   ColumnBloc: ColumnBlocComponent,
 }
 
-// Width of an object bloc once picked: reuses fit three per row, the others two.
+// Width of an object bloc once picked: reuses fit three per row, the others two, but the key
+// figures, which come by three (`ObjectsSelectorModal`).
 export const OBJECT_WIDTH: Record<ObjectBloc['class'], BlocWidth> = {
   DatasetBloc: '1/2',
   DataserviceBloc: '1/2',
   ReuseBloc: '1/3',
+  VisualizationBloc: '1/2',
 }
 
 // Name of a bloc in the editor, on the tab shown when it is hovered.
@@ -55,6 +59,7 @@ export function useBlocLabels(): Record<string, string> {
     DatasetBloc: t('Jeu de données'),
     DataserviceBloc: t('API'),
     ReuseBloc: t('Réutilisation'),
+    VisualizationBloc: t('Visualisation'),
   }
 }
 
@@ -151,6 +156,12 @@ export function useBlocChoices() {
       icon: RiLineChartLine,
       name: t('Réutilisations'),
       description: t('Mettre en avant des réutilisations'),
+    },
+    VisualizationBloc: {
+      key: 'VisualizationBloc',
+      icon: RiBarChartBoxLine,
+      name: t('Visualisations'),
+      description: t('Afficher des graphiques et des chiffres clés'),
     },
   } satisfies Record<string, BlocChoice>
 }
