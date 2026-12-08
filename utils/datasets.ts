@@ -6,17 +6,24 @@ import { v4 as uuidv4 } from 'uuid'
 import { getApiErrorMessage } from '~/utils/api'
 import type { CommunityResourceForm, NewCommunityResourceForApi, NewResourceForApi, DatasetForm, DatasetSuggest, FileInfo, NewDatasetForApi, ResourceForm } from '~/types/types'
 
+const RESOURCE_TITLE_MAX_LENGTH = 350
+const RESOURCE_DESCRIPTION_MAX_LENGTH = 100_000
+
 export function useResourceForm(file: MaybeRef<ResourceForm | CommunityResourceForm>) {
   const isRemote = computed(() => toValue(file).filetype === 'remote')
   const { t } = useTranslation()
   const config = useRuntimeConfig()
 
+  // The limits udata applies: refused by the server, the metadata of a new file
+  // would only be known as invalid once the whole file is sent.
   return useForm(file, {
-    title: [required()],
+    title: [required(), maxLength(RESOURCE_TITLE_MAX_LENGTH)],
+    description: [maxLength(RESOURCE_DESCRIPTION_MAX_LENGTH)],
     type: [required()],
     owned: [required()],
     url: [ruleIf(isRemote, required())],
     format: [ruleIf(isRemote, required())],
+    schema_url: [url()],
   }, {
     description: [minLength(DESCRIPTION_MIN_LENGTH, t(`Il est recommandé d'avoir une {property} d'au moins {min} caractères.`, { property: t('description'), min: DESCRIPTION_MIN_LENGTH }))],
     title: [testNotAllowed(config.public.demoServer?.name)],
