@@ -2,7 +2,7 @@ import { createApp } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { datagouv } from '~/datagouv-components/src/main'
 import { setDisplayedLanguages } from '~/datagouv-components/src/composables/displayedLanguages'
-import { useTranslation } from '~/datagouv-components/src/composables/useTranslation'
+import { loadCurrentTranslations, useTranslation } from '~/datagouv-components/src/composables/useTranslation'
 
 const withAcceptLanguage = (header: string | undefined, languages?: string[]) => {
   vi.unstubAllGlobals()
@@ -111,5 +111,32 @@ describe('locale detection', () => {
       expect(() => new Intl.DateTimeFormat(locale)).not.toThrow()
       expect(() => new Intl.NumberFormat(locale)).not.toThrow()
     }
+  })
+})
+
+describe('translation file', () => {
+  const inEnglish = async () => {
+    withAcceptLanguage('en', ['fr', 'en'])
+    await loadCurrentTranslations()
+    return useTranslation().t
+  }
+
+  it('translates a key from the locale file', async () => {
+    const t = await inEnglish()
+    expect(t('Bonjour le monde')).toEqual('Hello world')
+  })
+
+  it('picks the plural form of the translated key', async () => {
+    const t = await inEnglish()
+    const key = 'Vous n\'avez pas de message | Vous avez un message | Vous avez {n} messages'
+    expect(t(key, 0)).toEqual('You have no messages')
+    expect(t(key, 1)).toEqual('You have one message')
+    expect(t(key, 3)).toEqual('You have 3 messages')
+  })
+
+  it('interpolates the values in the translated key', async () => {
+    const t = await inEnglish()
+    expect(t('Bonjour {name}, bienvenue sur {site}', { name: 'Jean', site: 'data.gouv.fr' }))
+      .toEqual('Hello Jean, welcome to data.gouv.fr')
   })
 })
