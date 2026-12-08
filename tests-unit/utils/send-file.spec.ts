@@ -95,6 +95,14 @@ describe('sendFile', () => {
     expect(fileInfo.state).toEqual({ status: 'failed', message: 'Fichier invalide' })
   })
 
+  it('surfaces the metadata refused by the server in the failed state', async () => {
+    setupFileApi(() => Promise.reject(Object.assign(new Error('boom'), { data: { errors: { title: ['Trop long'] } } })))
+    const { resourceForm, fileInfo } = makeForm(10)
+
+    await expect(sendFile('/upload/', resourceForm, fileInfo)).rejects.toThrowError('Échec du téléchargement du fichier My file')
+    expect(fileInfo.state).toEqual({ status: 'failed', message: 'title: Trop long' })
+  })
+
   it('refuses remote resources and foreign file infos', async () => {
     setupFileApi()
     const { resourceForm, fileInfo } = makeForm(10)

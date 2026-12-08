@@ -3,6 +3,7 @@ import { accessTypeToForm, accessTypeToApi, throwOnNever, DESCRIPTION_MIN_LENGTH
 import type { FetchError } from 'ofetch'
 import { v4 as uuidv4 } from 'uuid'
 
+import { getApiErrorMessage } from '~/utils/api'
 import type { CommunityResourceForm, NewCommunityResourceForApi, NewResourceForApi, DatasetForm, DatasetSuggest, FileInfo, NewDatasetForApi, ResourceForm } from '~/types/types'
 
 export function useResourceForm(file: MaybeRef<ResourceForm | CommunityResourceForm>) {
@@ -319,11 +320,9 @@ export async function sendFile(url: string, resourceForm: ResourceForm | Communi
   }
   catch (e) {
     const notificationMessage = t('Échec du téléchargement du fichier {title}', { title: resourceForm.title })
-    let formError = notificationMessage
     const fetchError = e as unknown as FetchError
-    if ('data' in fetchError && fetchError.data && 'message' in fetchError.data) {
-      formError = fetchError.data.message
-    }
+    // The server answers refused metadata with their errors by field, without a message
+    const formError = getApiErrorMessage(fetchError.data) || notificationMessage
     fileInfo.state = { status: 'failed', message: formError }
     throw new Error(notificationMessage, { cause: e })
   }
