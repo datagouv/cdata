@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage } from '~/datagouv-components/src/functions/chartData'
+import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage, requestedSeriesOf, seriesColumnX } from '~/datagouv-components/src/functions/chartData'
 import type { ChartForApi } from '~/datagouv-components/src/types/visualizations'
 
 const chart = {
@@ -87,5 +87,25 @@ describe('groupsBeyondPage', () => {
     expect(groupsBeyondPage({ rowCount: full, aggregated: true, next: null })).toBe(false)
     expect(groupsBeyondPage({ rowCount: full, aggregated: true })).toBe(false)
     expect(groupsBeyondPage({ rowCount: full, aggregated: true, next })).toBe(true)
+  })
+})
+
+describe('requestedSeriesOf', () => {
+  const serie = chart.content.series[0]!
+
+  it('keeps the drawn series with their place in the chart', () => {
+    const undrawn = { ...serie, column_y: '' }
+    expect(requestedSeriesOf({ ...chart.content, series: [undrawn, serie] })).toEqual([{ serie, index: 1 }])
+  })
+
+  it('gives none without an X column, even with an override', () => {
+    expect(requestedSeriesOf({ x_axis: { column_x: '' }, series: [{ ...serie, column_x_name_override: 'region' }] })).toEqual([])
+  })
+})
+
+describe('seriesColumnX', () => {
+  it('reads the X column override of a series, else the chart X column', () => {
+    expect(seriesColumnX({ column_x_name_override: 'region' }, 'dep')).toBe('region')
+    expect(seriesColumnX({ column_x_name_override: null }, 'dep')).toBe('dep')
   })
 })

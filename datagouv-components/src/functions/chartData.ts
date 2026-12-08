@@ -1,5 +1,5 @@
 import type { TranslationFunction } from '../composables/useTranslation'
-import type { Chart, ChartForApi, SortDirection, XAxisSortBy } from '../types/visualizations'
+import type { Chart, ChartForApi, DataSeries, SortDirection, XAxisSortBy } from '../types/visualizations'
 
 /** Maximum number of groups (X values) fetched and plotted for a chart. */
 export const CHART_PAGE_SIZE = 50
@@ -11,6 +11,23 @@ export const CHART_PAGE_SIZE = 50
  */
 export function chartRequestSortDirection(chart: Chart | ChartForApi): SortDirection {
   return chart.content.x_axis.sort_x_by === 'axis_x' && chart.content.x_axis.sort_x_direction === 'desc' ? 'desc' : 'asc'
+}
+
+type DrawnSeriesFields = Pick<DataSeries, 'resource_id' | 'column_y' | 'column_x_name_override'>
+
+export function seriesColumnX(serie: Pick<DataSeries, 'column_x_name_override'>, columnX: string): string {
+  return serie.column_x_name_override ?? columnX
+}
+
+function isSeriesDrawn<S extends DrawnSeriesFields>(serie: S, columnX: string): serie is S & { column_y: string } {
+  return !!seriesColumnX(serie, columnX) && !!serie.resource_id && !!serie.column_y
+}
+
+// Without a chart X column nothing is requested, whatever a series' X override.
+export function requestedSeriesOf<S extends DrawnSeriesFields>(chart: { x_axis: { column_x: string }, series: Array<S> }): Array<{ serie: S & { column_y: string }, index: number }> {
+  const columnX = chart.x_axis.column_x
+  if (!columnX) return []
+  return chart.series.flatMap((serie, index) => isSeriesDrawn(serie, columnX) ? [{ serie, index }] : [])
 }
 
 /**

@@ -1,7 +1,8 @@
+import { createApp } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aggregateNeedsColumn, buildFilterQuery, fetchTabularData, TABULAR_AGGREGATES } from '~/datagouv-components/src/functions/tabularApi'
+import { aggregateNeedsColumn, buildFilterQuery, fetchTabularData, TABULAR_AGGREGATES, useGetProfile } from '~/datagouv-components/src/functions/tabularApi'
 import { encodeConditionValue, tabularInList } from '~/datagouv-components/src/functions/tabular'
-import type { PluginConfig } from '~/datagouv-components/src/config'
+import { configKey, type PluginConfig } from '~/datagouv-components/src/config'
 import type { AndFilters, Filter, OrFilters } from '~/datagouv-components/src/types/visualizations'
 
 const { ofetchMock } = vi.hoisted(() => ({ ofetchMock: vi.fn() }))
@@ -164,6 +165,22 @@ describe('fetchTabularData', () => {
   it('ignores group by without an aggregate', async () => {
     await fetchTabularData(config, { resourceId: 'r', page: 1, pageSize: 50, groupBy: 'year' })
     expect(String(ofetchMock.mock.calls[0]![0])).not.toContain('__groupby')
+  })
+
+  it('has ofetch abort the request after 30 s', async () => {
+    await fetchTabularData(config, { resourceId: 'r' })
+    expect(ofetchMock.mock.calls[0]![1]).toEqual({ timeout: 30000 })
+  })
+})
+
+describe('useGetProfile', () => {
+  afterEach(() => ofetchMock.mockReset())
+
+  it('has ofetch abort the profile request after 30 s', async () => {
+    const app = createApp({}).provide(configKey, { tabularApiUrl: 'https://tabular.example.com' } as PluginConfig)
+    const getProfile = app.runWithContext(() => useGetProfile())
+    await getProfile('r')
+    expect(ofetchMock).toHaveBeenCalledWith('https://tabular.example.com/api/resources/r/profile/', { timeout: 30000 })
   })
 })
 

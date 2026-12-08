@@ -67,7 +67,7 @@
     </div>
     <div role="status">
       <p
-        v-if="blockStatus === 'success' && someSeriesFailed"
+        v-if="blockStatus === 'success' && failedSeriesLabels.length > 0"
         class="flex items-start gap-1.5 px-4 pb-3 mt-1 mb-0 text-xs text-gray-medium"
         data-testid="chart-series-error"
       >
@@ -89,13 +89,14 @@ import ChartLoader from './ChartLoader.vue'
 import ChartViewer from './ChartViewer.vue'
 import LoadingBlock from '../../components/LoadingBlock.vue'
 import { useComponentsConfig } from '../../config'
-import { canRetryTabularError, fetchTabularData, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions } from '../../functions/tabularApi'
+import { canRetryTabularError, fetchTabularData, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions, type TabularDataResponse } from '../../functions/tabularApi'
 import type { Chart, ChartForApi, ChartSeriesData, ColumnDefinition, ColumnsDefinition } from '../../types/visualizations'
 import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { until, watchDebounced } from '@vueuse/shared'
-import { buildColumnsFromProfile } from '../../functions/charts'
-import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage, truncationWarning } from '../../functions/chartData'
+import { buildColumnsFromProfile, seriesLabel } from '../../functions/charts'
+import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage, requestedSeriesOf, seriesColumnX, truncationWarning } from '../../functions/chartData'
+import { humanJoin } from '../../functions/helpers'
 
 const props = defineProps<{
   chart: Chart | ChartForApi
@@ -119,13 +120,16 @@ const blockStatus = computed(() => {
 })
 
 const moreGroups = ref(false)
-const someSeriesFailed = ref(false)
+const failedSeriesLabels = ref<Array<string>>([])
 const seriesFailureMessage = ref<string | null>(null)
-const seriesFailureNote = computed(() => [t('Une série n’a pas pu être chargée.'), seriesFailureMessage.value].filter(Boolean).join(' '))
+const seriesFailureNote = computed(() => [
+  t('La série {names} n’a pas pu être chargée. | Les séries {names} n’ont pas pu être chargées.', { names: humanJoin(failedSeriesLabels.value), count: failedSeriesLabels.value.length }),
+  seriesFailureMessage.value,
+].filter(Boolean).join(' '))
 
 function resetNotes() {
   moreGroups.value = false
-  someSeriesFailed.value = false
+  failedSeriesLabels.value = []
   seriesFailureMessage.value = null
 }
 
@@ -171,26 +175,52 @@ const series = reactive<{
   columns: {},
 })
 
-// Columns by resource id, kept across reloads: a new title or sort needs no new profile.
-// The request is kept, so overlapping loads share it; a failed one is dropped for the next load.
-const profileCache = new Map<string, Promise<Array<ColumnDefinition>>>()
+const REQUEST_CACHE_SIZE = 32
 
-function profileColumns(id: string): Promise<Array<ColumnDefinition>> {
-  let request = profileCache.get(id)
-  if (!request) {
-    request = getProfile(id).then(buildColumnsFromProfile)
-    profileCache.set(id, request)
-    request.catch(() => {
-      if (profileCache.get(id) === request) profileCache.delete(id)
-    })
+// Overlapping loads share a request, a failed one is dropped for the next load, and the least recently used goes first.
+function requestCache<T>() {
+  const cache = new Map<string, Promise<T>>()
+  return (key: string, request: () => Promise<T>): Promise<T> => {
+    let cached = cache.get(key)
+    if (!cached) {
+      const created = request()
+      created.catch(() => {
+        if (cache.get(key) === created) cache.delete(key)
+      })
+      cached = created
+    }
+    // Re-inserted so that the first key is always the least recently used one.
+    cache.delete(key)
+    cache.set(key, cached)
+    if (cache.size > REQUEST_CACHE_SIZE) cache.delete(cache.keys().next().value!)
+    return cached
   }
-  return request
 }
+
+// Columns by resource id, kept across reloads: a new title or sort needs no new profile.
+const profileRequests = requestCache<Array<ColumnDefinition>>()
 
 async function loadColumns(chart: Chart | ChartForApi): Promise<ColumnsDefinition> {
   const ids = [...new Set(chart.content.series.map(serie => serie.resource_id).filter(Boolean))]
-  const settled = await Promise.allSettled(ids.map(async id => [id, await profileColumns(id)] as const))
+  const settled = await Promise.allSettled(ids.map(async id => [id, await profileRequests(id, () => getProfile(id).then(buildColumnsFromProfile))] as const))
   return Object.fromEntries(settled.filter(r => r.status === 'fulfilled').map(r => r.value))
+}
+
+type SeriesResult = { rows: TabularDataResponse['data'], moreGroups: boolean }
+
+// So that an edit refetches only its own series.
+const seriesRequests = requestCache<SeriesResult>()
+
+function seriesData(options: FetchTabularDataOptions): Promise<SeriesResult> {
+  return seriesRequests(JSON.stringify(options), () => fetchTabularData(config, options).then(response => ({
+    rows: response.data,
+    moreGroups: groupsBeyondPage({
+      rowCount: response.data.length,
+      aggregated: !!options.aggregation,
+      total: response.meta.total,
+      next: response.links.next,
+    }),
+  })))
 }
 
 let latestRequest = 0
@@ -218,15 +248,12 @@ async function fetchSeriesData() {
     }
 
     const sortDirection = chartRequestSortDirection(props.chart)
-    const fetchPromises = props.chart.content.series
-      .flatMap((serie, index) => {
-        const xColumn = serie.column_x_name_override ?? props.chart.content.x_axis.column_x
-        const columnY = serie.column_y
-        return xColumn && serie.resource_id && columnY ? [{ serie, index, xColumn, columnY }] : []
-      })
-      .map(async ({ serie, index, xColumn, columnY }) => {
+    const drawnSeries = requestedSeriesOf(props.chart.content)
+    const fetchPromises = drawnSeries
+      .map(async ({ serie, index }) => {
+        const xColumn = seriesColumnX(serie, props.chart.content.x_axis.column_x)
         const options: FetchTabularDataOptions = {
-          columns: serie.aggregate_y ? undefined : [xColumn, columnY],
+          columns: serie.aggregate_y ? undefined : [xColumn, serie.column_y],
           resourceId: serie.resource_id,
           page: 1,
           pageSize: CHART_PAGE_SIZE,
@@ -234,23 +261,13 @@ async function fetchSeriesData() {
           groupBy: xColumn,
           aggregation: serie.aggregate_y
             ? {
-                column: columnY,
+                column: serie.column_y,
                 type: serie.aggregate_y,
               }
             : undefined,
           filters: serie.filters ?? undefined,
         }
-        const response = await fetchTabularData(config, options)
-        return {
-          index,
-          rows: response.data,
-          moreGroups: groupsBeyondPage({
-            rowCount: response.data.length,
-            aggregated: !!options.aggregation,
-            total: response.meta.total,
-            next: response.links.next,
-          }),
-        }
+        return { index, ...await seriesData(options) }
       })
 
     const [settled, columns] = await Promise.all([Promise.allSettled(fetchPromises), columnsPromise])
@@ -262,8 +279,10 @@ async function fetchSeriesData() {
     series.columns = columns
     const rowsByIndex = new Map(results.map(result => [result.index, result.rows]))
     series.data = requestedChart.content.series.map((_, index) => rowsByIndex.get(index) ?? null)
-    someSeriesFailed.value = failures.length > 0
-    seriesFailureMessage.value = failures.length > 0 ? tabularErrorMessage(failures[0]!.reason, t) : null
+    failedSeriesLabels.value = drawnSeries.filter((_, position) => settled[position]!.status === 'rejected').map(({ serie }) => seriesLabel(serie, t))
+    // Each reason once: two series refused for the same column read one sentence.
+    const reasons = new Set(failures.map(({ reason }) => tabularErrorMessage(reason, t)).filter(message => message !== null))
+    seriesFailureMessage.value = [...reasons].join(' ') || null
     moreGroups.value = results.some(result => result.moreGroups)
     status.value = 'success'
   }
