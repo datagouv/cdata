@@ -300,7 +300,7 @@ describe('chooseResource', () => {
   it('gives a chart without series a default series on the chosen resource', () => {
     const drafts = newDrafts({ organization: null, owner: 'u' }, t)
     chooseResource(drafts, 'r1')
-    expect(drafts.chart.series).toEqual([{ type: 'histogram', column_y: '', aggregate_y: null, resource_id: 'r1', filters: null, column_x_name_override: null }])
+    expect(drafts.chart.series).toEqual([{ type: 'histogram', column_y: '', aggregate_y: 'count', resource_id: 'r1', filters: null, column_x_name_override: null }])
   })
 
   it('still drops the columns the chosen resource lacks when it is chosen again before they arrive', () => {
@@ -308,7 +308,7 @@ describe('chooseResource', () => {
     chooseResource(drafts, 'r3')
     chooseResource(drafts, 'r3')
     fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS)
-    expect(drafts.chart.series[0]!.column_y).toBe('nom_region')
+    expect(drafts.chart.series[0]!.column_y).toBe('')
   })
 })
 
@@ -326,7 +326,7 @@ describe('fitDraftToColumns', () => {
     const drafts = chartDrafts([serie({ column_y: 'colonne_absente', aggregate_y: null, column_x_name_override: 'absente' }), serie({ column_y: 'autre_absente', aggregate_y: 'sum', resource_id: 'r2' })])
     chooseResource(drafts, 'r3')
     fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS)
-    expect(drafts.chart.series[0]).toMatchObject({ column_y: 'nom_region', aggregate_y: 'count', column_x_name_override: null })
+    expect(drafts.chart.series[0]).toMatchObject({ column_y: '', aggregate_y: null, column_x_name_override: null })
     expect(drafts.chart.series[1]!.column_y).toBe('autre_absente')
     drafts.chart.series[0]!.column_y = 'colonne_absente'
     fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS)
@@ -348,16 +348,16 @@ describe('fitDraftToColumns', () => {
     expect(drafts.chart.series[0]).toMatchObject({ aggregate_y: 'count', column_y: drafts.chart.x_axis.column_x })
   })
 
-  it('gives a Y column to every count or raw series of the resource that has none, never to those of another resource', () => {
-    const drafts = chartDrafts([serie({ column_y: '', aggregate_y: 'count' }), serie({ column_y: '', aggregate_y: null }), serie({ column_y: '', aggregate_y: null, resource_id: 'r2' })])
+  it('gives the X column to every count series of the resource that has none, never to those of another resource', () => {
+    const drafts = chartDrafts([serie({ column_y: '', aggregate_y: 'count' }), serie({ column_y: '', aggregate_y: 'count', resource_id: 'r2' })])
     fitDraftToColumns(drafts, COLUMNS)
-    expect(drafts.chart.series.map(({ column_y }) => column_y)).toEqual(['nom_region', 'nom_region', ''])
+    expect(drafts.chart.series.map(({ aggregate_y, column_y }) => [aggregate_y, column_y])).toEqual([['count', 'nom_region'], ['count', '']])
   })
 
-  it('leaves a sum, average, minimum or maximum series without column for the user to choose it', () => {
-    const drafts = chartDrafts([serie({ column_y: '', aggregate_y: 'sum' }), serie({ column_y: '', aggregate_y: 'avg' }), serie({ column_y: '', aggregate_y: 'min' }), serie({ column_y: '', aggregate_y: 'max' })])
+  it('leaves a raw values, sum, average, minimum or maximum series without column for the user to choose it', () => {
+    const drafts = chartDrafts([serie({ column_y: '', aggregate_y: null }), serie({ column_y: '', aggregate_y: 'sum' }), serie({ column_y: '', aggregate_y: 'avg' }), serie({ column_y: '', aggregate_y: 'min' }), serie({ column_y: '', aggregate_y: 'max' })])
     fitDraftToColumns(drafts, COLUMNS)
-    expect(drafts.chart.series.map(({ aggregate_y, column_y }) => [aggregate_y, column_y])).toEqual([['sum', ''], ['avg', ''], ['min', ''], ['max', '']])
+    expect(drafts.chart.series.map(({ aggregate_y, column_y }) => [aggregate_y, column_y])).toEqual([[null, ''], ['sum', ''], ['avg', ''], ['min', ''], ['max', '']])
   })
 
   it('keeps the column of an opened indicator that its profile lacks or that does not suit its calculation', () => {

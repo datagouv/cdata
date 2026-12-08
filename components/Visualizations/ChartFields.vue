@@ -117,7 +117,7 @@
             :id="`${calculationId}-${index}`"
             :value="getSerieCalculation(serie)"
             class="w-full fr-select"
-            @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columnsOf(serie.resource_id))"
+            @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columnsOf(serie.resource_id), columnsTakenByOthers(form.series, serie))"
           >
             <option
               v-for="option in calculationOptions(serie)"
@@ -233,7 +233,7 @@ import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine } from '@remixicon/vue
 import type { Component, ComponentPublicInstance } from 'vue'
 import { computed, useId, watch } from 'vue'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnsTakenByOthers, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
 import { setColumnX } from '~/utils/visualizationDrafts'

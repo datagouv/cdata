@@ -1,7 +1,7 @@
 import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, indicatorDraftToForm, isChart, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
 import type { Chart, ChartDraftForm, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorDraftForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
 import { toAssistantVisualization } from '~/utils/assistant'
-import { serieRequiresColumnY } from '~/utils/charts'
+import { columnsTakenByOthers, fillSeriesColumnY, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf } from '~/utils/charts'
 import type { AssistantVisualization, ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 import { keepIndicatorColumn } from '~/utils/indicators'
@@ -101,12 +101,13 @@ export function draftForApi(drafts: VisualizationDrafts): VisualizationForApi {
   return drafts.class === 'Chart' ? toChartApi({ ...drafts.chart, ...fields }) : toIndicatorApi({ ...drafts.indicator, ...fields })
 }
 
+// A new chart counts the rows of each X value, until the user picks a calculation.
 function ensureDefaultSeries(drafts: VisualizationDrafts) {
   if (!drafts.resourceId || drafts.chart.series.length > 0) return
   drafts.chart.series.push({
     type: 'histogram',
     column_y: '',
-    aggregate_y: null,
+    aggregate_y: 'count',
     resource_id: drafts.resourceId,
     filters: null,
     column_x_name_override: null,
@@ -170,15 +171,9 @@ function ensureColumnX(chart: ChartDraftForm, columns: Array<ColumnDefinition>) 
 function fillEmptySeriesColumnY(chart: ChartDraftForm, resourceId: string, columns: Array<ColumnDefinition>) {
   for (const serie of chart.series) {
     if (serie.column_y !== '' || serie.resource_id !== resourceId) continue
-    // A sum, average, minimum or maximum needs the user's column: counting X instead would change the calculation.
-    if (serie.aggregate_y && serie.aggregate_y !== 'count') continue
-    if (chart.x_axis.column_x) {
-      serie.column_y = chart.x_axis.column_x
-      serie.aggregate_y = 'count'
-    }
-    else if (columns[0]) {
-      serie.column_y = columns[0].name
-    }
+    // Any other calculation needs the user's column: counting X or guessing a column would change what the series shows.
+    if (serie.aggregate_y !== 'count') continue
+    fillSeriesColumnY(serie, chart.x_axis.column_x, columns, columnsTakenByOthers(chart.series, serie))
   }
 }
 
