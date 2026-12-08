@@ -38,6 +38,16 @@ async function otherResourceId(page: Page) {
   return resourceId!
 }
 
+const SECOND_RESOURCE_PROFILE = {
+  profile: {
+    ...profile.profile,
+    header: ['epci', 'nb'],
+    columns: { epci: { score: 1, format: 'string', python_type: 'string' }, nb: { score: 1, format: 'int', python_type: 'int' } },
+    profile: { epci: { tops: [], nb_distinct: 5, nb_missing_values: 0 }, nb: { tops: [], nb_distinct: 5, nb_missing_values: 0, min: 1, max: 9 } },
+    categorical: ['epci'],
+  },
+}
+
 test('title input updates form value without debounce', async ({ page }) => {
   await setupChart(page)
 
@@ -1498,8 +1508,224 @@ test.describe('a chart whose series differ in type or filter', () => {
       const save = page.getByRole('button', { name: 'Publier les modifications' })
       await expect(save).toBeDisabled()
       await expect(save).toHaveAccessibleDescription(await banner.innerText())
+      await expect(banner).toContainText('L’aperçu montre la visualisation enregistrée : vos modifications n’y apparaissent pas.')
+      for (const name of ['Histogramme', 'Courbe']) await expect(page.getByRole('radio', { name })).toBeDisabled()
+      const filters = page.getByRole('group', { name: 'Filtres', exact: true })
+      await expect(filters).toHaveAccessibleDescription(await banner.innerText())
+      const controls = filters.locator('button, input')
+      await expect(controls.first()).toBeDisabled()
+      for (const control of await controls.all()) await expect(control).toBeDisabled()
       await page.getByRole('tab', { name: 'Assistant' }).click()
       await expect(banner).toBeVisible()
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+})
+
+test.describe('a chart of several series', () => {
+  // The saves are answered with a 400 so that no chart is created.
+  test.use({ allowedConsoleMessages: ['the server responded with a status of 400'] })
+
+  type SavedSeries = Array<{ type: string, filters: unknown, column_y: string, aggregate_y: string | null, resource_id: string }>
+
+  async function interceptSave(page: Page, method: 'POST' | 'PATCH', pathname = '/api/1/visualizations/') {
+    const saved: { body: { content: { series: SavedSeries } } | null } = { body: null }
+    await page.route(url => url.pathname === pathname, async (route) => {
+      if (route.request().method() !== method) return route.fallback()
+      saved.body = route.request().postDataJSON()
+      await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
+    })
+    return saved
+  }
+
+  async function fillRequiredFields(page: Page) {
+    await page.getByLabel('Titre').fill('Plusieurs séries')
+    await page.getByLabel('Description').fill('Un graphique de plusieurs séries.')
+  }
+
+  test('adds a second series that sums another numeric column', async ({ page }) => {
+    await setupChart(page)
+    await page.getByRole('button', { name: 'Ajouter une série' }).click()
+
+    const second = page.getByTestId('series-1')
+    await expect(second).toBeVisible()
+    await expect(second.getByLabel('Calcul')).toHaveValue('sum')
+    await expect(second.getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('Nombre de logements')
+    // The preview draws both series: its text alternative names them.
+    await expect(page.getByTestId('chart-preview-block').locator('[role="img"]')).toHaveAttribute('aria-label', /Nombre de lignes et Somme de Nombre de logements en ordonnée/)
+  })
+
+  test('applies the chart type to every series', async ({ page }) => {
+    await setupChart(page)
+    await fillRequiredFields(page)
+    await page.getByTestId('chart-type').getByText('Courbe', { exact: true }).click()
+    await page.getByRole('button', { name: 'Ajouter une série' }).click()
+    await expect(page.getByTestId('series-1')).toBeVisible()
+
+    // The added series has no type of its own: the form gives it the chart's, in the preview as in the save.
+    await expect(page.getByTestId('chart-preview-block').locator('[role="img"]')).toHaveAttribute('aria-label', /^Graphique en courbes : /)
+    const saved = await interceptSave(page, 'POST')
+    await page.getByRole('button', { name: 'Publier la visualisation' }).click()
+    await expect.poll(() => saved.body).not.toBeNull()
+    expect(saved.body!.content.series.map(serie => serie.type)).toEqual(['line', 'line'])
+    expect(saved.body!.content.series.map(serie => serie.filters)).toEqual([null, null])
+  })
+
+  test('asks the moved sums for a Y column of the new resource, then saves every series on it', async ({ page }) => {
+    await withSecondTabularResource(page)
+    await setupChart(page)
+    await fillRequiredFields(page)
+    const add = page.getByRole('button', { name: 'Ajouter une série' })
+    await add.click()
+    await add.click()
+    await expect(page.getByTestId('series-2').getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('Nombre de résidences principales')
+
+    const secondResourceId = await otherResourceId(page)
+    await page.route(`**/api/resources/${secondResourceId}/profile/`, route => route.fulfill({ json: SECOND_RESOURCE_PROFILE }))
+    await page.getByLabel('Choix de la ressource').selectOption(secondResourceId)
+    await expect(page.getByTestId('source-status')).toHaveText(/colonnes disponibles/)
+
+    // A moved sum asks for its column rather than taking one the user did not choose.
+    for (const index of [1, 2]) {
+      const serie = page.getByTestId(`series-${index}`)
+      await expect(serie.getByLabel('Calcul')).toHaveValue('sum')
+      await expect(serie.getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('')
+      await serie.getByTestId('searchable-select-colonne-y').click()
+      await serie.getByRole('option', { name: 'nb', exact: true }).click()
+      await expect(serie.getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('nb')
+    }
+    await expect(page.getByTestId('chart-preview-block').locator('[role="img"]')).toHaveAttribute('aria-label', /Nombre de lignes, Somme de nb \(2\) et Somme de nb \(3\) en ordonnée/)
+
+    const saved = await interceptSave(page, 'POST')
+    await page.getByRole('button', { name: 'Publier la visualisation' }).click()
+    await expect.poll(() => saved.body).not.toBeNull()
+    expect(saved.body!.content.series.map(({ column_y, aggregate_y, resource_id }) => ({ column_y, aggregate_y, resource_id }))).toEqual([
+      { column_y: 'epci', aggregate_y: 'count', resource_id: secondResourceId },
+      { column_y: 'nb', aggregate_y: 'sum', resource_id: secondResourceId },
+      { column_y: 'nb', aggregate_y: 'sum', resource_id: secondResourceId },
+    ])
+  })
+
+  test('writes the form filter on every series', async ({ page }) => {
+    await setupChart(page)
+    await fillRequiredFields(page)
+    await page.getByRole('button', { name: 'Ajouter une série' }).click()
+    const filters = page.locator('fieldset', { hasText: 'Filtres' })
+    await page.getByRole('button', { name: 'Ajouter une règle' }).click()
+    await filters.getByRole('button').first().click()
+    await page.getByRole('option', { name: 'nom_region', exact: true }).click()
+    await filters.getByPlaceholder('Valeur').fill('Bretagne')
+
+    const saved = await interceptSave(page, 'POST')
+    await page.getByRole('button', { name: 'Publier la visualisation' }).click()
+    await expect.poll(() => saved.body).not.toBeNull()
+    const filter = { _cls: 'Filter', column: 'nom_region', condition: 'exact', value: 'Bretagne' }
+    expect(saved.body!.content.series.map(serie => serie.filters)).toEqual([filter, filter])
+  })
+
+  test('a filtered chart takes a new series, with its filter', async ({ page }) => {
+    await page.route('**/assistant/chat/**', route => route.abort())
+    const filter = { _cls: 'Filter', column: 'nom_region', condition: 'exact', value: 'Bretagne' }
+    const chart = await createChart(page.request, {
+      title: 'Graphique filtré',
+      xColumn: 'nom_region',
+      series: [{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: filter }],
+    } as never)
+    try {
+      await mockTabular(page)
+      const saved = await interceptSave(page, 'PATCH', `/api/1/visualizations/${chart.id}/`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
+      await page.getByRole('button', { name: 'Ajouter une série' }).click()
+      await expect(page.getByTestId('series-1')).toBeVisible()
+      await expect(page.getByTestId('chart-mixed-series')).toHaveCount(0)
+      const save = page.getByRole('button', { name: 'Publier les modifications' })
+      await expect(save).toBeEnabled()
+      await save.click()
+      await expect.poll(() => saved.body).not.toBeNull()
+      expect(saved.body!.content.series.map(s => s.filters)).toEqual([filter, filter])
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+
+  test('a line chart with an added series publishes without the mixed banner', async ({ page }) => {
+    await page.route('**/assistant/chat/**', route => route.abort())
+    const chart = await createChart(page.request, { title: 'Courbe puis série', xColumn: 'nom_region' })
+    try {
+      await mockTabular(page)
+      const saved = await interceptSave(page, 'PATCH', `/api/1/visualizations/${chart.id}/`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
+      await page.getByTestId('chart-type').getByText('Courbe', { exact: true }).click()
+      await page.getByRole('button', { name: 'Ajouter une série' }).click()
+      await expect(page.getByTestId('series-1')).toBeVisible()
+
+      await expect(page.getByTestId('chart-mixed-series')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Publier les modifications' }).click()
+      await expect.poll(() => saved.body).not.toBeNull()
+      expect(saved.body!.content.series.map(serie => serie.type)).toEqual(['line', 'line'])
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+
+  test('unlocks a stored mixed chart once the series that differ are removed, and saves the one left as it was', async ({ page }) => {
+    await page.route('**/assistant/chat/**', route => route.abort())
+    const filter = { _cls: 'Filter', column: 'nom_region', condition: 'exact', value: 'Bretagne' }
+    const serie = { resource_id: RESOURCE_ID, column_x_name_override: null }
+    const chart = await createChart(page.request, {
+      title: 'Barres filtrées et courbe',
+      xColumn: 'nom_region',
+      series: [
+        { ...serie, type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', filters: filter },
+        { ...serie, type: 'line', column_y: 'Nombre de résidences principales', aggregate_y: 'max', filters: null },
+      ],
+    } as never)
+    try {
+      await mockTabular(page)
+      const saved = await interceptSave(page, 'PATCH', `/api/1/visualizations/${chart.id}/`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
+      await expect(page.getByTestId('chart-mixed-series')).toBeVisible()
+
+      await page.getByRole('button', { name: 'Supprimer la série 1' }).click()
+
+      await expect(page.getByTestId('chart-mixed-series')).toHaveCount(0)
+      const line = page.getByRole('radio', { name: 'Courbe' })
+      await expect(line).toBeEnabled()
+      await expect(line).toBeChecked()
+      await expect(page.getByRole('group', { name: 'Filtres', exact: true }).getByRole('button', { name: 'Ajouter une règle' })).toBeEnabled()
+      await expect(page.getByTestId('chart-preview-block').locator('[role="img"]'))
+        .toHaveAttribute('aria-label', /^Graphique en courbes : nom_region en abscisse, Maximum de Nombre de résidences principales en ordonnée/)
+      await page.getByRole('button', { name: 'Publier les modifications' }).click()
+      await expect.poll(() => saved.body).not.toBeNull()
+      expect(saved.body!.content.series.map(({ type, filters, column_y }) => ({ type, filters, column_y })))
+        .toEqual([{ type: 'line', filters: null, column_y: 'Nombre de résidences principales' }])
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+
+  test('previews a chart whose series differ in type as it is stored', async ({ page }) => {
+    await page.route('**/assistant/chat/**', route => route.abort())
+    const serie = { resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }
+    const chart = await createChart(page.request, {
+      title: 'Barres et courbe',
+      xColumn: 'nom_region',
+      series: [
+        { ...serie, type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum' },
+        { ...serie, type: 'line', column_y: 'Nombre de résidences principales', aggregate_y: 'max' },
+      ],
+    } as never)
+    try {
+      await mockTabular(page)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
+      await expect(page.getByTestId('chart-publish-warnings').getByTestId('chart-mixed-series')).toBeVisible()
+      await expect(page.getByTestId('chart-preview-block').locator('[role="img"]'))
+        .toHaveAttribute('aria-label', /^Graphique en barres et en courbes : nom_region en abscisse, Somme de Nombre de logements et Maximum de Nombre de résidences principales en ordonnée/)
     }
     finally {
       await deleteVisualization(page.request, chart.id)
@@ -1614,6 +1840,33 @@ test.describe('when a chart of several series changes resource', () => {
     ])
   })
 
+  test('a switch empties the columns of the series that moved, not those of a series already on the resource', async ({ page }) => {
+    await withSecondTabularResource(page)
+    const info = await (await page.request.get(`${API_BASE_URL}/api/2/datasets/resources/${RESOURCE_ID}/`)).json() as { dataset_id: string }
+    const resources = await (await page.request.get(`${API_BASE_URL}/api/2/datasets/${info.dataset_id}/resources/?page_size=50`)).json() as { data: Array<{ id: string, format: string }> }
+    const other = resources.data.find(resource => resource.id !== RESOURCE_ID && resource.format === 'json')?.id
+    expect(other, 'the fixture dataset has another JSON resource').toBeDefined()
+    const serie = { type: 'histogram', aggregate_y: 'sum', column_x_name_override: null, filters: null }
+    const chart = await createChart(page.request, {
+      title: `Deux ressources, une colonne absente ${Date.now()}`,
+      xColumn: 'nom_region',
+      series: [{ ...serie, column_y: 'Nombre de logements', resource_id: RESOURCE_ID }, { ...serie, column_y: 'colonne_absente', resource_id: other }],
+    } as never)
+    try {
+      await mockTabular(page)
+      await page.route(`**/api/resources/${other}/profile/`, route => route.fulfill({ json: SECOND_RESOURCE_PROFILE }))
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
+      await expect(page.getByTestId('source-status')).toHaveText(/colonnes disponibles/)
+      await page.getByLabel('Choix de la ressource').selectOption(other!)
+
+      await expect(page.getByTestId('series-0').getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('')
+      await expect(page.getByTestId('series-1').getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('colonne_absente')
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+
   test('a resource chosen after switching datasets takes the series along', async ({ page }) => {
     await withSecondTabularResource(page)
     await setupChart(page)
@@ -1643,5 +1896,104 @@ test.describe('when a chart of several series changes resource', () => {
     await page.getByRole('button', { name: 'Publier la visualisation' }).click()
     await expect.poll(() => saved).not.toBeNull()
     expect(saved!.content.series.map(serie => serie.resource_id)).toEqual([secondResourceId])
+  })
+})
+
+test.describe('a chart naming a column its resource no longer has', () => {
+  // The save is answered with a 400 so that the stored chart is not changed.
+  test.use({ allowedConsoleMessages: ['the server responded with a status of 400'] })
+
+  const refusal = (column: string) => `La colonne ${column} n’existe pas dans cette ressource.`
+
+  async function openChart(page: Page, chartId: string) {
+    await page.route('**/assistant/chat/**', route => route.abort())
+    await mockTabular(page)
+    // The refusal of api-tabular for a column the resource lacks.
+    await page.route('**/api/resources/*/data/*', async (route) => {
+      const column = ['colonne_supprimee', 'ancienne_region'].find(name => decodeURIComponent(route.request().url()).includes(name))
+      if (!column) return route.fallback()
+      await route.fulfill({ status: 400, json: { errors: [{ code: null, title: 'Database error', detail: { code: '42703', details: null, hint: null, message: `column "${column}" does not exist` } }] } })
+    })
+    await page.goto(`/admin/beta/visualizations/${chartId}`)
+    await expect(page.getByRole('tab', { name: 'Édition manuelle' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId('source-status')).toHaveText(/colonnes disponibles/)
+  }
+
+  async function savedContent(page: Page, chartId: string) {
+    let saved: { content: { x_axis: { column_x: string }, series: Array<{ column_y: string }> } } | null = null
+    await page.route(url => url.pathname === `/api/1/visualizations/${chartId}/`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      saved = route.request().postDataJSON()
+      await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
+    })
+    await page.getByRole('button', { name: 'Publier les modifications' }).click()
+    await expect.poll(() => saved).not.toBeNull()
+    return saved!.content
+  }
+
+  test('keeps the Y column in its selector, names it as api-tabular refuses it, and saves it as is', async ({ page }) => {
+    const chart = await createChart(page.request, {
+      title: `Colonne Y absente ${Date.now()}`,
+      xColumn: 'nom_region',
+      series: [{ type: 'histogram', column_y: 'colonne_supprimee', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+    })
+    try {
+      await openChart(page, chart.id)
+      const column = page.getByTestId('series-0').getByPlaceholder('Rechercher une colonne Y...')
+      await expect(column).toHaveValue('colonne_supprimee')
+      await expect(page.getByRole('alert')).toHaveText(refusal('colonne_supprimee'))
+      // Asking again could not bring the column back.
+      await expect(page.getByTestId('chart-retry')).toHaveCount(0)
+
+      const saved = await savedContent(page, chart.id)
+      expect(saved.series[0]!.column_y).toBe('colonne_supprimee')
+      expect(saved.x_axis.column_x).toBe('nom_region')
+      await expect(column).toHaveValue('colonne_supprimee')
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+
+  test('keeps the X column in its selector and names it as api-tabular refuses it', async ({ page }) => {
+    const chart = await createChart(page.request, {
+      title: `Colonne X absente ${Date.now()}`,
+      xColumn: 'ancienne_region',
+      series: [{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+    })
+    try {
+      await openChart(page, chart.id)
+      await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveValue('ancienne_region')
+      await expect(page.getByRole('alert')).toHaveText(refusal('ancienne_region'))
+
+      const saved = await savedContent(page, chart.id)
+      expect(saved.x_axis.column_x).toBe('ancienne_region')
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+
+  test('fills a new series, and lets the user pick another column for the missing one', async ({ page }) => {
+    const chart = await createChart(page.request, {
+      title: `Colonne absente puis vidée ${Date.now()}`,
+      xColumn: 'nom_region',
+      series: [{ type: 'histogram', column_y: 'colonne_supprimee', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+    })
+    try {
+      await openChart(page, chart.id)
+      await page.getByRole('button', { name: 'Ajouter une série' }).click()
+      await expect(page.getByTestId('series-1').getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('année_publication')
+      await expect(page.getByTestId('series-0').getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('colonne_supprimee')
+      await expect(page.getByTestId('chart-series-error')).toContainText(refusal('colonne_supprimee'))
+
+      await page.getByTestId('series-0').getByTestId('searchable-select-colonne-y').click()
+      await page.getByRole('option', { name: 'Nombre de logements', exact: true }).click()
+      await expect(page.getByTestId('series-0').getByPlaceholder('Rechercher une colonne Y...')).toHaveValue('Nombre de logements')
+      await expect(page.getByTestId('chart-series-error')).toHaveCount(0)
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
   })
 })
