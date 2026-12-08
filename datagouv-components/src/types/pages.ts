@@ -88,6 +88,9 @@ export type VisualizationBloc = Sized & {
   class: 'VisualizationBloc'
   id: string
   visualization: Visualization
+  // The dataset its data comes from, which the page names as its source. Served by udata once
+  // the page is saved: absent from a bloc just picked.
+  source_dataset?: DatasetV2 | null
 }
 
 export type ObjectBloc = DatasetBloc | DataserviceBloc | ReuseBloc | VisualizationBloc

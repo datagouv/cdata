@@ -14,13 +14,6 @@
     >
       {{ bloc.visualization.title }}
     </component>
-    <!-- The content of a third party: named as on the cards -->
-    <ObjectCardOwner
-      v-if="bloc.visualization.organization || bloc.visualization.owner"
-      :class="{ 'pointer-events-none select-none': edit }"
-      :organization="bloc.visualization.organization"
-      :owner="bloc.visualization.owner"
-    />
     <!-- Inert while editing: the bloc is moved by dragging it. A key figure is rendered on the
          server already, its value loading once mounted: only a chart waits for the client. -->
     <IndicatorViewer
@@ -40,15 +33,36 @@
         <div class="min-h-64 rounded bg-gray-lowest animate-pulse" />
       </template>
     </ClientOnly>
-    <ObjectCardShortDescription
+    <!-- Where the figures come from, at hand without taking the room of the visualization -->
+    <AccordionGroup
+      v-if="bloc.visualization.description || bloc.source_dataset"
       class="mt-auto"
-      :text="bloc.visualization.description"
-    />
+      :class="{ 'pointer-events-none select-none': edit }"
+    >
+      <Accordion
+        :id="`visualization-${bloc.id}-sources`"
+        :title="$t('Sources et description')"
+        :heading="SUB_TAGS[tag]"
+      >
+        <MarkdownViewer
+          v-if="bloc.visualization.description"
+          class="text-gray-plain"
+          :content="bloc.visualization.description"
+          no-headings
+          size="sm"
+        />
+        <DatasetCard
+          v-if="bloc.source_dataset"
+          class="mt-4"
+          :dataset="bloc.source_dataset"
+        />
+      </Accordion>
+    </AccordionGroup>
   </div>
 </template>
 
 <script setup lang="ts">
-import { getVisualizationStatus, IndicatorViewer, isIndicator, ObjectCardOwner, ObjectCardShortDescription, VisualizationBadge } from '@datagouv/components-next'
+import { DatasetCard, getVisualizationStatus, IndicatorViewer, isIndicator, MarkdownViewer, VisualizationBadge } from '@datagouv/components-next'
 import type { VisualizationBloc } from '~/types/pages'
 import { useBlocTitleTag } from '~/utils/blocsLayout'
 
@@ -62,4 +76,6 @@ const bloc = defineModel<VisualizationBloc>({ required: true })
 const VisualizationViewer = defineAsyncComponent(() => import('@datagouv/components-next/chart').then(m => m.VisualizationViewer))
 
 const tag = useBlocTitleTag()
+// The title of the sources, under that of the bloc
+const SUB_TAGS: Record<string, 'h4' | 'h6'> = { h3: 'h4', h5: 'h6' }
 </script>

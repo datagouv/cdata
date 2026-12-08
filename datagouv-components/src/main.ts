@@ -78,7 +78,6 @@ import OrganizationBadge from './components/OrganizationBadge.vue'
 import OrganizationCard from './components/OrganizationCard.vue'
 import OrganizationTypeBadge from './components/OrganizationTypeBadge.vue'
 import ObjectCardOwner from './components/ObjectCardOwner.vue'
-import ObjectCardShortDescription from './components/ObjectCardShortDescription.vue'
 import OrganizationLogo from './components/OrganizationLogo.vue'
 import OrganizationNameWithCertificate from './components/OrganizationNameWithCertificate.vue'
 import OwnerType from './components/OwnerType.vue'
@@ -457,7 +456,6 @@ export {
   ResourceExplorerSidebar,
   ResourceExplorerViewer,
   ObjectCardOwner,
-  ObjectCardShortDescription,
   ResourceIcon,
   ResourceSelector,
   ReuseBadge,
