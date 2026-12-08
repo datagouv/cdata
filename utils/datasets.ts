@@ -260,18 +260,20 @@ export async function sendFile(url: string, resourceForm: ResourceForm | Communi
     throw new Error('`sendFile` was called with a `fileInfo` not belonging to this `resourceForm`')
   }
 
+  // The request creating the resource carries its metadata, so that it is saved
+  // whole or not at all. A chunked upload sends them with the request assembling the parts.
+  const metadata = JSON.stringify(resourceToApi(resourceForm))
+
   // We do not check currently if the file is already loading if the user
   // called the function multiple times. But it shouldn't happen?
   fileInfo.state = { status: 'loading', percentage_between_0_and_1: 0 }
 
-  // The request creating the resource carries its metadata, so that it is saved
-  // whole or not at all. A chunked upload sends them with the request assembling the parts.
   const uuid = uuidv4()
   const formData = new FormData()
   formData.set('uuid', uuid)
   formData.set('filename', fileInfo.raw.name)
   formData.set('file', fileInfo.raw)
-  formData.set('metadata', JSON.stringify(resourceToApi(resourceForm)))
+  formData.set('metadata', metadata)
 
   const chunkSize = config.public.resourceFileUploadChunk
   try {

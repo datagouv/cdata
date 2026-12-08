@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dataset } from '@datagouv/components-next'
-import type { FileInfo, ResourceForm } from '~/types/types'
+import type { CommunityResourceForm, FileInfo, ResourceForm } from '~/types/types'
 import { saveResourceForm, sendFile } from '~/utils/datasets'
 
 const CHUNK_SIZE = 100
@@ -101,6 +101,16 @@ describe('sendFile', () => {
 
     await expect(sendFile('/upload/', resourceForm, fileInfo)).rejects.toThrowError('Échec du téléchargement du fichier My file')
     expect(fileInfo.state).toEqual({ status: 'failed', message: 'title: Trop long' })
+  })
+
+  it('leaves the file waiting when its metadata cannot be built', async () => {
+    const { fileApi } = setupFileApi()
+    const { resourceForm, fileInfo } = makeForm(10)
+    const communityForm = { ...resourceForm, dataset: {}, owned: null } as unknown as CommunityResourceForm
+
+    await expect(sendFile('/upload/', communityForm, fileInfo)).rejects.toThrowError('`owned` is required for CommunityResource')
+    expect(fileInfo.state).toBeNull()
+    expect(fileApi).not.toHaveBeenCalled()
   })
 
   it('refuses remote resources and foreign file infos', async () => {
