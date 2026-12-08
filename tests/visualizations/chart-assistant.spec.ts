@@ -267,3 +267,30 @@ test.describe('when udata closes the conversation', () => {
     await expect(page.getByLabel('Votre demande')).toBeFocused()
   })
 })
+
+test.describe('when udata refuses a turn over quota', () => {
+  test.use({ allowedConsoleMessages: ['the server responded with a status of 429'] })
+
+  const QUOTA_REFUSALS = [
+    ['concurrent_turns', '2 réponses sont déjà en cours. Attendez qu\'une se termine.'],
+    ['user_daily_limit', 'Vous avez atteint la limite de questions pour aujourd\'hui.'],
+    ['global_budget', 'L\'assistant est très sollicité. Réessayez dans 42 secondes.'],
+  ] as const
+
+  for (const [code, message] of QUOTA_REFUSALS) {
+    test(`its ${code} message shows, the turn is not kept and the question is back in the focused composer`, async ({ page }) => {
+      await routeAssistantRefusal(page, 429, message, { code, retry_after: 42 })
+      await setupChart(page)
+      await page.getByRole('tab', { name: 'Assistant' }).click()
+      await page.getByLabel('Votre demande').fill('Logements par région, top 5')
+      await page.getByRole('button', { name: 'Envoyer' }).click()
+
+      const panel = page.getByTestId('assistant-panel')
+      await expect(panel.getByRole('alert')).toContainText(message)
+      await expect(page.getByLabel('Votre demande')).toHaveValue('Logements par région, top 5')
+      await expect(page.getByLabel('Votre demande')).toBeFocused()
+      await expect(panel.locator('article[data-message-role="user"]')).toHaveCount(0)
+      await expect(panel.getByRole('button', { name: 'Commencer une nouvelle conversation' })).toHaveCount(0)
+    })
+  }
+})

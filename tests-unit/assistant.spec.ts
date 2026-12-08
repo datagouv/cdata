@@ -489,6 +489,14 @@ describe('useAssistantErrorMessage', () => {
       .toBe('Cette conversation utilise un autre modèle. Commencez-en une nouvelle.')
   })
 
+  it.each([
+    ['concurrent_turns', '2 réponses sont déjà en cours. Attendez qu\'une se termine.'],
+    ['user_daily_limit', 'Vous avez atteint la limite de questions pour aujourd\'hui.'],
+    ['global_budget', 'L\'assistant est très sollicité. Réessayez dans 42 secondes.'],
+  ])('shows udata\'s own message for a %s quota refusal', (code, message) => {
+    expect(errorMessage(refused(429, JSON.stringify({ code, message, retry_after: 42 })))).toBe(message)
+  })
+
   it('keeps its own text where udata answers werkzeug\'s English default', () => {
     expect(errorMessage(refused(401, '{"message": "The server could not verify that you are authorized."}'))).toContain('Veuillez vous reconnecter')
     expect(errorMessage(refused(413, '{"message": "The data value transmitted exceeds the capacity limit."}'))).toBe('Votre message est trop long.')
