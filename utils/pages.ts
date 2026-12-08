@@ -32,8 +32,7 @@ export const BLOC_COMPONENTS: Record<string, Component> = {
   ColumnBloc: ColumnBlocComponent,
 }
 
-// Width of an object bloc once picked: reuses fit three per row, the others two, but the key
-// figures, which come by three (`ObjectsSelectorModal`).
+// Width of an object bloc once picked: reuses fit three per row, the others two.
 export const OBJECT_WIDTH: Record<ObjectBloc['class'], BlocWidth> = {
   DatasetBloc: '1/2',
   DataserviceBloc: '1/2',

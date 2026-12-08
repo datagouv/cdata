@@ -35,7 +35,7 @@
 
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
-import { BrandedButton, isIndicator } from '@datagouv/components-next'
+import { BrandedButton } from '@datagouv/components-next'
 import type { Dataservice, Dataset, DatasetV2, Reuse, Visualization } from '@datagouv/components-next'
 import type { DatasetBloc, DataserviceBloc, ObjectBloc, ReuseBloc, VisualizationBloc } from '~/types/pages'
 import type { DatasetSuggest } from '~/types/types'
@@ -94,12 +94,7 @@ async function buildBlocs(): Promise<Array<ObjectBloc>> {
     return reuses.map((reuse): ReuseBloc => ({ class: 'ReuseBloc', id: uuidv4(), width: OBJECT_WIDTH.ReuseBloc, reuse }))
   }
   if (props.type === 'VisualizationBloc') {
-    return selectedVisualizations.value.map((visualization): VisualizationBloc => ({
-      class: 'VisualizationBloc',
-      id: uuidv4(),
-      width: isIndicator(visualization) ? '1/3' : OBJECT_WIDTH.VisualizationBloc,
-      visualization,
-    }))
+    return selectedVisualizations.value.map((visualization): VisualizationBloc => ({ class: 'VisualizationBloc', id: uuidv4(), width: OBJECT_WIDTH.VisualizationBloc, visualization }))
   }
   return selectedDataservices.value.map((dataservice): DataserviceBloc => ({ class: 'DataserviceBloc', id: uuidv4(), width: OBJECT_WIDTH.DataserviceBloc, dataservice }))
 }
