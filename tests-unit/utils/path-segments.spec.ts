@@ -16,17 +16,22 @@ describe('routeBreaksOutOfSegments', () => {
     // udata decodes it once more before routing: a link written with `%252F`.
     'abc%2Fextras',
     'abc%2fextras',
-    // The URL parser drops tabs and newlines, which rebuilds the separator.
+    // The URL parser drops tabs, which rebuilds the separator.
     'abc%2\tFextras',
-    'abc%\n2Fextras',
     // The rest of the path becomes the query or the fragment.
     'abc?x',
     'abc#x',
+    // ufo, which builds the `$fetch` URL, ends the path at a line terminator: the page of
+    // the Sentry report fetched `/api/1/reuses/` and rendered the listing as a reuse.
+    '\npizza-s5:pizza=pizza',
+    'abc\rx',
+    'abc\u2028x',
+    'abc\u2029x',
   ])('rejects the param %j, which opens another segment', (did) => {
     expect(routeBreaksOutOfSegments({ did }, {})).toBe(true)
   })
 
-  it.each(['.', '..', '%2e%2e', '%2E.', '.\t.', '..\r', '\n.'])('rejects the param %j, which the URL parser resolves', (did) => {
+  it.each(['.', '..', '%2e%2e', '%2E.', '.\t.', '..\t', '\t.'])('rejects the param %j, which the URL parser resolves', (did) => {
     expect(routeBreaksOutOfSegments({ did }, {})).toBe(true)
   })
 

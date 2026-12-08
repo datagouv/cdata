@@ -30,6 +30,15 @@ test.describe('once hydrated', () => {
   })
 })
 
+// The URL of the Sentry report: a line break cut the API path to `/api/1/reuses/`, whose
+// listing the page then rendered as a reuse.
+test('a line break in the reuse slug answers a 404 instead of loading the listing', async ({ page }) => {
+  const response = await page.goto('/reuses/%0Apizza-s5:pizza=pizza')
+
+  expect(response?.status()).toBe(404)
+  await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible()
+})
+
 test('a dataset_id still loads the dataset it names', async ({ page, request }) => {
   const dataset = await createDatasetWithFakeOneInExtras(request, `Test path injection ${Date.now()}`)
   createdDatasets.push(dataset.id)
