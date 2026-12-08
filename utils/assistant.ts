@@ -98,14 +98,13 @@ const CREATE_TOOLS = ['tool-create_chart', 'tool-create_indicator']
 export function visualizationToolResult(part: unknown): VisualizationToolResult | null {
   if (!isRecord(part) || part.state !== 'output-available' || !isString(part.toolCallId)) return null
   const output = part.output
-  if (!isRecord(output) || output.status !== 'ok' || !isRecord(output.visualization)) return null
-  const visualization = output.visualization
+  if (!isRecord(output) || output.status !== 'ok') return null
 
   if (part.type === 'tool-update_chart') {
-    return isChartChanges(visualization) ? { toolCallId: part.toolCallId, kind: 'update', patch: visualization } : null
+    return isRecord(output.patch) && isChartChanges(output.patch) ? { toolCallId: part.toolCallId, kind: 'update', patch: output.patch } : null
   }
-  if (!CREATE_TOOLS.includes(part.type as string)) return null
-  const { title, description, content } = visualization
+  if (!CREATE_TOOLS.includes(part.type as string) || !isRecord(output.visualization)) return null
+  const { title, description, content } = output.visualization
   if (!isString(title) || !isString(description) || !isRecord(content) || !isCreatedContent(content)) return null
   const value = content.class === 'Indicator' && typeof output.value === 'number' && Number.isFinite(output.value) ? output.value : null
   return { toolCallId: part.toolCallId, kind: 'create', visualization: { title, description, content } as unknown as ChartDraft | IndicatorDraft, value }

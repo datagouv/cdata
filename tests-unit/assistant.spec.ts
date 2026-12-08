@@ -201,7 +201,7 @@ describe('visualizationToolResults', () => {
         parts: [
           { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', visualization: CHART_DRAFT, more_groups: true } },
           { type: 'tool-query_data', toolCallId: 'q1', state: 'output-available', input: {}, output: { status: 'ok', table: '', rows: 0, total: 0, more_groups: false } },
-          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', visualization: { title: 'Nouveau', content: { class: 'Chart' } } } },
+          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau', content: { class: 'Chart' } } } },
         ],
       },
     ])
@@ -233,10 +233,10 @@ describe('visualizationToolResults', () => {
   // Both carry the class Chart: only the tool tells the whole chart from its changes.
   it('tells an update from a creation by the tool name', () => {
     const changes = { content: { class: 'Chart', type: 'histogram', y_axis: { unit: '€' } } }
-    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', visualization: changes })])).toEqual([
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: changes })])).toEqual([
       { toolCallId: 'c1', kind: 'update', patch: changes },
     ])
-    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', visualization: CHART_DRAFT })])).toEqual([
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: CHART_DRAFT })])).toEqual([
       { toolCallId: 'c1', kind: 'update', patch: CHART_DRAFT },
     ])
   })
@@ -247,12 +247,11 @@ describe('visualizationToolResults', () => {
     ])
   })
 
-  it('ignores the former flat outputs', () => {
+  it('ignores the former output shapes', () => {
     expect(visualizationToolResults([
       toolMessage('tool-create_chart', { status: 'ok', chart: { ...CHART_DRAFT, ...CHART_CONTENT }, more_groups: false }, 'a'),
       toolMessage('tool-create_chart', { status: 'ok', visualization: { ...CHART_DRAFT, ...CHART_CONTENT, content: undefined } }, 'b'),
-      toolMessage('tool-update_chart', { status: 'ok', patch: { title: 'T' } }, 'c'),
-      toolMessage('tool-update_chart', { status: 'ok', visualization: { class: 'Chart', patch: { title: 'T' } } }, 'd'),
+      toolMessage('tool-update_chart', { status: 'ok', visualization: { title: 'T', content: { class: 'Chart' } } }, 'd'),
     ])).toEqual([])
   })
 
@@ -319,8 +318,8 @@ describe('visualizationToolResults', () => {
     ['an indicator content', { title: 'T', content: { class: 'Indicator' } }],
     ['a y axis that is not an object', { content: { class: 'Chart', y_axis: 'x' } }],
     ['a title that is not a string', { title: 3, content: { class: 'Chart' } }],
-  ])('skips chart changes with %s', (_case, visualization) => {
-    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', visualization })])).toEqual([])
+  ])('skips chart changes with %s', (_case, changes) => {
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: changes })])).toEqual([])
   })
 })
 
@@ -467,8 +466,8 @@ describe('summarizes chart tool traces', () => {
     [{ content: { class: 'Chart', y_axis: { unit_position: 'prefix' } } }, 'Position de l’unité modifiée'],
     [{ description: 'd', content: { class: 'Chart', y_axis: { max: 1 } } }, 'Description et bornes modifiées'],
     [{ description: 'd', content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Description et unité modifiées'],
-  ])('update_chart %j', (visualization, summary) => {
-    expect(traceOf({ type: 'tool-update_chart', toolCallId: 'u1', state: 'output-available', output: { status: 'ok', visualization } })?.summary).toBe(summary)
+  ])('update_chart %j', (changes, summary) => {
+    expect(traceOf({ type: 'tool-update_chart', toolCallId: 'u1', state: 'output-available', output: { status: 'ok', patch: changes } })?.summary).toBe(summary)
   })
 
   it('update_chart falls back to the static summary for changes it cannot read', () => {
@@ -1685,7 +1684,7 @@ describe('ChatPanel', () => {
         role: 'assistant',
         parts: [
           createPart('output-available', 'c1'),
-          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', visualization: { title: 'Nouveau', content: { class: 'Chart' } } } },
+          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau', content: { class: 'Chart' } } } },
         ],
       }]
       await nextTick()
