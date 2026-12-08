@@ -8,8 +8,9 @@ import type { LocationQuery, RouteParams } from 'vue-router'
 // one, wherever it gets turned into a `/`: the URL parser reads `\` as one, and udata
 // decodes `%2F` once more before routing (a link written with `%252F`). Nor may it end the
 // path: after a `?` or a `#`, the rest of the template is lost and a parent endpoint answers.
-// A line terminator ends it too, before the URL parser ever sees it: ufo, which `$fetch`
-// builds the URL with, matches the path with a `.` that stops at one.
+// A line terminator ends it too, before the URL parser ever sees it: to add the query
+// (`lang`, on every call of plugins/api.ts), ufo parses the absolute URL with a `.` that
+// stops at one.
 const SEGMENT_SEPARATOR = /[/\\?#\n\r\u2028\u2029]|%2f/i
 
 // Nor may it be a `.` or `..` segment: the URL parser resolves those before the request is
@@ -17,7 +18,8 @@ const SEGMENT_SEPARATOR = /[/\\?#\n\r\u2028\u2029]|%2f/i
 const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i
 
 // The URL parser drops tabs before reading the path, so they can neither hide a separator
-// (`%2\tF`) nor a dot segment (`.\t.`).
+// (`%2\tF`) nor a dot segment (`.\t.`). It drops line breaks too, but those must stay: they
+// are separators themselves, ufo cutting the path before the URL parser runs.
 function isSingleSegment(value: string): boolean {
   const parsed = value.replace(/\t/g, '')
   return !SEGMENT_SEPARATOR.test(parsed) && !DOT_SEGMENT.test(parsed)
