@@ -600,7 +600,7 @@ describe('assistantVisualization', () => {
   it('sends the chart shown, in the shape of the API, without its owner, privacy or extras', () => {
     const drafts = chartDrafts([serie()])
     Object.assign(drafts.chart, { private: true, extras: { secret: 1 } })
-    expect(assistantVisualization(drafts, false)).toEqual({
+    expect(assistantVisualization(drafts, false, () => COLUMNS)).toEqual({
       exists: false,
       title: 'Logements',
       description: 'Par région',
@@ -615,7 +615,7 @@ describe('assistantVisualization', () => {
 
   it('sends the indicator shown, and whether it is saved', () => {
     const drafts = indicatorDrafts({ title: 'Total', description: 'Logements', aggregate: 'sum', column: 'Nombre de logements', unit: 'logements' })
-    expect(assistantVisualization(drafts, true)).toEqual({
+    expect(assistantVisualization(drafts, true, () => COLUMNS)).toEqual({
       exists: true,
       title: 'Total',
       description: 'Logements',
@@ -624,11 +624,21 @@ describe('assistantVisualization', () => {
   })
 
   it('sends nothing before the chart can be shown', () => {
-    expect(assistantVisualization(newDrafts({ organization: null, owner: 'u' }, t), false)).toBeNull()
+    expect(assistantVisualization(newDrafts({ organization: null, owner: 'u' }, t), false, () => COLUMNS)).toBeNull()
+  })
+
+  it('sends no chart whose series still requires its Y column, like the editor that cannot publish it', () => {
+    const drafts = chartDrafts([serie(), serie({ resource_id: 'r2', aggregate_y: 'sum', column_y: '' })])
+    expect(assistantVisualization(drafts, true, id => id === 'r2' ? OTHER_RESOURCE_COLUMNS : COLUMNS)).toBeNull()
+  })
+
+  it('sends a chart whose series lacks its Y column while the columns of its resource are unknown', () => {
+    const drafts = chartDrafts([serie(), serie({ resource_id: 'r2', aggregate_y: 'sum', column_y: '' })])
+    expect(assistantVisualization(drafts, true, id => id === 'r2' ? null : COLUMNS)).toMatchObject({ content: { series: [{ resource_id: 'r1' }, { resource_id: 'r2', column_y: '' }] } })
   })
 
   // udata refuses update_chart on an indicator only when the context names its class.
   it('sends an indicator still missing its column', () => {
-    expect(assistantVisualization(indicatorDrafts({ aggregate: 'sum', column: null }), true)).toMatchObject({ content: { class: 'Indicator', aggregate: 'sum', column: null } })
+    expect(assistantVisualization(indicatorDrafts({ aggregate: 'sum', column: null }), true, () => COLUMNS)).toMatchObject({ content: { class: 'Indicator', aggregate: 'sum', column: null } })
   })
 })

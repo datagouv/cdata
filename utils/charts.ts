@@ -23,8 +23,15 @@ export function calculationNeedsColumn(calculation: SerieCalculation): boolean {
   return calculation === 'none' || aggregateNeedsColumn(calculation)
 }
 
-export function serieLacksColumnY(serie: Pick<DataSeriesForm, 'aggregate_y' | 'column_y'>): boolean {
-  return !serie.column_y && calculationNeedsColumn(getSerieCalculation(serie))
+export type ColumnsOf = (resourceId: string) => Array<ColumnDefinition> | null
+
+// A pending or failed profile cannot offer the column: the stored series is kept as it is.
+export function serieRequiresColumnY(serie: Pick<DataSeriesForm, 'aggregate_y' | 'column_y' | 'resource_id'>, columnsOf: ColumnsOf): boolean {
+  return !serie.column_y && calculationNeedsColumn(getSerieCalculation(serie)) && columnsOf(serie.resource_id) !== null
+}
+
+export function columnYMessage(t: TranslationFunction, serie: Pick<DataSeriesForm, 'aggregate_y'>): string {
+  return getSerieCalculation(serie) === 'none' ? t('Choisissez la colonne à afficher.') : t('Choisissez une colonne pour ce calcul.')
 }
 
 // null columns are unknown (profile pending or failed): nothing is disabled on a guess.
@@ -45,7 +52,7 @@ export function getSerieColumnYOptions(calculation: SerieCalculation, columns: A
   return columns.filter(column => column.type === 'number')
 }
 
-export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieCalculation, columnX: string, columns: Array<ColumnDefinition>) {
+export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieCalculation, columnX: string, columns: Array<ColumnDefinition> | null) {
   if (calculation === 'count') {
     // A count series counts the X column by convention.
     serie.column_y = columnX
@@ -53,6 +60,7 @@ export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieC
     return
   }
   serie.aggregate_y = calculation === 'none' ? null : calculation
+  if (!columns) return
   const options = getSerieColumnYOptions(calculation, columns)
   if (!options.some(column => column.name === serie.column_y)) {
     serie.column_y = options[0]?.name ?? ''

@@ -350,6 +350,102 @@ describe('VisualizationEditor', () => {
     expect(JSON.parse(api.mock.calls[0]![1].body).content.series[0]).toMatchObject({ aggregate_y: 'sum', column_y: 'Nombre de logements' })
   })
 
+  it('asks for the column to show of a raw values series, not for the column of a calculation', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r2', aggregate_y: null, column_y: '' }])
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
+    await answerProfile('r2', COLUMNS)
+
+    await publish(wrapper)
+
+    expect(api).not.toHaveBeenCalled()
+    expect(wrapper.findAll('[data-label="Colonne Y"]').map(select => select.text())).toEqual(['', 'Choisissez la colonne à afficher.'])
+  })
+
+  it('does not bring the Y column error back after a round trip through Indicator', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    await chooseClass(wrapper, 'Indicator')
+    await fieldByLabel(wrapper, 'Calcul').setValue('sum')
+    await chooseClass(wrapper, 'Chart')
+    await publish(wrapper)
+    expect(wrapper.get('[data-label="Colonne Y"]').text()).toBe('Choisissez une colonne pour ce calcul.')
+
+    await chooseClass(wrapper, 'Indicator')
+    expect(wrapper.find('[data-testid="chart-publish-warnings"]').exists()).toBe(false)
+    await chooseClass(wrapper, 'Chart')
+
+    expect(drafts.chart.series[0]).toMatchObject({ aggregate_y: 'sum', column_y: '' })
+    expect(wrapper.get('[data-label="Colonne Y"]').text()).toBe('')
+    expect(wrapper.find('[data-testid="chart-publish-warnings"]').exists()).toBe(false)
+  })
+
+  describe('a series on another resource of the chart', () => {
+    const OTHER_COLUMNS: Array<ColumnDefinition> = [
+      { name: 'département', type: 'text' },
+      { name: 'population', type: 'number' },
+    ]
+    const opened = () => chart([{ resource_id: 'r1' }, { resource_id: 'r2', column_y: '' }])
+    const columnYSelects = (wrapper: Editor) => wrapper.findAllComponents({ name: 'SearchableSelect' }).filter(select => select.props('label') === 'Colonne Y')
+
+    it('offers the columns of its own resource, and blocks publishing until its Y column is chosen there', async () => {
+      const wrapper = await mountEditor(reactive(draftsFrom(opened(), t)), opened())
+      await answerProfile('r1', COLUMNS)
+      await answerProfile('r2', OTHER_COLUMNS)
+
+      const [first, second] = columnYSelects(wrapper)
+      expect((first!.props('options') as Array<ColumnDefinition>).map(option => option.name)).toEqual(['Nombre de logements'])
+      expect((second!.props('options') as Array<ColumnDefinition>).map(option => option.name)).toEqual(['population'])
+      expect(wrapper.get('[data-testid="chart-preview-block"]').text()).toContain('Choisissez une colonne Y pour afficher le graphique.')
+
+      await publish(wrapper)
+
+      expect(api).not.toHaveBeenCalled()
+      expect(first!.text()).toBe('')
+      expect(second!.text()).toBe('Choisissez une colonne pour ce calcul.')
+      expect(second!.element.contains(document.activeElement)).toBe(true)
+      expect(wrapper.get('[data-testid="chart-publish-warnings"] [role="alert"]').text()).toContain('À compléter : Colonne Y.')
+
+      second!.vm.$emit('update:modelValue', OTHER_COLUMNS[1])
+      await flushPromises()
+      await publish(wrapper)
+
+      expect(JSON.parse(api.mock.calls[0]![1].body).content.series[1]).toMatchObject({ resource_id: 'r2', aggregate_y: 'sum', column_y: 'population' })
+    })
+
+    it('disables the calculations of its own resource without number column', async () => {
+      const wrapper = await mountEditor(reactive(draftsFrom(opened(), t)), opened())
+      await answerProfile('r1', COLUMNS)
+      await answerProfile('r2', [{ name: 'département', type: 'text' }])
+
+      const calculations = wrapper.findAll('label').filter(label => label.text() === 'Calcul').map(label => wrapper.get(`[id="${label.attributes('for')}"]`))
+      const disabled = (select: typeof calculations[number]) => select.findAll('option').filter(option => option.attributes('disabled') !== undefined).map(option => option.attributes('value'))
+      expect(disabled(calculations[0]!)).toEqual([])
+      expect(disabled(calculations[1]!)).toEqual(['sum', 'avg', 'min', 'max'])
+    })
+
+    it.each([
+      ['pending', () => Promise.resolve()],
+      ['failed', () => {
+        profileRequests.r2!.reject(new Error('500'))
+        return flushPromises()
+      }],
+    ])('is saved as it is while the profile of its resource is %s', async (_status, settleR2) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const wrapper = await mountEditor(reactive(draftsFrom(opened(), t)), opened())
+      await answerProfile('r1', COLUMNS)
+      await settleR2()
+
+      expect(wrapper.findComponent({ name: 'VisualizationViewer' }).exists()).toBe(true)
+      expect(wrapper.getComponent({ name: 'ChatPanel' }).vm.$attrs.visualization).toMatchObject({ content: { class: 'Chart' } })
+      await publish(wrapper)
+
+      expect(api).toHaveBeenCalledWith('/api/1/visualizations/c1/', expect.objectContaining({ method: 'PATCH' }))
+      expect(JSON.parse(api.mock.calls[0]![1].body).content.series[1]).toEqual(opened().content.series[1])
+    })
+  })
+
   it('names the title and the description in the publish warning when one of them is missing', async () => {
     vi.stubGlobal('useRuntimeConfig', () => ({ public: { assistantEnabled: false } }))
     const wrapper = await mountEditor(draftsOn('r1'))

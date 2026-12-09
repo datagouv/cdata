@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChartForm, ColumnDefinition, DataSeriesForm, TranslationFunction } from '@datagouv/components-next'
 import { toChartApi } from '~/datagouv-components/src/functions/charts'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieLacksColumnY } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, columnYMessage, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
 
 describe('keepValidSortCombined', () => {
   it('returns empty string when current sort is empty', () => {
@@ -91,6 +91,12 @@ describe('applySerieCalculation sends the same series as the former column + agg
     applySerieCalculation(s, 'none', 'region', COLUMNS)
     expect(sentSerie(s)).toEqual({ aggregate_y: null, column_y: 'region' })
   })
+
+  it.each(['sum', 'none'] as const)('%s keeps the Y column while the columns are unknown', (calculation) => {
+    const s = serie({ column_y: 'logements', aggregate_y: 'avg' })
+    applySerieCalculation(s, calculation, 'region', null)
+    expect(sentSerie(s)).toEqual({ aggregate_y: calculation === 'none' ? null : calculation, column_y: 'logements' })
+  })
 })
 
 describe('getSerieColumnYOptions', () => {
@@ -109,11 +115,35 @@ describe('calculationNeedsColumn', () => {
   })
 })
 
-describe('serieLacksColumnY', () => {
-  it('flags a series without Y column whose calculation needs one, never a count', () => {
-    const calculations = [null, 'count', 'sum', 'avg', 'min', 'max'] as const
-    expect(calculations.filter(aggregate_y => serieLacksColumnY({ aggregate_y, column_y: '' }))).toEqual([null, 'sum', 'avg', 'min', 'max'])
-    expect(calculations.filter(aggregate_y => serieLacksColumnY({ aggregate_y, column_y: 'logements' }))).toEqual([])
+describe('serieRequiresColumnY', () => {
+  const calculations = [null, 'count', 'sum', 'avg', 'min', 'max'] as const
+
+  it('requires a Y column when its calculation needs one, never for a count', () => {
+    const known = () => COLUMNS
+    expect(calculations.filter(aggregate_y => serieRequiresColumnY(serie({ aggregate_y, column_y: '' }), known))).toEqual([null, 'sum', 'avg', 'min', 'max'])
+    expect(calculations.filter(aggregate_y => serieRequiresColumnY(serie({ aggregate_y, column_y: 'logements' }), known))).toEqual([])
+  })
+
+  it('reads the columns of the resource of the series', () => {
+    const asked: Array<string> = []
+    serieRequiresColumnY(serie({ aggregate_y: 'sum', column_y: '', resource_id: 'r2' }), (id) => {
+      asked.push(id)
+      return COLUMNS
+    })
+    expect(asked).toEqual(['r2'])
+  })
+
+  it('requires nothing while the columns of its resource are unknown', () => {
+    expect(calculations.filter(aggregate_y => serieRequiresColumnY(serie({ aggregate_y, column_y: '' }), () => null))).toEqual([])
+  })
+})
+
+describe('columnYMessage', () => {
+  const t: TranslationFunction = key => key
+
+  it('asks for the column of the calculation, or the column to show for raw values', () => {
+    expect(columnYMessage(t, serie({ aggregate_y: 'sum', column_y: '' }))).toBe('Choisissez une colonne pour ce calcul.')
+    expect(columnYMessage(t, serie({ aggregate_y: null, column_y: '' }))).toBe('Choisissez la colonne à afficher.')
   })
 })
 
