@@ -211,7 +211,7 @@ test('every model of a long list can be picked, even above the short composer wi
     { id: 'qwen-3-coder', label: 'Qwen 3 Coder' },
   ]
   await routeAssistantModels(page, models)
-  await page.goto('/admin/beta/chart')
+  await page.goto('/admin/beta/visualization')
   await page.getByRole('tab', { name: 'Assistant' }).click()
 
   await page.getByRole('button', { name: /Modèle de l’assistant/ }).click()

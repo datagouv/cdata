@@ -1,10 +1,10 @@
-import type { Chart } from '@datagouv/components-next'
+import type { Chart, Indicator } from '@datagouv/components-next'
 import { test, expect } from '../base'
-import { createChart, deleteChart } from './fixtures'
+import { createChart, deleteVisualization, RESOURCE_ID } from './fixtures'
 
 test.use({ allowedConsoleMessages: ['No match found for location with path "/design/chart"'] })
 
-test.describe('chart cards', () => {
+test.describe('visualization cards', () => {
   const createdIds: Array<string> = []
   let histogramChart: Chart
   let privateLineChart: Chart
@@ -39,7 +39,7 @@ test.describe('chart cards', () => {
 
   test.afterEach(async ({ request }) => {
     for (const id of createdIds.splice(0)) {
-      await deleteChart(request, id)
+      await deleteVisualization(request, id)
     }
   })
 
@@ -91,5 +91,40 @@ test.describe('chart cards', () => {
 
     const histogramCard = page.locator('article').filter({ hasText: histogramChart.title })
     await expect(histogramCard.getByText('Brouillon', { exact: true })).toHaveCount(0)
+  })
+
+  test('shows the value of an indicator instead of an image', async ({ page }) => {
+    const indicator: Indicator = {
+      ...histogramChart,
+      id: 'indicator-e2e',
+      title: `Indicateur E2E ${Date.now()}`,
+      image: null,
+      content: {
+        class: 'Indicator',
+        resource_id: RESOURCE_ID,
+        column: 'Nombre de logements',
+        aggregate: 'sum',
+        filters: null,
+        unit: 'logements',
+        unit_position: 'suffix',
+      },
+    }
+    // Later routes win: this list replaces the one of beforeEach.
+    await page.route(url => url.pathname === '/api/1/visualizations/', route => route.fulfill({
+      json: { data: [indicator, histogramChart], page: 1, page_size: 2, total: 2, next_page: null, previous_page: null },
+    }))
+    await page.route('**/api/resources/*/data/*', route => route.fulfill({
+      json: {
+        data: [{ 'Nombre de logements__sum': 1234567 }],
+        links: { profile: null, swagger: null, next: null, prev: null },
+        meta: { page: 1, page_size: 1 },
+      },
+    }))
+
+    await page.goto('/design/cards')
+
+    const card = page.getByRole('article').filter({ hasText: indicator.title })
+    await expect(card.getByTestId('indicator-value')).toHaveText(/^1\s234\s567\slogements$/)
+    await expect(card.locator('img')).toHaveCount(0)
   })
 })
