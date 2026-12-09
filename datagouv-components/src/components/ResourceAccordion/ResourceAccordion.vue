@@ -241,12 +241,17 @@
                 :resource="resource"
                 :can-edit="canEdit"
               />
-              <!-- Show PDF viewer for PDF files -->
-              <PdfPreview
-                v-else-if="resource.format && resource.format.toLowerCase() === 'pdf'"
-                :resource="resource"
-                :can-edit="canEdit"
-              />
+              <!-- Client only: pdfjs is browser-only, the `.client` suffix does nothing
+                   outside Nuxt's auto-registered components. -->
+              <ClientOnly v-else-if="resource.format && resource.format.toLowerCase() === 'pdf'">
+                <PdfPreview
+                  :resource="resource"
+                  :can-edit="canEdit"
+                />
+                <template #fallback>
+                  <PdfSkeleton />
+                </template>
+              </ClientOnly>
               <!-- Show XML viewer for XML files -->
               <XmlPreview
                 v-else-if="resource.format && resource.format.toLowerCase() === 'xml'"
@@ -351,7 +356,9 @@ import CopyButton from '../CopyButton.vue'
 import { useComponentsConfig } from '../../config'
 import { getOwnerName } from '../../functions/owned'
 import { getResourceFormatIcon, getResourceTitleId, getResourceFilesize, isGeopfSynced, isImagePreviewFormat, resolveResourceExternalUrl } from '../../functions/resources'
+import ClientOnly from '../ClientOnly.vue'
 import PreviewError from './PreviewError.vue'
+import PdfSkeleton from './PdfSkeleton.vue'
 import UrlPreview from './UrlPreview.vue'
 import BrandedButton from '../BrandedButton.vue'
 import { useTranslation } from '../../composables/useTranslation'
