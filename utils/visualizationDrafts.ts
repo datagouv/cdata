@@ -1,6 +1,8 @@
 import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, indicatorDraftToForm, isChart, toChartApi, toChartForm, toIndicatorApi, toIndicatorForm, toOwnedForm } from '@datagouv/components-next'
 import type { Chart, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
 import { toAssistantVisualization } from '~/utils/assistant'
+import { serieRequiresColumnY } from '~/utils/charts'
+import type { ColumnsOf } from '~/utils/charts'
 import type { AssistantVisualization, ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 import { keepIndicatorColumn } from '~/utils/indicators'
 
@@ -277,9 +279,9 @@ export function switchClass(drafts: VisualizationDrafts, to: VisualizationClass,
   fitDraftToColumns(drafts, columns)
 }
 
-// An empty chart is not sent; an indicator always is, even incomplete: its class makes udata refuse update_chart.
-export function assistantVisualization(drafts: VisualizationDrafts, saved: boolean): AssistantVisualization | null {
-  if (drafts.class === 'Chart' && !isChartShowable(drafts.chart)) return null
+// An incomplete indicator is still sent: its class makes udata refuse update_chart.
+export function assistantVisualization(drafts: VisualizationDrafts, saved: boolean, columnsOf: ColumnsOf): AssistantVisualization | null {
+  if (drafts.class === 'Chart' && (!isChartShowable(drafts.chart) || drafts.chart.series.some(serie => serieRequiresColumnY(serie, columnsOf)))) return null
   return toAssistantVisualization(draftForApi(drafts), saved)
 }
 
