@@ -48,7 +48,7 @@ test('the assistant creates a chart then updates it without refetching the data'
   await expect(page.getByLabel('Calcul')).toHaveValue('max')
   await expect(page.getByRole('radio', { name: 'Histogramme' })).toBeChecked()
   await expect(page.getByLabel('Nombre de valeurs')).toHaveValue('5')
-  await expect(page.locator('#x-axis-sort-combined .input')).toContainText(`${Y_COLUMN} - Descendant`)
+  await expect(page.getByTestId('x-axis-sort').locator('.input')).toContainText(`${Y_COLUMN} - Descendant`)
   // Named by its label and by the selected sort.
   await expect(page.getByRole('button', { name: new RegExp(`^Trier par\\s+${Y_COLUMN} - Descendant`) })).toBeVisible()
   await expect(page.getByTestId('chart-preview-block').locator('canvas').first()).toBeVisible()
