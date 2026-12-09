@@ -194,7 +194,7 @@
                     :columns="columns"
                     :resource="chatResource"
                     :locked="saving"
-                    @chart-result="onChartResult"
+                    @visualization-result="result => applyAssistantResult(drafts, result)"
                   />
                 </ClientOnly>
               </TabPanel>
@@ -342,7 +342,7 @@
 
 <script setup lang="ts">
 import type { Chart, ChartForm, Indicator, IndicatorForm, Owned, Resource, VisualizationClass } from '@datagouv/components-next'
-import { BlankState, BrandedButton, SimpleBanner, Tab, TabGroup, TabList, TabPanel, TabPanels, aggregateNeedsColumn, hasMixedSeries, humanJoin, isChart, toChartApi, toast, useTranslation } from '@datagouv/components-next'
+import { BlankState, BrandedButton, SimpleBanner, Tab, TabGroup, TabList, TabPanel, TabPanels, aggregateNeedsColumn, hasMixedSeries, humanJoin, isChart, toast, useTranslation } from '@datagouv/components-next'
 import { RiBarChartBoxLine, RiNumbersLine, RiSendPlaneLine, RiSettings3Line, RiSparklingLine } from '@remixicon/vue'
 import type { Component } from 'vue'
 import { computed, defineAsyncComponent, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
@@ -354,10 +354,8 @@ import VisualizationSourceBand from './VisualizationSourceBand.vue'
 import VisualizationTypeChooser from './VisualizationTypeChooser.vue'
 import { required, ruleIf, useForm } from '~/composables/useForm'
 import type { DatasetSuggest } from '~/types/types'
-import { toAssistantVisualization } from '~/utils/assistant'
-import type { ChartToolResult, VisualizationToolResult } from '~/utils/assistant'
 import { isMeAdmin } from '~/utils/auth'
-import { activeForm, applyAssistantResult, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 
 const drafts = defineModel<VisualizationDrafts>({ required: true })
@@ -425,8 +423,7 @@ const hasVisualization = computed(() => drafts.value.class === 'Indicator' || ha
 const mixedSeries = computed(() => drafts.value.class === 'Chart' && hasMixedSeries(drafts.value.chart))
 
 const isSaved = computed(() => !!savedVisualization.value)
-// What the assistant sees of the chart, read when a message is sent; nothing without a chart.
-const assistantContext = computed(() => drafts.value.class === 'Chart' && hasChart.value ? toAssistantVisualization(toChartApi(drafts.value.chart), isSaved.value) : null)
+const assistantContext = computed(() => assistantVisualization(drafts.value, isSaved.value))
 
 const chatResource = computed(() => resource.value ? { title: resource.value.title, format: resource.value.format || null } : null)
 
@@ -504,14 +501,6 @@ watch(() => drafts.value.resourceId, (id) => {
 watch(() => columnsOf(drafts.value.resourceId), (resourceColumns) => {
   fitDraftToColumns(drafts.value, resourceColumns)
 })
-
-// ChatPanel still emits the chart results of the former parser: the drafts take one result type.
-function onChartResult(result: ChartToolResult) {
-  const visualizationResult: VisualizationToolResult = result.kind === 'create'
-    ? { toolCallId: result.toolCallId, kind: 'create', visualization: result.chart }
-    : { toolCallId: result.toolCallId, kind: 'update', patch: { title: result.patch.title, description: result.patch.description, content: { class: 'Chart', type: result.patch.type, y_axis: result.patch.y_axis } } }
-  applyAssistantResult(drafts.value, visualizationResult)
-}
 
 async function focusFirstMissingField() {
   // The fields live in the manual tab: open it first when the assistant is shown.

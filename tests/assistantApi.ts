@@ -29,25 +29,49 @@ export type AssistantUsage = { inputTokens: number, outputTokens: number }
 export function createChartOutput(resourceId: string) {
   return {
     status: 'ok',
-    chart: {
+    visualization: {
       title: 'Premières doses par département',
       description: 'Les 5 départements ayant le plus de premières doses cumulées.',
-      x_axis: { column_x: 'dep', type: 'discrete', sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 5 },
-      y_axis: { label: null, unit: null, unit_position: 'suffix', min: null, max: null },
-      series: [{
-        type: 'histogram',
-        column_y: 'n_cum_dose1',
-        aggregate_y: 'max',
-        resource_id: resourceId,
-        column_x_name_override: null,
-        filters: null,
-      }],
+      content: {
+        class: 'Chart',
+        x_axis: { column_x: 'dep', type: 'discrete', sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 5 },
+        y_axis: { label: null, unit: null, unit_position: 'suffix', min: null, max: null },
+        series: [{
+          type: 'histogram',
+          column_y: 'n_cum_dose1',
+          aggregate_y: 'max',
+          resource_id: resourceId,
+          column_x_name_override: null,
+          filters: null,
+        }],
+      },
     },
     more_groups: false,
   }
 }
 
-const UPDATE_CHART_OUTPUT = { status: 'ok', patch: { y_axis: { unit: 'doses' } } }
+/** `create_indicator` output: the sum of `Nombre de logements`, with the value udata read for the model. */
+export function createIndicatorOutput(resourceId: string) {
+  return {
+    status: 'ok',
+    visualization: {
+      title: 'Logements au total',
+      description: 'Le nombre total de logements.',
+      content: {
+        class: 'Indicator',
+        resource_id: resourceId,
+        column: 'Nombre de logements',
+        aggregate: 'sum',
+        filters: null,
+        unit: null,
+        unit_position: 'suffix',
+      },
+    },
+    value: 1234567,
+  }
+}
+
+const UPDATE_CHART_OUTPUT = { status: 'ok', visualization: { content: { class: 'Chart', y_axis: { unit: 'doses' } } } }
 
 function toolCallChunks(toolName: string, input: unknown, output: unknown, text: string, usage?: AssistantUsage): Array<Chunk> {
   const toolCallId = `call-${randomUUID()}`
@@ -79,7 +103,16 @@ export function createChartStream(
   output: ReturnType<typeof createChartOutput> = createChartOutput(resourceId),
   usage?: AssistantUsage,
 ): string {
-  return toStream(toolCallChunks('create_chart', { config: output.chart }, output, 'Graphique créé.', usage))
+  return toStream(toolCallChunks('create_chart', { config: output.visualization }, output, 'Graphique créé.', usage))
+}
+
+/** A Vercel AI UI message stream answering with one `create_indicator` call for `resourceId`. */
+export function createIndicatorStream(
+  resourceId: string,
+  output: ReturnType<typeof createIndicatorOutput> = createIndicatorOutput(resourceId),
+  usage?: AssistantUsage,
+): string {
+  return toStream(toolCallChunks('create_indicator', { config: output.visualization }, output, 'Indicateur créé.', usage))
 }
 
 /** A Vercel AI UI message stream that fails, with the server's localized `errorText`. */
@@ -89,7 +122,7 @@ export function errorStream(errorText: string): string {
 
 /** A Vercel AI UI message stream answering with one `update_chart` call setting the Y unit. */
 export function updateChartStream(): string {
-  return toStream(toolCallChunks('update_chart', { patch: UPDATE_CHART_OUTPUT.patch }, UPDATE_CHART_OUTPUT, 'Unité ajoutée.'))
+  return toStream(toolCallChunks('update_chart', { patch: UPDATE_CHART_OUTPUT.visualization }, UPDATE_CHART_OUTPUT, 'Unité ajoutée.'))
 }
 
 // Turns answered per conversation id: the client only sends its new question, as udata holds the history.
