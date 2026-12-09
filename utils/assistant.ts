@@ -79,7 +79,7 @@ export function chartToolResult(part: unknown): ChartToolResult | null {
   return null
 }
 
-/** Tokens a turn consumed, named after the AI SDK's `LanguageModelUsage` as udata sends them. */
+/** Tokens the conversation consumed, named after the AI SDK's `LanguageModelUsage` as udata sends them. */
 export type AssistantTokenUsage = { inputTokens: number, outputTokens: number }
 
 /** 'pending' only exists after a finished turn: before it the counter is 'hidden'. */
