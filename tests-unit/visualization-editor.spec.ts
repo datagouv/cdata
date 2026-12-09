@@ -26,7 +26,7 @@ vi.mock('@datagouv/components-next', async (importOriginal) => {
     SearchableSelect: defineComponent({
       name: 'SearchableSelect',
       props: { label: String, options: Array, modelValue: { type: null }, errorText: { type: null } },
-      setup: props => () => h('div', { 'data-label': props.label }, props.errorText as string | undefined),
+      setup: props => () => h('div', { 'data-label': props.label }, [h('input'), props.errorText as string | undefined]),
     }),
   }
 })
@@ -303,6 +303,51 @@ describe('VisualizationEditor', () => {
 
     expect(api).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('Choisissez une colonne pour ce calcul.')
+  })
+
+  it('asks for the Y column of a sum series before publishing a chart, and previews no empty axes', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    await chooseClass(wrapper, 'Indicator')
+    await fieldByLabel(wrapper, 'Calcul').setValue('sum')
+    await chooseClass(wrapper, 'Chart')
+    drafts.chart.description = 'Par région'
+    await flushPromises()
+
+    expect(drafts.chart.series[0]).toMatchObject({ aggregate_y: 'sum', column_y: '' })
+    expect(wrapper.findComponent({ name: 'VisualizationViewer' }).exists()).toBe(false)
+    expect(wrapper.get('[data-testid="chart-preview-block"]').text()).toContain('Choisissez une colonne Y pour afficher le graphique.')
+
+    await publish(wrapper)
+
+    expect(api).not.toHaveBeenCalled()
+    const columnY = wrapper.get('[data-label="Colonne Y"]')
+    expect(columnY.text()).toBe('Choisissez une colonne pour ce calcul.')
+    expect(columnY.element.contains(document.activeElement)).toBe(true)
+    const warning = wrapper.get('[data-testid="chart-publish-warnings"] [role="alert"]').text()
+    expect(warning).not.toContain('Le titre et la description sont obligatoires')
+    expect(warning).toContain('À compléter : Colonne Y.')
+  })
+
+  it('publishes the chart once the missing Y column is chosen', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    await chooseClass(wrapper, 'Indicator')
+    await fieldByLabel(wrapper, 'Calcul').setValue('sum')
+    await chooseClass(wrapper, 'Chart')
+    drafts.chart.description = 'Par région'
+    await publish(wrapper)
+
+    wrapper.findAllComponents({ name: 'SearchableSelect' }).find(select => select.props('label') === 'Colonne Y')!.vm.$emit('update:modelValue', COLUMNS[1])
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="chart-publish-warnings"]').exists()).toBe(false)
+    expect(wrapper.get('[data-label="Colonne Y"]').text()).toBe('')
+    expect(wrapper.findComponent({ name: 'VisualizationViewer' }).exists()).toBe(true)
+    await publish(wrapper)
+    expect(JSON.parse(api.mock.calls[0]![1].body).content.series[0]).toMatchObject({ aggregate_y: 'sum', column_y: 'Nombre de logements' })
   })
 
   it('names the title and the description in the publish warning when one of them is missing', async () => {

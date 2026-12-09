@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChartForm, ColumnDefinition, DataSeriesForm, TranslationFunction } from '@datagouv/components-next'
 import { toChartApi } from '~/datagouv-components/src/functions/charts'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieLacksColumnY } from '~/utils/charts'
 
 describe('keepValidSortCombined', () => {
   it('returns empty string when current sort is empty', () => {
@@ -106,6 +106,14 @@ describe('getSerieColumnYOptions', () => {
 describe('calculationNeedsColumn', () => {
   it('asks for a Y column for raw values and every aggregate but a count', () => {
     expect((['none', 'count', 'sum', 'avg', 'min', 'max'] as const).filter(calculationNeedsColumn)).toEqual(['none', 'sum', 'avg', 'min', 'max'])
+  })
+})
+
+describe('serieLacksColumnY', () => {
+  it('flags a series without Y column whose calculation needs one, never a count', () => {
+    const calculations = [null, 'count', 'sum', 'avg', 'min', 'max'] as const
+    expect(calculations.filter(aggregate_y => serieLacksColumnY({ aggregate_y, column_y: '' }))).toEqual([null, 'sum', 'avg', 'min', 'max'])
+    expect(calculations.filter(aggregate_y => serieLacksColumnY({ aggregate_y, column_y: 'logements' }))).toEqual([])
   })
 })
 
