@@ -46,6 +46,14 @@ describe('IndicatorFields', () => {
     expect((await chooseSum([{ name: 'nom_region', type: 'text' }])).column).toBeNull()
   })
 
+  it('disables no calculation while the columns are unknown', () => {
+    const wrapper = mount(IndicatorFields, {
+      props: { 'modelValue': reactive(indicator()), 'columns': null, 'onUpdate:modelValue': () => {} },
+      global: { mocks: { $t: (key: string) => key } },
+    })
+    expect(wrapper.get('select').findAll('option').map(option => (option.element as HTMLOptionElement).disabled)).toEqual([false, false, false, false, false])
+  })
+
   it('drops the column of a resource known to have no columns', async () => {
     expect((await chooseSum([])).column).toBeNull()
   })
