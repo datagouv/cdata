@@ -67,6 +67,16 @@ function valueText(wrapper: ReturnType<typeof mountViewer>): string | undefined 
   return wrapper.find('[data-testid="indicator-value"]').element.textContent?.trim()
 }
 
+function liveRegions(wrapper: ReturnType<typeof mountViewer>) {
+  return wrapper.findAll('[role="status"],[role="alert"],[aria-live]')
+}
+
+function announcement(wrapper: ReturnType<typeof mountViewer>): string {
+  const regions = liveRegions(wrapper)
+  expect(regions).toHaveLength(1)
+  return regions[0]!.text()
+}
+
 describe('IndicatorViewer', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -244,7 +254,7 @@ describe('IndicatorViewer', () => {
     }))
     const wrapper = mountViewer(indicatorFixture())
     await settle()
-    expect(wrapper.get('[role="alert"]').text()).toBe('Agrégation non autorisée sur cette ressource.')
+    expect(wrapper.text()).toContain('Agrégation non autorisée sur cette ressource.')
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
@@ -255,7 +265,7 @@ describe('IndicatorViewer', () => {
     await settle()
     await wrapper.setProps({ indicator: indicatorFixture({ aggregate: 'avg' }) })
     await settle()
-    expect(wrapper.get('[role="alert"]').text()).toContain('Une erreur est survenue lors du chargement de l’indicateur.')
+    expect(wrapper.text()).toContain('Une erreur est survenue lors du chargement de l’indicateur.')
     expect(ofetchMock).toHaveBeenCalledTimes(2)
 
     let resolveRetry: (response: TabularDataResponse) => void = () => {}
@@ -275,7 +285,7 @@ describe('IndicatorViewer', () => {
     await settle()
     expect(ofetchMock).toHaveBeenCalledTimes(3)
     expect(valueText(wrapper)).toBe('7\u00A0€')
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Une erreur est survenue')
   })
 
   it('does not fetch an incomplete indicator', async () => {
@@ -300,6 +310,132 @@ describe('IndicatorViewer', () => {
     await settle()
     expect(wrapper.text()).toContain('Chargement…')
     expect(wrapper.find('[data-testid="indicator-value"]').exists()).toBe(false)
+  })
+
+  describe('announces each load from one status region', () => {
+    it('is present and empty before the load, then holds the value once', async () => {
+      let resolveLoad: (response: TabularDataResponse) => void = () => {}
+      ofetchMock.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveLoad = resolve
+      }))
+      const wrapper = mountViewer(indicatorFixture())
+      await settle()
+      const region = wrapper.get('[role="status"]').element
+      expect(announcement(wrapper)).toBe('')
+
+      resolveLoad(aggregateResponse([{ habitants__sum: 1234.5 }]))
+      await settle()
+      expect(announcement(wrapper)).toBe('1\u202F234,5\u00A0€')
+      expect(wrapper.get('[role="status"]').element).toBe(region)
+    })
+
+    it('holds the error instead, in the same region, with no alert beside it', async () => {
+      let rejectLoad: (error: unknown) => void = () => {}
+      ofetchMock.mockImplementationOnce(() => new Promise((_resolve, reject) => {
+        rejectLoad = reject
+      }))
+      const wrapper = mountViewer(indicatorFixture())
+      await settle()
+      const region = wrapper.get('[role="status"]').element
+      expect(announcement(wrapper)).toBe('')
+
+      rejectLoad(tabularError(403, {
+        errors: [{ title: 'Unauthorized parameters', detail: 'Aggregation parameters `sum` are not allowed for resource \'r\'' }],
+      }))
+      await settle()
+      expect(announcement(wrapper)).toBe('Agrégation non autorisée sur cette ressource.')
+      expect(wrapper.get('[role="status"]').element).toBe(region)
+    })
+
+    it('says there is no value when no row matches', async () => {
+      ofetchMock.mockResolvedValue(aggregateResponse([{ habitants__sum: null }]))
+      const wrapper = mountViewer(indicatorFixture())
+      await settle()
+      expect(announcement(wrapper)).toBe('Aucune valeur à afficher.')
+    })
+
+    it('empties on a reload, outside the busy veil, then holds the new value', async () => {
+      let resolveSecond: (response: TabularDataResponse) => void = () => {}
+      ofetchMock.mockResolvedValueOnce(aggregateResponse([{ habitants__sum: 10 }]))
+      const wrapper = mountViewer(indicatorFixture())
+      await settle()
+      expect(announcement(wrapper)).toBe('10\u00A0€')
+
+      ofetchMock.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveSecond = resolve
+      }))
+      await wrapper.setProps({ indicator: indicatorFixture({ aggregate: 'max' }) })
+      await settle()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(announcement(wrapper)).toBe('')
+      expect(wrapper.find('[aria-busy="true"] [role="status"]').exists()).toBe(false)
+
+      resolveSecond(aggregateResponse([{ habitants__max: 10 }]))
+      await settle()
+      expect(announcement(wrapper)).toBe('10\u00A0€')
+    })
+
+    it('does not announce again when only the unit changes', async () => {
+      ofetchMock.mockResolvedValue(aggregateResponse([{ habitants__sum: 10 }]))
+      const wrapper = mountViewer(indicatorFixture())
+      await settle()
+      await wrapper.setProps({ indicator: indicatorFixture({ unit: 'hab.' }) })
+      await settle()
+      expect(valueText(wrapper)).toBe('10\u00A0hab.')
+      expect(announcement(wrapper)).toBe('10\u00A0€')
+    })
+
+    it('asks for a column, in the same region, once the column is removed', async () => {
+      ofetchMock.mockResolvedValue(aggregateResponse([{ habitants__sum: 10 }]))
+      const wrapper = mountViewer(indicatorFixture())
+      await settle()
+      const region = wrapper.get('[role="status"]').element
+
+      await wrapper.setProps({ indicator: indicatorFixture({ column: null }) })
+      await settle()
+      expect(announcement(wrapper)).toBe('Choisissez une colonne pour afficher l’indicateur.')
+      expect(wrapper.get('[role="status"]').element).toBe(region)
+    })
+
+    it('stays empty when the indicator is already incomplete at mount', async () => {
+      const wrapper = mountViewer(indicatorFixture({ column: null }))
+      await settle()
+      expect(wrapper.text()).toContain('Choisissez une colonne pour afficher l’indicateur.')
+      expect(announcement(wrapper)).toBe('')
+    })
+
+    it('empties on a retry, then holds the value', async () => {
+      ofetchMock.mockRejectedValueOnce(tabularError(502))
+      const wrapper = mountViewer(indicatorFixture())
+      await settle()
+      expect(announcement(wrapper)).toBe('Une erreur est survenue lors du chargement de l’indicateur.')
+
+      let resolveRetry: (response: TabularDataResponse) => void = () => {}
+      ofetchMock.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveRetry = resolve
+      }))
+      await wrapper.get('button').trigger('click')
+      await flushPromises()
+      expect(announcement(wrapper)).toBe('')
+
+      resolveRetry(aggregateResponse([{ habitants__sum: 7 }]))
+      await settle()
+      expect(announcement(wrapper)).toBe('7\u00A0€')
+    })
+
+    it('stays silent on a card, whatever the state', async () => {
+      let resolveLoad: (response: TabularDataResponse) => void = () => {}
+      ofetchMock.mockImplementationOnce(() => new Promise((resolve) => {
+        resolveLoad = resolve
+      }))
+      const wrapper = mountViewer(indicatorFixture(), 'card')
+      await settle()
+      expect(wrapper.text()).toContain('Chargement…')
+      expect(liveRegions(wrapper)).toHaveLength(0)
+      resolveLoad(aggregateResponse([{ habitants__sum: 1 }]))
+      await settle()
+      expect(liveRegions(wrapper)).toHaveLength(0)
+    })
   })
 
   it('captures no image', () => {

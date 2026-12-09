@@ -3,6 +3,14 @@
     class="flex flex-col items-center justify-center gap-2 text-center"
     :class="isCard ? 'size-full p-4' : 'px-4 py-8'"
   >
+    <!-- Mounted empty and filled once per load: screen readers skip a live region inserted with its text. -->
+    <p
+      v-if="!isCard"
+      role="status"
+      class="sr-only"
+    >
+      {{ announcement }}
+    </p>
     <p
       v-if="isCard && (status === 'error' || !complete)"
       class="m-0 text-sm text-gray-medium"
@@ -11,17 +19,13 @@
     </p>
     <p
       v-else-if="!complete"
-      role="status"
       class="m-0 text-gray-medium"
     >
-      {{ t('Choisissez une colonne pour afficher l’indicateur.') }}
+      {{ incompleteMessage }}
     </p>
     <template v-else-if="status === 'error'">
-      <p
-        role="alert"
-        class="m-0 text-gray-medium"
-      >
-        {{ errorMessage ?? t('Une erreur est survenue lors du chargement de l’indicateur.') }}
+      <p class="m-0 text-gray-medium">
+        {{ loadErrorMessage }}
       </p>
       <BrandedButton
         v-if="canRetry"
@@ -35,7 +39,6 @@
     </template>
     <p
       v-else-if="!hasRendered"
-      role="status"
       class="m-0 text-gray-medium"
     >
       {{ t('Chargement…') }}
@@ -67,7 +70,7 @@
         v-else
         class="m-0 text-gray-medium"
       >
-        {{ t('Aucune valeur à afficher.') }}
+        {{ noValueMessage }}
       </p>
       <p
         v-if="!isCard"
@@ -108,11 +111,15 @@ const error = ref<unknown>(null)
 const value = ref<number | null>(null)
 const { hasRendered, veiled } = useReloadVeil(status)
 
-const errorMessage = computed(() => tabularErrorMessage(error.value, t))
+const incompleteMessage = computed(() => t('Choisissez une colonne pour afficher l’indicateur.'))
+const noValueMessage = computed(() => t('Aucune valeur à afficher.'))
+const loadErrorMessage = computed(() => tabularErrorMessage(error.value, t) ?? t('Une erreur est survenue lors du chargement de l’indicateur.'))
 const canRetry = computed(() => canRetryTabularError(error.value))
 const valueParts = computed(() => value.value === null
   ? null
   : indicatorValueParts(value.value, locale, props.indicator.content.unit, props.indicator.content.unit_position))
+// Written by `load` only, so a unit typed after the load does not announce the value again.
+const announcement = ref('')
 
 let latestRequest = 0
 
@@ -120,20 +127,25 @@ async function load() {
   const request = ++latestRequest
   if (!complete.value) {
     status.value = 'idle'
+    // At mount the message is already on screen and nothing changed, so there is nothing to announce.
+    if (request > 1) announcement.value = incompleteMessage.value
     return
   }
   status.value = 'pending'
   error.value = null
+  announcement.value = ''
   try {
     const result = await fetchIndicatorValue(config, props.indicator.content)
     if (request !== latestRequest) return
     value.value = result
     status.value = 'success'
+    announcement.value = valueParts.value?.join(UNIT_SEPARATOR) ?? noValueMessage.value
   }
   catch (err) {
     if (request !== latestRequest) return
     error.value = err
     status.value = 'error'
+    announcement.value = loadErrorMessage.value
   }
 }
 
