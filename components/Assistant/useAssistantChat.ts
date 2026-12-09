@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import './zodJitless'
 import { useChat } from '@ai-sdk/vue'
 import { DefaultChatTransport, generateId } from 'ai'
-import { errorStatusCode } from './useAssistantErrorMessage'
 import { messageUsage } from '~/utils/assistant'
 import type { AssistantTokenUsage, AssistantUsageState, AssistantVisualization } from '~/utils/assistant'
 import { apiAuthOptions } from '~/utils/auth'
@@ -17,7 +16,7 @@ export function useAssistantChat(resourceId: Ref<string | null>, visualization: 
   let conversationId = generateId()
 
   // null until a first turn has finished.
-  const lastTurn = ref<AssistantTokenUsage | 'unavailable' | null>(null)
+  const conversationUsage = ref<AssistantTokenUsage | 'unavailable' | null>(null)
   let requestConversationId: string | null = null
 
   const chat = useChat({
@@ -42,20 +41,19 @@ export function useAssistantChat(resourceId: Ref<string | null>, visualization: 
         }
       },
     }),
-    // Also called after an error or a stop(): the usage is then unknown, never partial.
     onFinish({ message, isAbort, isError }) {
       // stop() in newConversation() settles its request after the reset: that turn is not the new conversation's.
       if (requestConversationId !== conversationId) return
-      // A refused request cost nothing and its turn is dropped: the counter stays on the previous one.
-      if (isError && errorStatusCode(chat.error.value) !== undefined) return
-      lastTurn.value = isAbort || isError ? 'unavailable' : messageUsage(message.metadata) ?? 'unavailable'
+      // udata sends the conversation's total only at the end of a complete turn: until then, the previous one stays.
+      if (isAbort || isError) return
+      conversationUsage.value = messageUsage(message.metadata) ?? 'unavailable'
     },
   })
 
   const usage = computed<AssistantUsageState>(() => {
-    if (lastTurn.value === null) return 'hidden'
+    if (conversationUsage.value === null) return 'hidden'
     if (chat.status.value === 'submitted' || chat.status.value === 'streaming') return 'pending'
-    return lastTurn.value
+    return conversationUsage.value
   })
 
   // stop() aborts a still-running stream and clearError() drops its error so it
@@ -65,7 +63,7 @@ export function useAssistantChat(resourceId: Ref<string | null>, visualization: 
     chat.messages.value = []
     chat.clearError()
     conversationId = generateId()
-    lastTurn.value = null
+    conversationUsage.value = null
   }
 
   // History belongs to the selected resource: without a reset, switching
