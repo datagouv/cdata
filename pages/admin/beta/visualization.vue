@@ -11,41 +11,17 @@
         {{ $t('Formulaire de publication') }}
       </BreadcrumbItem>
     </Breadcrumb>
-    <ChartConfigurator v-model="chart" />
+    <VisualizationEditor v-model="drafts" />
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ChartForm } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
-import ChartConfigurator from '~/components/Charts/ChartConfigurator.vue'
+import VisualizationEditor from '~/components/Visualizations/VisualizationEditor.vue'
+import { newDrafts } from '~/utils/visualizationDrafts'
 
 const me = useMe()
+const { t } = useTranslation()
 
-const chart = ref<ChartForm>({
-  owned: {
-    organization: null,
-    owner: me.value.id,
-  },
-  title: 'Mon graphique',
-  description: '',
-  private: false,
-  x_axis: {
-    column_x: '',
-    type: 'discrete',
-    limit: null,
-    sort_combined: '',
-  },
-  y_axis: {
-    label: '',
-    min: null,
-    max: null,
-    unit: '',
-    unit_position: 'suffix',
-  },
-  filter: null,
-  chart_type: 'histogram',
-  series: [],
-  extras: {},
-})
+const drafts = ref(newDrafts({ organization: null, owner: me.value.id }, t))
 </script>

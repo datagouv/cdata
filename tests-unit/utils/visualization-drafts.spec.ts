@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chart, ChartDraft, ColumnDefinition, DataSeriesForm, Filter, Indicator, IndicatorDraft, TranslationFunction } from '@datagouv/components-next'
 import { defaultXColumn } from '~/datagouv-components/src/functions/charts'
-import { activeForm, applyAssistantResult, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, applyAssistantResult, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 
@@ -325,6 +325,56 @@ describe('fitDraftToColumns', () => {
     const before = structuredClone(drafts)
     fitDraftToColumns(drafts, null)
     expect(drafts).toEqual(before)
+  })
+})
+
+describe('setColumnX', () => {
+  it('keeps every count series on the new X column, and leaves the others', () => {
+    const drafts = chartDrafts([serie({ aggregate_y: 'count', column_y: 'nom_region' }), serie(), serie({ aggregate_y: 'count', column_y: 'nom_region' })])
+
+    setColumnX(drafts.chart, { name: 'Nombre de logements', type: 'number' })
+
+    expect(drafts.chart.series.map(s => [s.aggregate_y, s.column_y])).toEqual([['count', 'Nombre de logements'], ['max', 'Nombre de logements'], ['count', 'Nombre de logements']])
+    expect(drafts.chart.x_axis.type).toBe('continuous')
+    expect(drafts.chart.x_axis.sort_combined).toBe('axis_y-desc')
+    expect(drafts.chart.chart_type).toBe('line')
+  })
+
+  it('draws a date X column as a line sorted by date', () => {
+    const drafts = chartDrafts([serie()])
+    drafts.chart.chart_type = 'histogram'
+
+    setColumnX(drafts.chart, { name: 'jour', type: 'date' })
+
+    expect(drafts.chart.x_axis).toMatchObject({ column_x: 'jour', type: 'continuous', sort_combined: 'axis_x-asc' })
+    expect(drafts.chart.chart_type).toBe('line')
+  })
+
+  it('clears the X column of the count series too', () => {
+    const drafts = chartDrafts([serie({ aggregate_y: 'count', column_y: 'nom_region' })])
+
+    setColumnX(drafts.chart, null)
+
+    expect(drafts.chart.x_axis).toMatchObject({ column_x: '', type: 'discrete' })
+    expect(drafts.chart.series[0]!.column_y).toBe('')
+  })
+})
+
+describe('the count series of an opened chart', () => {
+  it('opening a count series with column_y null gives the X column', () => {
+    const drafts = draftsFrom(storedChart([{ type: 'histogram', column_y: null, aggregate_y: 'count', resource_id: 'r1', filters: null, column_x_name_override: null } as unknown as Chart['content']['series'][number]]), t)
+
+    expect(drafts.chart.series[0]!.column_y).toBe('nom_region')
+  })
+
+  it('follows the default X column picked after a resource change drops the previous one', () => {
+    const drafts = chartDrafts([serie({ aggregate_y: 'count', column_y: 'nom_region' })])
+    chooseResource(drafts, 'r2')
+
+    fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS.filter(column => column.name !== 'nom_region'))
+
+    expect(drafts.chart.x_axis.column_x).toBe('population')
+    expect(drafts.chart.series[0]!.column_y).toBe('population')
   })
 })
 

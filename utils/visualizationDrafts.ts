@@ -111,6 +111,10 @@ function ensureDefaultSeries(drafts: VisualizationDrafts) {
   })
 }
 
+export function isChartShowable(chart: ChartForm): boolean {
+  return !!chart.x_axis.column_x && chart.series.length > 0
+}
+
 // An empty id comes from a dataset change, which must not move the series.
 export function chooseResource(drafts: VisualizationDrafts, id: string) {
   const used = drafts.chart.series[0]?.resource_id
@@ -134,6 +138,19 @@ function getDefaultXAxisType(columnType: ColumnType | undefined): XAxisType {
     return 'continuous'
   }
   return 'discrete'
+}
+
+// A count series counts the X column by convention: every one of them follows it.
+export function setColumnX(chart: ChartForm, column: Pick<ColumnDefinition, 'name' | 'type'> | null) {
+  chart.x_axis.column_x = column?.name ?? ''
+  chart.x_axis.type = getDefaultXAxisType(column?.type)
+  if (column?.type === 'date') {
+    chart.x_axis.sort_combined = 'axis_x-asc'
+    chart.chart_type = 'line'
+  }
+  for (const serie of chart.series) {
+    if (serie.aggregate_y === 'count') serie.column_y = chart.x_axis.column_x
+  }
 }
 
 function ensureColumnX(chart: ChartForm, columns: Array<ColumnDefinition>) {
