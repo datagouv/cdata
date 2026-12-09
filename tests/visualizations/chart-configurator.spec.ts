@@ -1513,7 +1513,7 @@ test.describe('when a chart of several series changes resource', () => {
     }
   })
 
-  test('changing resource moves every series of the chart to it', async ({ page }) => {
+  test('changing resource moves every series to it, each asking for a Y column the new resource has', async ({ page }) => {
     const output = createChartOutput(RESOURCE_ID)
     output.visualization.content.series.push({ ...output.visualization.content.series[0]!, aggregate_y: 'sum' })
     await routeAssistantStream(page, createChartStream(RESOURCE_ID, output))
@@ -1528,15 +1528,32 @@ test.describe('when a chart of several series changes resource', () => {
     await page.getByLabel('Choix de la ressource').selectOption(secondResourceId)
 
     // Answered here: the series are read from the request, no chart is created.
-    let saved: { content: { series: Array<{ resource_id: string }> } } | null = null
+    let saved: { content: { series: Array<{ resource_id: string, column_y: string, aggregate_y: string }> } } | null = null
     await page.route(url => url.pathname === '/api/1/visualizations/', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       saved = route.request().postDataJSON()
       await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
     })
-    await page.getByRole('button', { name: 'Publier la visualisation' }).click()
+    const publish = page.getByRole('button', { name: 'Publier la visualisation' })
+    await publish.click()
+    await expect(page.getByText('À compléter : Colonne Y.')).toBeVisible()
+    await expect(page.getByText('Choisissez une colonne pour ce calcul.')).toHaveCount(2)
+    expect(saved).toBeNull()
+
+    const yColumns = page.getByTestId('searchable-select-colonne-y')
+    await yColumns.nth(0).click()
+    await page.getByRole('option', { name: 'Nombre de logements', exact: true }).click()
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await yColumns.nth(1).click()
+    await page.getByRole('option', { name: 'Construction', exact: true }).click()
+    await expect(page.getByText('À compléter : Colonne Y.')).toBeHidden()
+
+    await publish.click()
     await expect.poll(() => saved).not.toBeNull()
-    expect(saved!.content.series.map(serie => serie.resource_id)).toEqual([secondResourceId, secondResourceId])
+    expect(saved!.content.series.map(({ resource_id, column_y, aggregate_y }) => ({ resource_id, column_y, aggregate_y }))).toEqual([
+      { resource_id: secondResourceId, column_y: 'Nombre de logements', aggregate_y: 'max' },
+      { resource_id: secondResourceId, column_y: 'Construction', aggregate_y: 'sum' },
+    ])
   })
 
   test('a resource chosen after switching datasets takes the series along', async ({ page }) => {
