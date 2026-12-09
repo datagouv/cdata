@@ -1,5 +1,5 @@
 import { isRecord } from '@datagouv/components-next'
-import type { ChartContent, ChartForApi, DataSeries, DataSeriesType, XAxis, YAxis } from '@datagouv/components-next'
+import type { ChartDraft, ChartForApi, DataSeries, DataSeriesType, XAxis, YAxis } from '@datagouv/components-next'
 
 /**
  * Auto-scroll guard for the chat panel: happy-dom cannot model scroll
@@ -19,18 +19,19 @@ export type AssistantVisualization = {
   title: string
   description: string
   x_axis: XAxis
-  y_axis: YAxis
+  y_axis?: YAxis | null
   series: Array<Pick<DataSeries, 'type' | 'column_y' | 'aggregate_y' | 'resource_id' | 'filters'>>
 }
 
 export function toAssistantVisualization(chart: ChartForApi, exists: boolean): AssistantVisualization {
+  const { x_axis, y_axis, series } = chart.content
   return {
     exists,
     title: chart.title,
     description: chart.description,
-    x_axis: chart.x_axis,
-    y_axis: chart.y_axis,
-    series: chart.series.map(({ type, column_y, aggregate_y, resource_id, filters }) => ({ type, column_y, aggregate_y, resource_id, filters })),
+    x_axis,
+    y_axis,
+    series: series.map(({ type, column_y, aggregate_y, resource_id, filters }) => ({ type, column_y, aggregate_y, resource_id, filters })),
   }
 }
 
@@ -46,7 +47,7 @@ export type ChartUpdatePatch = {
 
 /** `chart` is the output of udata's `create_chart` tool, `patch` that of `update_chart`. */
 export type ChartToolResult
-  = | { toolCallId: string, kind: 'create', chart: ChartContent }
+  = | { toolCallId: string, kind: 'create', chart: ChartDraft }
     | { toolCallId: string, kind: 'update', patch: ChartUpdatePatch }
 
 /**
@@ -71,7 +72,8 @@ export function chartToolResult(part: unknown): ChartToolResult | null {
     // Turned into form fields right away: an axis or a series that is not an object would throw there.
     if (!isRecord(chart) || !isRecord(chart.x_axis) || !isRecord(chart.y_axis)
       || !Array.isArray(chart.series) || !chart.series.every(isRecord)) return null
-    return { toolCallId: part.toolCallId, kind: 'create', chart: chart as unknown as ChartContent }
+    const { title, description, x_axis, y_axis, series } = chart
+    return { toolCallId: part.toolCallId, kind: 'create', chart: { title, description, content: { class: 'Chart', x_axis, y_axis, series } } as unknown as ChartDraft }
   }
   if (part.type === 'tool-update_chart' && isRecord(output.patch)) {
     return { toolCallId: part.toolCallId, kind: 'update', patch: output.patch as ChartUpdatePatch }

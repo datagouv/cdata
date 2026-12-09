@@ -105,7 +105,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RiArrowDownLine, RiArrowUpLine, RiExternalLinkFill } from '@remixicon/vue'
 import Pagination from '../Pagination.vue'
-import { getData, type SortConfig } from '../../functions/tabularApi'
+import { getData, TABULAR_ROW_ID_COLUMN, type SortConfig } from '../../functions/tabularApi'
 import TabularPreviewDateBanner from '../TabularExplorer/TabularPreviewDateBanner.vue'
 import { trackEvent } from '../../functions/matomo'
 import type { Resource } from '../../types/resources'
@@ -148,7 +148,7 @@ async function getTableInfos(page: number, sortConfig?: SortConfig | null) {
     if ('data' in response && response.data && 0 in response.data) {
       // Update existing rows
       rows.value = response.data
-      columns.value = Object.keys(response.data[0]).filter(item => item !== '__id')
+      columns.value = Object.keys(response.data[0]).filter(item => item !== TABULAR_ROW_ID_COLUMN)
       rowCount.value = response.meta.total ?? 0
       currentPage.value = page
       loading.value = false

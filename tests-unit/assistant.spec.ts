@@ -136,6 +136,12 @@ const CHART = {
   series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }],
 }
 
+const CHART_DRAFT = {
+  title: CHART.title,
+  description: CHART.description,
+  content: { class: 'Chart', x_axis: CHART.x_axis, y_axis: CHART.y_axis, series: CHART.series },
+}
+
 function traceOf(part: Record<string, unknown>) {
   return buildMessageDisplay([part]).traces[0] ?? null
 }
@@ -143,12 +149,12 @@ function traceOf(part: Record<string, unknown>) {
 describe('toAssistantVisualization', () => {
   const filter = { _cls: 'Filter', column: 'reg', condition: 'exact', value: '11' } as const
   const chart = {
-    ...CHART,
+    ...CHART_DRAFT,
     private: true,
     extras: { secret: 1 },
     owner: 'u1',
     organization: null,
-    series: [{ ...CHART.series[0], filters: filter }],
+    content: { ...CHART_DRAFT.content, series: [{ ...CHART.series[0], filters: filter }] },
   } as unknown as ChartForApi
 
   it('keeps only what the assistant needs', () => {
@@ -183,7 +189,7 @@ describe('chartToolResults', () => {
     ])
 
     expect(results).toEqual([
-      { toolCallId: 'c1', kind: 'create', chart: CHART },
+      { toolCallId: 'c1', kind: 'create', chart: CHART_DRAFT },
       { toolCallId: 'c2', kind: 'update', patch: { title: 'Nouveau' } },
     ])
   })
@@ -819,7 +825,7 @@ describe('ChatPanel', () => {
   })
 
   it('mentions the current visualization when one is sent', () => {
-    const visualization = toAssistantVisualization(CHART as unknown as ChartForApi, false)
+    const visualization = toAssistantVisualization(CHART_DRAFT as unknown as ChartForApi, false)
     const wrapper = mountPanel('resource-1', visualization)
 
     expect(wrapper.find('[aria-label="Contexte utilisé par l’assistant"]').text()).toContain('Visualisation en cours')

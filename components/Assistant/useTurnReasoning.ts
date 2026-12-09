@@ -1,5 +1,5 @@
 import { isRecord, useTranslation } from '@datagouv/components-next'
-import type { ChartContent } from '@datagouv/components-next'
+import type { ChartDraft } from '@datagouv/components-next'
 import { queryRowCount, toolCalls } from './toolCalls'
 import type { ToolCall } from './toolCalls'
 import { chartToolResult } from '~/utils/assistant'
@@ -24,8 +24,8 @@ export function useTurnReasoning() {
     return t('Le résultat retenu ne contient aucune ligne. | Le résultat retenu contient 1 ligne. | Le résultat retenu contient {rows} lignes.', { n: count, rows: count.toLocaleString(locale) })
   }
 
-  function chartSentence(chart: ChartContent): string {
-    const type = chart.series[0]?.type
+  function chartSentence(chart: ChartDraft): string {
+    const type = chart.content.series[0]?.type
     if (type === 'line') return t('J’ai choisi un graphique en courbes pour rendre ces résultats plus faciles à comparer.')
     if (type === 'histogram') return t('J’ai choisi un histogramme pour rendre ces résultats plus faciles à comparer.')
     return t('J’ai choisi un graphique pour rendre ces résultats plus faciles à comparer.')

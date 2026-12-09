@@ -26,11 +26,11 @@
     >
       <div v-if="chartsPage && chartsPage.total > 0">
         <div class="not-prose grid gap-4">
-          <ChartCard
-            v-for="chart in chartsPage.data"
-            :key="chart.id"
-            :chart
-            :chart-url="`/admin/beta/charts/${chart.id}`"
+          <VisualizationCard
+            v-for="visualization in chartsPage.data"
+            :key="visualization.id"
+            :visualization
+            :visualization-url="`/admin/beta/charts/${visualization.id}`"
           />
         </div>
         <Pagination
@@ -59,7 +59,7 @@
 </template>
 
 <script setup lang="ts">
-import { ChartCard, LoadingBlock, Pagination, type Chart } from '@datagouv/components-next'
+import { LoadingBlock, Pagination, VisualizationCard, type Visualization } from '@datagouv/components-next'
 import { ref } from 'vue'
 import AdminBreadcrumb from '../Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '../Breadcrumbs/BreadcrumbItem.vue'
@@ -77,5 +77,5 @@ const params = computed(() => {
   }
 })
 
-const { data: pageData, status } = await useAPI<PaginatedArray<Chart>>('/api/1/visualizations/', { lazy: true, query: params })
+const { data: pageData, status } = await useAPI<PaginatedArray<Visualization>>('/api/1/visualizations/', { lazy: true, query: params })
 </script>

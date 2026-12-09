@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ChartContent, ChartForm, GenericFilter } from '@datagouv/components-next'
+import type { ChartDraft, ChartForm, GenericFilter } from '@datagouv/components-next'
 import { applyChartToolResult } from '~/components/Charts/applyChartToolResult'
 import type { ChartToolResult } from '~/utils/assistant'
 
@@ -20,15 +20,17 @@ function makeForm(): ChartForm {
   } as unknown as ChartForm
 }
 
-function makeChart(overrides: Partial<ChartContent> = {}): ChartContent {
+function makeChart(): ChartDraft {
   return {
     title: 'New',
     description: 'New description',
-    x_axis: { column_x: 'year', type: 'date', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: 10 },
-    y_axis: { label: null, unit: '€', unit_position: 'suffix', min: 0, max: null },
-    series: [{ type: 'histogram', column_y: 'amount', aggregate_y: null, resource_id: 'res-1', column_x_name_override: null, filters: filter }],
-    ...overrides,
-  } as ChartContent
+    content: {
+      class: 'Chart',
+      x_axis: { column_x: 'year', type: 'date', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: 10 },
+      y_axis: { label: null, unit: '€', unit_position: 'suffix', min: 0, max: null },
+      series: [{ type: 'histogram', column_y: 'amount', aggregate_y: null, resource_id: 'res-1', column_x_name_override: null, filters: filter }],
+    },
+  } as unknown as ChartDraft
 }
 
 const create = (chart = makeChart()): ChartToolResult => ({ toolCallId: 't', kind: 'create', chart })
@@ -48,7 +50,7 @@ describe('applyChartToolResult', () => {
     expect(form.y_axis.unit).toBe('')
   })
 
-  // The conversion itself is tested with chartContentToForm (charts.spec.ts).
+  // The conversion itself is tested with chartDraftToForm (charts.spec.ts).
   it('replaces the content on create, but not the owner, privacy and extras', () => {
     const form = makeForm()
     applyChartToolResult(form, create())

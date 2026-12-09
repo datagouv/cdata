@@ -1,4 +1,4 @@
-import { chartContentToForm, type ChartForm } from '@datagouv/components-next'
+import { chartDraftToForm, type ChartForm } from '@datagouv/components-next'
 import type { ChartToolResult } from '~/utils/assistant'
 
 /**
@@ -23,5 +23,5 @@ export function applyChartToolResult(form: ChartForm, result: ChartToolResult): 
   }
 
   // A copy: later form edits must not mutate the message history.
-  Object.assign(form, chartContentToForm(result.chart))
+  Object.assign(form, chartDraftToForm(result.chart))
 }

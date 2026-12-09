@@ -33,6 +33,6 @@ export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieC
   serie.aggregate_y = calculation === 'none' ? null : calculation
   const options = getSerieColumnYOptions(calculation, columns)
   if (!options.some(column => column.name === serie.column_y)) {
-    serie.column_y = options.find(column => column.name !== '__id')?.name ?? ''
+    serie.column_y = options[0]?.name ?? ''
   }
 }
