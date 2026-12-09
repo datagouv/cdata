@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chart, ChartDraft, ColumnDefinition, DataSeriesForm, Filter, Indicator, IndicatorDraft, TranslationFunction } from '@datagouv/components-next'
 import { defaultXColumn } from '~/datagouv-components/src/functions/charts'
-import { activeForm, applyAssistantResult, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 
@@ -464,7 +464,7 @@ const createdIndicator: IndicatorDraft = {
   },
 }
 
-const create = (visualization: ChartDraft | IndicatorDraft): VisualizationToolResult => ({ toolCallId: 't', kind: 'create', visualization })
+const create = (visualization: ChartDraft | IndicatorDraft): VisualizationToolResult => ({ toolCallId: 't', kind: 'create', visualization, value: null })
 const update = (changes: Omit<ChartChanges, 'content'> & { content?: Partial<ChartChanges['content']> }): VisualizationToolResult =>
   ({ toolCallId: 't', kind: 'update', patch: { ...changes, content: { class: 'Chart', ...changes.content } } })
 
@@ -535,13 +535,6 @@ describe('applyAssistantResult', () => {
     expect(drafts).toEqual(before)
   })
 
-  it('applies the title of changes without content', () => {
-    const drafts = chartDrafts([serie()])
-    const changes = { title: 'Patched' } as ChartChanges
-    expect(applyAssistantResult(drafts, { toolCallId: 't', kind: 'update', patch: changes })).toBe(true)
-    expect(drafts.chart.title).toBe('Patched')
-  })
-
   it('patches only the given fields on update, its type applying to every series', () => {
     const drafts = chartDrafts([serie(), serie({ column_y: 'nom_region', aggregate_y: 'count' })])
     Object.assign(drafts.chart.y_axis, { label: 'old label', min: 1, max: 9, unit: 'kg', unit_position: 'prefix' })
@@ -554,5 +547,42 @@ describe('applyAssistantResult', () => {
     applyAssistantResult(drafts, update({ content: { y_axis: { label: null, unit: null } } }))
     expect(drafts.chart.y_axis.label).toBe('')
     expect(drafts.chart.y_axis.unit).toBe('')
+  })
+})
+
+describe('assistantVisualization', () => {
+  it('sends the chart shown, in the shape of the API, without its owner, privacy or extras', () => {
+    const drafts = chartDrafts([serie()])
+    Object.assign(drafts.chart, { private: true, extras: { secret: 1 } })
+    expect(assistantVisualization(drafts, false)).toEqual({
+      exists: false,
+      title: 'Logements',
+      description: 'Par région',
+      content: {
+        class: 'Chart',
+        x_axis: { column_x: 'nom_region', type: 'discrete', sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 5 },
+        y_axis: { label: 'Logements', min: 0, max: null, unit: null, unit_position: 'suffix' },
+        series: [{ type: 'line', column_y: 'Nombre de logements', aggregate_y: 'max', resource_id: 'r1', filters: bretagne }],
+      },
+    })
+  })
+
+  it('sends the indicator shown, and whether it is saved', () => {
+    const drafts = indicatorDrafts({ title: 'Total', description: 'Logements', aggregate: 'sum', column: 'Nombre de logements', unit: 'logements' })
+    expect(assistantVisualization(drafts, true)).toEqual({
+      exists: true,
+      title: 'Total',
+      description: 'Logements',
+      content: { class: 'Indicator', resource_id: 'r1', column: 'Nombre de logements', aggregate: 'sum', filters: null, unit: 'logements', unit_position: 'suffix' },
+    })
+  })
+
+  it('sends nothing before the chart can be shown', () => {
+    expect(assistantVisualization(newDrafts({ organization: null, owner: 'u' }, t), false)).toBeNull()
+  })
+
+  // udata refuses update_chart on an indicator only when the context names its class.
+  it('sends an indicator still missing its column', () => {
+    expect(assistantVisualization(indicatorDrafts({ aggregate: 'sum', column: null }), true)).toMatchObject({ content: { class: 'Indicator', aggregate: 'sum', column: null } })
   })
 })

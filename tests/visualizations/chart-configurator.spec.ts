@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { clickOutside, holdRequests } from '../helpers'
 import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantStream } from '../assistantApi'
-import { API_BASE_URL, chooseResource, createChart, deleteVisualization, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
+import { API_BASE_URL, chooseResource, createChart, deleteVisualization, lastReply, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
 import data from './data.json' with { type: 'json' }
 import profile from './profile.json' with { type: 'json' }
 
@@ -426,7 +426,7 @@ test('publishing waits for the assistant to answer', async ({ page }) => {
   finally {
     releaseAnswer()
   }
-  await expect(page.getByTestId('assistant-panel').locator('article').last()).toContainText('Graphique créé.')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
   await expect(publish).toBeEnabled()
 })
 
@@ -1343,16 +1343,17 @@ test('chat message is sent with the selected resource and the conversation survi
   await expect(page.getByRole('button', { name: 'Publier la visualisation' })).toBeVisible()
 
   const request = await sendAssistantMessage(page, 'Logements par région en histogramme')
-  const body = request.postDataJSON() as { resource_id: string, visualization: Record<string, unknown>, messages: Array<{ role: string }> }
+  const body = request.postDataJSON() as { resource_id: string, visualization: { content: { series: Array<object> } }, messages: Array<{ role: string }> }
   expect(body.resource_id).toBe(RESOURCE_ID)
-  expect(body.visualization).toMatchObject({ exists: false, title: 'Mon graphique', x_axis: { column_x: 'année_publication' } })
+  expect(body.visualization).toMatchObject({ exists: false, title: 'Mon graphique', content: { class: 'Chart', x_axis: { column_x: 'année_publication' } } })
   // Only the chart itself: no ownership, visibility or extras.
-  expect(Object.keys(body.visualization).sort()).toEqual(['description', 'exists', 'series', 'title', 'x_axis', 'y_axis'])
-  expect(Object.keys((body.visualization.series as Array<object>)[0]!).sort()).toEqual(['aggregate_y', 'column_y', 'filters', 'resource_id', 'type'])
+  expect(Object.keys(body.visualization).sort()).toEqual(['content', 'description', 'exists', 'title'])
+  expect(Object.keys(body.visualization.content).sort()).toEqual(['class', 'series', 'x_axis', 'y_axis'])
+  expect(Object.keys(body.visualization.content.series[0]!).sort()).toEqual(['aggregate_y', 'column_y', 'filters', 'resource_id', 'type'])
   const lastUserMessage = [...body.messages].reverse().find(m => m.role === 'user')
   expect(JSON.stringify(lastUserMessage)).toContain('Logements par région en histogramme')
 
-  const reply = page.getByTestId('assistant-panel').locator('article').last()
+  const reply = lastReply(page)
   await expect(reply).toContainText('Graphique créé.')
   const replyText = await reply.innerText()
 
@@ -1373,7 +1374,7 @@ test('changing resource after a chat message sends the new resource_id', async (
   await page.getByRole('tab', { name: 'Assistant' }).click()
   const firstRequest = await sendAssistantMessage(page, 'Logements par région')
   expect(firstRequest.postDataJSON()).toMatchObject({ resource_id: RESOURCE_ID })
-  await expect(page.getByTestId('assistant-panel').locator('article').last()).toContainText('Graphique créé.')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
 
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
   const secondResourceId = await otherResourceId(page)
@@ -1389,13 +1390,13 @@ test('a count chart sorted by Y keeps its sort', async ({ page }) => {
 
   // Top 5 regions by number of rows: count of the X column, sorted by the counts.
   const output = createChartOutput(RESOURCE_ID)
-  output.chart.x_axis = { ...output.chart.x_axis, column_x: 'nom_region' }
-  output.chart.series = [{ ...output.chart.series[0]!, column_y: 'nom_region', aggregate_y: 'count' }]
+  output.visualization.content.x_axis = { ...output.visualization.content.x_axis, column_x: 'nom_region' }
+  output.visualization.content.series = [{ ...output.visualization.content.series[0]!, column_y: 'nom_region', aggregate_y: 'count' }]
   await routeAssistantStream(page, createChartStream(RESOURCE_ID, output))
 
   await page.getByRole('tab', { name: 'Assistant' }).click()
   await sendAssistantMessage(page, 'Les 5 régions les plus représentées')
-  await expect(page.getByTestId('assistant-panel').locator('article').last()).toContainText('Graphique créé.')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
 
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
   await expect(page.getByLabel('Nombre de valeurs')).toHaveValue('5')
@@ -1514,13 +1515,13 @@ test.describe('when a chart of several series changes resource', () => {
 
   test('changing resource moves every series of the chart to it', async ({ page }) => {
     const output = createChartOutput(RESOURCE_ID)
-    output.chart.series.push({ ...output.chart.series[0]!, aggregate_y: 'sum' })
+    output.visualization.content.series.push({ ...output.visualization.content.series[0]!, aggregate_y: 'sum' })
     await routeAssistantStream(page, createChartStream(RESOURCE_ID, output))
     await withSecondTabularResource(page)
     await setupChart(page)
     await page.getByRole('tab', { name: 'Assistant' }).click()
     await sendAssistantMessage(page, 'Premières doses, maximum et somme')
-    await expect(page.getByTestId('assistant-panel').locator('article').last()).toContainText('Graphique créé.')
+    await expect(lastReply(page)).toContainText('Graphique créé.')
 
     await page.getByRole('tab', { name: 'Édition manuelle' }).click()
     const secondResourceId = await otherResourceId(page)

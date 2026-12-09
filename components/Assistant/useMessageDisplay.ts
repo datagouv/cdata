@@ -3,6 +3,8 @@ import type { TranslationFunction } from '@datagouv/components-next'
 import { capitalizeFirstLetter } from '~/utils/helpers'
 import { displayedToolCalls, nonBlankTexts, queryRowCount, toolCalls, type ToolCall } from './toolCalls'
 import { useTurnReasoning } from './useTurnReasoning'
+import { visualizationToolResult } from '~/utils/assistant'
+import type { ChartChanges } from '~/utils/assistant'
 
 export type ToolTrace = {
   label: string
@@ -36,16 +38,16 @@ function truncateAt(value: string, limit: number): string {
 }
 
 // Translated when shown: the catalog may still be loading when the composable starts.
-type PatchField = { label: (t: TranslationFunction) => string, feminine?: boolean, plural?: boolean, changed: (patch: Record<string, unknown>) => boolean }
+type ChangedField = { label: (t: TranslationFunction) => string, feminine?: boolean, plural?: boolean, changed: (changes: ChartChanges) => boolean }
 
-const PATCH_FIELDS: PatchField[] = [
-  { label: t => t('titre'), changed: patch => 'title' in patch },
-  { label: t => t('description'), feminine: true, changed: patch => 'description' in patch },
-  { label: t => t('type'), changed: patch => 'type' in patch },
-  { label: t => t('libellé de l’axe Y'), changed: patch => isRecord(patch.y_axis) && 'label' in patch.y_axis },
-  { label: t => t('unité'), feminine: true, changed: patch => isRecord(patch.y_axis) && 'unit' in patch.y_axis },
-  { label: t => t('position de l’unité'), feminine: true, changed: patch => isRecord(patch.y_axis) && 'unit_position' in patch.y_axis },
-  { label: t => t('bornes'), feminine: true, plural: true, changed: patch => isRecord(patch.y_axis) && ('min' in patch.y_axis || 'max' in patch.y_axis) },
+const CHANGED_FIELDS: ChangedField[] = [
+  { label: t => t('titre'), changed: changes => 'title' in changes },
+  { label: t => t('description'), feminine: true, changed: changes => 'description' in changes },
+  { label: t => t('type'), changed: changes => 'type' in changes.content },
+  { label: t => t('libellé de l’axe Y'), changed: changes => !!changes.content.y_axis && 'label' in changes.content.y_axis },
+  { label: t => t('unité'), feminine: true, changed: changes => !!changes.content.y_axis && 'unit' in changes.content.y_axis },
+  { label: t => t('position de l’unité'), feminine: true, changed: changes => !!changes.content.y_axis && 'unit_position' in changes.content.y_axis },
+  { label: t => t('bornes'), feminine: true, plural: true, changed: changes => !!changes.content.y_axis && ('min' in changes.content.y_axis || 'max' in changes.content.y_axis) },
 ]
 
 export function useMessageDisplay() {
@@ -86,14 +88,25 @@ export function useMessageDisplay() {
     return toolErrors(part.output) ?? t('Graphique créé')
   }
 
-  function buildUpdateSummary(part: Record<string, unknown>): string | null {
-    if (part.state !== 'output-available' || !isRecord(part.output)) return null
+  function buildCreateIndicatorSummary(part: Record<string, unknown>): string | null {
+    if (part.state !== 'output-available') return null
     const errors = toolErrors(part.output)
     if (errors) return errors
-    if (!isRecord(part.output.patch)) return null
+    const result = visualizationToolResult(part)
+    return result?.kind === 'create' && result.value !== null
+      ? t('Indicateur créé : {value}', { value: result.value.toLocaleString(locale) })
+      : t('Indicateur créé')
+  }
 
-    const patch = part.output.patch
-    const fields = PATCH_FIELDS.filter(field => field.changed(patch))
+  function buildUpdateSummary(part: Record<string, unknown>): string | null {
+    if (part.state !== 'output-available') return null
+    const errors = toolErrors(part.output)
+    if (errors) return errors
+    const result = visualizationToolResult(part)
+    if (result?.kind !== 'update') return null
+
+    const changes = result.patch
+    const fields = CHANGED_FIELDS.filter(field => field.changed(changes))
     if (fields.length === 0) return null
     const capitalized = capitalizeFirstLetter(humanJoin(fields.map(field => field.label(t))))
     // « modifié » agrees with the selected fields: feminine only when all are.
@@ -103,7 +116,7 @@ export function useMessageDisplay() {
     return plural ? t('{fields} modifiés', { fields: capitalized }) : t('{fields} modifié', { fields: capitalized })
   }
 
-  // One entry per udata tool. Chart tools' outputs are summarized only.
+  // One entry per udata tool. Visualization tools' outputs are summarized only.
   const tools: Record<string, ToolDisplay> = {
     'tool-query_data': {
       label: () => t('Interrogation des données'),
@@ -115,6 +128,11 @@ export function useMessageDisplay() {
       label: () => t('Création du graphique'),
       summary: () => t('Je construis le graphique'),
       buildSummary: buildCreateSummary,
+    },
+    'tool-create_indicator': {
+      label: () => t('Création de l’indicateur'),
+      summary: () => t('Je construis l’indicateur'),
+      buildSummary: buildCreateIndicatorSummary,
     },
     'tool-update_chart': {
       label: () => t('Modification du graphique'),
