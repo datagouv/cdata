@@ -1,4 +1,5 @@
 import { test, expect } from '../base'
+import { gotoSettled } from '../helpers'
 import { createChart, deleteVisualization } from './fixtures'
 
 test('the old chart admin URLs land on the visualization ones', async ({ page, request }) => {
@@ -15,7 +16,7 @@ test('the old chart admin URLs land on the visualization ones', async ({ page, r
       expect(response.status(), from).toBe(301)
       expect(response.headers().location, from).toBe(to)
 
-      await page.goto(from)
+      await gotoSettled(page, from)
       await expect(page).toHaveURL(to)
     }
 
