@@ -1,4 +1,4 @@
-import type { InjectionKey } from 'vue'
+import { inject, type InjectionKey } from 'vue'
 import type { BlocWidth, PageBloc, SectionContentBloc } from '~/types/pages'
 import type { Dragged } from '~/composables/useBlocsDrag'
 
@@ -14,8 +14,15 @@ export type BlocsLevel = 'section' | 'accordion' | 'column'
 export type HeadingLevel = Exclude<BlocsLevel, 'column'>
 export const HEADING_LEVEL: InjectionKey<HeadingLevel> = Symbol('heading-level')
 
+// The title of a bloc, under that of the section (`h2`), or of the content of an accordion
+// item (`h4`). From the setup of the bloc, which receives its level.
+const BLOC_TITLE_TAGS: Record<HeadingLevel, string> = { section: 'h3', accordion: 'h5' }
+export function useBlocTitleTag(): string {
+  return BLOC_TITLE_TAGS[inject(HEADING_LEVEL, 'section')]
+}
+
 // Mirrors the layout udata enforces (`check_blocs_layout`).
-const LEAF_BLOCS: Array<BlocClass> = ['TitleBloc', 'MarkdownBloc', 'LinksListBloc', 'ButtonBloc', 'ImageBloc', 'CardBloc', 'ExploreBloc', 'DatasetBloc', 'DataserviceBloc', 'ReuseBloc']
+const LEAF_BLOCS: Array<BlocClass> = ['TitleBloc', 'MarkdownBloc', 'LinksListBloc', 'ButtonBloc', 'ImageBloc', 'CardBloc', 'ExploreBloc', 'DatasetBloc', 'DataserviceBloc', 'ReuseBloc', 'VisualizationBloc']
 // The explorer is too wide for a column, a share of a row, or for an accordion.
 const COLUMN_BLOCS = LEAF_BLOCS.filter(name => name !== 'ExploreBloc')
 export const ACCEPTED_BLOCS: Record<BlocsLevel, Array<BlocClass>> = {
