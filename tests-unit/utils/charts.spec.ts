@@ -127,4 +127,8 @@ describe('aggregateOptions', () => {
     expect(aggregateOptions(t, textColumns).filter(option => !option.disabled).map(option => option.value)).toEqual(['count'])
     expect(aggregateOptions(t, []).filter(option => !option.disabled).map(option => option.value)).toEqual(['count'])
   })
+
+  it('disables no calculation while the columns are unknown', () => {
+    expect(aggregateOptions(t, null).filter(option => option.disabled)).toEqual([])
+  })
 })

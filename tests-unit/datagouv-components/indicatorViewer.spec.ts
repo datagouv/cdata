@@ -116,6 +116,25 @@ describe('IndicatorViewer', () => {
     expect(wrapper.find('h1,h2,h3,h4,h5,h6').exists()).toBe(false)
   })
 
+  it('shows the title while incomplete, loading or failed, as no heading', async () => {
+    const incomplete = mountViewer(indicatorFixture({ column: null }))
+    await settle()
+    expect(incomplete.text()).toContain('Habitants de Bretagne')
+
+    ofetchMock.mockImplementationOnce(() => new Promise(() => {}))
+    const loading = mountViewer(indicatorFixture())
+    await settle()
+    expect(loading.text()).toContain('Chargement…')
+    expect(loading.text()).toContain('Habitants de Bretagne')
+
+    ofetchMock.mockRejectedValueOnce(tabularError(502))
+    const failed = mountViewer(indicatorFixture())
+    await settle()
+    expect(failed.text()).toContain('Une erreur est survenue lors du chargement de l’indicateur.')
+    expect(failed.text()).toContain('Habitants de Bretagne')
+    expect(failed.find('h1,h2,h3,h4,h5,h6').exists()).toBe(false)
+  })
+
   it('puts a prefix unit before the value', async () => {
     ofetchMock.mockResolvedValue(aggregateResponse([{ habitants__sum: 12.5 }]))
     const wrapper = mountViewer(indicatorFixture({ unit: '≈', unit_position: 'prefix' }))
@@ -147,6 +166,13 @@ describe('IndicatorViewer', () => {
     const wrapper = mountViewer(indicatorFixture(), 'card')
     await settle()
     expect(wrapper.text()).toBe('Valeur indisponible')
+  })
+
+  it('shows no title on a card while loading', async () => {
+    ofetchMock.mockImplementationOnce(() => new Promise(() => {}))
+    const wrapper = mountViewer(indicatorFixture(), 'card')
+    await settle()
+    expect(wrapper.text()).toBe('Chargement…')
   })
 
   it('says the value is unavailable on a card for an incomplete indicator, without a request', async () => {

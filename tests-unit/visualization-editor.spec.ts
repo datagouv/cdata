@@ -2,10 +2,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Chart, ColumnDefinition, DataSeries, TranslationFunction } from '@datagouv/components-next'
+import type { Chart, ColumnDefinition, DataSeries, Indicator, TranslationFunction } from '@datagouv/components-next'
 import VisualizationEditor from '~/components/Visualizations/VisualizationEditor.vue'
 import { chooseResource, draftsFrom, newDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
+import type { VisualizationToolResult } from '~/utils/assistant'
 
 const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), warning: vi.fn() },
@@ -108,7 +109,7 @@ function draftsOn(resourceId: string): VisualizationDrafts {
 
 const passthrough = { setup: (_: unknown, { slots }: { slots: { default?: () => unknown } }) => () => slots.default?.() }
 
-async function mountEditor(drafts: VisualizationDrafts, initialVisualization?: Chart) {
+async function mountEditor(drafts: VisualizationDrafts, initialVisualization?: Chart | Indicator) {
   const wrapper = mount(VisualizationEditor, {
     props: { modelValue: drafts, initialVisualization },
     attachTo: document.body,
@@ -161,6 +162,24 @@ function chart(series: Array<Pick<DataSeries, 'resource_id'> & Partial<DataSerie
       series: series.map(serie => ({ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', column_x_name_override: null, filters: null, ...serie })),
     },
   } as unknown as Chart
+}
+
+function indicator(content: Partial<Indicator['content']>): Indicator {
+  return {
+    id: 'i1',
+    title: 'Logements',
+    description: 'En France',
+    private: false,
+    owner: { id: 'u' },
+    organization: null,
+    extras: {},
+    content: { class: 'Indicator', resource_id: 'r1', column: null, aggregate: 'count', filters: null, unit: null, unit_position: 'suffix', ...content },
+  } as unknown as Indicator
+}
+
+async function sendAssistantResult(wrapper: Editor, result: VisualizationToolResult) {
+  wrapper.getComponent({ name: 'ChatPanel' }).vm.$emit('visualization-result', result)
+  await flushPromises()
 }
 
 describe('VisualizationEditor', () => {
@@ -376,6 +395,54 @@ describe('VisualizationEditor', () => {
       y_axis: { ...opened.content.y_axis, label: '', unit_position: 'suffix' },
       series: [sumSerie, { ...countSerie, column_y: 'nom_region' }],
     })
+  })
+
+  it('saves an opened indicator unchanged when its column is missing from its profile', async () => {
+    for (const content of [{ aggregate: 'count', column: 'colonne_disparue' }, { aggregate: 'sum', column: 'colonne_disparue' }] as const) {
+      api.mockClear()
+      const opened = indicator(content)
+      const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+      await answerProfile('r1', COLUMNS)
+
+      await publish(wrapper)
+
+      expect(api).toHaveBeenCalledWith('/api/1/visualizations/i1/', expect.objectContaining({ method: 'PATCH' }))
+      expect(JSON.parse(api.mock.calls[0]![1].body).content).toEqual(opened.content)
+      wrapper.unmount()
+    }
+  })
+
+  it('warns that an update_chart result was not applied while the page shows an indicator', async () => {
+    const drafts = draftsOn('r1')
+    drafts.class = 'Indicator'
+    const wrapper = await mountEditor(drafts)
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'update', patch: { title: 'Autre', content: { class: 'Chart' } } })
+
+    expect(drafts.indicator.title).toBe('Mon indicateur')
+    expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : la visualisation affichée n’est pas un graphique.')
+  })
+
+  it('warns that a result for another resource was not applied', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    const created = { title: 'Autre', description: '', content: { class: 'Indicator', resource_id: 'r2', column: null, aggregate: 'count', filters: null, unit: null, unit_position: 'suffix' } } as const
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'create', visualization: created, value: null })
+
+    expect(drafts.class).toBe('Chart')
+    expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.')
+  })
+
+  it('applies an assistant result for the resource shown without warning', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    const created = { title: 'Total', description: '', content: { class: 'Indicator', resource_id: 'r1', column: null, aggregate: 'count', filters: null, unit: null, unit_position: 'suffix' } } as const
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'create', visualization: created, value: null })
+
+    expect(drafts.class).toBe('Indicator')
+    expect(mocks.toast.warning).not.toHaveBeenCalled()
   })
 
   it('shows the stored X and Y columns that the profile lacks', async () => {

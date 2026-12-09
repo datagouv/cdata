@@ -13,6 +13,8 @@ export type VisualizationDrafts = {
   indicator: IndicatorForm
   // The columns of the chosen resource may arrive after a round trip through Indicator: only these series lose those it lacks.
   movedSeries: Array<DataSeriesForm>
+  // Like movedSeries for the indicator: a stored indicator keeps a column its profile lacks, its preview says so.
+  indicatorColumnToCheck: boolean
   // What the first series became on the way to Indicator: unless the user changes it, the way back leaves that series alone.
   indicatorFromChart: IndicatorCalculation | null
 }
@@ -64,6 +66,7 @@ export function newDrafts(owned: OwnedWithId, t: TranslationFunction): Visualiza
       extras: {},
     },
     movedSeries: [],
+    indicatorColumnToCheck: false,
     indicatorFromChart: null,
   }
 }
@@ -123,6 +126,7 @@ export function chooseResource(drafts: VisualizationDrafts, id: string) {
     drafts.movedSeries = drafts.chart.series.filter(serie => serie.resource_id === used)
     for (const serie of drafts.movedSeries) serie.resource_id = id
   }
+  if (id && id !== drafts.resourceId) drafts.indicatorColumnToCheck = true
   drafts.resourceId = id
   drafts.indicator.resource_id = id
   ensureDefaultSeries(drafts)
@@ -170,6 +174,8 @@ function ensureColumnX(chart: ChartForm, columns: Array<ColumnDefinition>) {
 function fillEmptySeriesColumnY(chart: ChartForm, resourceId: string, columns: Array<ColumnDefinition>) {
   for (const serie of chart.series) {
     if (serie.column_y !== '' || serie.resource_id !== resourceId) continue
+    // A sum, average, minimum or maximum needs the user's column: counting X instead would change the calculation.
+    if (serie.aggregate_y && serie.aggregate_y !== 'count') continue
     if (chart.x_axis.column_x) {
       serie.column_y = chart.x_axis.column_x
       serie.aggregate_y = 'count'
@@ -206,10 +212,11 @@ export function fitDraftToColumns(drafts: VisualizationDrafts, columns: Array<Co
   if (drafts.class === 'Chart') {
     fitChartToColumns(drafts, columns)
   }
-  else {
+  else if (drafts.indicatorColumnToCheck) {
     const untouched = isIndicatorFromChart(drafts)
     drafts.indicator.column = keepIndicatorColumn(drafts.indicator.column, drafts.indicator.aggregate, columns)
     if (untouched) drafts.indicatorFromChart = indicatorCalculation(drafts.indicator)
+    drafts.indicatorColumnToCheck = false
   }
 }
 
@@ -260,6 +267,7 @@ export function switchClass(drafts: VisualizationDrafts, to: VisualizationClass,
   if (to === 'Indicator') {
     chartToIndicator(drafts, t)
     drafts.indicatorFromChart = indicatorCalculation(drafts.indicator)
+    drafts.indicatorColumnToCheck = true
   }
   else {
     indicatorToChart(drafts, t)
@@ -289,17 +297,19 @@ function applyChartChanges(chart: ChartForm, changes: ChartChanges) {
   }
 }
 
+export type AssistantResultOutcome = 'applied' | 'not-a-chart' | 'other-resource'
+
 // A result of the other class switches the type, saved or not; the draft left keeps its settings.
-export function applyAssistantResult(drafts: VisualizationDrafts, result: VisualizationToolResult): boolean {
+export function applyAssistantResult(drafts: VisualizationDrafts, result: VisualizationToolResult): AssistantResultOutcome {
   if (result.kind === 'update') {
-    if (drafts.class !== 'Chart') return false
+    if (drafts.class !== 'Chart') return 'not-a-chart'
     applyChartChanges(drafts.chart, result.patch)
-    return true
+    return 'applied'
   }
   const { visualization } = result
   const resourceId = isChart(visualization) ? visualization.content.series[0]?.resource_id : visualization.content.resource_id
   // The resource changed while the assistant was answering: the result reads another one.
-  if (resourceId !== drafts.resourceId) return false
+  if (resourceId !== drafts.resourceId) return 'other-resource'
   const current = activeForm(drafts)
   if (isChart(visualization)) {
     Object.assign(drafts.chart, chartDraftToForm(visualization))
@@ -307,11 +317,12 @@ export function applyAssistantResult(drafts: VisualizationDrafts, result: Visual
   }
   else {
     drafts.indicator = { ...drafts.indicator, ...indicatorDraftToForm(visualization) }
+    drafts.indicatorColumnToCheck = false
   }
   drafts.indicatorFromChart = null
   if (visualization.content.class !== drafts.class) {
     drafts.class = visualization.content.class
     copyVisualizationFields(current, activeForm(drafts))
   }
-  return true
+  return 'applied'
 }

@@ -23,8 +23,9 @@ export function calculationNeedsColumn(calculation: SerieCalculation): boolean {
   return calculation === 'none' || aggregateNeedsColumn(calculation)
 }
 
-export function aggregateOptions(t: TranslationFunction, columns: Array<ColumnDefinition>): Array<{ value: TabularAggregateType, label: string, disabled: boolean }> {
-  const noNumberColumn = !columns.some(column => column.type === 'number')
+// null columns are unknown (profile pending or failed): nothing is disabled on a guess.
+export function aggregateOptions(t: TranslationFunction, columns: Array<ColumnDefinition> | null): Array<{ value: TabularAggregateType, label: string, disabled: boolean }> {
+  const noNumberColumn = columns !== null && !columns.some(column => column.type === 'number')
   const labels: Record<TabularAggregateType, string> = {
     count: t('Compter les lignes'),
     sum: t('Somme'),

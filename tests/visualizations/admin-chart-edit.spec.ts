@@ -40,7 +40,7 @@ test('the edit page of an unknown visualization type says it cannot be edited, n
 
     const unsupported = page.getByTestId('visualization-unsupported')
     await expect(unsupported.getByText('Ce type de visualisation ne peut pas encore être modifié')).toBeVisible()
-    await expect(unsupported).toContainText('Les visualisations « Map » ne s’éditent pas encore ici.')
+    await expect(unsupported).toContainText('Type non pris en charge (Map)')
     await expect(unsupported.getByRole('link', { name: 'Retour aux visualisations' })).toHaveAttribute('href', '/admin/site/visualizations')
     await expect(page.getByLabel('Titre')).toHaveCount(0)
   }

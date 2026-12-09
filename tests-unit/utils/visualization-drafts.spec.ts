@@ -68,10 +68,10 @@ function storedChart(series: Chart['content']['series']): Chart {
   } as unknown as Chart
 }
 
-function storedIndicator(): Indicator {
+function storedIndicator(content: Partial<Indicator['content']> = {}): Indicator {
   return {
     ...stored,
-    content: { class: 'Indicator', resource_id: 'r1', column: null, aggregate: 'count', filters: null, unit: null, unit_position: null },
+    content: { class: 'Indicator', resource_id: 'r1', column: null, aggregate: 'count', filters: null, unit: null, unit_position: null, ...content },
   } as unknown as Indicator
 }
 
@@ -151,7 +151,7 @@ describe('switchClass', () => {
     switchClass(drafts, 'Indicator', null, t)
     fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS)
     switchClass(drafts, 'Chart', OTHER_RESOURCE_COLUMNS, t)
-    expect(drafts.chart.series.map(({ column_y }) => column_y)).toEqual(['nom_region', 'nom_region'])
+    expect(drafts.chart.series.map(({ aggregate_y, column_y }) => [aggregate_y, column_y])).toEqual([['count', 'nom_region'], ['sum', '']])
     expect(drafts.chart.series.map(({ resource_id }) => resource_id)).toEqual(['r3', 'r3'])
   })
 
@@ -235,6 +235,12 @@ describe('switchClass', () => {
     expect(draftForApi(drafts)).toEqual(before)
   })
 
+  it('keeps the calculation of an incomplete indicator turned into a chart, its column left to choose', () => {
+    const drafts = indicatorDrafts({ aggregate: 'sum', column: null })
+    switchClass(drafts, 'Chart', COLUMNS, t)
+    expect(drafts.chart.series[0]).toMatchObject({ aggregate_y: 'sum', column_y: '' })
+  })
+
   it('switches back and forth on a saved chart, which finds its stored content again', () => {
     const drafts = draftsFrom(storedChart([{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: 'r1', filters: bretagne, column_x_name_override: null }]), t)
     const before = draftForApi(drafts)
@@ -313,10 +319,39 @@ describe('fitDraftToColumns', () => {
     expect(drafts.chart.series[0]).toMatchObject({ aggregate_y: 'count', column_y: drafts.chart.x_axis.column_x })
   })
 
-  it('gives a Y column to every series of the resource that has none, never to those of another resource', () => {
-    const drafts = chartDrafts([serie({ column_y: '' }), serie({ column_y: '', aggregate_y: null }), serie({ column_y: '', resource_id: 'r2' })])
+  it('gives a Y column to every count or raw series of the resource that has none, never to those of another resource', () => {
+    const drafts = chartDrafts([serie({ column_y: '', aggregate_y: 'count' }), serie({ column_y: '', aggregate_y: null }), serie({ column_y: '', aggregate_y: null, resource_id: 'r2' })])
     fitDraftToColumns(drafts, COLUMNS)
     expect(drafts.chart.series.map(({ column_y }) => column_y)).toEqual(['nom_region', 'nom_region', ''])
+  })
+
+  it('leaves a sum, average, minimum or maximum series without column for the user to choose it', () => {
+    const drafts = chartDrafts([serie({ column_y: '', aggregate_y: 'sum' }), serie({ column_y: '', aggregate_y: 'avg' }), serie({ column_y: '', aggregate_y: 'min' }), serie({ column_y: '', aggregate_y: 'max' })])
+    fitDraftToColumns(drafts, COLUMNS)
+    expect(drafts.chart.series.map(({ aggregate_y, column_y }) => [aggregate_y, column_y])).toEqual([['sum', ''], ['avg', ''], ['min', ''], ['max', '']])
+  })
+
+  it('keeps the column of an opened indicator that its profile lacks or that does not suit its calculation', () => {
+    for (const content of [{ aggregate: 'sum', column: 'colonne_absente' }, { aggregate: 'avg', column: 'nom_region' }, { aggregate: 'count', column: 'colonne_absente' }] as const) {
+      const drafts = draftsFrom(storedIndicator(content), t)
+      fitDraftToColumns(drafts, COLUMNS)
+      expect(draftForApi(drafts).content).toMatchObject(content)
+    }
+  })
+
+  it('drops the indicator column that a resource the user chose lacks, even chosen again before its columns arrive', () => {
+    const drafts = draftsFrom(storedIndicator({ aggregate: 'sum', column: 'Nombre de logements' }), t)
+    chooseResource(drafts, 'r3')
+    chooseResource(drafts, 'r3')
+    fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS)
+    expect(drafts.indicator.column).toBeNull()
+  })
+
+  it('keeps the indicator column when the resource chosen is the one already used', () => {
+    const drafts = draftsFrom(storedIndicator({ aggregate: 'sum', column: 'colonne_absente' }), t)
+    chooseResource(drafts, 'r1')
+    fitDraftToColumns(drafts, COLUMNS)
+    expect(drafts.indicator.column).toBe('colonne_absente')
   })
 
   it('keeps the draft as it is while the columns are unknown', () => {
@@ -472,7 +507,7 @@ describe('applyAssistantResult', () => {
   it('switches to indicator when the assistant creates one, and keeps the chart', () => {
     const drafts = chartDrafts([serie()])
     const chartBefore = structuredClone(drafts.chart)
-    expect(applyAssistantResult(drafts, create(createdIndicator))).toBe(true)
+    expect(applyAssistantResult(drafts, create(createdIndicator))).toBe('applied')
     expect(drafts.class).toBe('Indicator')
     expect(drafts.indicator).toMatchObject({ title: 'Logements au total', column: 'Nombre de logements', aggregate: 'sum', unit: 'logements', private: false, owned: { organization: null, owner: 'u' } })
     expect(drafts.indicator.filters).toEqual(bretagne)
@@ -483,7 +518,7 @@ describe('applyAssistantResult', () => {
   it('switches to chart when the assistant creates one, and keeps the indicator', () => {
     const drafts = indicatorDrafts({ title: 'Mon chiffre' })
     const indicatorBefore = structuredClone(drafts.indicator)
-    expect(applyAssistantResult(drafts, create(createdChart))).toBe(true)
+    expect(applyAssistantResult(drafts, create(createdChart))).toBe('applied')
     expect(drafts.class).toBe('Chart')
     expect(drafts.chart.title).toBe('New')
     expect(drafts.chart.series[0]!.column_y).toBe('amount')
@@ -492,9 +527,9 @@ describe('applyAssistantResult', () => {
 
   it('switches the type of a saved visualization both ways, keeping its producer and privacy', () => {
     const drafts = draftsFrom(storedIndicator(), t)
-    expect(applyAssistantResult(drafts, create(createdChart))).toBe(true)
+    expect(applyAssistantResult(drafts, create(createdChart))).toBe('applied')
     expect(draftForApi(drafts)).toMatchObject({ organization: 'o', private: true, title: 'New', content: { class: 'Chart' } })
-    expect(applyAssistantResult(drafts, create(createdIndicator))).toBe(true)
+    expect(applyAssistantResult(drafts, create(createdIndicator))).toBe('applied')
     expect(draftForApi(drafts)).toMatchObject({ organization: 'o', private: true, title: 'Logements au total', content: { class: 'Indicator', aggregate: 'sum' } })
   })
 
@@ -523,7 +558,7 @@ describe('applyAssistantResult', () => {
       const drafts = chartDrafts([serie()])
       drafts.resourceId = 'r2'
       const before = structuredClone(drafts)
-      expect(applyAssistantResult(drafts, create(visualization))).toBe(false)
+      expect(applyAssistantResult(drafts, create(visualization))).toBe('other-resource')
       expect(drafts).toEqual(before)
     }
   })
@@ -531,14 +566,14 @@ describe('applyAssistantResult', () => {
   it('ignores update_chart on an indicator', () => {
     const drafts = indicatorDrafts()
     const before = structuredClone(drafts)
-    expect(applyAssistantResult(drafts, update({ title: 'T' }))).toBe(false)
+    expect(applyAssistantResult(drafts, update({ title: 'T' }))).toBe('not-a-chart')
     expect(drafts).toEqual(before)
   })
 
   it('patches only the given fields on update, its type applying to every series', () => {
     const drafts = chartDrafts([serie(), serie({ column_y: 'nom_region', aggregate_y: 'count' })])
     Object.assign(drafts.chart.y_axis, { label: 'old label', min: 1, max: 9, unit: 'kg', unit_position: 'prefix' })
-    expect(applyAssistantResult(drafts, update({ title: 'Patched', content: { type: 'histogram', y_axis: { unit: '%', max: null } } }))).toBe(true)
+    expect(applyAssistantResult(drafts, update({ title: 'Patched', content: { type: 'histogram', y_axis: { unit: '%', max: null } } }))).toBe('applied')
     expect(drafts.chart.title).toBe('Patched')
     expect(drafts.chart.description).toBe('Par région')
     expect(drafts.chart.y_axis).toEqual({ label: 'old label', min: 1, max: null, unit: '%', unit_position: 'prefix' })

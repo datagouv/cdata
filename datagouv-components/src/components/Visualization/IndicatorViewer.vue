@@ -72,13 +72,13 @@
       >
         {{ noValueMessage }}
       </p>
-      <p
-        v-if="!isCard"
-        class="m-0 text-new-gray-medium"
-      >
-        {{ indicator.title }}
-      </p>
     </div>
+    <p
+      v-if="!isCard"
+      class="m-0 text-new-gray-medium"
+    >
+      {{ indicator.title }}
+    </p>
   </div>
 </template>
 

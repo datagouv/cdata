@@ -1,4 +1,4 @@
-import { humanJoin, isRecord, useTranslation } from '@datagouv/components-next'
+import { humanJoin, indicatorValueParts, isIndicator, isRecord, UNIT_SEPARATOR, useTranslation } from '@datagouv/components-next'
 import type { TranslationFunction } from '@datagouv/components-next'
 import { capitalizeFirstLetter } from '~/utils/helpers'
 import { displayedToolCalls, nonBlankTexts, queryRowCount, toolCalls, type ToolCall } from './toolCalls'
@@ -93,9 +93,9 @@ export function useMessageDisplay() {
     const errors = toolErrors(part.output)
     if (errors) return errors
     const result = visualizationToolResult(part)
-    return result?.kind === 'create' && result.value !== null
-      ? t('Indicateur créé : {value}', { value: result.value.toLocaleString(locale) })
-      : t('Indicateur créé')
+    if (result?.kind !== 'create' || result.value === null || !isIndicator(result.visualization)) return t('Indicateur créé')
+    const { unit, unit_position } = result.visualization.content
+    return t('Indicateur créé : {value}', { value: indicatorValueParts(result.value, locale, unit, unit_position).join(UNIT_SEPARATOR) })
   }
 
   function buildUpdateSummary(part: Record<string, unknown>): string | null {
