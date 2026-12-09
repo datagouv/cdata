@@ -13,8 +13,8 @@ export type VisualizationDrafts = {
   indicator: IndicatorForm
   // The columns of the chosen resource may arrive after a round trip through Indicator: only these series lose those it lacks.
   movedSeries: Array<DataSeriesForm>
-  // Like movedSeries for the indicator: a stored indicator keeps a column its profile lacks, its preview says so.
-  indicatorColumnToCheck: boolean
+  // Like movedSeries for the indicator: a stored indicator keeps a column its profile lacks, its preview says so; null checks it on the next columns.
+  indicatorColumnCheckedOn: string | null
   // What the first series became on the way to Indicator: unless the user changes it, the way back leaves that series alone.
   indicatorFromChart: IndicatorCalculation | null
 }
@@ -66,7 +66,7 @@ export function newDrafts(owned: OwnedWithId, t: TranslationFunction): Visualiza
       extras: {},
     },
     movedSeries: [],
-    indicatorColumnToCheck: false,
+    indicatorColumnCheckedOn: null,
     indicatorFromChart: null,
   }
 }
@@ -92,6 +92,7 @@ export function draftsFrom(visualization: Chart | Indicator, t: TranslationFunct
     drafts.resourceId = visualization.content.resource_id
     copyVisualizationFields(drafts.indicator, drafts.chart)
   }
+  drafts.indicatorColumnCheckedOn = drafts.resourceId
   return drafts
 }
 
@@ -126,7 +127,6 @@ export function chooseResource(drafts: VisualizationDrafts, id: string) {
     drafts.movedSeries = drafts.chart.series.filter(serie => serie.resource_id === used)
     for (const serie of drafts.movedSeries) serie.resource_id = id
   }
-  if (id && id !== drafts.resourceId) drafts.indicatorColumnToCheck = true
   drafts.resourceId = id
   drafts.indicator.resource_id = id
   ensureDefaultSeries(drafts)
@@ -212,11 +212,11 @@ export function fitDraftToColumns(drafts: VisualizationDrafts, columns: Array<Co
   if (drafts.class === 'Chart') {
     fitChartToColumns(drafts, columns)
   }
-  else if (drafts.indicatorColumnToCheck) {
+  else if (drafts.indicatorColumnCheckedOn !== drafts.resourceId) {
     const untouched = isIndicatorFromChart(drafts)
     drafts.indicator.column = keepIndicatorColumn(drafts.indicator.column, drafts.indicator.aggregate, columns)
     if (untouched) drafts.indicatorFromChart = indicatorCalculation(drafts.indicator)
-    drafts.indicatorColumnToCheck = false
+    drafts.indicatorColumnCheckedOn = drafts.resourceId
   }
 }
 
@@ -267,7 +267,7 @@ export function switchClass(drafts: VisualizationDrafts, to: VisualizationClass,
   if (to === 'Indicator') {
     chartToIndicator(drafts, t)
     drafts.indicatorFromChart = indicatorCalculation(drafts.indicator)
-    drafts.indicatorColumnToCheck = true
+    drafts.indicatorColumnCheckedOn = null
   }
   else {
     indicatorToChart(drafts, t)
@@ -317,7 +317,7 @@ export function applyAssistantResult(drafts: VisualizationDrafts, result: Visual
   }
   else {
     drafts.indicator = { ...drafts.indicator, ...indicatorDraftToForm(visualization) }
-    drafts.indicatorColumnToCheck = false
+    drafts.indicatorColumnCheckedOn = drafts.resourceId
   }
   drafts.indicatorFromChart = null
   if (visualization.content.class !== drafts.class) {

@@ -65,7 +65,7 @@
               v-if="missingFieldsWarning"
               type="danger"
               role="alert"
-              :title="missingFields.some(field => field.key !== 'column') ? $t('Titre et description obligatoires pour publier') : undefined"
+              :title="missingFields.some(field => field.key === 'title' || field.key === 'description') ? $t('Titre et description obligatoires pour publier') : undefined"
             >
               {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
               <template #button>
@@ -100,8 +100,14 @@
                   :title="$t('Aucun graphique créé')"
                   :description="assistantEnabled ? $t('Utilisez l’assistant ou l’édition manuelle pour créer votre première visualisation.') : $t('Configurez votre première visualisation dans l’édition manuelle.')"
                 />
+                <p
+                  v-else-if="chartLacksColumnY"
+                  class="m-0 px-4 py-8 text-center text-gray-medium"
+                >
+                  {{ $t('Choisissez une colonne Y pour afficher le graphique.') }}
+                </p>
               </template>
-              <div v-if="drafts.class === 'Indicator' || hasChart">
+              <div v-if="drafts.class === 'Indicator' || (hasChart && !chartLacksColumnY)">
                 <ClientOnly>
                   <VisualizationViewer
                     ref="viewer"
@@ -291,9 +297,11 @@
 
                     <ChartFields
                       v-if="drafts.class === 'Chart'"
+                      ref="chartFields"
                       v-model="drafts.chart"
                       :profiles="profiles"
                       :columns="columns"
+                      :column-y-error="getFirstError('series') ?? undefined"
                     />
                     <IndicatorFields
                       v-else
@@ -346,6 +354,7 @@ import VisualizationFilters from './VisualizationFilters.vue'
 import VisualizationSourceBand from './VisualizationSourceBand.vue'
 import VisualizationTypeChooser from './VisualizationTypeChooser.vue'
 import { required, ruleIf, useForm } from '~/composables/useForm'
+import { serieLacksColumnY } from '~/utils/charts'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
 import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
@@ -411,6 +420,7 @@ const tabs = computed(() => [
 const selectedTab = ref<EditorTab>(props.initialVisualization || !assistantEnabled ? 'manual' : 'assistant')
 
 const hasChart = computed(() => isChartShowable(drafts.value.chart))
+const chartLacksColumnY = computed(() => drafts.value.class === 'Chart' && drafts.value.chart.series.some(serieLacksColumnY))
 // An indicator always previews: its missing column is a field error, named by the publish warning.
 const hasVisualization = computed(() => drafts.value.class === 'Indicator' || hasChart.value)
 // A chart created through the API may have them; the assistant gives every series one type and one filter.
@@ -446,15 +456,19 @@ const { touch, isTouched, getFirstError, validate } = useForm<ChartForm | Indica
   title: [required()],
   description: [required()],
   column: [ruleIf(indicatorNeedsColumn, required(t('Choisissez une colonne pour ce calcul.')))],
+  series: [() => chartLacksColumnY.value ? t('Choisissez une colonne pour ce calcul.') : null],
 })
 const titleInput = useTemplateRef('titleInput')
 const descriptionInput = useTemplateRef('descriptionInput')
 const indicatorFields = useTemplateRef('indicatorFields')
-type RequiredField = { key: 'title' | 'description' | 'column', label: string, focus: () => void }
+const chartFields = useTemplateRef('chartFields')
+type RequiredField = { key: 'title' | 'description' | 'column' | 'series', label: string, focus: () => void }
 const requiredFields = computed<Array<RequiredField>>(() => [
   { key: 'title', label: t('Titre'), focus: () => titleInput.value?.focus() },
   { key: 'description', label: t('Description'), focus: () => descriptionInput.value?.focus() },
-  ...(drafts.value.class === 'Indicator' ? [{ key: 'column' as const, label: t('Colonne'), focus: () => indicatorFields.value?.focusColumn() }] : []),
+  drafts.value.class === 'Indicator'
+    ? { key: 'column' as const, label: t('Colonne'), focus: () => indicatorFields.value?.focusColumn() }
+    : { key: 'series' as const, label: t('Colonne Y'), focus: () => chartFields.value?.focusColumnY() },
 ])
 const missingFields = computed(() => requiredFields.value.filter(field => getFirstError(field.key)))
 // The publish warning only follows a refused save, not the inline errors of a blurred field.
@@ -473,12 +487,12 @@ const publishBlockedBy = computed(() => {
   return emptyStateId
 })
 // Cleared on the values, not on the errors: touch() empties a field's errors while it revalidates.
-watch(() => [requiredFields.value.map(field => (form.value as Record<string, unknown>)[field.key]), indicatorNeedsColumn.value], async () => {
+watch(() => [requiredFields.value.map(field => (form.value as Record<string, unknown>)[field.key]), indicatorNeedsColumn.value, chartLacksColumnY.value], async () => {
   if (saveBlocked.value && await validate()) saveBlocked.value = false
 })
 
-for (const field of ['title', 'description', 'column'] as const) {
-  watch(() => [(form.value as Record<string, unknown>)[field], indicatorNeedsColumn.value], () => {
+for (const field of ['title', 'description', 'column', 'series'] as const) {
+  watch(() => [(form.value as Record<string, unknown>)[field], indicatorNeedsColumn.value, chartLacksColumnY.value], () => {
     if (isTouched(field)) touch(field)
   })
 }

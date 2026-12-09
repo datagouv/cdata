@@ -347,6 +347,17 @@ describe('fitDraftToColumns', () => {
     expect(drafts.indicator.column).toBeNull()
   })
 
+  it('keeps the column of an opened indicator when its resource is chosen again before the columns of another arrive', () => {
+    const drafts = draftsFrom(storedIndicator({ aggregate: 'sum', column: 'colonne_absente' }), t)
+    chooseResource(drafts, 'r2')
+    chooseResource(drafts, 'r1')
+    fitDraftToColumns(drafts, COLUMNS)
+    expect(drafts.indicator.column).toBe('colonne_absente')
+    chooseResource(drafts, 'r2')
+    fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS)
+    expect(drafts.indicator.column).toBeNull()
+  })
+
   it('keeps the indicator column when the resource chosen is the one already used', () => {
     const drafts = draftsFrom(storedIndicator({ aggregate: 'sum', column: 'colonne_absente' }), t)
     chooseResource(drafts, 'r1')

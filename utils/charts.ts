@@ -23,6 +23,10 @@ export function calculationNeedsColumn(calculation: SerieCalculation): boolean {
   return calculation === 'none' || aggregateNeedsColumn(calculation)
 }
 
+export function serieLacksColumnY(serie: Pick<DataSeriesForm, 'aggregate_y' | 'column_y'>): boolean {
+  return !serie.column_y && calculationNeedsColumn(getSerieCalculation(serie))
+}
+
 // null columns are unknown (profile pending or failed): nothing is disabled on a guess.
 export function aggregateOptions(t: TranslationFunction, columns: Array<ColumnDefinition> | null): Array<{ value: TabularAggregateType, label: string, disabled: boolean }> {
   const noNumberColumn = columns !== null && !columns.some(column => column.type === 'number')
