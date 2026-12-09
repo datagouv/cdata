@@ -1,7 +1,8 @@
 import { RiBarChartBoxLine, RiNumbersLine } from '@remixicon/vue'
 import type { Component } from 'vue'
 import type { TranslationFunction } from '../composables/useTranslation'
-import type { Chart, Indicator, UnitPosition, VisualizationClass } from '../types/visualizations'
+import type { Owned, OwnedWithId } from '../types/owned'
+import type { Chart, GenericFilter, Indicator, UnitPosition, VisualizationClass } from '../types/visualizations'
 
 type WithContent = { content: { class: string } }
 
@@ -41,6 +42,15 @@ export function visualizationTypeLabel(visualization: WithContent, t: Translatio
   const visualizationClass = visualization.content.class
   const option = visualizationTypeOptions(t).find(({ class: optionClass }) => optionClass === visualizationClass)
   return option?.label ?? t('Type non pris en charge ({class})', { class: visualizationClass })
+}
+
+export function toOwnedForm(owned: Owned): OwnedWithId {
+  return owned.organization ? { organization: owned.organization.id, owner: null } : { owner: owned.owner.id, organization: null }
+}
+
+// structuredClone throws on the reactive proxies the forms are wrapped in.
+export function copyFilter(filter: GenericFilter | null): GenericFilter | null {
+  return filter ? JSON.parse(JSON.stringify(filter)) as GenericFilter : null
 }
 
 export function normalizeUnit(unit: string | null): string | null {

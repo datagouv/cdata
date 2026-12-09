@@ -1,7 +1,7 @@
 import { RiBarChartBoxLine, RiNumbersLine } from '@remixicon/vue'
 import { describe, expect, it } from 'vitest'
-import { isChart, isIndicator, normalizeUnit, unitParts, visualizationTypeIcon, visualizationTypeLabel, visualizationTypeOptions } from '~/datagouv-components/src/functions/visualizations'
-import type { Visualization } from '~/datagouv-components/src/types/visualizations'
+import { copyFilter, isChart, isIndicator, normalizeUnit, toOwnedForm, unitParts, visualizationTypeIcon, visualizationTypeLabel, visualizationTypeOptions } from '~/datagouv-components/src/functions/visualizations'
+import type { GenericFilter, Visualization } from '~/datagouv-components/src/types/visualizations'
 
 const t = (key: string, options?: Record<string, string | number> | number) =>
   typeof options === 'object' ? key.replace(/\{(\w+)\}/g, (_, name: string) => String(options[name])) : key
@@ -85,5 +85,28 @@ describe('unitParts', () => {
   it('gives the value alone without a unit, a blank one included', () => {
     expect(unitParts('3', null, 'prefix')).toEqual(['3'])
     expect(unitParts('3', ' ', 'suffix')).toEqual(['3'])
+  })
+})
+
+describe('toOwnedForm', () => {
+  it('names the organization by its id, without owner', () => {
+    expect(toOwnedForm({ organization: { id: 'o' }, owner: null } as unknown as Parameters<typeof toOwnedForm>[0])).toEqual({ organization: 'o', owner: null })
+  })
+
+  it('names the owner by its id without organization', () => {
+    expect(toOwnedForm({ organization: null, owner: { id: 'u' } } as unknown as Parameters<typeof toOwnedForm>[0])).toEqual({ organization: null, owner: 'u' })
+  })
+})
+
+describe('copyFilter', () => {
+  it('copies a nested filter deeply', () => {
+    const filter: GenericFilter = { _cls: 'AndFilters', filters: [{ _cls: 'Filter', column: 'c', condition: 'exact', value: 'v' }] }
+    const copy = copyFilter(filter)
+    expect(copy).toEqual(filter)
+    expect((copy as typeof filter).filters[0]).not.toBe(filter.filters[0])
+  })
+
+  it('keeps no filter as null', () => {
+    expect(copyFilter(null)).toBeNull()
   })
 })

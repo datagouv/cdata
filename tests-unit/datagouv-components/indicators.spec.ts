@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fetchIndicatorValue,
   indicatorDataKey,
+  indicatorDraftToForm,
   indicatorValueParts,
   isIndicatorComplete,
   toIndicatorApi,
@@ -202,6 +203,15 @@ describe('toIndicatorApi / toIndicatorForm', () => {
   it('copies the filter, so editing the form leaves the indicator alone', () => {
     const indicator = indicatorFixture()
     expect(toIndicatorForm(indicator).filters).not.toBe(indicator.content.filters)
+  })
+})
+
+describe('indicatorDraftToForm', () => {
+  it('reads the form fields of an indicator from the assistant, its own copy of the filter and no unknown key', () => {
+    const content = { class: 'Indicator', resource_id: 'r', column: 'x', aggregate: 'sum', filters: bretagne, unit: null, unit_position: null, extra: 'ignored' } as IndicatorContent
+    const form = indicatorDraftToForm({ title: 'T', description: 'D', content })
+    expect(form).toEqual({ title: 'T', description: 'D', resource_id: 'r', column: 'x', aggregate: 'sum', filters: bretagne, unit: '', unit_position: 'suffix' })
+    expect(form.filters).not.toBe(bretagne)
   })
 })
 

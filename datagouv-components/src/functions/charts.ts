@@ -1,10 +1,10 @@
-import type { Chart, ChartForm, ChartForApi, DataSeries, GenericFilter, ColumnDefinition, YAxis } from '../types/visualizations'
+import type { Chart, ChartForm, ChartForApi, DataSeries, ColumnDefinition, YAxis } from '../types/visualizations'
 import type { ColumnType, TabularProfile } from '../components/TabularExplorer/types'
 import type { TranslationFunction } from '../composables/useTranslation'
 import { CHART_PAGE_SIZE } from './chartData'
 import { resolveColumnType } from './tabular'
 import { TABULAR_ROW_ID_COLUMN } from './tabularApi'
-import { normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualizations'
+import { copyFilter, normalizeUnit, toOwnedForm, UNIT_SEPARATOR, unitParts } from './visualizations'
 
 // Size of the saved chart image: twice the 224×160 media box of VisualizationCard (ObjectCard
 // media-size="xl"), which the API brings back within 250px. Fixed, so the preview size
@@ -35,8 +35,6 @@ export function hasMixedSeries(chart: { series: Array<Pick<DataSeries, 'type' | 
 export function chartDraftToForm(draft: ChartDraft) {
   const content = draft.content
   const yAxis = content.y_axis
-  const seriesFilter: GenericFilter | null = content.series[0]?.filters ?? null
-
   return {
     title: draft.title,
     description: draft.description,
@@ -65,7 +63,7 @@ export function chartDraftToForm(draft: ChartDraft) {
       filters: serie.filters ?? null,
     })),
     chart_type: content.series[0]?.type ?? null,
-    filter: seriesFilter ? JSON.parse(JSON.stringify(seriesFilter)) as GenericFilter : null,
+    filter: copyFilter(content.series[0]?.filters ?? null),
   } satisfies Omit<ChartForm, 'private' | 'owned' | 'extras'>
 }
 
@@ -73,7 +71,7 @@ export function toChartForm(chart: Chart) {
   return {
     ...chartDraftToForm(chart),
     private: chart.private,
-    owned: chart.organization ? { organization: chart.organization.id, owner: null } : { owner: chart.owner.id, organization: null },
+    owned: toOwnedForm(chart),
     extras: chart.extras,
   } satisfies ChartForm
 }

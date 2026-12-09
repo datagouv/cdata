@@ -1,0 +1,293 @@
+import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, indicatorDraftToForm, isChart, toChartApi, toChartForm, toIndicatorApi, toIndicatorForm, toOwnedForm } from '@datagouv/components-next'
+import type { Chart, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
+import type { ChartChanges, VisualizationToolResult } from '~/utils/assistant'
+import { keepIndicatorColumn } from '~/utils/indicators'
+
+const DEFAULT_LIMIT_WITHOUT_FITTING_COLUMN = 10
+
+export type VisualizationDrafts = {
+  class: VisualizationClass
+  resourceId: string
+  chart: ChartForm
+  indicator: IndicatorForm
+  // The columns of the chosen resource may arrive after a round trip through Indicator: only these series lose those it lacks.
+  movedSeries: Array<DataSeriesForm>
+  // What the first series became on the way to Indicator: unless the user changes it, the way back leaves that series alone.
+  indicatorFromChart: IndicatorCalculation | null
+}
+
+type IndicatorCalculation = Pick<IndicatorForm, 'aggregate' | 'column'>
+
+function defaultTitle(visualizationClass: VisualizationClass, t: TranslationFunction): string {
+  return visualizationClass === 'Chart' ? t('Mon graphique') : t('Mon indicateur')
+}
+
+export function newDrafts(owned: OwnedWithId, t: TranslationFunction): VisualizationDrafts {
+  return {
+    class: 'Chart',
+    resourceId: '',
+    chart: {
+      owned: { ...owned },
+      title: defaultTitle('Chart', t),
+      description: '',
+      private: false,
+      x_axis: {
+        column_x: '',
+        type: 'discrete',
+        limit: null,
+        sort_combined: '',
+      },
+      y_axis: {
+        label: '',
+        min: null,
+        max: null,
+        unit: '',
+        unit_position: 'suffix',
+      },
+      filter: null,
+      chart_type: 'histogram',
+      series: [],
+      extras: {},
+    },
+    indicator: {
+      owned: { ...owned },
+      title: defaultTitle('Indicator', t),
+      description: '',
+      private: false,
+      resource_id: '',
+      column: null,
+      aggregate: 'count',
+      filters: null,
+      unit: '',
+      unit_position: 'suffix',
+      extras: {},
+    },
+    movedSeries: [],
+    indicatorFromChart: null,
+  }
+}
+
+// Producer, privacy and extras belong to the visualization, whatever its type.
+function copyVisualizationFields(from: ChartForm | IndicatorForm, to: ChartForm | IndicatorForm) {
+  to.owned = { ...from.owned }
+  to.private = from.private
+  to.extras = { ...from.extras }
+}
+
+export function draftsFrom(visualization: Chart | Indicator, t: TranslationFunction): VisualizationDrafts {
+  const drafts = newDrafts(toOwnedForm(visualization), t)
+  if (isChart(visualization)) {
+    drafts.chart = toChartForm(visualization)
+    drafts.resourceId = visualization.content.series[0]?.resource_id ?? ''
+    drafts.indicator.resource_id = drafts.resourceId
+    copyVisualizationFields(drafts.chart, drafts.indicator)
+  }
+  else {
+    drafts.class = 'Indicator'
+    drafts.indicator = toIndicatorForm(visualization)
+    drafts.resourceId = visualization.content.resource_id
+    copyVisualizationFields(drafts.indicator, drafts.chart)
+  }
+  return drafts
+}
+
+export function activeForm(drafts: VisualizationDrafts): ChartForm | IndicatorForm {
+  return drafts.class === 'Chart' ? drafts.chart : drafts.indicator
+}
+
+export function draftForApi(drafts: VisualizationDrafts): VisualizationForApi {
+  return drafts.class === 'Chart' ? toChartApi(drafts.chart) : toIndicatorApi(drafts.indicator)
+}
+
+function ensureDefaultSeries(drafts: VisualizationDrafts) {
+  if (!drafts.resourceId || drafts.chart.series.length > 0) return
+  drafts.chart.series.push({
+    type: 'histogram',
+    column_y: '',
+    aggregate_y: null,
+    resource_id: drafts.resourceId,
+    filters: null,
+    column_x_name_override: null,
+  })
+}
+
+// An empty id comes from a dataset change, which must not move the series.
+export function chooseResource(drafts: VisualizationDrafts, id: string) {
+  const used = drafts.chart.series[0]?.resource_id
+  if (id && used && used !== id) {
+    drafts.movedSeries = drafts.chart.series.filter(serie => serie.resource_id === used)
+    for (const serie of drafts.movedSeries) serie.resource_id = id
+  }
+  drafts.resourceId = id
+  drafts.indicator.resource_id = id
+  ensureDefaultSeries(drafts)
+}
+
+export function setProducer(drafts: VisualizationDrafts, producer: Owned | null) {
+  if (!producer) return
+  drafts.chart.owned = toOwnedForm(producer)
+  drafts.indicator.owned = toOwnedForm(producer)
+}
+
+function getDefaultXAxisType(columnType: ColumnType | undefined): XAxisType {
+  if (columnType === 'number' || columnType === 'date') {
+    return 'continuous'
+  }
+  return 'discrete'
+}
+
+function ensureColumnX(chart: ChartForm, columns: Array<ColumnDefinition>) {
+  if (chart.x_axis.column_x) return
+  const column = defaultXColumn(columns)
+  if (!column) return
+  chart.x_axis.column_x = column.name
+  chart.x_axis.type = getDefaultXAxisType(column.type)
+  // Too many values for one chart: its first ones in X order are exact, hence no truncation warning
+  if (!fitsInChart(column) && chart.x_axis.limit == null && !chart.x_axis.sort_combined) {
+    chart.x_axis.sort_combined = 'axis_x-asc'
+    chart.x_axis.limit = DEFAULT_LIMIT_WITHOUT_FITTING_COLUMN
+  }
+}
+
+function fillEmptySeriesColumnY(chart: ChartForm, resourceId: string, columns: Array<ColumnDefinition>) {
+  for (const serie of chart.series) {
+    if (serie.column_y !== '' || serie.resource_id !== resourceId) continue
+    if (chart.x_axis.column_x) {
+      serie.column_y = chart.x_axis.column_x
+      serie.aggregate_y = 'count'
+    }
+    else if (columns[0]) {
+      serie.column_y = columns[0].name
+    }
+  }
+}
+
+function dropColumnsMissingFrom(chart: ChartForm, moved: Array<DataSeriesForm>, columns: Array<ColumnDefinition>) {
+  const names = columns.map(column => column.name)
+  if (chart.x_axis.column_x && !names.includes(chart.x_axis.column_x)) chart.x_axis.column_x = ''
+  for (const serie of moved) {
+    if (serie.column_y && !names.includes(serie.column_y)) serie.column_y = ''
+    if (serie.column_x_name_override && !names.includes(serie.column_x_name_override)) serie.column_x_name_override = null
+  }
+}
+
+// Only a resource the user switched to drops the columns it lacks: a stored chart keeps them, its preview says so.
+function fitChartToColumns(drafts: VisualizationDrafts, columns: Array<ColumnDefinition>) {
+  const { chart } = drafts
+  if (drafts.movedSeries.length > 0) {
+    dropColumnsMissingFrom(chart, drafts.movedSeries, columns)
+    drafts.movedSeries = []
+  }
+  ensureColumnX(chart, columns)
+  fillEmptySeriesColumnY(chart, drafts.resourceId, columns)
+}
+
+export function fitDraftToColumns(drafts: VisualizationDrafts, columns: Array<ColumnDefinition> | null) {
+  // Unknown columns (failed profile) keep the draft as it is: saving it must not lose them.
+  if (!columns) return
+  if (drafts.class === 'Chart') {
+    fitChartToColumns(drafts, columns)
+  }
+  else {
+    const untouched = isIndicatorFromChart(drafts)
+    drafts.indicator.column = keepIndicatorColumn(drafts.indicator.column, drafts.indicator.aggregate, columns)
+    if (untouched) drafts.indicatorFromChart = indicatorCalculation(drafts.indicator)
+  }
+}
+
+function indicatorCalculation({ aggregate, column }: IndicatorCalculation): IndicatorCalculation {
+  return { aggregate, column }
+}
+
+function isIndicatorFromChart(drafts: VisualizationDrafts): boolean {
+  const from = drafts.indicatorFromChart
+  return !!from && from.aggregate === drafts.indicator.aggregate && from.column === drafts.indicator.column
+}
+
+function chartToIndicator(drafts: VisualizationDrafts, t: TranslationFunction) {
+  const { chart, indicator } = drafts
+  copyVisualizationFields(chart, indicator)
+  indicator.title = chart.title === defaultTitle('Chart', t) ? defaultTitle('Indicator', t) : chart.title
+  indicator.description = chart.description
+  indicator.filters = copyFilter(chart.filter)
+  indicator.resource_id = drafts.resourceId
+  const serie = chart.series[0]
+  if (serie) {
+    // Raw values have no one-figure equivalent, and a count series names the X column only by convention: both count rows.
+    indicator.aggregate = serie.aggregate_y || 'count'
+    indicator.column = indicator.aggregate === 'count' ? null : serie.column_y || null
+  }
+  indicator.unit = chart.y_axis.unit ?? ''
+  indicator.unit_position = chart.y_axis.unit_position
+}
+
+function indicatorToChart(drafts: VisualizationDrafts, t: TranslationFunction) {
+  const { chart, indicator } = drafts
+  copyVisualizationFields(indicator, chart)
+  chart.title = indicator.title === defaultTitle('Indicator', t) ? defaultTitle('Chart', t) : indicator.title
+  chart.description = indicator.description
+  chart.filter = copyFilter(indicator.filters)
+  ensureDefaultSeries(drafts)
+  const serie = chart.series[0]
+  if (serie && !isIndicatorFromChart(drafts)) {
+    serie.aggregate_y = indicator.aggregate
+    serie.column_y = indicator.aggregate === 'count' ? chart.x_axis.column_x : indicator.column ?? ''
+  }
+  chart.y_axis.unit = indicator.unit
+  chart.y_axis.unit_position = indicator.unit_position
+}
+
+export function switchClass(drafts: VisualizationDrafts, to: VisualizationClass, columns: Array<ColumnDefinition> | null, t: TranslationFunction) {
+  if (drafts.class === to) return
+  if (to === 'Indicator') {
+    chartToIndicator(drafts, t)
+    drafts.indicatorFromChart = indicatorCalculation(drafts.indicator)
+  }
+  else {
+    indicatorToChart(drafts, t)
+    drafts.indicatorFromChart = null
+  }
+  drafts.class = to
+  fitDraftToColumns(drafts, columns)
+}
+
+function applyChartChanges(chart: ChartForm, changes: ChartChanges) {
+  if (changes.title !== undefined) chart.title = changes.title
+  if (changes.description !== undefined) chart.description = changes.description
+  if (changes.content?.type !== undefined) chart.chart_type = changes.content.type
+  const y = changes.content?.y_axis
+  if (y) {
+    if ('label' in y) chart.y_axis.label = y.label ?? ''
+    if ('unit' in y) chart.y_axis.unit = y.unit ?? ''
+    if ('unit_position' in y && y.unit_position) chart.y_axis.unit_position = y.unit_position
+    if ('min' in y) chart.y_axis.min = y.min ?? null
+    if ('max' in y) chart.y_axis.max = y.max ?? null
+  }
+}
+
+// A result of the other class switches the type, saved or not; the draft left keeps its settings.
+export function applyAssistantResult(drafts: VisualizationDrafts, result: VisualizationToolResult): boolean {
+  if (result.kind === 'update') {
+    if (drafts.class !== 'Chart') return false
+    applyChartChanges(drafts.chart, result.patch)
+    return true
+  }
+  const { visualization } = result
+  const resourceId = isChart(visualization) ? visualization.content.series[0]?.resource_id : visualization.content.resource_id
+  // The resource changed while the assistant was answering: the result reads another one.
+  if (resourceId !== drafts.resourceId) return false
+  const current = activeForm(drafts)
+  if (isChart(visualization)) {
+    Object.assign(drafts.chart, chartDraftToForm(visualization))
+    drafts.movedSeries = []
+  }
+  else {
+    drafts.indicator = { ...drafts.indicator, ...indicatorDraftToForm(visualization) }
+  }
+  drafts.indicatorFromChart = null
+  if (visualization.content.class !== drafts.class) {
+    drafts.class = visualization.content.class
+    copyVisualizationFields(current, activeForm(drafts))
+  }
+  return true
+}
