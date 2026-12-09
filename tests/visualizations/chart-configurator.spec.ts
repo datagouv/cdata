@@ -29,8 +29,8 @@ async function withSecondTabularResource(page: Page) {
 async function otherResourceId(page: Page) {
   let resourceId: string | undefined
   await expect.poll(async () => {
-    const resourceIds = await page.getByLabel('Choix de la ressource').locator('option').evaluateAll(options =>
-      options.map(option => (option as HTMLOptionElement).value).filter(Boolean),
+    const resourceIds = await page.getByLabel('Choix de la ressource').evaluate(select =>
+      Array.from((select as HTMLSelectElement).options, option => option.value).filter(Boolean),
     )
     resourceId = resourceIds.find(id => id !== RESOURCE_ID)
     return resourceId
