@@ -160,7 +160,7 @@ const indicator = (description = 'Nombre total de logements') =>
     visualization: { title: 'Logements', description, content: { class: 'Indicator', resource_id: 'r1', column: 'logements', aggregate: 'sum', filters: null, unit: null, unit_position: 'suffix' } },
     value: 12,
   })
-const update = (changes: Record<string, unknown>) => tool('update_chart', 'output-available', { status: 'ok', visualization: { ...changes, content: { class: 'Chart' } } })
+const update = (changes: Record<string, unknown>) => tool('update_chart', 'output-available', { status: 'ok', patch: { ...changes, content: { class: 'Chart' } } })
 const rows = (count: number) => ({ ...OK_QUERY, rows: count, total: count })
 
 describe('useTurnReasoning', () => {
@@ -246,7 +246,7 @@ describe('useTurnReasoning', () => {
 
   it('says once that the chart was updated without recomputing its data', () => {
     const sentence = 'J’ai appliqué les modifications demandées au graphique existant sans recalculer ses données.'
-    expect(buildReasoning([tool('update_chart', 'output-available', { status: 'ok', visualization: { title: 'T', content: { class: 'Chart', y_axis: { unit: '€' } } } })])).toEqual([sentence])
+    expect(buildReasoning([tool('update_chart', 'output-available', { status: 'ok', patch: { title: 'T', content: { class: 'Chart', y_axis: { unit: '€' } } } })])).toEqual([sentence])
     expect(buildReasoning([update({ title: 'T' }), update({ description: 'd' })])).toEqual([sentence])
   })
 
@@ -257,7 +257,7 @@ describe('useTurnReasoning', () => {
   })
 
   it('says nothing of an update in the former shape', () => {
-    expect(buildReasoning([tool('update_chart', 'output-available', { status: 'ok', patch: { title: 'T' } })])).toEqual([])
+    expect(buildReasoning([tool('update_chart', 'output-available', { status: 'ok', visualization: { title: 'T', content: { class: 'Chart' } } })])).toEqual([])
   })
 
   it('leaves out the failed calls', () => {

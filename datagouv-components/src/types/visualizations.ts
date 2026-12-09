@@ -85,7 +85,6 @@ export type VisualizationBase = Owned & {
   }
 }
 
-// udata's `ChartContent` and `IndicatorContent`, served under the classes `Chart` and `Indicator`.
 export type ChartContent = {
   class: 'Chart'
   x_axis: XAxis

@@ -71,7 +71,7 @@ export function createIndicatorOutput(resourceId: string) {
   }
 }
 
-const UPDATE_CHART_OUTPUT = { status: 'ok', visualization: { content: { class: 'Chart', y_axis: { unit: 'doses' } } } }
+const UPDATE_CHART_OUTPUT = { status: 'ok', patch: { content: { class: 'Chart', y_axis: { unit: 'doses' } } } }
 
 function toolCallChunks(toolName: string, input: unknown, output: unknown, text: string, usage?: AssistantUsage): Array<Chunk> {
   const toolCallId = `call-${randomUUID()}`
@@ -122,7 +122,7 @@ export function errorStream(errorText: string): string {
 
 /** A Vercel AI UI message stream answering with one `update_chart` call setting the Y unit. */
 export function updateChartStream(): string {
-  return toStream(toolCallChunks('update_chart', { patch: UPDATE_CHART_OUTPUT.visualization }, UPDATE_CHART_OUTPUT, 'Unité ajoutée.'))
+  return toStream(toolCallChunks('update_chart', { patch: UPDATE_CHART_OUTPUT.patch }, UPDATE_CHART_OUTPUT, 'Unité ajoutée.'))
 }
 
 // Turns answered per conversation id: the client only sends its new question, as udata holds the history.
