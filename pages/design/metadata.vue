@@ -493,7 +493,7 @@ const sections = [
 ]
 
 const principles = [
-  { name: 'Titre de section', rule: '14/20 px, graisse 500, capitales, gris foncé (MetadataSection). 32 px au-dessus et en dessous, 24 px avant la liste.' },
+  { name: 'Titre de section', rule: '14/20 px, graisse 500, capitales, gris foncé (MetadataTitle, et MetadataSection pour une section de l\'onglet d\'un jeu de données). 32 px au-dessus et en dessous, 24 px avant la liste.' },
   { name: 'Libellé et valeur', rule: '14 px. Libellé gris, valeur noire régulière. Un libellé court et explicite, sans deux-points.' },
   { name: 'Grille', rule: 'Deux colonnes au maximum dans les onglets, une seule dans les métadonnées latérales et les panneaux étroits.' },
   { name: 'Rythme', rule: '16 px entre les lignes partout (onglets, vues latérales, ressource, extras), 24 px entre les colonnes.' },

@@ -1,19 +1,17 @@
 <template>
   <section class="grid gap-6 py-8">
-    <component
-      :is="titleTag"
-      class="m-0 text-sm/5 font-medium uppercase text-gray-title"
-    >
+    <MetadataTitle :as="titleTag">
       <slot name="title">
         {{ title }}
       </slot>
-    </component>
+    </MetadataTitle>
     <slot />
   </section>
 </template>
 
 <script setup lang="ts">
 import type { TitleTag } from '../../types/ui'
+import MetadataTitle from '../MetadataTitle.vue'
 
 withDefaults(defineProps<{
   title: string

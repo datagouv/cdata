@@ -5,12 +5,9 @@
   >
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <component
-          :is="titleLevel"
-          class="m-0 text-sm/5 font-medium uppercase text-gray-title"
-        >
+        <MetadataTitle :as="titleLevel">
           {{ titleText }}
-        </component>
+        </MetadataTitle>
       </div>
       <div class="flex items-center gap-2">
         <slot name="buttons" />
@@ -69,6 +66,7 @@ import BrandedButton from './BrandedButton.vue'
 import DescriptionList from './DescriptionList.vue'
 import DescriptionListDetails from './DescriptionListDetails.vue'
 import DescriptionListTerm from './DescriptionListTerm.vue'
+import MetadataTitle from './MetadataTitle.vue'
 import { useTranslation } from '../composables/useTranslation'
 
 const accordionId = useId()

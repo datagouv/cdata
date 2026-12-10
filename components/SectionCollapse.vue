@@ -6,9 +6,12 @@
     class="border-t border-y-gray-default py-2.5 last:border-b"
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="!m-0 w-full flex-none !text-sm/5 font-medium uppercase text-gray-title md:flex-1">
+      <MetadataTitle
+        as="h2"
+        class="w-full flex-none md:flex-1"
+      >
         {{ title }}
-      </h2>
+      </MetadataTitle>
       <div class="flex-none flex flex-wrap items-center gap-2">
         <slot name="buttons" />
         <DisclosureButton
@@ -32,7 +35,7 @@
 <script setup lang="ts">
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiArrowDownSLine } from '@remixicon/vue'
-import { BrandedButton } from '@datagouv/components-next'
+import { BrandedButton, MetadataTitle } from '@datagouv/components-next'
 
 defineProps<{
   buttonText: string
