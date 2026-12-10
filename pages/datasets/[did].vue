@@ -133,7 +133,7 @@
                 :href="dataset.authorization_request_url"
                 rel="ugc nofollow noopener"
               >
-                {{ $t('Demander l\'accès') }}
+                {{ $t('Demander un accès') }}
               </BrandedButton>
             </template>
           </BannerAction>
