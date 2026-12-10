@@ -14,13 +14,11 @@
           :class="optionClass(model === option.class)"
         >
           <input
-            ref="classInputs"
+            v-model="model"
             type="radio"
             :name="className"
             :value="option.class"
-            :checked="model === option.class"
             class="sr-only"
-            @change="choose(option.class)"
           >
           <component
             :is="option.icon"
@@ -69,7 +67,7 @@ import type { DataSeriesType, VisualizationClass } from '@datagouv/components-ne
 import { useTranslation, visualizationTypeOptions } from '@datagouv/components-next'
 import { RiBarChartLine, RiLineChartLine } from '@remixicon/vue'
 import type { Component } from 'vue'
-import { nextTick, useId, useTemplateRef } from 'vue'
+import { useId } from 'vue'
 
 const model = defineModel<VisualizationClass>({ required: true })
 const chartType = defineModel<DataSeriesType | null | undefined>('chartType')
@@ -77,7 +75,6 @@ const chartType = defineModel<DataSeriesType | null | undefined>('chartType')
 const { t } = useTranslation()
 const className = useId()
 const chartTypeName = useId()
-const classInputs = useTemplateRef<Array<HTMLInputElement>>('classInputs')
 const classOptions = visualizationTypeOptions(t)
 const chartTypeOptions = [
   { value: 'histogram', label: t('Histogramme'), icon: RiBarChartLine },
@@ -86,17 +83,10 @@ const chartTypeOptions = [
 
 function optionClass(selected: boolean) {
   return [
-    'inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-2 rounded border px-2 text-[11px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-new-primary motion-reduce:transition-none',
+    'inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-2 rounded border px-2 text-[11px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-new-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 motion-reduce:transition-none',
     selected
       ? 'border-new-primary bg-blue-france-contrast font-semibold text-new-primary'
       : 'border-gray-default bg-white text-new-gray-dark hover:border-new-gray-medium',
   ]
-}
-
-async function choose(visualizationClass: VisualizationClass) {
-  model.value = visualizationClass
-  await nextTick()
-  // The parent may keep its class (while publishing): nothing re-renders the radio the browser already checked.
-  for (const input of classInputs.value ?? []) input.checked = input.value === model.value
 }
 </script>

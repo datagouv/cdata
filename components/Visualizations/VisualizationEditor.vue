@@ -212,11 +212,17 @@
               >
                 <!-- Publishing belongs to the header button: Enter in a field submits nothing. -->
                 <form
-                  class="space-y-6 py-6 px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+                  class="py-6 px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
                   novalidate
                   @submit.prevent
                 >
-                  <template v-if="drafts.resourceId">
+                  <!-- Locked while publishing: the request sent and the image captured after it must show the same visualization. -->
+                  <fieldset
+                    v-if="drafts.resourceId"
+                    class="m-0 min-w-0 space-y-6"
+                    :disabled="saving"
+                    data-testid="manual-form-fields"
+                  >
                     <RequiredExplanation />
                     <VisualizationFilters
                       v-if="drafts.class === 'Chart'"
@@ -316,7 +322,7 @@
                       :columns="columnsOf(drafts.resourceId)"
                       :column-error="getFirstError('column') ?? undefined"
                     />
-                  </template>
+                  </fieldset>
                   <div
                     v-else
                     class="grid min-h-[420px] place-items-center text-center"
@@ -413,8 +419,6 @@ const form = computed(() => activeForm(drafts.value))
 const visualizationClass = computed<VisualizationClass>({
   get: () => drafts.value.class,
   set: (to) => {
-    // Not a lock: the request being sent and the image to capture belong to the class shown.
-    if (saving.value) return
     forgetPublishAttempt()
     switchClass(drafts.value, to, columnsOf(drafts.value.resourceId), t)
   },
@@ -584,6 +588,9 @@ async function save() {
   try {
     if (!await validate()) {
       saveBlocked.value = true
+      // The form is disabled while saving: a disabled field cannot take the focus.
+      saving.value = false
+      await nextTick()
       await focusFirstMissingField()
       return
     }
