@@ -25,14 +25,19 @@
             type="warning"
             class="mt-3 text-sm"
           >
-            {{
-              $t(
-                "Ce jeu de données a été publié à l'initiative et sous la responsabilité de {author}.",
-                {
-                  author: `${dataset.owner.first_name} ${dataset.owner.last_name}`,
-                },
-              )
-            }}
+            <template v-if="isDeletedUser(dataset.owner)">
+              {{ $t("Ce jeu de données a été publié à l'initiative et sous la responsabilité d'un compte aujourd'hui supprimé.") }}
+            </template>
+            <template v-else>
+              {{
+                $t(
+                  "Ce jeu de données a été publié à l'initiative et sous la responsabilité de {author}.",
+                  {
+                    author: `${dataset.owner.first_name} ${dataset.owner.last_name}`,
+                  },
+                )
+              }}
+            </template>
           </SimpleBanner>
         </DescriptionListDetails>
       </div>
@@ -255,7 +260,7 @@
 </template>
 
 <script setup lang="ts">
-import { DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, LabelTag, MetadataSidebar, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, isDeletedUser, LabelTag, MetadataSidebar, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import ContactPoint from '~/components/ContactPoint.vue'
