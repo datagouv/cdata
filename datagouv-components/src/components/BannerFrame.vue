@@ -33,10 +33,12 @@
           >
             <slot name="title" />
           </div>
-          <!-- Links stand out by their weight, except in the title, which is already bold -->
+          <!-- Links stand out by their weight, except in the title, which is already bold.
+               `empty:hidden`: a slot whose content is a false `v-if` still exists, and its
+               empty block would push the title up. -->
           <div
             v-if="$slots.default"
-            class="banner-link:font-medium"
+            class="banner-link:font-medium empty:hidden"
             :class="{ 'mt-1': $slots.title }"
           >
             <slot />
