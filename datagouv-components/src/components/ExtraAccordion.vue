@@ -46,7 +46,11 @@
           <DescriptionListDetails>
             <!-- Plain, selectable text: extras mix identifiers, dates, booleans and JSON, a copy
                  button on each of them would mostly be noise. -->
-            <span class="font-mono text-technical">{{ display(value) }}</span>
+            <MetadataEmptyValue v-if="value === null || value === undefined || value === ''" />
+            <span
+              v-else
+              class="font-mono text-technical"
+            >{{ display(value) }}</span>
           </DescriptionListDetails>
         </div>
       </DescriptionList>
@@ -66,6 +70,7 @@ import BrandedButton from './BrandedButton.vue'
 import DescriptionList from './DescriptionList.vue'
 import DescriptionListDetails from './DescriptionListDetails.vue'
 import DescriptionListTerm from './DescriptionListTerm.vue'
+import MetadataEmptyValue from './MetadataEmptyValue.vue'
 import MetadataTitle from './MetadataTitle.vue'
 import { useTranslation } from '../composables/useTranslation'
 
