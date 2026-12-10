@@ -1,5 +1,5 @@
 <template>
-  <div class="flex w-full min-w-0 flex-col gap-4">
+  <MetadataSidebar>
     <DescriptionList single-column>
       <div>
         <DescriptionListTerm>
@@ -251,11 +251,11 @@
         </template>
       </TranslationT>
     </SimpleBanner>
-  </div>
+  </MetadataSidebar>
 </template>
 
 <script setup lang="ts">
-import { DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, LabelTag, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, LabelTag, MetadataSidebar, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import ContactPoint from '~/components/ContactPoint.vue'

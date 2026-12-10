@@ -1,5 +1,5 @@
 <template>
-  <aside class="flex w-full min-w-0 flex-col gap-4">
+  <MetadataSidebar>
     <DescriptionList single-column>
       <div>
         <DescriptionListTerm>
@@ -134,11 +134,11 @@
       :quality="dataservice.quality"
     />
     <AccessRequestButton :object="dataservice" />
-  </aside>
+  </MetadataSidebar>
 </template>
 
 <script setup lang="ts">
-import { DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, TechnicalValue, type Dataservice } from '@datagouv/components-next'
+import { DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, MetadataSidebar, TechnicalValue, type Dataservice } from '@datagouv/components-next'
 import { RiArrowDownSLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'

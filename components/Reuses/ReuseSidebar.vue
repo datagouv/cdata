@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-4">
+  <MetadataSidebar>
     <DescriptionList single-column>
       <div v-if="topic">
         <DescriptionListTerm>{{ $t('Thématique') }}</DescriptionListTerm>
@@ -54,11 +54,11 @@
         />
       </ClientOnly>
     </div>
-  </div>
+  </MetadataSidebar>
 </template>
 
 <script setup lang="ts">
-import { DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, getTopic, getType, StatBox, Tag, useMetrics, type Reuse, type ReuseTopic, type ReuseType } from '@datagouv/components-next'
+import { DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, getTopic, getType, MetadataSidebar, StatBox, Tag, useMetrics, type Reuse, type ReuseTopic, type ReuseType } from '@datagouv/components-next'
 
 // Side metadata of a reuse page. Also shown on /design/metadata: the design page and
 // the reuse pages render this same component, so they cannot drift apart.

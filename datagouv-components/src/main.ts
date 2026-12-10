@@ -116,6 +116,7 @@ import Tooltip from './components/Tooltip.vue'
 import Toggletip from './components/Toggletip.vue'
 import HelpToggletip from './components/HelpToggletip.vue'
 import MetadataTitle from './components/MetadataTitle.vue'
+import MetadataSidebar from './components/MetadataSidebar.vue'
 import TopicCard from './components/TopicCard.vue'
 import TranslationT from './components/TranslationT.vue'
 import SegmentedControl from './components/SegmentedControl.vue'
@@ -467,6 +468,7 @@ export {
   Tooltip,
   Toggletip,
   HelpToggletip,
+  MetadataSidebar,
   MetadataTitle,
   TopicCard,
   TranslationT,
