@@ -365,6 +365,7 @@ import { RiBookShelfLine, RiBuilding2Line, RiCloseCircleLine, RiDatabase2Line, R
 import magnifyingGlassSrc from '../../../assets/illustrations/magnifying_glass.svg?url'
 import { useTranslation } from '../../composables/useTranslation'
 import { useDebouncedRef } from '../../composables/useDebouncedRef'
+import { useRouteQuerySegment } from '../../composables/useRouteQuerySegment'
 import { configKey, forEachActiveCustomFilter, isCustomFilterActive, searchFilterContextKey, type CustomFilterEntry } from '../../composables/useSearchFilter'
 import { useStableQueryParams } from '../../composables/useStableQueryParams'
 import { useComponentsConfig } from '../../config'
@@ -523,14 +524,15 @@ provide(searchFilterContextKey, {
   },
 })
 
-// Filter values
-const organizationId = useRouteQuery<string | undefined>('organization')
+// Filter values. OrganizationSelect and GeozoneSelect fetch their object through a path
+// (`/api/1/organizations/${id}/`, `/api/1/spatial/zone/${id}/`): these ids must stay one segment.
+const organizationId = useRouteQuerySegment('organization')
 const organizationType = useRouteQuery<string | undefined>('organization_badge')
 const tag = useRouteQuery<string | undefined>('tag')
 const format = useRouteQuery<string | undefined>('format')
 const license = useRouteQuery<string | undefined>('license')
 const schema = useRouteQuery<string | undefined>('schema')
-const geozone = useRouteQuery<string | undefined>('geozone')
+const geozone = useRouteQuerySegment('geozone')
 const granularity = useRouteQuery<string | undefined>('granularity')
 const badge = useRouteQuery<string | undefined>('badge')
 const topic = useRouteQuery<string | undefined>('topic')

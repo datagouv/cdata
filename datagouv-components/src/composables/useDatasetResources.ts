@@ -1,7 +1,7 @@
 import { computed, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
-import { useRouteQuery } from '@vueuse/router'
 import { useComponentsConfig } from '../config'
 import { useDebouncedRef } from './useDebouncedRef'
+import { useRouteQuerySegment } from './useRouteQuerySegment'
 import { useFetch } from '../functions/api'
 import { RESOURCE_EXPLORER_PAGE_SIZE, RESOURCE_TYPE } from '../functions/resources'
 import type { PaginatedArray } from '../types/api'
@@ -51,7 +51,7 @@ export async function useDatasetResources(datasetGetter: MaybeRefOrGetter<Datase
     q: searchDebounced.value || undefined,
   }))
 
-  const resourceIdQuery = useRouteQuery<string | undefined>('resource_id')
+  const resourceIdQuery = useRouteQuerySegment('resource_id')
   const initialResourceId = resourceIdQuery.value
 
   // Vue rule: composables must be called synchronously, before any `await` — `inject()`
