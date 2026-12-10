@@ -485,7 +485,8 @@ const saveBlocked = ref(false)
 const saving = ref(false)
 const showPublish = computed(() => !!drafts.value.resourceId && isAdmin)
 // What the assistant may send meanwhile would replace the preview whose image is uploaded.
-const canPublish = computed(() => hasVisualization.value && !mixedSeries.value && !assistantBusy.value)
+// Until the columns of the resource arrive, the chart still holds those of the previous one.
+const canPublish = computed(() => hasVisualization.value && !mixedSeries.value && !assistantBusy.value && columnsOf(drafts.value.resourceId) !== null)
 const missingFieldsWarning = computed(() => saveBlocked.value && hasVisualization.value && missingFields.value.length > 0)
 const publishBlockedBy = computed(() => {
   if (canPublish.value) return undefined

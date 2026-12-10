@@ -79,7 +79,7 @@ test('asks for a column before publishing a sum', async ({ page, request }) => {
 test.describe('with the columns unavailable', () => {
   test.use({ allowedConsoleMessages: ['status of 500', 'Failed to load columns'] })
 
-  test('keeps showing and saving the column of an indicator', async ({ page, request }) => {
+  test('keeps showing the column of an indicator, and cannot publish it until the columns arrive', async ({ page, request }) => {
     const indicator = await createIndicator(request, { title: `Indicateur profil en panne ${Date.now()}`, aggregate: 'sum', column: 'Nombre de logements' })
     try {
       await mockTabular(page)
@@ -87,14 +87,12 @@ test.describe('with the columns unavailable', () => {
       await mockIndicatorData(page, { 'Nombre de logements__sum': 12 })
       await page.goto(`/admin/beta/visualizations/${indicator.id}`)
 
-      await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
+      const status = page.getByTestId('source-status')
+      await expect(status).toHaveText('Colonnes indisponibles')
       await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('Nombre de logements')
-
-      const responsePromise = page.waitForResponse(response =>
-        response.url().includes(`/api/1/visualizations/${indicator.id}/`) && response.request().method() === 'PATCH',
-      )
-      await page.getByRole('button', { name: 'Publier les modifications' }).click()
-      expect((await responsePromise).request().postDataJSON()).toMatchObject({ content: { aggregate: 'sum', column: 'Nombre de logements' } })
+      const publish = page.getByRole('button', { name: 'Publier les modifications' })
+      await expect(publish).toHaveAttribute('aria-disabled', 'true')
+      await expect(publish).toHaveAttribute('aria-describedby', (await status.getAttribute('id'))!)
     }
     finally {
       await deleteVisualization(request, indicator.id)
