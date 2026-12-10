@@ -131,8 +131,8 @@ const props = withDefaults(defineProps<{
 const slots = useSlots()
 const { t } = useTranslation()
 
-// In a banner (`SimpleBanner`, `BannerAction`), buttons are compact secondary buttons tinted
-// with the banner's text colour, and a disabled `BannerAction` disables them.
+// In the actions of a `BannerAction`, buttons are compact secondary buttons tinted with the
+// banner's text colour, and a disabled `BannerAction` disables them.
 const insideBanner = inject(insideBannerKey, false)
 const bannerDisabled = inject(bannerDisabledKey, null)
 

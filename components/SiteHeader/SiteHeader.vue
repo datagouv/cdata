@@ -4,13 +4,12 @@
     class="fr-header"
   >
     <!-- An announcement for the whole site: a bar, like the read-only notice -->
-    <SimpleBanner
+    <NoticeBanner
       v-if="config.public.banner"
       type="primary"
-      variant="bar"
     >
       <span v-html="config.public.banner" />
-    </SimpleBanner>
+    </NoticeBanner>
     <div class="fr-header__body">
       <div
         class="fr-container"
@@ -532,7 +531,7 @@
 
 <script setup lang="ts">
 import type { FunctionalComponent } from 'vue'
-import { BrandedButton, SimpleBanner, Toggletip, useGetUserAvatar, toast } from '@datagouv/components-next'
+import { BrandedButton, NoticeBanner, Toggletip, useGetUserAvatar, toast } from '@datagouv/components-next'
 import { RiAccountCircleLine, RiAddLine, RiCheckLine, RiDatabase2Line, RiInbox2Line, RiLockLine, RiMenuLine, RiSearchLine, RiTerminalLine, RiLineChartLine, RiServerLine, RiArticleLine, RiBarChartBoxLine, RiSettings3Line, RiLogoutBoxRLine, RiBuilding2Line, RiCloseLine } from '@remixicon/vue'
 import { Disclosure, DisclosureButton, DisclosurePanel, Menu, MenuButton, MenuItem, MenuItems, Popover, PopoverButton, PopoverPanel } from '@headlessui/vue'
 import CdataLink from '../CdataLink.vue'

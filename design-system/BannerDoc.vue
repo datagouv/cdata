@@ -32,7 +32,7 @@
         <div
           v-for="row in types"
           :key="row.type"
-          class="type-row"
+          class="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-4 max-[30rem]:grid-cols-1 max-[30rem]:gap-1"
         >
           <code class="text-sm">{{ row.type }}</code>
           <SimpleBanner :type="row.type">
@@ -104,25 +104,19 @@
     <DocSection
       id="bandeau"
       title="Bandeau"
-      description="variant=&quot;bar&quot; occupe toute la largeur de son conteneur, sans coins arrondis : pour un message qui concerne tout le site ou tout un aperçu. Son action, un lien, passe dans le slot #action."
-      :code="codes.bar"
+      description="NoticeBanner occupe toute la largeur de son conteneur, sans coins arrondis : pour un message qui concerne tout le site ou tout un aperçu, comme le bandeau d’information importante du DSFR. Son action, un lien, passe dans le slot #action."
+      :code="codes.notice"
     >
       <div class="space-y-4">
-        <SimpleBanner
-          type="primary"
-          variant="bar"
-        >
+        <NoticeBanner type="primary">
           Aidez-nous à améliorer data.gouv.fr en répondant à notre <a href="#bandeau">enquête annuelle</a>.
-        </SimpleBanner>
-        <SimpleBanner
-          type="warning"
-          variant="bar"
-        >
+        </NoticeBanner>
+        <NoticeBanner type="warning">
           Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.
           <template #action>
             <a href="#bandeau">Contacter le support</a>
           </template>
-        </SimpleBanner>
+        </NoticeBanner>
       </div>
     </DocSection>
 
@@ -292,7 +286,7 @@
     <DocSection
       id="accessibilite"
       title="Accessibilité"
-      description="Une erreur affichée après une action prend role=&quot;alert&quot;, une confirmation qui apparaît sans changer de page role=&quot;status&quot; : elles sont annoncées par les lecteurs d’écran. Les icônes sont décoratives (aria-hidden). Une bannière désactivée porte aria-disabled et désactive son bouton."
+      description="Une erreur affichée après une action prend role=&quot;alert&quot;, une confirmation qui apparaît sans changer de page role=&quot;status&quot; : elles sont annoncées par les lecteurs d’écran. Les icônes sont décoratives (aria-hidden). Une bannière désactivée désactive son bouton, qui l’annonce."
       :code="codes.a11y"
     >
       <div class="space-y-3 max-w-3xl">
@@ -364,7 +358,7 @@
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, SimpleBanner } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, NoticeBanner, SimpleBanner } from '@datagouv/components-next'
 import { RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiSendPlaneLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
 import DocSection from '~/design-system/DocSection.vue'
 
@@ -380,7 +374,7 @@ const types = [
 const usage = [
   { need: 'Un message dans le contenu, à côté de ce qu’il concerne', what: 'SimpleBanner : un texte simple' },
   { need: 'Un message suivi d’une action', what: 'BannerAction : un titre, un texte et un bouton' },
-  { need: 'Un message pour tout le site ou tout un aperçu', what: 'SimpleBanner variant="bar"' },
+  { need: 'Un message pour tout le site ou tout un aperçu', what: 'NoticeBanner : toute la largeur, un lien au plus' },
   { need: 'Une confirmation passagère (« Enregistré »)', what: 'Un toast' },
   { need: 'La confirmation d’une action destructive', what: 'Une modale' },
 ]
@@ -426,12 +420,12 @@ const codes = {
 </SimpleBanner>
 
 <SimpleBanner type="warning" appearance="outline">…</SimpleBanner>`,
-  bar: `<SimpleBanner type="warning" variant="bar">
+  notice: `<NoticeBanner type="warning">
   Pour des raisons techniques, la création de nouveaux contenus est désactivée.
   <template #action>
     <a :href="supportUrl">Contacter le support</a>
   </template>
-</SimpleBanner>`,
+</NoticeBanner>`,
   action: `<BannerAction type="neutral" :icon="RiEyeLine" title="Jeu de données public">
   N'importe qui sur Internet peut voir ce jeu de données.
   <template #button>
@@ -460,18 +454,3 @@ const codes = {
 <SimpleBanner type="success" role="status">Nous vous avons envoyé un e-mail…</SimpleBanner>`,
 }
 </script>
-
-<style scoped>
-.type-row {
-  display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  align-items: center;
-  gap: calc(var(--spacing) * 4);
-}
-@media (max-width: 30rem) {
-  .type-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing);
-  }
-}
-</style>

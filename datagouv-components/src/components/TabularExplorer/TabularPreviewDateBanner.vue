@@ -1,8 +1,7 @@
 <template>
-  <SimpleBanner
+  <NoticeBanner
     v-if="parsingFinishedAt"
     :type="isStale ? 'warning' : 'neutral'"
-    variant="bar"
   >
     <TranslationT
       v-if="isStale"
@@ -20,13 +19,13 @@
         <FormattedDate :date="parsingFinishedAt" />
       </template>
     </TranslationT>
-  </SimpleBanner>
+  </NoticeBanner>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import FormattedDate from '../FormattedDate.vue'
-import SimpleBanner from '../SimpleBanner.vue'
+import NoticeBanner from '../NoticeBanner.vue'
 import TranslationT from '../TranslationT.vue'
 import { getParsingFinishedAt, isParsingStale } from '../../functions/resources'
 import type { Resource } from '../../types/resources'

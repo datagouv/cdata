@@ -158,9 +158,26 @@
       opacity: 0.5;
     }
   }
+
+  /* While some of a table in a banner is hidden on the right, its right edge fades out to show
+     that it scrolls. Driven by the scroll of the table (`[animation-timeline:scroll(self_inline)]`):
+     without scroll-driven animations, the animation lasts 0s and ends without the fade. */
+  --animate-banner-table-fade: banner-table-fade linear both;
+  @keyframes banner-table-fade {
+    from,
+    99% {
+      mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+    }
+    to {
+      mask-image: none;
+    }
+  }
 }
 
 @custom-variant aria-current-page (&[aria-current="page"]);
+/* The links of a banner, and the buttons that look like them (`.banner-link`). Buttons rendered
+   as links (`BrandedButton`) keep their own style. */
+@custom-variant banner-link (& :is(a:not(.branded-button), .banner-link));
 
 @utility container {
   margin-inline: auto;
