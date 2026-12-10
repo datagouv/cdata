@@ -118,10 +118,7 @@ const { t } = useTranslation()
       <div class="min-w-0">
         <DescriptionListTerm>{{ t('Type') }}</DescriptionListTerm>
         <DescriptionListDetails>
-          <template v-if="resource.type">
-            {{ getResourceLabel(resource.type) }}
-          </template>
-          <MetadataEmptyValue v-else />
+          {{ getResourceLabel(resource.type) }}
         </DescriptionListDetails>
       </div>
       <div class="min-w-0">
