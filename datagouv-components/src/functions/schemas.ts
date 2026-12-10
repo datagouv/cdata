@@ -65,7 +65,7 @@ export function findSchemaInCatalog(catalog: Array<RegisteredSchema>, schema: Sc
 
 export function useGetSchemaDocumentation() {
   const config = useComponentsConfig()
-  return (name: string) => `${config.schemaDocumentationUrl}${name}/`
+  return (name: string) => `${config.schemasSiteUrl}${name}/`
 }
 
 export function useGetSchemaValidationUrl() {

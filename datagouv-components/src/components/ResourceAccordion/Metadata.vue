@@ -1,154 +1,141 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RiInformationLine } from '@remixicon/vue'
 import type { Resource } from '../../types/resources'
-import CopyButton from '../CopyButton.vue'
-import DescriptionDetails from '../DescriptionDetails.vue'
-import DescriptionTerm from '../DescriptionTerm.vue'
+import DescriptionList from '../DescriptionList.vue'
+import DescriptionListDetails from '../DescriptionListDetails.vue'
+import DescriptionListTerm from '../DescriptionListTerm.vue'
 import FormattedDate from '../FormattedDate.vue'
 import { filesize } from '../../functions/helpers'
 import ExtraAccordion from '../ExtraAccordion.vue'
-import Toggletip from '../Toggletip.vue'
-import { getResourceTitleId, getResourceLabel, getResourceFilesize } from '../../functions/resources'
+import TechnicalValue from '../TechnicalValue.vue'
+import MetadataEmptyValue from '../MetadataEmptyValue.vue'
+import HelpToggletip from '../HelpToggletip.vue'
+import { getResourceLabel, getResourceFilesize } from '../../functions/resources'
 import { useTranslation } from '../../composables/useTranslation'
 
 const props = defineProps<{
   resource: Resource
 }>()
 
-const hasExtras = computed(() => Object.keys(props.resource.extras).length)
-const resourceTitleId = computed(() => getResourceTitleId(props.resource))
 const resourceFilesize = computed(() => getResourceFilesize(props.resource))
 
 const { t } = useTranslation()
 </script>
 
 <template>
-  <div>
-    <div class="flex flex-wrap gap-12 flex-col md:flex-row overflow-hidden">
-      <dl class="flex-1 max-w-full p-0 m-0">
-        <DescriptionTerm>
-          {{ t('URL') }}
-          <CopyButton
-            :label="t(`Copier l'URL`)"
-            :copied-label="t('URL copiée !')"
-            :text="resource.url"
-            :aria-describedby="resourceTitleId"
+  <div class="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-4 sm:grid-cols-2">
+    <!-- One column per list: the two lists make the two columns of the grid. -->
+    <DescriptionList
+      single-column
+      class="min-w-0"
+    >
+      <div class="min-w-0">
+        <DescriptionListTerm>{{ t('Identifiant') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <TechnicalValue
+            :value="resource.id"
+            :description="t(`l'identifiant de « {title} »`, { title: resource.title })"
           />
-        </DescriptionTerm>
-        <DescriptionDetails :with-ellipsis="false">
-          <code class="code truncate p-1">
-            <a :href="resource.url">
-              {{ resource.url }}
-            </a>
-          </code>
-        </DescriptionDetails>
-        <DescriptionTerm class="flex items-center">
-          {{ t('URL stable') }}
-          <Toggletip
-            :styled-button="false"
-            button-class="ml-1 border-transparent -outline-offset-2 inline-flex items-center justify-center rounded-sm p-1 text-gray-medium hover:bg-gray-lower transition-colors"
+        </DescriptionListDetails>
+      </div>
+      <div class="min-w-0">
+        <DescriptionListTerm>{{ t('URL') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <!-- No copy: this URL changes with each update, the stable URL below is the one to reuse. -->
+          <TechnicalValue
+            :value="resource.url"
+            :href="resource.url"
+            rel="ugc nofollow noopener"
+          />
+        </DescriptionListDetails>
+      </div>
+      <div class="min-w-0">
+        <DescriptionListTerm>
+          <HelpToggletip
+            class="flex"
+            :label="t('URL stable')"
           >
-            <RiInformationLine
-              class="size-4"
-              aria-hidden="true"
-            />
-            <span class="sr-only">{{ t(`Qu'est-ce qu'une URL stable ?`) }}</span>
             <template #toggletip>
-              <p class="fr-text--sm m-0">
-                {{ t(`Cette URL redirige toujours vers la dernière version du fichier. L'URL du fichier, elle, change à chaque mise à jour : privilégiez l'URL stable pour partager la ressource ou l'utiliser dans un script.`) }}
-              </p>
+              <section class="flex flex-col gap-3 text-sm/[22px] text-gray-title">
+                <p class="m-0 font-semibold">
+                  {{ t('URL stable') }}
+                </p>
+                <p class="m-0">
+                  {{ t(`Cette URL redirige toujours vers la dernière version du fichier. L'URL du fichier, elle, change à chaque mise à jour : privilégiez l'URL stable pour partager la ressource ou l'utiliser dans un script.`) }}
+                </p>
+              </section>
             </template>
-          </Toggletip>
-          <CopyButton
-            :label="t(`Copier l'URL stable`)"
-            :copied-label="t('URL stable copiée !')"
-            :text="resource.latest"
-            :aria-describedby="resourceTitleId"
+          </HelpToggletip>
+        </DescriptionListTerm>
+        <DescriptionListDetails>
+          <TechnicalValue
+            :value="resource.latest"
+            :href="resource.latest"
+            :description="t(`l'URL stable de « {title} »`, { title: resource.title })"
           />
-        </DescriptionTerm>
-        <DescriptionDetails :with-ellipsis="false">
-          <code class="code truncate p-1">
-            <a :href="resource.latest">
-              {{ resource.latest }}
-            </a>
-          </code>
-        </DescriptionDetails>
-        <DescriptionTerm>
-          {{ t('Identifiant') }}
-          <CopyButton
-            :label="t(`Copier l'identifiant`)"
-            :copied-label="t('ID copié !')"
-            :text="resource.id"
-            :aria-describedby="resourceTitleId"
+        </DescriptionListDetails>
+      </div>
+      <div class="min-w-0">
+        <DescriptionListTerm>{{ t('Somme de contrôle') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <TechnicalValue
+            v-if="resource.checksum"
+            :value="`${resource.checksum.type}:${resource.checksum.value}`"
+            :copy-text="resource.checksum.value"
+            :description="t('la somme de contrôle de « {title} »', { title: resource.title })"
           />
-        </DescriptionTerm>
-        <DescriptionDetails :with-ellipsis="false">
-          <code class="code truncate p-1">
-            {{ resource.id }}
-          </code>
-        </DescriptionDetails>
-        <template v-if="resource.checksum">
-          <DescriptionTerm>
-            {{ resource.checksum.type }}
-            <CopyButton
-              :label="t('Copier la somme de contrôle')"
-              :copied-label="t('Somme de contrôle copiée !')"
-              :text="resource.checksum.value"
-              :aria-describedby="resourceTitleId"
-            />
-          </DescriptionTerm>
-          <DescriptionDetails :with-ellipsis="false">
-            <code class="code truncate p-1">
-              {{ resource.checksum.value }}
-            </code>
-          </DescriptionDetails>
-        </template>
-      </dl>
-      <dl
-        class="p-0 m-0 shrink-0"
-      >
-        <DescriptionTerm>{{ t('Créée le') }}</DescriptionTerm>
-        <DescriptionDetails>
+          <MetadataEmptyValue v-else />
+        </DescriptionListDetails>
+      </div>
+    </DescriptionList>
+    <DescriptionList
+      single-column
+      class="min-w-0"
+    >
+      <div class="min-w-0">
+        <DescriptionListTerm>{{ t('Date de création') }}</DescriptionListTerm>
+        <DescriptionListDetails>
           <FormattedDate :date="resource.created_at" />
-        </DescriptionDetails>
-        <DescriptionTerm>{{ t('Modifiée le') }}</DescriptionTerm>
-        <DescriptionDetails>
+        </DescriptionListDetails>
+      </div>
+      <div class="min-w-0">
+        <DescriptionListTerm>{{ t('Dernière mise à jour') }}</DescriptionListTerm>
+        <DescriptionListDetails>
           <FormattedDate :date="resource.last_modified" />
-        </DescriptionDetails>
-      </dl>
-      <dl
-        class="p-0 m-0 shrink-0"
-      >
-        <template v-if="resourceFilesize">
-          <DescriptionTerm>{{ t('Taille') }}</DescriptionTerm>
-          <DescriptionDetails>
+        </DescriptionListDetails>
+      </div>
+      <div class="min-w-0">
+        <DescriptionListTerm>{{ t('Taille') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <template v-if="resourceFilesize !== null">
             {{ filesize(resourceFilesize) }}
-          </DescriptionDetails>
-        </template>
-        <template v-if="resource.mime">
-          <DescriptionTerm>{{ t('Type') }}</DescriptionTerm>
-          <DescriptionDetails>
-            {{ getResourceLabel(resource.type) }}
-          </DescriptionDetails>
-        </template>
-        <template v-if="resource.mime">
-          <DescriptionTerm>{{ t('Type MIME') }}</DescriptionTerm>
-          <DescriptionDetails>
-            <code class="code truncate">{{ resource.mime }}</code>
-          </DescriptionDetails>
-        </template>
-      </dl>
-    </div>
-    <div>
-      <ExtraAccordion
-        v-if="hasExtras"
-        class="pt-6 mt-6 border-t border-gray-default"
-        :button-text="t('Voir les extras')"
-        :title-text="t('Extras de la ressource')"
-        title-level="h5"
-        :extra="resource.extras"
-      />
-    </div>
+          </template>
+          <MetadataEmptyValue v-else />
+        </DescriptionListDetails>
+      </div>
+      <div class="min-w-0">
+        <DescriptionListTerm>{{ t('Type') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          {{ getResourceLabel(resource.type) }}
+        </DescriptionListDetails>
+      </div>
+      <div class="min-w-0">
+        <DescriptionListTerm>{{ t('Type MIME') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <TechnicalValue
+            v-if="resource.mime"
+            :value="resource.mime"
+          />
+          <MetadataEmptyValue v-else />
+        </DescriptionListDetails>
+      </div>
+    </DescriptionList>
+    <ExtraAccordion
+      class="mt-4 border-y border-gray-default py-4 sm:col-span-2"
+      :button-text="t('Voir les extras')"
+      :title-text="t('Extras de la ressource')"
+      title-level="h4"
+      :extra="resource.extras"
+    />
   </div>
 </template>

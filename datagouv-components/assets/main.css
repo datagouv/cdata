@@ -3,6 +3,12 @@
 
 @config './tailwind.config.js';
 
+/* A link among metadata: black, underlined, blue on hover and focus. `bg-none` removes the DSFR
+   underline drawn as a background, which would double the real one. */
+@utility metadata-link {
+  @apply bg-none text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary;
+}
+
 @theme {
   --breakpoint-sm: 576px;
   --breakpoint-md: 768px;
@@ -13,12 +19,15 @@
   --font-marianne:
     'Marianne', Arial, sans-serif;
   --font-mono:
-    'Noto Sans Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
   --font-spectral: 'Spectral';
   --font-gothic: 'URW Gothic';
 
   --text-4\.5xl: 2.75rem;
+  /* Technical values (identifiers, URLs, checksums, MIME types), in Geist Mono: text-technical. */
+  --text-technical: 0.8125rem;
+  --text-technical--line-height: 1.125rem;
 
 
   --color-new-primary: #000091;

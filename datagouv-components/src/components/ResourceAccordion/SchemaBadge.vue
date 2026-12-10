@@ -85,7 +85,8 @@
       class="flex items-center rounded-xl"
       :class="{ 'bg-danger-lightest': validataStatus === 'warnings' || validataStatus === 'ko' }"
     >
-      <Tag>{{ title }}</Tag>
+      <!-- Wraps: schemas of one producer share a long prefix, their end tells them apart. -->
+      <Tag wrap>{{ title }}</Tag>
       <span
         v-if="validataStatus === 'warnings'"
         class="flex items-center padding-sm"

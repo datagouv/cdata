@@ -76,7 +76,7 @@ pnpm run lint:fix     # Automatically fix ESLint issues and format code
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/) + [DSFR](https://www.systeme-de-design.gouv.fr/)
 - **State Management**: Vue 3 Composition API
 - **Build Tool**: [Vite](https://vitejs.dev/)
-- **Linting**: [ESLint](https://eslint.org/) + [Prettier](https://prettier.io/)
+- **Linting**: [ESLint](https://eslint.org/)
 
 ### Why pnpm ?
 
@@ -205,10 +205,6 @@ The project uses [ESLint](https://eslint.org/) for code linting and formatting t
 pnpm run lint          # Check for code style violations and potential issues
 pnpm run lint:fix      # Automatically fix ESLint issues and format code
 ```
-
-**Note:** Prettier is only used in the `datagouv-components` subdirectory. The main project relies on ESLint's built-in formatting capabilities.
-
-> **TODO:** Consider adding Prettier to the main project for more consistent code formatting across the entire codebase.
 
 #### Pre-commit Hook (optional)
 

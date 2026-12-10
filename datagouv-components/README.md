@@ -70,8 +70,7 @@ app.vueApp.use(datagouv, {
 ### I18n
 
 `@datagouv/components` is using a few custom functions to provide internationalisation:
-- `$t()` inside templates
-- `const { t } = useTranslation()` inside JS
+- `const { t } = useTranslation()` in `<script setup>`, then `t()` inside templates and JS (there is no global `$t`: the one cdata templates use comes from its own Nuxt plugin)
 - `<TranslationT keypath="xxx"></TranslationT>` for putting HTML inside text
 
 
@@ -91,14 +90,12 @@ For general development guidelines and contributing, see the [contributing secti
 
 ### Code Linting and Formatting
 
-This component library uses both ESLint and Prettier for code quality and formatting:
+The component library is linted and formatted by the ESLint config of the main project. Run from the repository root:
 
 ```bash
-pnpm run lint    # Lint and auto-fix ESLint issues
-pnpm run format  # Format code with Prettier
+pnpm run lint      # Check for code style violations and potential issues
+pnpm run lint:fix  # Automatically fix ESLint issues and format code
 ```
-
-**Note:** Make sure to run both commands before submitting contributions to ensure consistent code style.
 
 ### Config
 

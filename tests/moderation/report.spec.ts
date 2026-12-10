@@ -9,15 +9,14 @@ test.afterEach(async ({ request }) => {
 })
 
 async function reportDataset(request: APIRequestContext, datasetId: string, message: string) {
-  const reasonsResponse = await request.get(`${API_BASE}/api/1/reports/reasons/`)
-  const reasons = await reasonsResponse.json()
-  await request.post(`${API_BASE}/api/1/reports/`, {
+  const response = await request.post(`${API_BASE}/api/1/reports/`, {
     data: {
       subject: { class: 'Dataset', id: datasetId },
-      reason: reasons[0].value,
+      reason: 'spam',
       message,
     },
   })
+  expect(response.ok()).toBe(true)
 }
 
 test.describe('Report and moderation', () => {

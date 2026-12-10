@@ -44,6 +44,11 @@
           to="/design/cards"
         />
         <AdminSidebarLink
+          :icon="RiInformationLine"
+          :label="$t('Métadonnées')"
+          to="/design/metadata"
+        />
+        <AdminSidebarLink
           :icon="RiFileSearchLine"
           :label="$t('Recherche de jeux de données')"
           to="/design/dataset-search"
