@@ -6,7 +6,7 @@
   <Toggletip
     :styled-button="false"
     :button-class="`grid gap-1.5 rounded-sm p-1.5 -m-1.5 border-transparent -outline-offset-2 text-left text-inherit [font:inherit] [text-transform:inherit] transition-colors hover:bg-gray-some${slots.default ? ' w-full' : ''}`"
-    :button-props="{ title: label, ...buttonProps }"
+    :button-props="buttonProps"
   >
     <span class="flex items-center gap-1">
       <RiInformationLine
