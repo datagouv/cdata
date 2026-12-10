@@ -335,8 +335,8 @@ const exploreHref = computed(() => {
   return dataset.value?.resources.total ? `/explore/${dataset.value.slug}` : null
 })
 
-// Same reasoning as the badge labels above: only a restricted dataset names a
-// reason category, which is 0.3% of them.
+// The reason categories are a reference list needed only to name the category of this dataset:
+// only a restricted dataset names one, which is 0.3% of them.
 const { data: reasonCategories } = await useFetch('/nuxt-api/access-type-reason-categories', {
   immediate: Boolean(dataset.value?.access_type_reason_category),
 })
