@@ -318,3 +318,41 @@ test('the assistant turns a saved chart into an indicator, published without ima
     await deleteVisualization(request, chart.id)
   }
 })
+
+test('locks the manual form while publishing, then unlocks it', async ({ page, request }) => {
+  await setupChart(page)
+  await page.getByLabel('Titre').fill(`Graphique verrouillé ${Date.now()}`)
+  await page.getByLabel('Description').fill('Pendant la publication.')
+  await expect(page.locator('canvas').first()).toBeVisible()
+  let release: () => void = () => {}
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(url => url.pathname === '/api/1/visualizations/', async (route) => {
+    if (route.request().method() === 'POST') await released
+    await route.fallback()
+  })
+  const controls = [
+    page.getByRole('radio', { name: 'Indicateur' }),
+    page.getByRole('radio', { name: 'Courbe' }),
+    page.getByLabel('Titre'),
+    page.getByPlaceholder('Rechercher une colonne à afficher...'),
+  ]
+  let createdId: string | undefined
+  try {
+    const responsePromise = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/1/visualizations/' && response.request().method() === 'POST',
+    )
+    await page.getByRole('button', { name: 'Publier la visualisation' }).click()
+    for (const control of controls) await expect(control).toBeDisabled()
+
+    release()
+    createdId = (await (await responsePromise).json()).id
+    await expect(page.getByText('Visualisation publiée !')).toBeVisible()
+    for (const control of controls) await expect(control).toBeEnabled()
+  }
+  finally {
+    release()
+    if (createdId) await deleteVisualization(request, createdId)
+  }
+})

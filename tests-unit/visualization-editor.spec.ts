@@ -292,7 +292,7 @@ describe('VisualizationEditor', () => {
     expect(mocks.toast.success).toHaveBeenLastCalledWith('Visualisation mise à jour !')
   })
 
-  it('keeps the class while publishing, the chosen radio included', async () => {
+  it('disables the manual form while publishing, then enables it again', async () => {
     let answer: (value: unknown) => void = () => {}
     api.mockImplementation((_url: string, options: { body: string }) => new Promise((resolve) => {
       answer = () => resolve({ id: 'v1', ...JSON.parse(options.body) })
@@ -301,19 +301,20 @@ describe('VisualizationEditor', () => {
     const wrapper = await mountEditor(drafts)
     await answerProfile('r1', COLUMNS)
     drafts.chart.description = 'Par région'
+    // The browser disables every control of a disabled fieldset, which happy-dom does not compute.
+    const fields = wrapper.get('[data-testid="manual-form-fields"]')
+    for (const control of ['input[value="Indicator"]', 'input[value="line"]', '[data-label="Choisir quoi afficher"] input', 'textarea']) expect(fields.find(control).exists()).toBe(true)
+    expect(fields.attributes('disabled')).toBeUndefined()
+
     await publish(wrapper)
+
     expect(api).toHaveBeenCalledOnce()
+    expect(fields.attributes('disabled')).toBeDefined()
 
-    await chooseClass(wrapper, 'Indicator')
-
-    expect(drafts.class).toBe('Chart')
-    const chooser = wrapper.get('[data-testid="visualization-type"]')
-    expect((chooser.get('input[value="Chart"]').element as HTMLInputElement).checked).toBe(true)
-    expect((chooser.get('input[value="Indicator"]').element as HTMLInputElement).checked).toBe(false)
     answer(undefined)
     await flushPromises()
-    await chooseClass(wrapper, 'Indicator')
-    expect(drafts.class).toBe('Indicator')
+
+    expect(fields.attributes('disabled')).toBeUndefined()
   })
 
   it('asks for a column before publishing a sum indicator', async () => {

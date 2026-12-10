@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { DataSeriesType, VisualizationClass } from '@datagouv/components-next'
 import VisualizationTypeChooser from '~/components/Visualizations/VisualizationTypeChooser.vue'
@@ -39,19 +39,5 @@ describe('VisualizationTypeChooser', () => {
 
     expect(wrapper.emitted('update:modelValue')).toEqual([['Indicator']])
     expect(wrapper.emitted('update:chartType')).toEqual([['line']])
-  })
-
-  it('checks the class its parent keeps when the parent refuses a change', async () => {
-    const wrapper = mount(VisualizationTypeChooser, {
-      props: { 'modelValue': 'Chart', 'chartType': 'histogram', 'onUpdate:modelValue': () => {} },
-      global: { mocks: { $t: (key: string) => key } },
-    })
-
-    await radio(wrapper, 'Indicateur').setValue()
-    await flushPromises()
-
-    expect(wrapper.emitted('update:modelValue')).toEqual([['Indicator']])
-    expect((radio(wrapper, 'Graphique').element as HTMLInputElement).checked).toBe(true)
-    expect((radio(wrapper, 'Indicateur').element as HTMLInputElement).checked).toBe(false)
   })
 })
