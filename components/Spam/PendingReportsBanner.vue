@@ -100,7 +100,6 @@
 <script setup lang="ts">
 import { BannerAction, BrandedButton, FormattedDate, toast, TranslationT } from '@datagouv/components-next'
 import type { Report, ReportReason, ReportSubject } from '@datagouv/components-next'
-
 import { dismissReport, switchSubjectToPrivate } from '~/api/reports'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import CdataLink from '~/components/CdataLink.vue'

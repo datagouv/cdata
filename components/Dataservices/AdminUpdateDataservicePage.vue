@@ -159,7 +159,6 @@
 import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
 import { RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import type { Dataservice } from '@datagouv/components-next'
-
 import DescribeDataservice from '~/components/Dataservices/DescribeDataservice.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'

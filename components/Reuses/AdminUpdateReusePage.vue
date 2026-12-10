@@ -159,7 +159,6 @@
 import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
 import { RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import type { Reuse, ReuseTopic, ReuseType } from '@datagouv/components-next'
-
 import DescribeReuse from '~/components/Reuses/DescribeReuse.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'

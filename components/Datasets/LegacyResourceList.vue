@@ -91,7 +91,6 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, getResourceLabel, LoadingBlock, Pagination, RESOURCE_TYPE, ResourceAccordion, SearchInput, toast, type DatasetV2, type Resource } from '@datagouv/components-next'
-
 import { refDebounced } from '@vueuse/core'
 import { FetchError } from 'ofetch'
 import type { PaginatedArray } from '~/types/types'

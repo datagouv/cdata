@@ -86,7 +86,6 @@
 
 <script setup lang="ts">
 import { BrandedButton, SimpleBanner, toast } from '@datagouv/components-next'
-
 import RequiredExplanation from '~/components/RequiredExplanation/RequiredExplanation.vue'
 
 const { t } = useTranslation()

@@ -237,7 +237,6 @@
 import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
 import { RiEyeLine, RiEyeOffLine, RiFingerprintLine } from '@remixicon/vue'
 import type { DatasetV2WithFullObject } from '@datagouv/components-next'
-
 import DescribeDataset from '~/components/Datasets/DescribeDataset.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'
