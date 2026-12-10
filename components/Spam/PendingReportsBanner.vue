@@ -37,6 +37,9 @@
         {{ $t('Voir les {n} signalements en attente', { n: reports!.total }) }}
       </CdataLink>
     </p>
+    <p v-if="withObjectActions && isLockedByDoi(subject.value)">
+      {{ $t('Porteur d\'un DOI : ce jeu de données ne peut être ni caché ni supprimé, seulement archivé.') }}
+    </p>
     <!-- One action per banner: dismissing the report is the action, hiding or deleting
          the object are links in the text -->
     <!-- A div, not a paragraph: the delete modal holds paragraphs of its own. Same spacing
