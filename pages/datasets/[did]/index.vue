@@ -7,8 +7,6 @@
       <a
         v-if="newExplorerEnabled && feedbackUrl"
         :href="feedbackUrl"
-        target="_blank"
-        rel="noopener"
       >{{ $t("Donner votre avis") }}</a>
       <template #button>
         <BrandedButton @click="toggleExplorer">
