@@ -22,12 +22,12 @@ const props = withDefaults(defineProps<{
   variant?: CopyButtonVariant
   // `sm`: no padding, for an icon placed inside a line of text.
   size?: 'md' | 'sm'
-  // Only for the `icon` variant: set to false when the label is already visible nearby.
-  tooltip?: boolean
+  // Only for the `icon` variant: when what the button copies is already said nearby (the term of
+  // a description list), the tooltip would only repeat it.
+  hideTooltip?: boolean
 }>(), {
   variant: 'reveal',
   size: 'md',
-  tooltip: true,
 })
 
 const attrs = useAttrs()
@@ -41,7 +41,7 @@ const buttonAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filt
 // `inline` keeps it next to the value, for screen readers only: the visible text stays in the
 // accessible name. Only `icon` has no text to name it.
 const hasTextLabel = computed(() => props.variant !== 'icon')
-const hasTooltip = computed(() => props.variant === 'icon' && props.tooltip)
+const hasTooltip = computed(() => props.variant === 'icon' && !props.hideTooltip)
 
 const copied = ref(false)
 const COPY_FEEDBACK_DURATION_MS = 2000
@@ -70,7 +70,7 @@ const buttonClasses = computed(() => {
     return 'max-w-full min-w-0 min-h-4.5 p-0 border-0 bg-transparent text-gray-title font-mono text-technical font-normal hover:text-new-primary'
   }
   return [
-    'border rounded font-marianne text-sm font-medium not-disabled:hover:bg-gray-some not-disabled:hover:text-gray-title',
+    'border rounded font-marianne text-sm font-medium hover:bg-gray-some hover:text-gray-title',
     props.size === 'sm' ? 'min-w-4 min-h-4.5 p-0' : 'min-h-8 px-2 py-1.5',
     'border-transparent bg-transparent',
     copied.value ? 'text-new-success' : 'text-gray-secondary',
@@ -100,7 +100,7 @@ const revealClasses = computed(() => copied.value
       <button
         v-bind="buttonAttrs"
         type="button"
-        class="group/copy inline-flex items-center justify-center gap-1.5 max-w-full m-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus disabled:cursor-default disabled:opacity-56 [&_svg]:size-4 [&_svg]:flex-none"
+        class="group/copy inline-flex items-center justify-center gap-1.5 max-w-full m-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus [&_svg]:size-4 [&_svg]:flex-none"
         :class="buttonClasses"
         :aria-label="hasTextLabel ? undefined : (copied ? copiedLabel : label)"
         @click="copy"

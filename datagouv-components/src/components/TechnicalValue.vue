@@ -21,7 +21,7 @@
       :copied-label="t('Copié !')"
       variant="icon"
       size="sm"
-      :tooltip="false"
+      hide-tooltip
     />
     <CopyButton
       v-else-if="!href && copyLabel"
