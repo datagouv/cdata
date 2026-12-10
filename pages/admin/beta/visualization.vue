@@ -28,8 +28,9 @@ const { t } = useTranslation()
 
 const drafts = ref(newDrafts({ organization: null, owner: me.value.id }, t))
 
-// Not the router: the edit page would remount the editor, losing the assistant conversation. A reload then edits the saved visualization.
+// Not the router, which would remount the editor and lose the conversation; `current` keeps its next push from writing the creation URL back.
 function showEditUrl(id: string) {
-  window.history.replaceState(window.history.state, '', `/admin/beta/visualizations/${id}`)
+  const path = `/admin/beta/visualizations/${id}`
+  window.history.replaceState({ ...window.history.state, current: path }, '', path)
 }
 </script>

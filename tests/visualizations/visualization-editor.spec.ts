@@ -3,7 +3,7 @@ import { test, expect } from '../base'
 import type { Chart, Indicator } from '@datagouv/components-next'
 import { assistantChatStream, createChartOutput, createChartStream, createIndicatorStream, routeAssistantStream } from '../assistantApi'
 import type { AssistantChatBody } from '../assistantApi'
-import { API_BASE_URL, createChart, createIndicator, deleteVisualization, lastReply, mockIndicatorData, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
+import { API_BASE_URL, createChart, createIndicator, deleteVisualization, lastReply, mockIndicatorData, mockTabular, RESOURCE_ID, sendAssistantMessage, setupAndSaveChart, setupChart } from './fixtures'
 
 // Columns of the fixture profile: a type switch drops the columns the resource lacks.
 const INDICATOR_COLUMN = 'Nombre de logements'
@@ -236,6 +236,32 @@ test('saves an indicator created by the assistant, without image', async ({ page
   }
   finally {
     if (createdId) await deleteVisualization(request, createdId)
+  }
+})
+
+test('Back from an in-app page lands on the edit URL of a created visualization, which a reload keeps', async ({ page, request }) => {
+  const chart = await setupAndSaveChart(page)
+  try {
+    const editUrl = `/admin/beta/visualizations/${chart.id}`
+    await expect(page).toHaveURL(editUrl)
+    // Gone on a full page load: its presence after Back proves the navigations stayed in the app.
+    await page.evaluate(() => Object.assign(window, { sameDocument: true }))
+
+    await page.getByRole('banner').getByRole('link', { name: 'Organisations', exact: true }).click()
+    await expect(page).toHaveURL('/organizations')
+    await page.goBack()
+
+    await expect(page).toHaveURL(editUrl)
+    await expect(page.getByRole('heading', { name: 'Modifier la visualisation' })).toBeVisible()
+    expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true)
+
+    await page.reload()
+    await expect(page).toHaveURL(editUrl)
+    await expect(page.getByRole('heading', { name: 'Modifier la visualisation' })).toBeVisible()
+    await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
+  }
+  finally {
+    await deleteVisualization(request, chart.id)
   }
 })
 
