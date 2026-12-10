@@ -55,6 +55,15 @@ describe('routeBreaksOutOfSegments', () => {
     expect(routeBreaksOutOfSegments({}, { organization: '../../2/datasets/abc/extras' })).toBe(true)
   })
 
+  // The zone of the search pages, loaded by GeozoneSelect from `/api/1/spatial/zone/<id>/`.
+  it('rejects a geozone from the query climbing up the path', () => {
+    expect(routeBreaksOutOfSegments({}, { geozone: '../../../2/datasets/abc/extras' })).toBe(true)
+  })
+
+  it('accepts a geozone id', () => {
+    expect(routeBreaksOutOfSegments({}, { geozone: 'fr:region:11' })).toBe(false)
+  })
+
   // The dataset of /design/cards: `encodeURIComponent` keeps the slash, udata decodes its `%2F`.
   it('rejects a dataset from the query opening another segment', () => {
     expect(routeBreaksOutOfSegments({}, { dataset: 'abc/extras' })).toBe(true)

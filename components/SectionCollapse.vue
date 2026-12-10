@@ -3,12 +3,15 @@
     v-slot="{ open }"
     as="section"
     data-type="accordion"
-    class="border-t last:border-b border-y-gray-default py-2.5"
+    class="border-t border-y-gray-default py-2.5 last:border-b"
   >
-    <div class="flex flex-wrap items-center">
-      <h2 class="!text-sm uppercase !mb-0 w-full flex-none md:flex-1">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <MetadataTitle
+        as="h2"
+        class="w-full flex-none md:flex-1"
+      >
         {{ title }}
-      </h2>
+      </MetadataTitle>
       <div class="flex-none flex flex-wrap items-center gap-2">
         <slot name="buttons" />
         <DisclosureButton
@@ -22,7 +25,7 @@
       </div>
     </div>
     <DisclosurePanel
-      class="pt-2.5 pb-5"
+      class="pt-6 pb-5"
     >
       <slot />
     </DisclosurePanel>
@@ -32,7 +35,7 @@
 <script setup lang="ts">
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiArrowDownSLine } from '@remixicon/vue'
-import { BrandedButton } from '@datagouv/components-next'
+import { BrandedButton, MetadataTitle } from '@datagouv/components-next'
 
 defineProps<{
   buttonText: string

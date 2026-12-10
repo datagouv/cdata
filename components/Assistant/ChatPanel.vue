@@ -42,6 +42,7 @@
         >
           <Tag
             class="text-left"
+            wrap
             data-testid="assistant-suggestion"
             @click="applySuggestion(suggestion)"
           >

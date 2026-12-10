@@ -34,8 +34,9 @@ test('can create a minimal dataset', async ({ page }) => {
   await page.getByRole('button', { name: 'Publier le jeu de données' }).click()
   await expect(page.locator('h1')).toContainText('Test jeu de données')
   await expect(page.locator('[id="__nuxt"]')).toContainText('Une description')
-  await expect(page.locator('[id="__nuxt"]')).toContainText('Description des données non renseignée')
   await expect(page.locator('[id="__nuxt"]')).toContainText('Ce jeu de données a été publié à l\'initiative et sous la responsabilité de Admin User.')
+  await page.getByRole('button', { name: 'Qualité des métadonnées' }).click()
+  await expect(page.getByText('Description des données non renseignée')).toBeVisible()
 })
 
 test('the frequency select lists the common frequencies before the others', async ({ page }) => {
@@ -178,7 +179,8 @@ The standard chunk of Lorem Ipsum used since the 1500s is reproduced below for t
   await expect(page.locator('h1')).toContainText('Mon super jeu de données')
   await expect(page.locator('h1')).toContainText('MSJD')
   await expect(page.locator('dl')).toContainText('Other (Public Domain)')
-  await expect(page.locator('dl')).toContainText('Formats de fichiers non standards')
+  await page.getByRole('button', { name: 'Qualité des métadonnées' }).click()
+  await expect(page.getByText('Formats de fichiers non standards')).toBeVisible()
   // The new explorer opens on the first resource and shows its preview tab.
   await expect(page.getByRole('tabpanel')).toContainText('La taille du fichier est inconnue. Il est possible que le fichier soit trop volumineux pour être prévisualisé.')
 })
