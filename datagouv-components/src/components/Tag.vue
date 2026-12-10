@@ -23,12 +23,13 @@
       class="size-3.5 flex-none"
       aria-hidden="true"
     />
-    <!-- Always one line: a tag that does not fit is cut with an ellipsis. The full text stays in
-         the accessible name, and in a title when it is cut. overflow-x: clip (not hidden) keeps
-         the descenders, which the trimmed text box would otherwise lose. -->
+    <!-- One line: a tag that does not fit is cut with an ellipsis. The full text stays in the
+         accessible name, and in a title when it is cut. overflow-x: clip (not hidden) keeps the
+         descenders, which the trimmed text box would otherwise lose. -->
     <span
       ref="text"
-      class="min-w-0 whitespace-nowrap text-ellipsis [overflow-x:clip] [text-box:trim-both_cap_alphabetic]"
+      class="min-w-0 [text-box:trim-both_cap_alphabetic]"
+      :class="wrap ? '[overflow-wrap:anywhere]' : 'whitespace-nowrap text-ellipsis [overflow-x:clip]'"
     >
       <!-- Gives the button an accessible name built from its own content: "Supprimer transport" -->
       <span
@@ -53,6 +54,9 @@ const props = defineProps<{
   to?: RouteLocationRaw
   // Removes the tag on click: shows a cross in place of the icon
   dismissible?: boolean
+  // Wraps a long text instead of cutting it, when the end of the text is what tells the tags
+  // apart (a suggested question, a theme and its sub-theme).
+  wrap?: boolean
 }>()
 
 // Left unbound, the tag is not a toggle and gets no aria-pressed at all

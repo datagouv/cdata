@@ -44,6 +44,14 @@ describe('the title of a cut Tag', () => {
   })
 })
 
+describe('a wrapping Tag', () => {
+  it('lets a long text go to the next line instead of cutting it', () => {
+    const text = render({ wrap: true }).get('[class*="overflow-wrap"]')
+    expect(text.classes()).not.toContain('whitespace-nowrap')
+    expect(text.classes()).not.toContain('text-ellipsis')
+  })
+})
+
 describe('a Tag that fits', () => {
   // happy-dom gives 0 to both widths: the text is not cut.
   it('has no title, its text being already visible', async () => {
