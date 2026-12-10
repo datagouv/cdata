@@ -8,7 +8,7 @@ import Tooltip from './Tooltip.vue'
 defineOptions({ inheritAttrs: false })
 
 /**
- * - `reveal` : icon whose label appears on hover and focus, its space kept (default, as on main).
+ * - `reveal` : icon whose label appears on hover and focus, its space kept (default).
  * - `label` : icon followed by its label, always visible.
  * - `icon` : icon alone, its label shown in a tooltip on hover and focus.
  * - `inline` : the value itself (default slot) is the button, the icon appears on hover and focus.
