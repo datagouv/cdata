@@ -1,0 +1,365 @@
+<template>
+  <div class="min-w-0 border-t border-new-gray-light py-4">
+    <fieldset class="m-0 min-w-0 space-y-4">
+      <legend class="mb-2 text-xs font-bold">
+        {{ $t('Axe X') }}
+      </legend>
+      <div>
+        <SearchableSelect
+          v-model="xAxisColumnProxy"
+          :label="$t('Choisir quoi afficher')"
+          :placeholder="$t('Rechercher une colonne à afficher...')"
+          :options="xAxisColumnOptions"
+          :display-value="(opt: ColumnDefinition) => opt.name"
+          :get-option-id="(opt: ColumnDefinition) => opt.name"
+          :group-by="(opt: ColumnDefinition) => columnTypeLabel(typeConfig, opt.type)"
+          :multiple="false"
+          class="w-full"
+        >
+          <template #option="{ option }">
+            <component
+              :is="columnTypeIcon(typeConfig, option.type)"
+              class="inline w-4 h-4 mr-2"
+            />
+            {{ option.name }}
+          </template>
+        </SearchableSelect>
+      </div>
+      <div>
+        <label
+          :for="xAxisTypeId"
+          class="fr-label"
+        >{{ $t('Type') }}</label>
+        <select
+          :id="xAxisTypeId"
+          v-model="form.x_axis.type"
+          class="w-full fr-select"
+        >
+          <option value="discrete">
+            {{ $t('Discret (catégories)') }}
+          </option>
+          <option value="continuous">
+            {{ $t('Continu (valeurs)') }}
+          </option>
+        </select>
+      </div>
+      <div class="min-w-0">
+        <Listbox
+          v-model="sortProxy"
+          :label="$t('Trier par')"
+          class="w-full"
+          data-testid="x-axis-sort"
+          :options="sortOptions"
+          :display-value="(opt) => formatColumnLabel(opt) || $t('Sélectionnez une option')"
+          :get-option-id="(opt) => opt.value"
+        >
+          <template #button>
+            <div class="w-full flex items-center justify-between gap-2 min-w-0">
+              <div
+                class="truncate"
+                :class="{ 'text-new-disabled-text': !sortProxy }"
+              >
+                {{ formatColumnLabel(sortProxy) || $t('Sélectionnez une option') }}
+              </div>
+              <RiArrowDownSLine class="flex-none size-4 justify-self-end" />
+            </div>
+          </template>
+          <template #option="{ option }">
+            <div class="w-full flex items-center justify-between gap-2">
+              <span class="truncate">{{ formatColumnLabel(option) }}</span>
+              <component
+                :is="option.icon"
+                v-if="option.icon"
+                class="size-4 text-new-gray-medium"
+              />
+            </div>
+          </template>
+        </Listbox>
+      </div>
+      <div>
+        <label
+          :for="limitId"
+          class="fr-label"
+        >
+          {{ $t('Nombre de valeurs') }}
+          <span class="fr-hint-text">{{ $t('{n} valeurs maximum', { n: CHART_MAX_LIMIT }) }}</span>
+        </label>
+        <input
+          :id="limitId"
+          :value="form.x_axis.limit ?? ''"
+          type="number"
+          :min="1"
+          :max="CHART_MAX_LIMIT"
+          step="1"
+          class="w-full fr-input"
+          @input="onLimitInput"
+        >
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="min-w-0 border-t border-new-gray-light py-4">
+    <fieldset class="m-0 min-w-0 space-y-4">
+      <legend class="mb-2 text-xs font-bold">
+        {{ $t('Axe Y') }}
+      </legend>
+      <div
+        v-for="(serie, index) in form.series"
+        :key="index"
+        class="space-y-4"
+      >
+        <div>
+          <label
+            :for="`${calculationId}-${index}`"
+            class="fr-label"
+          >{{ $t('Calcul') }}</label>
+          <select
+            :id="`${calculationId}-${index}`"
+            :value="getSerieCalculation(serie)"
+            class="w-full fr-select"
+            @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columnsOf(serie.resource_id))"
+          >
+            <option
+              v-for="option in calculationOptions(serie)"
+              :key="option.value"
+              :value="option.value"
+              :disabled="option.disabled"
+            >
+              {{ option.label }}
+            </option>
+          </select>
+        </div>
+
+        <div
+          v-if="calculationNeedsColumn(getSerieCalculation(serie))"
+          :ref="(field) => setColumnYField(index, field)"
+        >
+          <SearchableSelect
+            :model-value="columnValue(serie.column_y, columnsOf(serie.resource_id) ?? [])"
+            :label="$t('Colonne Y')"
+            :placeholder="$t('Rechercher une colonne Y...')"
+            :error-text="showColumnYErrors && serieRequiresColumnY(serie, columnsOf) ? columnYMessage(t, serie) : undefined"
+            :required="true"
+            :options="getSerieColumnYOptions(getSerieCalculation(serie), columnsOf(serie.resource_id) ?? [])"
+            :display-value="(opt: ColumnDefinition) => opt.name"
+            :get-option-id="(opt: ColumnDefinition) => opt.name"
+            :group-by="(opt: ColumnDefinition) => columnTypeLabel(typeConfig, opt.type)"
+            :multiple="false"
+            class="w-full"
+            @update:model-value="(val) => serie.column_y = val?.name ?? ''"
+          >
+            <template #option="{ option }">
+              <component
+                :is="columnTypeIcon(typeConfig, option.type)"
+                class="inline w-4 h-4 mr-2"
+              />
+              {{ option.name }}
+            </template>
+          </SearchableSelect>
+        </div>
+      </div>
+    </fieldset>
+  </div>
+
+  <Disclosure
+    v-slot="{ open }"
+    as="div"
+    default-open
+    class="min-w-0 border-t border-new-gray-light py-4"
+    data-testid="chart-styles"
+  >
+    <DisclosureButton class="flex items-center gap-1 text-xs font-bold">
+      <RiArrowDownSLine
+        class="size-3.5 shrink-0 transition-transform motion-reduce:transition-none"
+        :class="open ? '' : '-rotate-90'"
+        aria-hidden="true"
+      />
+      {{ $t('Styles') }}
+    </DisclosureButton>
+    <DisclosurePanel class="mt-4 space-y-4">
+      <div>
+        <label
+          :for="yLabelId"
+          class="fr-label"
+        >{{ $t('Label de l’axe Y') }}</label>
+        <input
+          :id="yLabelId"
+          v-model="form.y_axis.label"
+          type="text"
+          class="w-full fr-input"
+        >
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label
+            :for="yMinId"
+            class="fr-label"
+          >{{ $t('Minimum') }}</label>
+          <input
+            :id="yMinId"
+            v-model.number="form.y_axis.min"
+            type="number"
+            step="any"
+            class="w-full fr-input"
+          >
+        </div>
+        <div>
+          <label
+            :for="yMaxId"
+            class="fr-label"
+          >{{ $t('Maximum') }}</label>
+          <input
+            :id="yMaxId"
+            v-model.number="form.y_axis.max"
+            type="number"
+            step="any"
+            class="w-full fr-input"
+          >
+        </div>
+      </div>
+      <VisualizationUnitFields
+        v-model:unit="form.y_axis.unit"
+        v-model:position="form.y_axis.unit_position"
+      />
+    </DisclosurePanel>
+  </Disclosure>
+</template>
+
+<script setup lang="ts">
+import type { ChartDraftForm, ColumnDefinition, CombinedSort, DataSeriesForm } from '@datagouv/components-next'
+import { CHART_PAGE_SIZE, Listbox, SearchableSelect, buildTypeConfig, useTranslation } from '@datagouv/components-next'
+import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
+import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine } from '@remixicon/vue'
+import type { Component, ComponentPublicInstance } from 'vue'
+import { computed, useId, watch } from 'vue'
+import VisualizationUnitFields from './VisualizationUnitFields.vue'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
+import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
+import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
+import { setColumnX } from '~/utils/visualizationDrafts'
+
+type SortOption = {
+  value: CombinedSort
+  column: string
+  direction: 'asc' | 'desc' | ''
+  label: string
+  icon: Component | null
+}
+
+// The chart fetches at most CHART_PAGE_SIZE groups: a larger limit would show nothing more.
+const CHART_MAX_LIMIT = CHART_PAGE_SIZE
+
+const form = defineModel<ChartDraftForm>({ required: true })
+
+const props = defineProps<{
+  columnsOf: ColumnsOf
+  showColumnYErrors: boolean
+}>()
+
+const { t } = useTranslation()
+const typeConfig = buildTypeConfig(t)
+
+const xAxisTypeId = useId()
+const limitId = useId()
+const calculationId = useId()
+const yLabelId = useId()
+const yMinId = useId()
+const yMaxId = useId()
+
+const columnYFields: Array<HTMLElement | null> = []
+
+function setColumnYField(index: number, field: Element | ComponentPublicInstance | null) {
+  columnYFields[index] = field instanceof HTMLElement ? field : null
+}
+
+// From every resource of the series, once by name: a chart created through the API may read several.
+const xAxisColumnOptions = computed<Array<ColumnDefinition>>(() => {
+  const resourceIds = new Set(form.value.series.map(serie => serie.resource_id))
+  const columns = [...resourceIds].flatMap(id => props.columnsOf(id) ?? [])
+  return columns.filter((column, index) => columns.findIndex(other => other.name === column.name) === index)
+})
+
+const xAxisColumnProxy = computed<ColumnDefinition | null>({
+  get: () => columnValue(form.value.x_axis.column_x, xAxisColumnOptions.value),
+  set: column => setColumnX(form.value, column),
+})
+
+function calculationOptions(serie: DataSeriesForm): Array<{ value: SerieCalculation, label: string, disabled: boolean }> {
+  return [
+    ...aggregateOptions(t, props.columnsOf(serie.resource_id)),
+    { value: 'none', label: t('Aucun (valeurs brutes)'), disabled: false },
+  ]
+}
+
+const sortOptions = computed<SortOption[]>(() => {
+  const xAxisColumn = form.value.x_axis.column_x
+  const serie = form.value.series[0]
+  const isCount = serie?.aggregate_y === 'count' && serie.column_y === xAxisColumn
+  // A count series uses the X column by convention, yet sorting by its counts is meaningful.
+  const yAxisColumn = isCount ? t('Compter') : serie?.column_y
+  const sameColumnAsX = !isCount && xAxisColumn && yAxisColumn === xAxisColumn
+  const options: SortOption[] = [
+    { value: '', column: '', direction: '', label: t('Aucun'), icon: null },
+    { value: 'axis_x-asc', column: xAxisColumn || t('Axe X'), direction: 'asc', label: t('Ascendant'), icon: RiArrowUpLine },
+    { value: 'axis_x-desc', column: xAxisColumn || t('Axe X'), direction: 'desc', label: t('Descendant'), icon: RiArrowDownLine },
+  ]
+  if (!sameColumnAsX) {
+    options.push(
+      { value: 'axis_y-asc', column: yAxisColumn || t('Axe Y'), direction: 'asc', label: t('Ascendant'), icon: RiArrowUpLine },
+      { value: 'axis_y-desc', column: yAxisColumn || t('Axe Y'), direction: 'desc', label: t('Descendant'), icon: RiArrowDownLine },
+    )
+  }
+  return options
+})
+
+const sortProxy = computed<SortOption | null>({
+  get: () => sortOptions.value.find(o => o.value === form.value.x_axis.sort_combined) ?? null,
+  set: (val: SortOption | null) => {
+    if (val) {
+      form.value.x_axis.sort_combined = val.value
+    }
+  },
+})
+
+/**
+ * Empty input means no limit. Out-of-range values are clamped and written back
+ * to the field, which Vue would not re-render when the clamped value is unchanged.
+ */
+function onLimitInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  if (input.value === '') {
+    form.value.x_axis.limit = null
+    return
+  }
+  const value = Number(input.value)
+  if (!Number.isFinite(value)) return
+  const limit = Math.min(CHART_MAX_LIMIT, Math.max(1, Math.trunc(value)))
+  form.value.x_axis.limit = limit
+  if (input.value !== String(limit)) input.value = String(limit)
+}
+
+function formatColumnLabel(opt: { column: string, label: string } | null): string {
+  if (!opt) return ''
+  return `${opt.column}${opt.column ? ' - ' : ''}${opt.label}`
+}
+
+function focusColumnY() {
+  const field = columnYFields[form.value.series.findIndex(serie => serieRequiresColumnY(serie, props.columnsOf))]
+  field?.querySelector('input')?.focus()
+  // Focus alone scrolls to the input, leaving its error below it out of view.
+  field?.scrollIntoView({ block: 'nearest' })
+}
+
+defineExpose({ focusColumnY })
+
+watch(
+  sortOptions,
+  (newOptions) => {
+    form.value.x_axis.sort_combined = keepValidSortCombined(
+      form.value.x_axis.sort_combined,
+      newOptions.map(option => option.value),
+    )
+  },
+  { immediate: true },
+)
+</script>

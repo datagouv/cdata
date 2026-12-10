@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import type { Chart } from '@datagouv/components-next'
+import type { Chart, Indicator, TabularAggregateType } from '@datagouv/components-next'
 import { expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -26,12 +26,19 @@ export async function mockTabular(page: Page) {
   })
 }
 
+// Playwright tries the latest route first: called after `mockTabular`, it takes over the data and leaves the profile to `mockTabular`.
+export async function mockIndicatorData(page: Page, row: Record<string, unknown>, total = 1) {
+  await page.route('**/api/resources/*/data/*', async (route) => {
+    await route.fulfill({ json: { data: [row], links: {}, meta: { page: 1, page_size: 1, total } } })
+  })
+}
+
 /**
  * Opens a new chart, then selects "Admin User" as producer, the fixture dataset and
  * its first resource, waiting for the profile request whatever its answer.
  */
 export async function chooseResource(page: Page) {
-  await page.goto('/admin/beta/chart')
+  await page.goto('/admin/beta/visualization')
   await page.waitForLoadState('networkidle')
 
   // Click the HeadlessUI toggle button covering the input: in the narrow source band,
@@ -125,7 +132,7 @@ export type CreateChartOptions = {
   private?: boolean
   withImage?: boolean
   xColumn?: string
-  series?: Chart['series']
+  series?: Chart['content']['series']
 }
 
 /**
@@ -138,9 +145,12 @@ export async function createChart(request: APIRequestContext, options: CreateCha
       title: options.title,
       description: options.description ?? `Description de ${options.title}.`,
       private: options.private ?? false,
-      x_axis: { column_x: options.xColumn ?? 'annee', sort_x_by: null, sort_x_direction: null, type: 'discrete', limit: null },
-      y_axis: { min: null, max: null, label: null, unit: null, unit_position: 'suffix' },
-      series: options.series ?? [{ type: options.type ?? 'histogram', column_y: 'valeur', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+      content: {
+        class: 'Chart',
+        x_axis: { column_x: options.xColumn ?? 'annee', sort_x_by: null, sort_x_direction: null, type: 'discrete', limit: null },
+        y_axis: { min: null, max: null, label: null, unit: null, unit_position: 'suffix' },
+        series: options.series ?? [{ type: options.type ?? 'histogram', column_y: 'valeur', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+      },
       extras: {},
     },
   })
@@ -159,7 +169,37 @@ export async function createChart(request: APIRequestContext, options: CreateCha
   return chart
 }
 
-export async function deleteChart(request: APIRequestContext, id: string): Promise<void> {
+export type CreateIndicatorOptions = {
+  title: string
+  private?: boolean
+  aggregate?: TabularAggregateType
+  column?: string | null
+  unit?: string | null
+}
+
+export async function createIndicator(request: APIRequestContext, options: CreateIndicatorOptions): Promise<Indicator> {
+  const response = await request.post(`${API_BASE_URL}/api/1/visualizations/`, {
+    data: {
+      title: options.title,
+      description: `Description de ${options.title}.`,
+      private: options.private ?? false,
+      content: {
+        class: 'Indicator',
+        resource_id: RESOURCE_ID,
+        aggregate: options.aggregate ?? 'count',
+        column: options.column ?? null,
+        filters: null,
+        unit: options.unit ?? null,
+        unit_position: 'suffix',
+      },
+      extras: {},
+    },
+  })
+  if (!response.ok()) throw new Error(`Indicator creation failed: ${response.status()} ${await response.text()}`)
+  return await response.json() as Indicator
+}
+
+export async function deleteVisualization(request: APIRequestContext, id: string): Promise<void> {
   await request.delete(`${API_BASE_URL}/api/1/visualizations/${id}/`)
 }
 
@@ -176,4 +216,8 @@ export async function sendAssistantMessage(page: Page, prompt: string) {
   expect(`${url.origin}${url.pathname}`).toBe(`${API_BASE_URL.replace(/\/$/, '')}${ASSISTANT_CHAT_PATH}`)
   expect(url.searchParams.get('lang')).toBe('fr')
   return request
+}
+
+export function lastReply(page: Page) {
+  return page.getByTestId('assistant-panel').locator('article').last()
 }

@@ -595,7 +595,7 @@ const publishMenu = [
   { label: t('Un moissonneur'), icon: RiServerLine, link: '/admin/harvesters/new' },
   { label: t('Une organisation'), icon: RiBuilding2Line, link: '/admin/organizations/new' },
   { label: t('Un article'), icon: RiArticleLine, link: '/admin/posts/new', show: () => isAdmin(me.value) },
-  { label: t('Un graphique'), icon: RiBarChartBoxLine, link: '/admin/beta/chart', show: () => isAdmin(me.value) },
+  { label: t('Une visualisation'), icon: RiBarChartBoxLine, link: '/admin/beta/visualization', show: () => isAdmin(me.value) },
 ]
 
 const filteredPublishMenu = computed(() => publishMenu.filter(item => item.show?.() ?? true))

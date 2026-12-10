@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, routeAssistantModels, routeAssistantRefusal, routeAssistantStream } from '../assistantApi'
 import type { AssistantChatBody, AssistantUsage } from '../assistantApi'
-import { RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
+import { lastReply, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
 
 const X_COLUMN = 'nom_region'
 const Y_COLUMN = 'Nombre de logements'
@@ -10,14 +9,10 @@ const Y_COLUMN = 'Nombre de logements'
 /** The scripted chart, on columns of the fixture profile: regions by max number of dwellings, top 5. */
 function scriptedCreateStream(body: AssistantChatBody, usage?: AssistantUsage) {
   const output = createChartOutput(body.resource_id ?? RESOURCE_ID)
-  output.chart.title = 'Logements par région'
-  output.chart.x_axis = { ...output.chart.x_axis, column_x: X_COLUMN }
-  output.chart.series = [{ ...output.chart.series[0]!, column_y: Y_COLUMN, aggregate_y: 'max' }]
-  return createChartStream(output.chart.series[0]!.resource_id, output, usage)
-}
-
-function lastReply(page: Page) {
-  return page.getByTestId('assistant-panel').locator('article').last()
+  output.visualization.title = 'Logements par région'
+  output.visualization.content.x_axis = { ...output.visualization.content.x_axis, column_x: X_COLUMN }
+  output.visualization.content.series = [{ ...output.visualization.content.series[0]!, column_y: Y_COLUMN, aggregate_y: 'max' }]
+  return createChartStream(output.visualization.content.series[0]!.resource_id, output, usage)
 }
 
 test('the assistant creates a chart then updates it without refetching the data', async ({ page }) => {
@@ -48,7 +43,7 @@ test('the assistant creates a chart then updates it without refetching the data'
   await expect(page.getByLabel('Calcul')).toHaveValue('max')
   await expect(page.getByRole('radio', { name: 'Histogramme' })).toBeChecked()
   await expect(page.getByLabel('Nombre de valeurs')).toHaveValue('5')
-  await expect(page.locator('#x-axis-sort-combined .input')).toContainText(`${Y_COLUMN} - Descendant`)
+  await expect(page.getByTestId('x-axis-sort').locator('.input')).toContainText(`${Y_COLUMN} - Descendant`)
   // Named by its label and by the selected sort.
   await expect(page.getByRole('button', { name: new RegExp(`^Trier par\\s+${Y_COLUMN} - Descendant`) })).toBeVisible()
   await expect(page.getByTestId('chart-preview-block').locator('canvas').first()).toBeVisible()
@@ -211,7 +206,7 @@ test('every model of a long list can be picked, even above the short composer wi
     { id: 'qwen-3-coder', label: 'Qwen 3 Coder' },
   ]
   await routeAssistantModels(page, models)
-  await page.goto('/admin/beta/chart')
+  await page.goto('/admin/beta/visualization')
   await page.getByRole('tab', { name: 'Assistant' }).click()
 
   await page.getByRole('button', { name: /Modèle de l’assistant/ }).click()

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { ChartForm, ColumnDefinition, DataSeriesForm } from '@datagouv/components-next'
+import type { ChartForm, ColumnDefinition, DataSeriesForm, TranslationFunction } from '@datagouv/components-next'
 import { toChartApi } from '~/datagouv-components/src/functions/charts'
-import { applySerieCalculation, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, columnYMessage, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
 
 describe('keepValidSortCombined', () => {
   it('returns empty string when current sort is empty', () => {
@@ -43,7 +43,7 @@ function form(series: DataSeriesForm): ChartForm {
 }
 
 function sentSerie(s: DataSeriesForm) {
-  const { aggregate_y, column_y } = toChartApi(form(s)).series[0]!
+  const { aggregate_y, column_y } = toChartApi(form(s)).content.series[0]!
   return { aggregate_y, column_y }
 }
 
@@ -91,6 +91,12 @@ describe('applySerieCalculation sends the same series as the former column + agg
     applySerieCalculation(s, 'none', 'region', COLUMNS)
     expect(sentSerie(s)).toEqual({ aggregate_y: null, column_y: 'region' })
   })
+
+  it.each(['sum', 'none'] as const)('%s keeps the Y column while the columns are unknown', (calculation) => {
+    const s = serie({ column_y: 'logements', aggregate_y: 'avg' })
+    applySerieCalculation(s, calculation, 'region', null)
+    expect(sentSerie(s)).toEqual({ aggregate_y: calculation === 'none' ? null : calculation, column_y: 'logements' })
+  })
 })
 
 describe('getSerieColumnYOptions', () => {
@@ -100,5 +106,67 @@ describe('getSerieColumnYOptions', () => {
 
   it('offers every column for raw values', () => {
     expect(getSerieColumnYOptions('none', COLUMNS).map(c => c.name)).toEqual(['region', 'logements', 'taux'])
+  })
+})
+
+describe('calculationNeedsColumn', () => {
+  it('asks for a Y column for raw values and every aggregate but a count', () => {
+    expect((['none', 'count', 'sum', 'avg', 'min', 'max'] as const).filter(calculationNeedsColumn)).toEqual(['none', 'sum', 'avg', 'min', 'max'])
+  })
+})
+
+describe('serieRequiresColumnY', () => {
+  const calculations = [null, 'count', 'sum', 'avg', 'min', 'max'] as const
+
+  it('requires a Y column when its calculation needs one, never for a count', () => {
+    const known = () => COLUMNS
+    expect(calculations.filter(aggregate_y => serieRequiresColumnY(serie({ aggregate_y, column_y: '' }), known))).toEqual([null, 'sum', 'avg', 'min', 'max'])
+    expect(calculations.filter(aggregate_y => serieRequiresColumnY(serie({ aggregate_y, column_y: 'logements' }), known))).toEqual([])
+  })
+
+  it('reads the columns of the resource of the series', () => {
+    const asked: Array<string> = []
+    serieRequiresColumnY(serie({ aggregate_y: 'sum', column_y: '', resource_id: 'r2' }), (id) => {
+      asked.push(id)
+      return COLUMNS
+    })
+    expect(asked).toEqual(['r2'])
+  })
+
+  it('requires nothing while the columns of its resource are unknown', () => {
+    expect(calculations.filter(aggregate_y => serieRequiresColumnY(serie({ aggregate_y, column_y: '' }), () => null))).toEqual([])
+  })
+})
+
+describe('columnYMessage', () => {
+  const t: TranslationFunction = key => key
+
+  it('asks for the column of the calculation, or the column to show for raw values', () => {
+    expect(columnYMessage(t, serie({ aggregate_y: 'sum', column_y: '' }))).toBe('Choisissez une colonne pour ce calcul.')
+    expect(columnYMessage(t, serie({ aggregate_y: null, column_y: '' }))).toBe('Choisissez la colonne à afficher.')
+  })
+})
+
+describe('aggregateOptions', () => {
+  const t: TranslationFunction = key => key
+
+  it('lists the calculations of a series or an indicator, all enabled with a number column', () => {
+    expect(aggregateOptions(t, COLUMNS).map(option => [option.value, option.label, option.disabled])).toEqual([
+      ['count', 'Compter les lignes', false],
+      ['sum', 'Somme', false],
+      ['avg', 'Moyenne', false],
+      ['min', 'Minimum', false],
+      ['max', 'Maximum', false],
+    ])
+  })
+
+  it('disables the numeric calculations without a number column', () => {
+    const textColumns = COLUMNS.filter(column => column.type !== 'number')
+    expect(aggregateOptions(t, textColumns).filter(option => !option.disabled).map(option => option.value)).toEqual(['count'])
+    expect(aggregateOptions(t, []).filter(option => !option.disabled).map(option => option.value)).toEqual(['count'])
+  })
+
+  it('disables no calculation while the columns are unknown', () => {
+    expect(aggregateOptions(t, null).filter(option => option.disabled)).toEqual([])
   })
 })

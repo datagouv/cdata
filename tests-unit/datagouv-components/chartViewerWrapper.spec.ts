@@ -19,9 +19,12 @@ function chartFixture(): ChartForApi {
     description: '',
     private: false,
     extras: {},
-    x_axis: { column_x: 'dep', type: 'discrete', sort_x_by: 'axis_y', sort_x_direction: 'desc' },
-    y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
-    series: [{ type: 'line', column_y: 'n', aggregate_y: 'max', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+    content: {
+      class: 'Chart',
+      x_axis: { column_x: 'dep', type: 'discrete', sort_x_by: 'axis_y', sort_x_direction: 'desc' },
+      y_axis: { label: null, min: null, max: null, unit: null, unit_position: null },
+      series: [{ type: 'line', column_y: 'n', aggregate_y: 'max', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+    },
     owner: null,
     organization: null,
   } as unknown as ChartForApi
@@ -31,7 +34,7 @@ const ChartViewerStub = defineComponent({
   name: 'ChartViewer',
   props: { chart: { type: Object, required: true }, series: { type: Object, required: true } },
   setup: (props, { expose }) => {
-    expose({ capture: () => `image of ${(props.chart as ChartForApi).series[0]?.aggregate_y}` })
+    expose({ capture: () => `image of ${(props.chart as ChartForApi).content.series[0]?.aggregate_y}` })
     return () => h('div', { class: 'chart-viewer-stub' })
   },
 })
@@ -153,7 +156,7 @@ describe('ChartViewerWrapper data fetching', () => {
     expect(wrapper.find('.chart-viewer-stub').exists()).toBe(true)
 
     firstLoad = false
-    await wrapper.setProps({ chart: { ...chart, x_axis: { ...chart.x_axis, column_x: 'reg' } } })
+    await wrapper.setProps({ chart: { ...chart, content: { ...chart.content, x_axis: { ...chart.content.x_axis, column_x: 'reg' } } } })
     await settle()
     expect(wrapper.find('[data-testid="chart-loader"]').exists()).toBe(false)
     expect(wrapper.find('.chart-viewer-stub').exists()).toBe(true)
@@ -191,7 +194,7 @@ describe('ChartViewerWrapper data fetching', () => {
   it('shows the X-sort warning when sorted on X', async () => {
     mockApi(50, true)
     const chart = chartFixture()
-    chart.x_axis.sort_x_by = 'axis_x'
+    chart.content.x_axis.sort_x_by = 'axis_x'
     const wrapper = mountWrapper(chart)
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').text()).toBe('Graphique tronqué : seules les 50 premières valeurs de dep sont affichées. Ajoutez un filtre pour voir les autres valeurs.')
@@ -218,7 +221,7 @@ describe('ChartViewerWrapper data fetching', () => {
     expect(status.text()).toBe('')
 
     firstLoad = false
-    await wrapper.setProps({ chart: { ...chart, x_axis: { ...chart.x_axis, column_x: 'reg' } } })
+    await wrapper.setProps({ chart: { ...chart, content: { ...chart.content, x_axis: { ...chart.content.x_axis, column_x: 'reg' } } } })
     await settle()
     resolveData(rows(50))
     await settle()
@@ -261,11 +264,11 @@ describe('ChartViewerWrapper data fetching', () => {
     // Any further request (profile or data) would hang and leave the loader on.
     ofetchMock.mockImplementation(() => new Promise(() => {}))
     const next = structuredClone(chart)
-    next.series[0]!.type = 'histogram'
+    next.content.series[0]!.type = 'histogram'
     next.title = 'Other'
-    next.y_axis.unit = '%'
-    next.x_axis.sort_x_direction = 'asc'
-    next.x_axis.limit = 10
+    next.content.y_axis!.unit = '%'
+    next.content.x_axis.sort_x_direction = 'asc'
+    next.content.x_axis.limit = 10
     await wrapper.setProps({ chart: next })
     expect(loaderStatus(wrapper)).toBe('success')
     await settle()
@@ -276,8 +279,8 @@ describe('ChartViewerWrapper data fetching', () => {
   it('requests the X column in descending order when sorted by X descending', async () => {
     mockApi(3, false)
     const chart = chartFixture()
-    chart.x_axis.sort_x_by = 'axis_x'
-    chart.x_axis.sort_x_direction = 'desc'
+    chart.content.x_axis.sort_x_by = 'axis_x'
+    chart.content.x_axis.sort_x_direction = 'desc'
     mountWrapper(chart)
     await settle()
     expect(dataCalls()[0]).toContain('dep__sort=desc')
@@ -286,12 +289,12 @@ describe('ChartViewerWrapper data fetching', () => {
   it('refetches in ascending order when the X sort switches from descending to ascending', async () => {
     mockApi(3, false)
     const chart = chartFixture()
-    chart.x_axis.sort_x_by = 'axis_x'
-    chart.x_axis.sort_x_direction = 'desc'
+    chart.content.x_axis.sort_x_by = 'axis_x'
+    chart.content.x_axis.sort_x_direction = 'desc'
     const wrapper = mountWrapper(chart)
     await settle()
     const next = structuredClone(chart)
-    next.x_axis.sort_x_direction = 'asc'
+    next.content.x_axis.sort_x_direction = 'asc'
     await wrapper.setProps({ chart: next })
     await settle()
     const calls = dataCalls()
@@ -306,7 +309,7 @@ describe('ChartViewerWrapper data fetching', () => {
       return tabularResponse([{ dep: 'a', n__max: 1 }])
     })
     const chart = chartFixture()
-    chart.series.push({ ...chart.series[0]!, column_y: 'm' })
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' })
     const wrapper = mountWrapper(chart)
     await settle()
     const data = wrapper.findComponent(ChartViewerStub).props('series').data
@@ -327,7 +330,7 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     await settle()
     resolveA(tabularResponse(Array.from({ length: 50 }, () => ({ dep: 'a', n: 9 }))))
@@ -346,11 +349,11 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const older = structuredClone(chart)
-    older.series[0]!.aggregate_y = 'sum'
+    older.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: older })
     await settle()
     const newest = structuredClone(chart)
-    newest.series[0]!.aggregate_y = 'min'
+    newest.content.series[0]!.aggregate_y = 'min'
     await wrapper.setProps({ chart: newest })
     await settle()
     let image: string | null | undefined
@@ -373,7 +376,7 @@ describe('ChartViewerWrapper data fetching', () => {
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(true)
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(false)
@@ -386,7 +389,7 @@ describe('ChartViewerWrapper data fetching', () => {
       return tabularResponse([{ dep: 'a', n__max: 1 }])
     })
     const chart = chartFixture()
-    chart.series.push({ ...chart.series[0]!, column_y: 'm' })
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' })
     const wrapper = mountWrapper(chart)
     await settle()
     expect(loaderStatus(wrapper)).toBe('success')
@@ -401,7 +404,7 @@ describe('ChartViewerWrapper data fetching', () => {
       return tabularResponse([{ dep: 'a', n__max: 1 }])
     })
     const chart = chartFixture()
-    chart.series.push({ ...chart.series[0]!, column_y: 'm' })
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' })
     const wrapper = mountWrapper(chart)
     await settle()
     expect(wrapper.find('[data-testid="chart-series-error"]').text())
@@ -421,16 +424,16 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     await settle()
     const viewer = () => wrapper.findComponent(ChartViewerStub)
-    expect(viewer().props('chart').series[0].aggregate_y).toBe('max')
+    expect(viewer().props('chart').content.series[0].aggregate_y).toBe('max')
     expect(viewer().props('series').data[0]).toEqual([{ dep: 'a', n__max: 1 }])
 
     resolveData(tabularResponse([{ dep: 'a', n__sum: 5 }]))
     await settle()
-    expect(viewer().props('chart').series[0].aggregate_y).toBe('sum')
+    expect(viewer().props('chart').content.series[0].aggregate_y).toBe('sum')
     expect(viewer().props('series').data[0]).toEqual([{ dep: 'a', n__sum: 5 }])
   })
 
@@ -449,7 +452,7 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const next = structuredClone(chart)
-    next.series[0]!.resource_id = OTHER_ID
+    next.content.series[0]!.resource_id = OTHER_ID
     await wrapper.setProps({ chart: next })
     await settle()
     resolveFirst(profile('first'))
@@ -476,16 +479,16 @@ describe('ChartViewerWrapper data fetching', () => {
     await flushPromises()
     const viewer = () => wrapper.findComponent(ChartViewerStub)
     const next = structuredClone(chart)
-    next.series[0]!.resource_id = OTHER_ID
+    next.content.series[0]!.resource_id = OTHER_ID
     await wrapper.setProps({ chart: next })
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
-    expect(viewer().props('chart').series[0].resource_id).toBe(RESOURCE_ID)
+    expect(viewer().props('chart').content.series[0].resource_id).toBe(RESOURCE_ID)
     expect(Object.keys(viewer().props('series').columns)).toEqual([RESOURCE_ID])
 
     resolveOtherData(rows(2))
     await flushPromises()
-    expect(viewer().props('chart').series[0].resource_id).toBe(OTHER_ID)
+    expect(viewer().props('chart').content.series[0].resource_id).toBe(OTHER_ID)
     expect(Object.keys(viewer().props('series').columns)).toEqual([OTHER_ID])
   })
 
@@ -501,7 +504,7 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     await settle()
     resolveProfile({ profile: { header: [] }, columns: {} })
@@ -524,7 +527,7 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     await settle()
     expect(profileCalls).toBe(2)
@@ -536,7 +539,7 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     await settle()
     expect(ofetchMock.mock.calls.filter(c => String(c[0]).includes('/profile/'))).toHaveLength(1)
@@ -568,7 +571,7 @@ describe('ChartViewerWrapper data fetching', () => {
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(true)
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(true)
@@ -584,7 +587,7 @@ describe('ChartViewerWrapper data fetching', () => {
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(true)
     const next = structuredClone(chart)
-    next.series[0]!.column_y = ''
+    next.content.series[0]!.column_y = ''
     await wrapper.setProps({ chart: next })
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(false)
@@ -604,7 +607,7 @@ describe('ChartViewerWrapper data fetching', () => {
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     const vm = wrapper.vm as unknown as { capture: () => Promise<string | null> }
     let image: string | null | undefined
@@ -630,7 +633,7 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     await settle()
     let image: string | null | undefined
@@ -653,7 +656,7 @@ describe('ChartViewerWrapper data fetching', () => {
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     const next = structuredClone(chart)
-    next.series[0]!.aggregate_y = 'sum'
+    next.content.series[0]!.aggregate_y = 'sum'
     await wrapper.setProps({ chart: next })
     // Captured before the debounced reload starts: the error is the previous chart's.
     let image: string | null | undefined
@@ -681,8 +684,8 @@ describe('ChartViewerWrapper data fetching', () => {
   it('hides the X-sort truncation warning when the limit keeps fewer values than fetched', async () => {
     mockApi(50, true)
     const chart = chartFixture()
-    chart.x_axis.sort_x_by = 'axis_x'
-    chart.x_axis.limit = 5
+    chart.content.x_axis.sort_x_by = 'axis_x'
+    chart.content.x_axis.limit = 5
     const wrapper = mountWrapper(chart)
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(false)
@@ -739,20 +742,36 @@ describe('ChartViewerWrapper load errors', () => {
     expect(wrapper.find('[data-testid="chart-retry"]').exists()).toBe(true)
   })
 
-  it('reloads the data on retry and shows the chart once it answers', async () => {
-    let failing = true
+  it('reloads the data on retry behind the first-load loader, never veiled, and shows the chart once it answers', async () => {
+    let phase: 'loads' | 'fails' | 'holds' = 'loads'
+    let resolveRetry: (v: unknown) => void = () => {}
     ofetchMock.mockImplementation(async (url: string) => {
       if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
-      if (failing) throw tabularError(undefined)
-      return rows(3)
+      if (phase === 'loads') return rows(3)
+      if (phase === 'fails') throw tabularError(undefined)
+      return new Promise((resolve) => {
+        resolveRetry = resolve
+      })
     })
-    const wrapper = mountWrapper(chartFixture())
+    // A chart that rendered once, then failed to reload: the retry has nothing left to keep on screen.
+    const chart = chartFixture()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    phase = 'fails'
+    await wrapper.setProps({ chart: { ...chart, content: { ...chart.content, x_axis: { ...chart.content.x_axis, column_x: 'reg' } } } })
     await settle()
     expect(loaderStatus(wrapper)).toBe('error')
     const callsBefore = dataCalls().length
 
-    failing = false
+    phase = 'holds'
     await wrapper.find('[data-testid="chart-retry"]').trigger('click')
+    await flushPromises()
+    expect(loaderStatus(wrapper)).toBe('pending')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(loaderStatus(wrapper)).toBe('pending')
+    expect(wrapper.find('[data-testid="chart-reloading"]').exists()).toBe(false)
+
+    resolveRetry(rows(3))
     await settle()
     expect(dataCalls()).toHaveLength(callsBefore + 1)
     expect(loaderStatus(wrapper)).toBe('success')
@@ -778,7 +797,7 @@ describe('ChartViewerWrapper truncation note', () => {
       return rows(50, { total: 926, next: null })
     })
     const chart = chartFixture()
-    chart.series[0]!.aggregate_y = null
+    chart.content.series[0]!.aggregate_y = null
     const wrapper = mountWrapper(chart)
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(true)

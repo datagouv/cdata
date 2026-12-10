@@ -4,7 +4,7 @@ import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTranslation } from '@datagouv/components-next'
 import { RiCheckLine, RiErrorWarningLine } from '@remixicon/vue'
-import type { ChartForApi, ColumnDefinition } from '@datagouv/components-next'
+import type { ChartForApi, ColumnDefinition, IndicatorForApi } from '@datagouv/components-next'
 import ChatPanel from '~/components/Assistant/ChatPanel.vue'
 import ModelSelector from '~/components/Assistant/ModelSelector.vue'
 import TokenUsage from '~/components/Assistant/TokenUsage.vue'
@@ -13,7 +13,7 @@ import ToolTrace from '~/components/Assistant/ToolTrace.vue'
 import AssistantTimeline from '~/components/Assistant/AssistantTimeline.vue'
 import ReasoningBlock from '~/components/Assistant/ReasoningBlock.vue'
 import ToolsBlock from '~/components/Assistant/ToolsBlock.vue'
-import { chartToolResults, isNearChatBottom, messageUsage, toAssistantVisualization } from '~/utils/assistant'
+import { isNearChatBottom, messageUsage, toAssistantVisualization, visualizationToolResults } from '~/utils/assistant'
 import { useAssistantErrorMessage } from '~/components/Assistant/useAssistantErrorMessage'
 import { useMessageDisplay, type ToolTrace as ToolTraceModel } from '~/components/Assistant/useMessageDisplay'
 import { useStarterQuestions } from '~/components/Assistant/useStarterQuestions'
@@ -128,12 +128,21 @@ function mountPanel(
   return wrapper
 }
 
-const CHART = {
-  title: 'Population',
-  description: '',
+const CHART_CONTENT = {
+  class: 'Chart',
   x_axis: { column_x: 'annee', type: 'discrete', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
   y_axis: { label: null, unit: null, unit_position: null, min: null, max: null },
   series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }],
+}
+
+/** `visualization` of a `create_chart` output, as udata sends it. */
+const CHART_DRAFT = { title: 'Population', description: '', content: CHART_CONTENT }
+
+/** `visualization` of a `create_indicator` output, as udata sends it. */
+const INDICATOR_DRAFT = {
+  title: 'Logements au total',
+  description: 'Somme des logements',
+  content: { class: 'Indicator', resource_id: 'r1', column: 'logements', aggregate: 'sum', filters: null, unit: null, unit_position: 'suffix' },
 }
 
 function traceOf(part: Record<string, unknown>) {
@@ -142,59 +151,117 @@ function traceOf(part: Record<string, unknown>) {
 
 describe('toAssistantVisualization', () => {
   const filter = { _cls: 'Filter', column: 'reg', condition: 'exact', value: '11' } as const
+  const owned = { private: true, extras: { secret: 1 }, owner: 'u1', organization: null }
   const chart = {
-    ...CHART,
-    private: true,
-    extras: { secret: 1 },
-    owner: 'u1',
-    organization: null,
-    series: [{ ...CHART.series[0], filters: filter }],
+    ...CHART_DRAFT,
+    ...owned,
+    content: { ...CHART_CONTENT, series: [{ ...CHART_CONTENT.series[0], filters: filter }] },
   } as unknown as ChartForApi
 
-  it('keeps only what the assistant needs', () => {
+  it('keeps only what the assistant needs of a chart', () => {
     expect(toAssistantVisualization(chart, true)).toEqual({
       exists: true,
       title: 'Population',
       description: '',
-      x_axis: CHART.x_axis,
-      y_axis: CHART.y_axis,
-      series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', filters: filter }],
+      content: {
+        class: 'Chart',
+        x_axis: CHART_CONTENT.x_axis,
+        y_axis: CHART_CONTENT.y_axis,
+        series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', filters: filter }],
+      },
     })
   })
 
-  it('tells a new chart from a saved one', () => {
+  it('tells a new visualization from a saved one', () => {
     expect(toAssistantVisualization(chart, false)).toMatchObject({ exists: false })
+  })
+
+  it('sends an indicator in the shape of the API, without its owner, privacy or extras', () => {
+    const indicator = { ...INDICATOR_DRAFT, ...owned, content: { ...INDICATOR_DRAFT.content, filters: filter, unit: 'logements' } } as unknown as IndicatorForApi
+    expect(toAssistantVisualization(indicator, true)).toEqual({
+      exists: true,
+      title: 'Logements au total',
+      description: 'Somme des logements',
+      content: { class: 'Indicator', resource_id: 'r1', column: 'logements', aggregate: 'sum', filters: filter, unit: 'logements', unit_position: 'suffix' },
+    })
   })
 })
 
-describe('chartToolResults', () => {
+function toolMessage(type: string, output: unknown, toolCallId = 'c1') {
+  return { role: 'assistant', parts: [{ type, toolCallId, state: 'output-available', input: {}, output }] }
+}
+
+describe('visualizationToolResults', () => {
   it('extracts create and update results in order', () => {
-    const results = chartToolResults([
+    const results = visualizationToolResults([
       { id: 'u', role: 'user', parts: [{ type: 'text', text: 'hi' }] },
       {
         id: 'a',
         role: 'assistant',
         parts: [
-          { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', chart: CHART, more_groups: true } },
+          { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', visualization: CHART_DRAFT, more_groups: true } },
           { type: 'tool-query_data', toolCallId: 'q1', state: 'output-available', input: {}, output: { status: 'ok', table: '', rows: 0, total: 0, more_groups: false } },
-          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau' } } },
+          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau', content: { class: 'Chart' } } } },
         ],
       },
     ])
 
     expect(results).toEqual([
-      { toolCallId: 'c1', kind: 'create', chart: CHART },
-      { toolCallId: 'c2', kind: 'update', patch: { title: 'Nouveau' } },
+      { toolCallId: 'c1', kind: 'create', visualization: CHART_DRAFT, value: null },
+      { toolCallId: 'c2', kind: 'update', patch: { title: 'Nouveau', content: { class: 'Chart' } } },
     ])
   })
 
+  it('reads a created indicator with the value udata read', () => {
+    expect(visualizationToolResults([toolMessage('tool-create_indicator', { status: 'ok', visualization: INDICATOR_DRAFT, value: 1234 })])).toEqual([
+      { toolCallId: 'c1', kind: 'create', visualization: INDICATOR_DRAFT, value: 1234 },
+    ])
+  })
+
+  it.each([null, undefined, '12', Number.NaN])('reads a created indicator without a usable value (%j)', (value) => {
+    expect(visualizationToolResults([toolMessage('tool-create_indicator', { status: 'ok', visualization: INDICATOR_DRAFT, value })])).toEqual([
+      { toolCallId: 'c1', kind: 'create', visualization: INDICATOR_DRAFT, value: null },
+    ])
+  })
+
+  it('reads a created visualization by its class, not by the tool name', () => {
+    expect(visualizationToolResults([toolMessage('tool-create_chart', { status: 'ok', visualization: INDICATOR_DRAFT })])).toEqual([
+      { toolCallId: 'c1', kind: 'create', visualization: INDICATOR_DRAFT, value: null },
+    ])
+  })
+
+  // Both carry the class Chart: only the tool tells the whole chart from its changes.
+  it('tells an update from a creation by the tool name', () => {
+    const changes = { content: { class: 'Chart', type: 'histogram', y_axis: { unit: '€' } } }
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: changes })])).toEqual([
+      { toolCallId: 'c1', kind: 'update', patch: changes },
+    ])
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: CHART_DRAFT })])).toEqual([
+      { toolCallId: 'c1', kind: 'update', patch: CHART_DRAFT },
+    ])
+  })
+
+  it('keeps only the title, description and content of a created visualization', () => {
+    expect(visualizationToolResults([toolMessage('tool-create_chart', { status: 'ok', visualization: { ...CHART_DRAFT, owner: 'u1', private: true } })])).toEqual([
+      { toolCallId: 'c1', kind: 'create', visualization: CHART_DRAFT, value: null },
+    ])
+  })
+
+  it('ignores the former output shapes', () => {
+    expect(visualizationToolResults([
+      toolMessage('tool-create_chart', { status: 'ok', chart: { ...CHART_DRAFT, ...CHART_CONTENT }, more_groups: false }, 'a'),
+      toolMessage('tool-create_chart', { status: 'ok', visualization: { ...CHART_DRAFT, ...CHART_CONTENT, content: undefined } }, 'b'),
+      toolMessage('tool-update_chart', { status: 'ok', visualization: { title: 'T', content: { class: 'Chart' } } }, 'd'),
+    ])).toEqual([])
+  })
+
   it('skips error results and incomplete calls', () => {
-    expect(chartToolResults([
+    expect(visualizationToolResults([
       {
         role: 'assistant',
         parts: [
           { type: 'tool-create_chart', toolCallId: 'e', state: 'output-available', output: { status: 'error', errors: ['x'] } },
-          { type: 'tool-create_chart', toolCallId: 'i', state: 'input-available', input: {} },
+          { type: 'tool-create_indicator', toolCallId: 'i', state: 'input-available', input: {} },
           { type: 'tool-update_chart', toolCallId: 's', state: 'input-streaming' },
           { type: 'tool-update_chart', toolCallId: 'o', state: 'output-error', errorText: 'boom' },
         ],
@@ -202,35 +269,57 @@ describe('chartToolResults', () => {
     ])).toEqual([])
   })
 
-  it('skips malformed outputs and messages', () => {
-    expect(chartToolResults([
+  it('skips malformed outputs, other tools and messages', () => {
+    expect(visualizationToolResults([
       null,
       'text',
       { role: 'assistant' },
       { role: 'assistant', parts: [
         { type: 'tool-create_chart', toolCallId: 'a', state: 'output-available', output: { status: 'ok' } },
-        { type: 'tool-create_chart', toolCallId: 'b', state: 'output-available', output: { status: 'ok', chart: { series: 'nope' } } },
+        { type: 'tool-create_chart', toolCallId: 'b', state: 'output-available', output: { status: 'ok', visualization: { ...CHART_DRAFT, content: { class: 'Chart', series: 'nope' } } } },
         { type: 'tool-create_chart', toolCallId: 'c', state: 'output-available', output: 'texte' },
-        { type: 'tool-update_chart', toolCallId: 'd', state: 'output-available', output: { status: 'ok', patch: null } },
-        { type: 'tool-update_chart', toolCallId: 'e', state: 'output-available', output: { status: 'ok', patch: [] } },
-        { type: 'tool-create_chart', state: 'output-available', output: { status: 'ok', chart: CHART } },
+        { type: 'tool-query_data', toolCallId: 'd', state: 'output-available', output: { status: 'ok', visualization: CHART_DRAFT } },
+        { type: 'tool-create_chart', state: 'output-available', output: { status: 'ok', visualization: CHART_DRAFT } },
       ] },
     ])).toEqual([])
   })
 
+  it.each([
+    ['an unknown class', { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, class: 'Map' } }],
+    ['no class', { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, class: undefined } }],
+    ['an unknown aggregate', { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, aggregate: 'median' } }],
+    ['no resource', { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, resource_id: null } }],
+    ['no title', { ...INDICATOR_DRAFT, title: undefined }],
+    ['a description that is not a string', { ...INDICATOR_DRAFT, description: 3 }],
+  ])('skips a created indicator with %s', (_case, visualization) => {
+    expect(visualizationToolResults([toolMessage('tool-create_indicator', { status: 'ok', visualization })])).toEqual([])
+  })
+
   // The chart is turned into form fields right away: a missing axis must not throw there.
   it.each([
-    ['no x axis', { ...CHART, x_axis: undefined }],
-    ['an x axis array', { ...CHART, x_axis: [] }],
-    ['no y axis', { ...CHART, y_axis: null }],
-    ['a y axis array', { ...CHART, y_axis: [] }],
-    ['a series that is not an object', { ...CHART, series: [null] }],
-    ['a series array entry', { ...CHART, series: [[]] }],
-    ['a chart array', [CHART]],
-  ])('skips a created chart with %s', (_case, chart) => {
-    expect(chartToolResults([
-      { role: 'assistant', parts: [{ type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', output: { status: 'ok', chart } }] },
-    ])).toEqual([])
+    ['no x axis', { ...CHART_CONTENT, x_axis: undefined }],
+    ['an x axis array', { ...CHART_CONTENT, x_axis: [] }],
+    ['a y axis array', { ...CHART_CONTENT, y_axis: [] }],
+    ['a series that is not an object', { ...CHART_CONTENT, series: [null] }],
+    ['a series array entry', { ...CHART_CONTENT, series: [[]] }],
+    ['a content array', [CHART_CONTENT]],
+  ])('skips a created chart with %s', (_case, content) => {
+    expect(visualizationToolResults([toolMessage('tool-create_chart', { status: 'ok', visualization: { ...CHART_DRAFT, content } })])).toEqual([])
+  })
+
+  it('reads a created chart without a Y axis', () => {
+    const visualization = { ...CHART_DRAFT, content: { ...CHART_CONTENT, y_axis: null } }
+    expect(visualizationToolResults([toolMessage('tool-create_chart', { status: 'ok', visualization })])).toHaveLength(1)
+  })
+
+  // The changes are applied field by field: a Y axis that is not an object would throw there.
+  it.each([
+    ['no content', { title: 'T' }],
+    ['an indicator content', { title: 'T', content: { class: 'Indicator' } }],
+    ['a y axis that is not an object', { content: { class: 'Chart', y_axis: 'x' } }],
+    ['a title that is not a string', { title: 3, content: { class: 'Chart' } }],
+  ])('skips chart changes with %s', (_case, changes) => {
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: changes })])).toEqual([])
   })
 })
 
@@ -275,7 +364,7 @@ describe('useMessageDisplay', () => {
     expect(retrying).toHaveLength(2)
     expect(retrying[0]!.error).toBe(true)
 
-    const otherTool = buildMessageDisplay([{ type: 'tool-query_data', state: 'output-error', input: {}, errorText: 'boom' }, { type: 'tool-create_chart', state: 'output-available', input: {}, output: { status: 'ok', chart: CHART } }]).traces
+    const otherTool = buildMessageDisplay([{ type: 'tool-query_data', state: 'output-error', input: {}, errorText: 'boom' }, { type: 'tool-create_chart', state: 'output-available', input: {}, output: { status: 'ok', visualization: CHART_DRAFT, more_groups: false } }]).traces
     expect(otherTool).toHaveLength(2)
   })
 
@@ -332,25 +421,58 @@ describe('summarizes chart tool traces', () => {
   })
 
   it('create_chart', () => {
-    expect(summaryOf({ type: 'tool-create_chart', output: { status: 'ok', chart: CHART } })).toBe('Graphique créé')
+    expect(summaryOf({ type: 'tool-create_chart', output: { status: 'ok', visualization: CHART_DRAFT, more_groups: false } })).toBe('Graphique créé')
     expect(summaryOf({ type: 'tool-create_chart', output: { status: 'error', errors: ['Colonne inconnue : x', 'Autre'] } })).toBe('Colonne inconnue : x ; Autre')
     expect(summaryOf({ type: 'tool-create_chart', state: 'input-available' })).toBe('Je construis le graphique')
   })
 
+  it('create_indicator', () => {
+    expect(traceOf({ type: 'tool-create_indicator', state: 'input-available', input: {} })).toMatchObject({ label: 'Création de l’indicateur', summary: 'Je construis l’indicateur' })
+    expect(summaryOf({ type: 'tool-create_indicator', output: { status: 'error', errors: ['Colonne inconnue : x', 'Autre'] } })).toBe('Colonne inconnue : x ; Autre')
+  })
+
+  const formatted = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)
+
+  it.each([
+    [1234567, `Indicateur créé : ${formatted(1234567)}`],
+    [12.5, `Indicateur créé : ${formatted(12.5)}`],
+    [12.3456, `Indicateur créé : ${formatted(12.3456)}`],
+    [null, 'Indicateur créé'],
+    ['12', 'Indicateur créé'],
+  ])('create_indicator with the value %j', (value, summary) => {
+    expect(summaryOf({ type: 'tool-create_indicator', toolCallId: 'i1', output: { status: 'ok', visualization: INDICATOR_DRAFT, value } })).toBe(summary)
+  })
+
+  it('create_indicator shows the value with its unit, as the indicator viewer does', () => {
+    for (const [unitPosition, summary] of [['suffix', `Indicateur créé : ${formatted(1234.5)}\u00A0logements`], ['prefix', `Indicateur créé : logements\u00A0${formatted(1234.5)}`]]) {
+      const visualization = { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, unit: 'logements', unit_position: unitPosition } }
+      expect(summaryOf({ type: 'tool-create_indicator', toolCallId: 'i1', output: { status: 'ok', visualization, value: 1234.5 } })).toBe(summary)
+    }
+  })
+
+  it('create_indicator claims no value for an indicator the parser refused', () => {
+    const malformed = { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, aggregate: 'median' } }
+    expect(summaryOf({ type: 'tool-create_indicator', toolCallId: 'i1', output: { status: 'ok', visualization: malformed, value: 12 } })).toBe('Indicateur créé')
+  })
+
   // The French keys, as no catalog is loaded in tests.
   it.each([
-    [{ title: 'T' }, 'Titre modifié'],
-    [{ title: 'T', y_axis: { unit: '€' } }, 'Titre et unité modifiés'],
-    [{ title: 'T', description: 'd', y_axis: { unit: '€' } }, 'Titre, description et unité modifiés'],
-    [{ type: 'histogram', y_axis: { label: 'L', min: 0, max: 5 } }, 'Type, libellé de l’axe Y et bornes modifiés'],
-    [{ y_axis: { min: 0 } }, 'Bornes modifiées'],
-    [{ description: 'd' }, 'Description modifiée'],
-    [{ y_axis: { unit: '€' } }, 'Unité modifiée'],
-    [{ y_axis: { unit_position: 'prefix' } }, 'Position de l’unité modifiée'],
-    [{ description: 'd', y_axis: { max: 1 } }, 'Description et bornes modifiées'],
-    [{ description: 'd', y_axis: { unit: '€' } }, 'Description et unité modifiées'],
-  ])('update_chart %j', (patch, summary) => {
-    expect(traceOf({ type: 'tool-update_chart', state: 'output-available', output: { status: 'ok', patch } })?.summary).toBe(summary)
+    [{ title: 'T', content: { class: 'Chart' } }, 'Titre modifié'],
+    [{ title: 'T', content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Titre et unité modifiés'],
+    [{ title: 'T', description: 'd', content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Titre, description et unité modifiés'],
+    [{ content: { class: 'Chart', type: 'histogram', y_axis: { label: 'L', min: 0, max: 5 } } }, 'Type, libellé de l’axe Y et bornes modifiés'],
+    [{ content: { class: 'Chart', y_axis: { min: 0 } } }, 'Bornes modifiées'],
+    [{ description: 'd', content: { class: 'Chart' } }, 'Description modifiée'],
+    [{ content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Unité modifiée'],
+    [{ content: { class: 'Chart', y_axis: { unit_position: 'prefix' } } }, 'Position de l’unité modifiée'],
+    [{ description: 'd', content: { class: 'Chart', y_axis: { max: 1 } } }, 'Description et bornes modifiées'],
+    [{ description: 'd', content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Description et unité modifiées'],
+  ])('update_chart %j', (changes, summary) => {
+    expect(traceOf({ type: 'tool-update_chart', toolCallId: 'u1', state: 'output-available', output: { status: 'ok', patch: changes } })?.summary).toBe(summary)
+  })
+
+  it('update_chart falls back to the static summary for changes it cannot read', () => {
+    expect(summaryOf({ type: 'tool-update_chart', toolCallId: 'u1', output: { status: 'ok', patch: { title: 'T' } } })).toBe('Je modifie le graphique')
   })
 
   it('update_chart reports errors', () => {
@@ -819,7 +941,7 @@ describe('ChatPanel', () => {
   })
 
   it('mentions the current visualization when one is sent', () => {
-    const visualization = toAssistantVisualization(CHART as unknown as ChartForApi, false)
+    const visualization = toAssistantVisualization(CHART_DRAFT as unknown as ChartForApi, false)
     const wrapper = mountPanel('resource-1', visualization)
 
     expect(wrapper.find('[aria-label="Contexte utilisé par l’assistant"]').text()).toContain('Visualisation en cours')
@@ -1512,25 +1634,24 @@ describe('ChatPanel', () => {
     expect(wrapper.find('textarea#assistant-input').attributes('disabled')).toBeDefined()
   })
 
-  describe('chart-result', () => {
-    const chart = { ...CHART }
+  describe('visualization-result', () => {
     const createPart = (state: string, id = 'call-1') => ({
       type: 'tool-create_chart',
       toolCallId: id,
       state,
       input: {},
-      ...(state === 'output-available' ? { output: { status: 'ok', chart, more_groups: false } } : {}),
+      ...(state === 'output-available' ? { output: { status: 'ok', visualization: CHART_DRAFT, more_groups: false } } : {}),
     })
 
-    it('emits chart-result when the tool output arrives', async () => {
+    it('emits visualization-result when the tool output arrives', async () => {
       chatState.messages.value = [{ id: 'a1', role: 'assistant', parts: [createPart('input-available')] }]
       const wrapper = mountPanel('resource-1')
-      expect(wrapper.emitted('chart-result')).toBeUndefined()
+      expect(wrapper.emitted('visualization-result')).toBeUndefined()
 
       chatState.messages.value = [{ id: 'a1', role: 'assistant', parts: [createPart('output-available')] }]
       await nextTick()
-      expect(wrapper.emitted('chart-result')).toHaveLength(1)
-      expect(wrapper.emitted('chart-result')![0]![0]).toMatchObject({ toolCallId: 'call-1', kind: 'create' })
+      expect(wrapper.emitted('visualization-result')).toHaveLength(1)
+      expect(wrapper.emitted('visualization-result')![0]![0]).toMatchObject({ toolCallId: 'call-1', kind: 'create' })
     })
 
     it('does not emit again for a message that did not change', async () => {
@@ -1541,7 +1662,7 @@ describe('ChatPanel', () => {
       chatState.messages.value = [answered, { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Et ensuite ?' }] }]
       await nextTick()
 
-      expect(wrapper.emitted('chart-result')).toHaveLength(1)
+      expect(wrapper.emitted('visualization-result')).toHaveLength(1)
     })
 
     it('emits a tool call once while its message keeps streaming', async () => {
@@ -1552,7 +1673,7 @@ describe('ChatPanel', () => {
       chatState.messages.value = [chunk('Voici le graphique')]
       await nextTick()
 
-      expect(wrapper.emitted('chart-result')).toHaveLength(1)
+      expect(wrapper.emitted('visualization-result')).toHaveLength(1)
     })
 
     it('emits a distinct result for each new tool call', async () => {
@@ -1564,12 +1685,12 @@ describe('ChatPanel', () => {
         role: 'assistant',
         parts: [
           createPart('output-available', 'c1'),
-          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau' } } },
+          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau', content: { class: 'Chart' } } } },
         ],
       }]
       await nextTick()
 
-      expect(wrapper.emitted('chart-result')!.at(-1)![0]).toMatchObject({ toolCallId: 'c2', kind: 'update' })
+      expect(wrapper.emitted('visualization-result')!.at(-1)![0]).toMatchObject({ toolCallId: 'c2', kind: 'update' })
     })
   })
 

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { clickOutside, holdRequests } from '../helpers'
 import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantStream } from '../assistantApi'
-import { API_BASE_URL, chooseResource, createChart, deleteChart, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
+import { API_BASE_URL, chooseResource, createChart, deleteVisualization, lastReply, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
 import data from './data.json' with { type: 'json' }
 import profile from './profile.json' with { type: 'json' }
 
@@ -29,8 +29,8 @@ async function withSecondTabularResource(page: Page) {
 async function otherResourceId(page: Page) {
   let resourceId: string | undefined
   await expect.poll(async () => {
-    const resourceIds = await page.locator('#resource-select option').evaluateAll(options =>
-      options.map(option => (option as HTMLOptionElement).value).filter(Boolean),
+    const resourceIds = await page.getByLabel('Choix de la ressource').evaluate(select =>
+      Array.from((select as HTMLSelectElement).options, option => option.value).filter(Boolean),
     )
     resourceId = resourceIds.find(id => id !== RESOURCE_ID)
     return resourceId
@@ -90,7 +90,7 @@ test('x-axis type defaults to continuous for numeric column', async ({ page }) =
   await page.getByRole('option', { name: 'Nombre de logements', exact: true }).click()
   await clickOutside(page)
 
-  const xAxisTypeSelect = page.locator('#x-axis-type')
+  const xAxisTypeSelect = page.getByLabel('Type', { exact: true })
   await expect(xAxisTypeSelect).toHaveValue('continuous')
 })
 
@@ -102,7 +102,7 @@ test('x-axis type defaults to discrete for string column', async ({ page }) => {
   await page.getByRole('option', { name: 'nom_region', exact: true }).click()
   await clickOutside(page)
 
-  const xAxisTypeSelect = page.locator('#x-axis-type')
+  const xAxisTypeSelect = page.getByLabel('Type', { exact: true })
   await expect(xAxisTypeSelect).toHaveValue('discrete')
 })
 
@@ -120,7 +120,7 @@ test('selecting a date x-axis column switches to line chart and sorts by date as
 
   await expect(page.getByRole('radio', { name: 'Courbe' })).toBeChecked()
 
-  const sortListbox = page.locator('#x-axis-sort-combined')
+  const sortListbox = page.getByTestId('x-axis-sort')
   await expect(sortListbox.locator('.input')).toContainText('jour - Ascendant')
 })
 
@@ -138,7 +138,7 @@ test('selecting a numeric x-axis column does not switch to line chart or force s
 
   await expect(page.getByRole('radio', { name: 'Histogramme' })).toBeChecked()
 
-  const sortListbox = page.locator('#x-axis-sort-combined')
+  const sortListbox = page.getByTestId('x-axis-sort')
   await expect(sortListbox.locator('.input')).toContainText('Aucun')
 })
 
@@ -158,7 +158,7 @@ test('calculation defaults to counting rows, which hides the Y column', async ({
 test('sort select displays dynamic column names', async ({ page }) => {
   await setupChart(page)
 
-  const listbox = page.locator('#x-axis-sort-combined')
+  const listbox = page.getByTestId('x-axis-sort')
   await listbox.click()
 
   const sortOptions = await listbox.locator('role=option').allTextContents()
@@ -181,7 +181,7 @@ test('sort select displays dynamic column names', async ({ page }) => {
 test('sort select updates reactively when column changes', async ({ page }) => {
   await setupChart(page)
 
-  const listbox = page.locator('#x-axis-sort-combined')
+  const listbox = page.getByTestId('x-axis-sort')
   await listbox.click()
 
   const firstOptions = await listbox.locator('role=option').allTextContents()
@@ -210,7 +210,7 @@ test('Y axis sort options show dynamic series column name too', async ({ page })
   await page.getByRole('option', { name: 'Nombre de logements', exact: true }).click()
   await page.keyboard.press('Escape')
 
-  const listbox = page.locator('#x-axis-sort-combined')
+  const listbox = page.getByTestId('x-axis-sort')
   await listbox.click()
   const sortOptions = await listbox.locator('role=option').allTextContents()
 
@@ -239,8 +239,8 @@ test('y-axis label input can be filled', async ({ page }) => {
 test('y-axis min and max inputs are initially empty', async ({ page }) => {
   await setupChart(page)
 
-  const minInput = page.locator('#y-axis-min')
-  const maxInput = page.locator('#y-axis-max')
+  const minInput = page.getByLabel('Minimum', { exact: true })
+  const maxInput = page.getByLabel('Maximum', { exact: true })
   const minValue = await minInput.inputValue()
   const maxValue = await maxInput.inputValue()
 
@@ -251,8 +251,8 @@ test('y-axis min and max inputs are initially empty', async ({ page }) => {
 test('y-axis min and max can be set', async ({ page }) => {
   await setupChart(page)
 
-  const minInput = page.locator('#y-axis-min')
-  const maxInput = page.locator('#y-axis-max')
+  const minInput = page.getByLabel('Minimum', { exact: true })
+  const maxInput = page.getByLabel('Maximum', { exact: true })
   await minInput.fill('0')
   await maxInput.fill('100')
 
@@ -342,13 +342,13 @@ test('Enter in a field of the form does not publish the chart', async ({ page })
   await page.getByLabel('Description').fill('Complète, mais pas publiée au clavier')
   const posts = trackChartCreations(page)
   // Implicit submission fires `submit` while the key is handled: checked right after the press.
-  await page.locator('#chart-form').evaluate((form) => {
+  await page.getByTestId('form-panel').locator('form').evaluate((form) => {
     form.addEventListener('submit', () => form.setAttribute('data-submitted', ''))
   })
 
   await page.getByLabel('Titre').press('Enter')
 
-  await expect(page.locator('#chart-form')).not.toHaveAttribute('data-submitted')
+  await expect(page.getByTestId('form-panel').locator('form')).not.toHaveAttribute('data-submitted')
   expect(posts).toHaveLength(0)
 })
 
@@ -365,10 +365,10 @@ test('publishing from the assistant tab creates the chart, even with a decimal y
   try {
     // The toast follows the image upload: deleting earlier would answer it with a 410.
     await expect(page.getByText('Visualisation publiée !')).toBeVisible()
-    expect(chart.y_axis.min).toBe(0.5)
+    expect(chart.content.y_axis!.min).toBe(0.5)
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -396,7 +396,7 @@ test('the label stays « Publier la visualisation » until the first publication
   }
   finally {
     upload.release()
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -426,7 +426,7 @@ test('publishing waits for the assistant to answer', async ({ page }) => {
   finally {
     releaseAnswer()
   }
-  await expect(page.getByTestId('assistant-panel').locator('article').last()).toContainText('Graphique créé.')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
   await expect(publish).toBeEnabled()
 })
 
@@ -458,7 +458,7 @@ test('the assistant cannot be written to while the visualization is published', 
   }
   finally {
     upload.release()
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -466,7 +466,7 @@ test('publishing a draft makes it public', async ({ page }) => {
   const chart = await createChart(page.request, { title: `Chart configurator draft ${Date.now()}`, private: true })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
 
@@ -479,7 +479,7 @@ test('publishing a draft makes it public', async ({ page }) => {
     await expect(page.getByText('Visualisation mise à jour !')).toBeVisible()
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -573,7 +573,7 @@ test('saving without a description warns above the preview and leads to the fiel
     expect(saved.description).toBe('Description complétée')
   }
   finally {
-    await deleteChart(page.request, saved.id)
+    await deleteVisualization(page.request, saved.id)
   }
 })
 
@@ -589,8 +589,8 @@ test('saving with empty required fields shows their errors and focuses the first
     await expect(field).toHaveAttribute('aria-invalid', 'true')
     const errorId = await field.getAttribute('aria-describedby')
     expect(errorId).toBeTruthy()
-    await expect(page.locator(`#${errorId}`)).toHaveText('Le champ est requis.')
-    await expect(page.locator(`#${errorId}`)).toHaveClass(/fr-error-text/)
+    await expect(page.locator(`[id="${errorId}"]`)).toHaveText('Le champ est requis.')
+    await expect(page.locator(`[id="${errorId}"]`)).toHaveClass(/fr-error-text/)
   }
   await expect(page.getByLabel('Titre')).toBeFocused()
   expect(posts).toHaveLength(0)
@@ -652,9 +652,9 @@ test('complete chart configuration flow', async ({ page }) => {
   await page.getByRole('option', { name: 'Taux de logements vacants* (en %)', exact: true }).first().click()
 
   await page.getByLabel('Label de l’axe Y').fill('Taux (%)')
-  await page.locator('#y-axis-min').fill('0')
-  await page.locator('#y-axis-max').fill('100')
-  await page.locator('#y-axis-unit').fill('%')
+  await page.getByLabel('Minimum', { exact: true }).fill('0')
+  await page.getByLabel('Maximum', { exact: true }).fill('100')
+  await page.getByLabel('Unité', { exact: true }).fill('%')
   await page.getByLabel('Position', { exact: true }).selectOption('prefix')
 
   const responsePromise = page.waitForResponse(response => response.url().includes('/api/1/visualizations/') && response.request().method() === 'POST')
@@ -667,7 +667,7 @@ test('complete chart configuration flow', async ({ page }) => {
   await expect(page.getByText('Visualisation publiée !')).toBeVisible()
 
   expect(responseBody!.title).toBe('Graphique complet')
-  expect(responseBody.series[0]).toMatchObject({ aggregate_y: 'avg', column_y: 'Taux de logements vacants* (en %)' })
+  expect(responseBody.content.series[0]).toMatchObject({ aggregate_y: 'avg', column_y: 'Taux de logements vacants* (en %)' })
 
   expect(await page.getByLabel('Titre').inputValue()).toBe('Graphique complet')
   expect(await page.getByLabel('Description').inputValue()).toBe('Test complet de configuration')
@@ -677,9 +677,9 @@ test('complete chart configuration flow', async ({ page }) => {
   expect(await page.getByLabel('Type', { exact: true }).first().inputValue()).toBe('continuous')
   expect(await page.getByLabel('Calcul').inputValue()).toBe('avg')
   expect(await page.getByLabel('Label de l’axe Y').inputValue()).toBe('Taux (%)')
-  expect(await page.locator('#y-axis-min').inputValue()).toBe('0')
-  expect(await page.locator('#y-axis-max').inputValue()).toBe('100')
-  expect(await page.locator('#y-axis-unit').inputValue()).toBe('%')
+  expect(await page.getByLabel('Minimum', { exact: true }).inputValue()).toBe('0')
+  expect(await page.getByLabel('Maximum', { exact: true }).inputValue()).toBe('100')
+  expect(await page.getByLabel('Unité', { exact: true }).inputValue()).toBe('%')
   expect(await page.getByLabel('Position', { exact: true }).inputValue()).toBe('prefix')
 
   await page.request.delete(`${API_BASE_URL}/api/1/visualizations/${responseBody!.id}/`)
@@ -732,7 +732,7 @@ test('y-axis columns should not be empty after selecting resource from loaded ch
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
 
-  await page.goto(`/admin/beta/charts/${chartData.id}`)
+  await page.goto(`/admin/beta/visualizations/${chartData.id}`)
   await page.waitForLoadState('networkidle')
 
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -778,7 +778,7 @@ test('x-axis dropdown should show columns from all chart resources after loading
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
 
-  await page.goto(`/admin/beta/charts/${chartData.id}`)
+  await page.goto(`/admin/beta/visualizations/${chartData.id}`)
   await page.waitForLoadState('networkidle')
 
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -858,7 +858,7 @@ test('filter groups are sent as or params to tabular-api with synced combinator 
 
 test('opens on the assistant panel with its suggestions and context once a resource is chosen', async ({ page }) => {
   await mockTabular(page)
-  await page.goto('/admin/beta/chart')
+  await page.goto('/admin/beta/visualization')
   await page.waitForLoadState('networkidle')
 
   await expect(page.getByRole('tab', { name: 'Assistant' })).toHaveAttribute('aria-selected', 'true')
@@ -890,7 +890,7 @@ test('announces the source status, titles its groups by a legend and explains th
   await setupChart(page)
 
   await expect(page.getByTestId('source-status')).toHaveAttribute('role', 'status')
-  for (const name of ['Filtres', 'Contenu', 'Type de graphique', 'Axe X', 'Axe Y']) {
+  for (const name of ['Filtres', 'Contenu', 'Type de visualisation', 'Type de graphique', 'Axe X', 'Axe Y']) {
     await expect(page.getByRole('group', { name, exact: true })).toBeVisible()
   }
   await expect(page.getByTestId('form-panel')).toContainText('Les champs précédés d\'une étoile (*) sont obligatoires.')
@@ -925,7 +925,7 @@ test('opens an existing chart on the manual editing tab', async ({ page }) => {
   const chart = await createChart(page.request, { title: `Chart configurator default tab ${Date.now()}` })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByRole('tab', { name: 'Édition manuelle' })).toHaveAttribute('aria-selected', 'true')
@@ -935,7 +935,7 @@ test('opens an existing chart on the manual editing tab', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 2, name: 'Modifier la visualisation' })).toBeVisible()
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -946,22 +946,22 @@ test('the form fields keep their DSFR look', async ({ page }) => {
 
   const formPanel = page.getByTestId('form-panel')
   const fields = [
-    formPanel.locator('#chart-title'),
-    formPanel.locator('#chart-description'),
-    formPanel.locator('#x-axis-type'),
-    formPanel.locator('#x-axis-limit'),
-    formPanel.locator('#y-axis-label'),
+    formPanel.getByLabel('Titre'),
+    formPanel.getByLabel('Description'),
+    formPanel.getByLabel('Type', { exact: true }),
+    formPanel.getByLabel('Nombre de valeurs'),
+    formPanel.getByLabel('Label de l’axe Y'),
     formPanel.getByPlaceholder('Rechercher une colonne à afficher...'),
-    formPanel.locator('#x-axis-sort-combined').getByRole('button').first(),
-    formPanel.locator('label[for="chart-title"]'),
-    formPanel.locator('label[for="x-axis-type"]'),
-    page.locator('#resource-select'),
-    page.locator('label[for="resource-select"]'),
+    formPanel.getByTestId('x-axis-sort').getByRole('button').first(),
+    formPanel.locator('label', { hasText: /^Titre/ }),
+    formPanel.locator('label', { hasText: /^Type$/ }),
+    page.getByLabel('Choix de la ressource'),
+    page.locator('label', { hasText: 'Choix de la ressource' }),
   ]
-  await expect(formPanel.locator('#chart-title')).toHaveClass(/\bfr-input\b/)
-  await expect(formPanel.locator('#chart-description')).toHaveClass(/\bfr-input\b/)
-  await expect(formPanel.locator('#x-axis-type')).toHaveClass(/\bfr-select\b/)
-  await expect(page.locator('#resource-select')).toHaveClass(/\bfr-select\b/)
+  await expect(formPanel.getByLabel('Titre')).toHaveClass(/\bfr-input\b/)
+  await expect(formPanel.getByLabel('Description')).toHaveClass(/\bfr-input\b/)
+  await expect(formPanel.getByLabel('Type', { exact: true })).toHaveClass(/\bfr-select\b/)
+  await expect(page.getByLabel('Choix de la ressource')).toHaveClass(/\bfr-select\b/)
 
   for (const field of fields) {
     const styles = await field.evaluate((element) => {
@@ -978,7 +978,7 @@ test('the form fields keep their DSFR look', async ({ page }) => {
   }
 
   // The DSFR error state: a red underline instead of the default one.
-  const title = formPanel.locator('#chart-title')
+  const title = formPanel.getByLabel('Titre')
   await title.fill('')
   await title.blur()
   await expect(title).toHaveClass(/\bfr-input--error\b/)
@@ -1007,17 +1007,17 @@ test('value limit input is bounded to 50, and empty means no limit', async ({ pa
   const responsePromise = page.waitForResponse(response => response.url().includes('/api/1/visualizations/') && response.request().method() === 'POST')
   await page.getByRole('button', { name: 'Publier la visualisation' }).click()
   const response = await responsePromise
-  const body = response.request().postDataJSON() as { x_axis: { limit: number | null } }
-  expect(body.x_axis.limit).toBeNull()
+  const body = response.request().postDataJSON() as { content: { x_axis: { limit: number | null } } }
+  expect(body.content.x_axis.limit).toBeNull()
   const chart = (await response.json()) as Chart
-  await deleteChart(page.request, chart.id)
+  await deleteVisualization(page.request, chart.id)
 })
 
 test('editing a chart PATCHes the value limit with the x axis', async ({ page }) => {
   const chart = await createChart(page.request, { title: `Chart configurator limit ${Date.now()}` })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
 
@@ -1029,13 +1029,42 @@ test('editing a chart PATCHes the value limit with the x axis', async ({ page })
     await page.getByRole('button', { name: 'Publier les modifications' }).click()
     const response = await responsePromise
     expect(response.status()).toBe(200)
-    const body = response.request().postDataJSON() as { x_axis: { limit: number | null, column_x: string } }
-    expect(body.x_axis.limit).toBe(5)
-    expect(((await response.json()) as Chart).x_axis.limit).toBe(5)
+    const body = response.request().postDataJSON() as { content: { x_axis: { limit: number | null, column_x: string } } }
+    expect(body.content.x_axis.limit).toBe(5)
+    expect(((await response.json()) as Chart).content.x_axis.limit).toBe(5)
     await expect(page.getByText('Visualisation mise à jour !')).toBeVisible()
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
+  }
+})
+
+test('changes the chart type of a saved chart, whose class stays changeable', async ({ page }) => {
+  const chart = await createChart(page.request, { title: `Chart configurator type ${Date.now()}` })
+  try {
+    await mockTabular(page)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
+    await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeEnabled()
+
+    await page.getByTestId('chart-type').getByText('Courbe', { exact: true }).click()
+    await expect(page.getByRole('radio', { name: 'Courbe' })).toBeChecked()
+
+    const responsePromise = page.waitForResponse(response =>
+      response.url().includes(`/api/1/visualizations/${chart.id}/`) && response.request().method() === 'PATCH',
+    )
+    await page.getByRole('button', { name: 'Publier les modifications' }).click()
+    const response = await responsePromise
+    expect(response.status()).toBe(200)
+    const body = response.request().postDataJSON() as { content: { series: Array<{ type: string }> } }
+    expect(body.content.series[0]!.type).toBe('line')
+    await expect(page.getByText('Visualisation mise à jour !')).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeEnabled()
+    await expect(page.getByText('Le type ne peut plus être modifié')).toHaveCount(0)
+  }
+  finally {
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -1048,7 +1077,7 @@ test('changing the x column moves every count series to it', async ({ page }) =>
   })
   try {
     await mockTabular(page)
-    await page.goto(`/admin/beta/charts/${chart.id}`)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
 
@@ -1061,11 +1090,11 @@ test('changing the x column moves every count series to it', async ({ page }) =>
     )
     await page.getByRole('button', { name: 'Publier les modifications' }).click()
     const response = await responsePromise
-    const body = response.request().postDataJSON() as { series: Array<{ column_y: string, aggregate_y: string }> }
-    expect(body.series.map(s => [s.column_y, s.aggregate_y])).toEqual([['nom_region', 'count'], ['nom_region', 'count']])
+    const body = response.request().postDataJSON() as { content: { series: Array<{ column_y: string, aggregate_y: string }> } }
+    expect(body.content.series.map(s => [s.column_y, s.aggregate_y])).toEqual([['nom_region', 'count'], ['nom_region', 'count']])
   }
   finally {
-    await deleteChart(page.request, chart.id)
+    await deleteVisualization(page.request, chart.id)
   }
 })
 
@@ -1077,7 +1106,7 @@ test('switching datasets clears the selected resource and its form', async ({ pa
   await page.getByPlaceholder('Recherchez un jeu de données...').fill('Base SIRENE')
   await page.getByRole('option', { name: /Base SIRENE/i }).first().click()
 
-  await expect(page.locator('#resource-select')).toHaveValue('')
+  await expect(page.getByLabel('Choix de la ressource')).toHaveValue('')
   await expect(page.getByTestId('form-panel-empty')).toBeVisible()
 })
 
@@ -1127,7 +1156,7 @@ test('the resource choice only lists the resources of the selected dataset', asy
   await page.getByPlaceholder('Recherchez un jeu de données...').fill('Base SIRENE')
   await page.getByRole('option', { name: /Base SIRENE/i }).first().click()
   await expect(page.getByTestId('source-status')).toHaveText('Source à sélectionner')
-  await expect(page.locator(`#resource-select option[value="${RESOURCE_ID}"]`)).toHaveCount(0)
+  await expect(page.getByLabel('Choix de la ressource').locator(`option[value="${RESOURCE_ID}"]`)).toHaveCount(0)
 })
 
 test.describe('when a resource profile cannot be read', () => {
@@ -1159,27 +1188,22 @@ test.describe('when a resource profile cannot be read', () => {
     await expect(status).toHaveText(/colonnes disponibles/)
   })
 
-  test('opening a chart keeps its columns', async ({ page }) => {
+  test('opening a chart keeps its columns, and cannot publish it until they arrive', async ({ page }) => {
     await page.route('**/assistant/chat/**', route => route.abort())
     const chart = await createChart(page.request, { title: 'Profil en panne', xColumn: 'region' })
     try {
       await mockTabular(page)
       await page.route('**/api/resources/*/profile/', route => route.fulfill({ status: 500, body: 'down' }))
-      let saved: { x_axis: { column_x: string }, series: Array<{ column_y: string }> } | null = null
-      await page.route(url => url.pathname === `/api/1/visualizations/${chart.id}/`, async (route) => {
-        if (route.request().method() !== 'PATCH') return route.fallback()
-        saved = route.request().postDataJSON()
-        await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
-      })
-      await page.goto(`/admin/beta/charts/${chart.id}`)
-      await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
-      await page.getByRole('button', { name: 'Publier les modifications' }).click()
-      await expect.poll(() => saved).not.toBeNull()
-      expect(saved!.x_axis.column_x).toBe('region')
-      expect(saved!.series[0]!.column_y).toBe('valeur')
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
+      const status = page.getByTestId('source-status')
+      await expect(status).toHaveText('Colonnes indisponibles')
+      await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveValue('region')
+      const publish = page.getByRole('button', { name: 'Publier les modifications' })
+      await expect(publish).toHaveAttribute('aria-disabled', 'true')
+      await expect(publish).toHaveAttribute('aria-describedby', (await status.getAttribute('id'))!)
     }
     finally {
-      await deleteChart(page.request, chart.id)
+      await deleteVisualization(page.request, chart.id)
     }
   })
 })
@@ -1247,7 +1271,7 @@ test('ignores a late profile response after changing resources', async ({ page }
   const firstResourceStatus = (await sourceStatus.textContent())!.trim()
   expect(firstResourceStatus).toMatch(/^\d+ colonnes disponibles$/)
   expect(firstResourceStatus).not.toBe('2 colonnes disponibles')
-  const resourceSelect = page.locator('#resource-select')
+  const resourceSelect = page.getByLabel('Choix de la ressource')
 
   try {
     await resourceSelect.selectOption(secondResourceId)
@@ -1280,7 +1304,7 @@ test.describe('for users without organizations', () => {
     const me = await meResponse.json() as { organizations: Array<unknown> }
     expect(me.organizations).toHaveLength(0)
 
-    await page.goto('/admin/beta/chart')
+    await page.goto('/admin/beta/visualization')
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByTestId('producer-select')).toBeVisible()
@@ -1310,20 +1334,21 @@ test('chat message is sent with the selected resource and the conversation survi
   await page.getByRole('tab', { name: 'Assistant' }).click()
   await expect(page.getByTestId('assistant-panel')).toBeVisible()
   await expect(page.getByTestId('form-panel')).toBeHidden()
-  await expect(page.locator('#resource-select')).toBeVisible()
+  await expect(page.getByLabel('Choix de la ressource')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Publier la visualisation' })).toBeVisible()
 
   const request = await sendAssistantMessage(page, 'Logements par région en histogramme')
-  const body = request.postDataJSON() as { resource_id: string, visualization: Record<string, unknown>, messages: Array<{ role: string }> }
+  const body = request.postDataJSON() as { resource_id: string, visualization: { content: { series: Array<object> } }, messages: Array<{ role: string }> }
   expect(body.resource_id).toBe(RESOURCE_ID)
-  expect(body.visualization).toMatchObject({ exists: false, title: 'Mon graphique', x_axis: { column_x: 'année_publication' } })
+  expect(body.visualization).toMatchObject({ exists: false, title: 'Mon graphique', content: { class: 'Chart', x_axis: { column_x: 'année_publication' } } })
   // Only the chart itself: no ownership, visibility or extras.
-  expect(Object.keys(body.visualization).sort()).toEqual(['description', 'exists', 'series', 'title', 'x_axis', 'y_axis'])
-  expect(Object.keys((body.visualization.series as Array<object>)[0]!).sort()).toEqual(['aggregate_y', 'column_y', 'filters', 'resource_id', 'type'])
+  expect(Object.keys(body.visualization).sort()).toEqual(['content', 'description', 'exists', 'title'])
+  expect(Object.keys(body.visualization.content).sort()).toEqual(['class', 'series', 'x_axis', 'y_axis'])
+  expect(Object.keys(body.visualization.content.series[0]!).sort()).toEqual(['aggregate_y', 'column_y', 'filters', 'resource_id', 'type'])
   const lastUserMessage = [...body.messages].reverse().find(m => m.role === 'user')
   expect(JSON.stringify(lastUserMessage)).toContain('Logements par région en histogramme')
 
-  const reply = page.getByTestId('assistant-panel').locator('article').last()
+  const reply = lastReply(page)
   await expect(reply).toContainText('Graphique créé.')
   const replyText = await reply.innerText()
 
@@ -1344,7 +1369,7 @@ test('changing resource after a chat message sends the new resource_id', async (
   await page.getByRole('tab', { name: 'Assistant' }).click()
   const firstRequest = await sendAssistantMessage(page, 'Logements par région')
   expect(firstRequest.postDataJSON()).toMatchObject({ resource_id: RESOURCE_ID })
-  await expect(page.getByTestId('assistant-panel').locator('article').last()).toContainText('Graphique créé.')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
 
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
   const secondResourceId = await otherResourceId(page)
@@ -1360,19 +1385,19 @@ test('a count chart sorted by Y keeps its sort', async ({ page }) => {
 
   // Top 5 regions by number of rows: count of the X column, sorted by the counts.
   const output = createChartOutput(RESOURCE_ID)
-  output.chart.x_axis = { ...output.chart.x_axis, column_x: 'nom_region' }
-  output.chart.series = [{ ...output.chart.series[0]!, column_y: 'nom_region', aggregate_y: 'count' }]
+  output.visualization.content.x_axis = { ...output.visualization.content.x_axis, column_x: 'nom_region' }
+  output.visualization.content.series = [{ ...output.visualization.content.series[0]!, column_y: 'nom_region', aggregate_y: 'count' }]
   await routeAssistantStream(page, createChartStream(RESOURCE_ID, output))
 
   await page.getByRole('tab', { name: 'Assistant' }).click()
   await sendAssistantMessage(page, 'Les 5 régions les plus représentées')
-  await expect(page.getByTestId('assistant-panel').locator('article').last()).toContainText('Graphique créé.')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
 
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
   await expect(page.getByLabel('Nombre de valeurs')).toHaveValue('5')
-  await expect(page.locator('#x-axis-sort-combined .input')).toContainText('Compter - Descendant')
+  await expect(page.getByTestId('x-axis-sort').locator('.input')).toContainText('Compter - Descendant')
 
-  const listbox = page.locator('#x-axis-sort-combined')
+  const listbox = page.getByTestId('x-axis-sort')
   await listbox.click()
   await expect(listbox.getByRole('option', { name: 'Compter - Ascendant' })).toBeVisible()
 })
@@ -1404,7 +1429,7 @@ test.describe('a chart whose series differ in type or filter', () => {
     } as never)
     try {
       await mockTabular(page)
-      await page.goto(`/admin/beta/charts/${chart.id}`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
       const banner = page.getByTestId('chart-publish-warnings').getByTestId('chart-mixed-series')
       await expect(banner).toBeVisible()
       const save = page.getByRole('button', { name: 'Publier les modifications' })
@@ -1414,7 +1439,7 @@ test.describe('a chart whose series differ in type or filter', () => {
       await expect(banner).toBeVisible()
     }
     finally {
-      await deleteChart(page.request, chart.id)
+      await deleteVisualization(page.request, chart.id)
     }
   })
 })
@@ -1444,7 +1469,7 @@ test('a double click on save creates one chart, with its image', async ({ page }
     expect(images).toHaveLength(1)
   }
   finally {
-    for (const id of await Promise.all(createdIds)) await deleteChart(page.request, id)
+    for (const id of await Promise.all(createdIds)) await deleteVisualization(page.request, id)
   }
 })
 
@@ -1465,48 +1490,65 @@ test.describe('when a chart of several series changes resource', () => {
     } as never)
     try {
       await mockTabular(page)
-      let saved: { series: Array<{ resource_id: string }> } | null = null
+      let saved: { content: { series: Array<{ resource_id: string }> } } | null = null
       await page.route(url => url.pathname === `/api/1/visualizations/${chart.id}/`, async (route) => {
         if (route.request().method() !== 'PATCH') return route.fallback()
         saved = route.request().postDataJSON()
         await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
       })
-      await page.goto(`/admin/beta/charts/${chart.id}`)
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
       const save = page.getByRole('button', { name: 'Publier les modifications' })
       await expect(save).toBeEnabled()
       await save.click()
       await expect.poll(() => saved).not.toBeNull()
-      expect(saved!.series.map(s => s.resource_id)).toEqual([RESOURCE_ID, other])
+      expect(saved!.content.series.map(s => s.resource_id)).toEqual([RESOURCE_ID, other])
     }
     finally {
-      await deleteChart(page.request, chart.id)
+      await deleteVisualization(page.request, chart.id)
     }
   })
 
-  test('changing resource moves every series of the chart to it', async ({ page }) => {
+  test('changing resource moves every series to it, each asking for a Y column the new resource has', async ({ page }) => {
     const output = createChartOutput(RESOURCE_ID)
-    output.chart.series.push({ ...output.chart.series[0]!, aggregate_y: 'sum' })
+    output.visualization.content.series.push({ ...output.visualization.content.series[0]!, aggregate_y: 'sum' })
     await routeAssistantStream(page, createChartStream(RESOURCE_ID, output))
     await withSecondTabularResource(page)
     await setupChart(page)
     await page.getByRole('tab', { name: 'Assistant' }).click()
     await sendAssistantMessage(page, 'Premières doses, maximum et somme')
-    await expect(page.getByTestId('assistant-panel').locator('article').last()).toContainText('Graphique créé.')
+    await expect(lastReply(page)).toContainText('Graphique créé.')
 
     await page.getByRole('tab', { name: 'Édition manuelle' }).click()
     const secondResourceId = await otherResourceId(page)
     await page.getByLabel('Choix de la ressource').selectOption(secondResourceId)
 
     // Answered here: the series are read from the request, no chart is created.
-    let saved: { series: Array<{ resource_id: string }> } | null = null
+    let saved: { content: { series: Array<{ resource_id: string, column_y: string, aggregate_y: string }> } } | null = null
     await page.route(url => url.pathname === '/api/1/visualizations/', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       saved = route.request().postDataJSON()
       await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
     })
-    await page.getByRole('button', { name: 'Publier la visualisation' }).click()
+    const publish = page.getByRole('button', { name: 'Publier la visualisation' })
+    await publish.click()
+    await expect(page.getByText('À compléter : Colonne Y.')).toBeVisible()
+    await expect(page.getByText('Choisissez une colonne pour ce calcul.')).toHaveCount(2)
+    expect(saved).toBeNull()
+
+    const yColumns = page.getByTestId('searchable-select-colonne-y')
+    await yColumns.nth(0).click()
+    await page.getByRole('option', { name: 'Nombre de logements', exact: true }).click()
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await yColumns.nth(1).click()
+    await page.getByRole('option', { name: 'Construction', exact: true }).click()
+    await expect(page.getByText('À compléter : Colonne Y.')).toBeHidden()
+
+    await publish.click()
     await expect.poll(() => saved).not.toBeNull()
-    expect(saved!.series.map(serie => serie.resource_id)).toEqual([secondResourceId, secondResourceId])
+    expect(saved!.content.series.map(({ resource_id, column_y, aggregate_y }) => ({ resource_id, column_y, aggregate_y }))).toEqual([
+      { resource_id: secondResourceId, column_y: 'Nombre de logements', aggregate_y: 'max' },
+      { resource_id: secondResourceId, column_y: 'Construction', aggregate_y: 'sum' },
+    ])
   })
 
   test('a resource chosen after switching datasets takes the series along', async ({ page }) => {
@@ -1520,16 +1562,16 @@ test.describe('when a chart of several series changes resource', () => {
     await datasetSelect.click()
     await page.getByPlaceholder('Recherchez un jeu de données...').fill('Base SIRENE')
     await page.getByRole('option', { name: /Base SIRENE/i }).first().click()
-    await expect(page.locator('#resource-select')).toHaveValue('')
+    await expect(page.getByLabel('Choix de la ressource')).toHaveValue('')
     await datasetSelect.click()
     await page.getByPlaceholder('Recherchez un jeu de données...').fill('logements sociaux')
     await page.getByRole('option', { name: 'Logements sociaux et bailleurs par région', exact: true }).click()
-    await expect(page.locator('#resource-select')).toHaveValue('')
+    await expect(page.getByLabel('Choix de la ressource')).toHaveValue('')
 
     const secondResourceId = await otherResourceId(page)
     await page.getByLabel('Choix de la ressource').selectOption(secondResourceId)
 
-    let saved: { series: Array<{ resource_id: string }> } | null = null
+    let saved: { content: { series: Array<{ resource_id: string }> } } | null = null
     await page.route(url => url.pathname === '/api/1/visualizations/', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       saved = route.request().postDataJSON()
@@ -1537,6 +1579,6 @@ test.describe('when a chart of several series changes resource', () => {
     })
     await page.getByRole('button', { name: 'Publier la visualisation' }).click()
     await expect.poll(() => saved).not.toBeNull()
-    expect(saved!.series.map(serie => serie.resource_id)).toEqual([secondResourceId])
+    expect(saved!.content.series.map(serie => serie.resource_id)).toEqual([secondResourceId])
   })
 })

@@ -306,13 +306,13 @@ import TokenUsage from './TokenUsage.vue'
 import ToolsBlock from './ToolsBlock.vue'
 import { useAssistantChat } from './useAssistantChat'
 import { useAssistantModels } from './useAssistantModels'
-import { chartToolResults, isNearChatBottom } from '~/utils/assistant'
+import { isNearChatBottom, visualizationToolResults } from '~/utils/assistant'
 import { errorStatusCode, useAssistantErrorMessage } from './useAssistantErrorMessage'
 import { useMessageDisplay, type ChatMessageDisplay } from './useMessageDisplay'
 import { useStarterQuestions } from './useStarterQuestions'
 import { useTurnTimeline, type TurnTimeline } from './useTurnTimeline'
 import ModalWithButton from '~/components/Modal/ModalWithButton.vue'
-import type { AssistantVisualization, ChartToolResult } from '~/utils/assistant'
+import type { AssistantVisualization, VisualizationToolResult } from '~/utils/assistant'
 
 const props = withDefaults(defineProps<{
   resourceId: string | null
@@ -325,7 +325,7 @@ const props = withDefaults(defineProps<{
 }>(), { locked: false })
 
 const emit = defineEmits<{
-  (e: 'chart-result', result: ChartToolResult): void
+  (e: 'visualization-result', result: VisualizationToolResult): void
 }>()
 
 const config = useRuntimeConfig()
@@ -402,15 +402,15 @@ function messageDisplay(message: ChatMessage): ChatMessageDisplay {
 
 const buildTimeline = useTurnTimeline()
 
-// Each update lists every chart of the conversation again: one already applied must not undo the user's form changes since.
+// Each update lists every visualization of the conversation again: one already applied must not undo the user's form changes since.
 const emittedToolCalls = new Set<string>()
 
 watch(messages, (value) => {
   if (!value.length) emittedToolCalls.clear()
-  for (const result of chartToolResults(value)) {
+  for (const result of visualizationToolResults(value)) {
     if (emittedToolCalls.has(result.toolCallId)) continue
     emittedToolCalls.add(result.toolCallId)
-    emit('chart-result', result)
+    emit('visualization-result', result)
   }
 })
 
