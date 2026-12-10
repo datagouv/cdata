@@ -259,13 +259,10 @@ const { data: dataset, status, refresh } = await useAPI<DatasetV2WithFullObject>
   showErrorPage: true,
 })
 
-const datasetForm = ref<DatasetForm | null>(null)
+// Built once, then rebuilt from the server after a save only: the other actions refresh
+// `dataset` too, and must not wipe what is being typed.
+const datasetForm = ref<DatasetForm | null>(dataset.value ? datasetToForm(dataset.value) : null)
 const pendingBadges = ref<Array<Badge> | null>(null)
-watchEffect(() => {
-  if (dataset.value) {
-    datasetForm.value = datasetToForm(dataset.value)
-  }
-})
 
 const doiBlockedReason = useDoiBlockedReason()
 
@@ -315,6 +312,7 @@ function save() {
     })
 
     await refresh()
+    if (dataset.value) datasetForm.value = datasetToForm(dataset.value)
     toast.success(t('Jeu de données mis à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
   })
@@ -328,10 +326,11 @@ function onDatasetDeleted() {
 
 function switchDatasetPrivate() {
   return run('visibility', async () => {
-    if (!datasetForm.value) throw new Error('No dataset form')
-    await $api(`/api/1/datasets/${dataset.value?.id}/`, {
+    if (!dataset.value) return
+
+    await $api(`/api/1/datasets/${dataset.value.id}/`, {
       method: 'PUT',
-      body: JSON.stringify(datasetToApi(datasetForm.value, { private: !datasetForm.value.private })),
+      body: JSON.stringify({ private: !dataset.value.private }),
     })
     await refresh()
     if (dataset.value?.private) {
@@ -345,10 +344,11 @@ function switchDatasetPrivate() {
 
 function restoreDataset() {
   return run('restore', async () => {
-    if (!datasetForm.value) throw new Error('No dataset form')
-    await $api(`/api/1/datasets/${dataset.value?.id}/`, {
+    if (!dataset.value) return
+
+    await $api(`/api/1/datasets/${dataset.value.id}/`, {
       method: 'PUT',
-      body: JSON.stringify(datasetToApi(datasetForm.value, { deleted: null })),
+      body: JSON.stringify({ deleted: null }),
     })
     await refresh()
     toast.success(t('Jeu de données restauré !'))
@@ -357,10 +357,11 @@ function restoreDataset() {
 
 function archiveDataset() {
   return run('archive', async () => {
-    if (!datasetForm.value) throw new Error('No dataset form')
-    await $api(`/api/1/datasets/${dataset.value?.id}/`, {
+    if (!dataset.value) return
+
+    await $api(`/api/1/datasets/${dataset.value.id}/`, {
       method: 'PUT',
-      body: JSON.stringify(datasetToApi(datasetForm.value, { archived: dataset.value?.archived ? null : new Date().toISOString() })),
+      body: JSON.stringify({ archived: dataset.value.archived ? null : new Date().toISOString() }),
     })
     await refresh()
     if (dataset.value?.archived) {

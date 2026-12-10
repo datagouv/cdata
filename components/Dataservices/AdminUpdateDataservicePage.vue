@@ -171,11 +171,8 @@ const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 
 
 const url = computed(() => `/api/1/dataservices/${route.params.id}`)
 const { data: dataservice, status, refresh } = await useAPI<Dataservice>(url, { showErrorPage: true })
-const dataserviceForm = ref<DataserviceForm | null>(null)
-watchEffect(() => {
-  if (!dataservice.value) return
-  dataserviceForm.value = dataserviceToForm(dataservice.value)
-})
+// Built once: the other actions refresh `dataservice` too, and must not wipe what is being typed.
+const dataserviceForm = ref<DataserviceForm | null>(dataservice.value ? dataserviceToForm(dataservice.value) : null)
 
 function save() {
   return run('save', async () => {
@@ -203,11 +200,11 @@ function save() {
 
 function archiveDataservice() {
   return run('archive', async () => {
-    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+    if (!dataservice.value) return
 
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { archived_at: dataservice.value.archived_at ? null : new Date().toISOString() })),
+      body: JSON.stringify({ archived_at: dataservice.value.archived_at ? null : new Date().toISOString() }),
     })
     await refresh()
     if (dataservice.value?.archived_at) {
@@ -222,11 +219,11 @@ function archiveDataservice() {
 
 function switchDataservicePrivate() {
   return run('visibility', async () => {
-    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+    if (!dataservice.value) return
 
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { private: !dataservice.value.private })),
+      body: JSON.stringify({ private: !dataservice.value.private }),
     })
     await refresh()
     if (dataservice.value?.private) {
@@ -240,10 +237,11 @@ function switchDataservicePrivate() {
 
 function restoreDataservice() {
   return run('restore', async () => {
-    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+    if (!dataservice.value) return
+
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { deleted_at: null })),
+      body: JSON.stringify({ deleted_at: null }),
     })
     await refresh()
     toast.success(t('API restaurée !'))

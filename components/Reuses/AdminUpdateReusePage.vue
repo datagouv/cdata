@@ -172,14 +172,12 @@ const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 
 const url = computed(() => `/api/1/reuses/${route.params.id}`)
 const { data: reuse, status, refresh } = await useAPI<Reuse>(url, { showErrorPage: true })
 
-const { data: types } = await useAPI<Array<ReuseType>>('/api/1/reuses/types/', { lazy: true })
-const { data: topics } = await useAPI<Array<ReuseTopic>>('/api/1/reuses/topics/', { lazy: true })
+// Not lazy: the form is built once, with their labels
+const { data: types } = await useAPI<Array<ReuseType>>('/api/1/reuses/types/')
+const { data: topics } = await useAPI<Array<ReuseTopic>>('/api/1/reuses/topics/')
 
-const reuseForm = ref<ReuseForm | null>(null)
-watchEffect(() => {
-  if (!reuse.value) return
-  reuseForm.value = reuseToForm(reuse.value, types.value || [], topics.value || [])
-})
+// Built once: the other actions refresh `reuse` too, and must not wipe what is being typed.
+const reuseForm = ref<ReuseForm | null>(reuse.value ? reuseToForm(reuse.value, types.value || [], topics.value || []) : null)
 
 function save() {
   return run('save', async () => {
@@ -213,12 +211,11 @@ function onReuseDeleted() {
 
 function archiveReuse() {
   return run('archive', async () => {
-    if (!reuseForm.value) throw new Error('No reuse form')
     if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
-      body: JSON.stringify(reuseToApi(reuseForm.value, { archived: reuseForm.value.archived ? null : (new Date()).toISOString() })),
+      body: JSON.stringify({ archived: reuse.value.archived ? null : (new Date()).toISOString() }),
     })
 
     await refresh()
@@ -234,12 +231,11 @@ function archiveReuse() {
 
 function switchReusePrivate() {
   return run('visibility', async () => {
-    if (!reuseForm.value) throw new Error('No reuse form')
     if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
-      body: JSON.stringify(reuseToApi(reuseForm.value, { private: !reuseForm.value.private })),
+      body: JSON.stringify({ private: !reuse.value.private }),
     })
 
     await refresh()
@@ -255,12 +251,11 @@ function switchReusePrivate() {
 
 function restoreReuse() {
   return run('restore', async () => {
-    if (!reuseForm.value) throw new Error('No reuse form')
     if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
-      body: JSON.stringify(reuseToApi(reuseForm.value, { deleted: null })),
+      body: JSON.stringify({ deleted: null }),
     })
 
     await refresh()

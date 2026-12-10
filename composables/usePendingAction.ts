@@ -1,7 +1,7 @@
 // The actions of a page that write the same object, run one at a time: the running one shows
 // its spinner (`pendingAction`), the others are disabled (`isBusy`) and do not start
-// meanwhile, since each request sends the whole form: two at once would each write the other
-// one's fields back as the page last loaded them.
+// meanwhile, since each one starts from the object as last loaded: one started before the
+// running one has reloaded it would act on a state the server no longer has.
 export function usePendingAction<Action extends string>() {
   const pendingAction = ref<Action | null>(null)
   const isBusy = computed(() => pendingAction.value !== null)

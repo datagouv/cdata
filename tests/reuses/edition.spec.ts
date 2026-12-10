@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { API_BASE, clickOutside, gotoHydrated } from '../helpers'
+import { API_BASE, clickOutside, createReuse, gotoHydrated } from '../helpers'
 
 // Smallest valid PNG (1x1 pixel): the reuse form requires an image to save
 const PNG_1X1 = Buffer.from(
@@ -97,4 +97,46 @@ test('can edit a reuse and changes are visible on the public page', async ({ pag
   await page.goto(`/reuses/${reuse.id}/`)
   await page.waitForLoadState('networkidle')
   await expect(page.getByRole('heading', { level: 1 })).toContainText(newTitle)
+})
+
+test('the actions neither store the unsaved edits nor drop them from the form', async ({ page, request }) => {
+  const uniqueId = Date.now()
+  const title = `Test unsaved edits reuse ${uniqueId}`
+  const reuse = await createReuse(request, title, `https://example.com/unsaved-edits-reuse-${uniqueId}`)
+  createdReuses.push(reuse.id)
+
+  const titleInput = page.getByLabel('Nom de la réutilisation')
+  const expectStored = async (state: { private: boolean, archived: boolean }) => {
+    const stored = await (await request.get(`${API_BASE}/api/1/reuses/${reuse.id}/`)).json()
+    expect({ private: stored.private, archived: Boolean(stored.archived) }).toEqual(state)
+    expect(stored.deleted).toBeNull()
+    expect(stored.title).toBe(title)
+    await expect(titleInput).toHaveValue('Nom jamais sauvegardé')
+  }
+
+  await gotoHydrated(page, `/admin/reuses/${reuse.id}/`)
+  await titleInput.fill('Nom jamais sauvegardé')
+  // Blur the title input first: its "test" warning disappears on blur and the
+  // layout shift would make the click miss the button (see clickOutside doc)
+  await clickOutside(page)
+
+  await page.getByRole('button', { name: 'Passer en brouillon' }).click()
+  await expect(page.getByText('Réutilisation passée en brouillon !')).toBeVisible()
+  await expectStored({ private: true, archived: false })
+
+  await page.getByRole('button', { name: 'Publier la réutilisation' }).click()
+  await expect(page.getByText('Réutilisation publiée !')).toBeVisible()
+  await expectStored({ private: false, archived: false })
+
+  await page.getByRole('button', { name: 'Archiver', exact: true }).click()
+  await expect(page.getByText('Réutilisation archivée !')).toBeVisible()
+  await expectStored({ private: false, archived: true })
+
+  await request.delete(`${API_BASE}/api/1/reuses/${reuse.id}/`)
+  await gotoHydrated(page, `/admin/reuses/${reuse.id}/`)
+  await titleInput.fill('Nom jamais sauvegardé')
+  await clickOutside(page)
+  await page.getByRole('button', { name: 'Restaurer' }).click()
+  await expect(page.getByText('Réutilisation restaurée !')).toBeVisible()
+  await expectStored({ private: false, archived: true })
 })

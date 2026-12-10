@@ -161,8 +161,6 @@ export type DatasetForm = {
 export type NewDatasetForApi = {
   title: string
   private?: boolean
-  archived?: string | null
-  deleted?: null
   acronym?: string
   description: string
   description_short?: string
@@ -193,7 +191,6 @@ export type ReuseForm = {
   tags: Array<Tag>
   image: File | string | null
   private: boolean
-  archived: string | null
 }
 
 export type NewReuseForApi = {
@@ -201,8 +198,6 @@ export type NewReuseForApi = {
   owner?: string
   title: string
   private?: boolean
-  archived?: string | null
-  deleted?: null
   description: string
   datasets: Array<string> | undefined
   dataservices: Array<string> | undefined
@@ -233,8 +228,6 @@ export type NewDataserviceForApi = {
   organization?: string
   owner?: string
   title: string
-  archived_at?: string | null
-  deleted_at?: null
   private?: boolean
   acronym?: string
   description: string

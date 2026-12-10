@@ -101,7 +101,7 @@ export function datasetToForm(dataset: DatasetV2WithFullObject): DatasetForm {
   }
 }
 
-export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, private?: boolean, archived?: string | null, extras?: Record<string, unknown> } = {}): NewDatasetForApi {
+export function datasetToApi(form: DatasetForm, overrides: { private?: boolean, extras?: Record<string, unknown> } = {}): NewDatasetForApi {
   const contactPoints = form.contact_points?.filter(cp => cp !== null && 'id' in cp).map(cp => cp.id) ?? []
 
   return {
@@ -109,8 +109,6 @@ export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, pri
     owner: form.owned?.owner?.id,
     title: form.title,
     private: overrides.private,
-    archived: overrides.archived,
-    deleted: overrides.deleted,
     description: form.description,
     description_short: form.description_short,
     acronym: form.acronym,
