@@ -14,7 +14,10 @@
         {{ assistantEnabled ? $t('Contexte commun à la prévisualisation et à l’assistant') : $t('Données de la prévisualisation') }}
       </p>
     </div>
-    <div class="flex min-w-0 flex-1 flex-col gap-4 lg:flex-row lg:items-center">
+    <fieldset
+      class="m-0 flex min-w-0 flex-1 flex-col gap-4 lg:flex-row lg:items-center"
+      :disabled="locked"
+    >
       <div class="grid flex-1 gap-4 lg:grid-cols-3">
         <div class="min-w-0">
           <ProducerSelect
@@ -116,7 +119,7 @@
       >
         {{ $t('Réessayer') }}
       </BrandedButton>
-    </div>
+    </fieldset>
   </section>
 </template>
 
@@ -137,6 +140,8 @@ const resource = defineModel<Resource | null>('resource', { default: null })
 const props = defineProps<{
   columnCount: number | 'failed' | null
   statusId?: string
+  // While publishing: a new source would change the visualization being sent.
+  locked?: boolean
 }>()
 
 const emit = defineEmits<{ retry: [] }>()

@@ -345,7 +345,7 @@ test('the assistant turns a saved chart into an indicator, published without ima
   }
 })
 
-test('locks the manual form while publishing, then unlocks it', async ({ page, request }) => {
+test('locks the manual form and the source band while publishing, then unlocks them', async ({ page, request }) => {
   await setupChart(page)
   await page.getByLabel('Titre').fill(`Graphique verrouillé ${Date.now()}`)
   await page.getByLabel('Description').fill('Pendant la publication.')
@@ -363,6 +363,9 @@ test('locks the manual form while publishing, then unlocks it', async ({ page, r
     page.getByRole('radio', { name: 'Courbe' }),
     page.getByLabel('Titre'),
     page.getByPlaceholder('Rechercher une colonne à afficher...'),
+    page.getByTestId('producer-select').getByRole('combobox'),
+    page.getByPlaceholder('Recherchez un jeu de données...'),
+    page.getByLabel('Choix de la ressource'),
   ]
   let createdId: string | undefined
   try {

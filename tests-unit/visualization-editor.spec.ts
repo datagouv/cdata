@@ -56,7 +56,7 @@ vi.mock('~/components/Visualizations/VisualizationSourceBand.vue', async () => {
   return {
     default: defineComponent({
       name: 'VisualizationSourceBand',
-      props: { producer: { type: null }, dataset: { type: null }, resourceId: String, resource: { type: null }, columnCount: { type: null }, statusId: String },
+      props: { producer: { type: null }, dataset: { type: null }, resourceId: String, resource: { type: null }, columnCount: { type: null }, statusId: String, locked: Boolean },
       emits: ['update:producer', 'update:dataset', 'update:resourceId', 'update:resource', 'retry'],
       render: () => null,
     }),
@@ -292,7 +292,7 @@ describe('VisualizationEditor', () => {
     expect(mocks.toast.success).toHaveBeenLastCalledWith('Visualisation mise à jour !')
   })
 
-  it('disables the manual form while publishing, then enables it again', async () => {
+  it('disables the manual form and the source band while publishing, then enables them again', async () => {
     let answer: (value: unknown) => void = () => {}
     api.mockImplementation((_url: string, options: { body: string }) => new Promise((resolve) => {
       answer = () => resolve({ id: 'v1', ...JSON.parse(options.body) })
@@ -304,17 +304,21 @@ describe('VisualizationEditor', () => {
     // The browser disables every control of a disabled fieldset, which happy-dom does not compute.
     const fields = wrapper.get('[data-testid="manual-form-fields"]')
     for (const control of ['input[value="Indicator"]', 'input[value="line"]', '[data-label="Choisir quoi afficher"] input', 'textarea']) expect(fields.find(control).exists()).toBe(true)
+    const sourceBand = wrapper.getComponent({ name: 'VisualizationSourceBand' })
     expect(fields.attributes('disabled')).toBeUndefined()
+    expect(sourceBand.props('locked')).toBe(false)
 
     await publish(wrapper)
 
     expect(api).toHaveBeenCalledOnce()
     expect(fields.attributes('disabled')).toBeDefined()
+    expect(sourceBand.props('locked')).toBe(true)
 
     answer(undefined)
     await flushPromises()
 
     expect(fields.attributes('disabled')).toBeUndefined()
+    expect(sourceBand.props('locked')).toBe(false)
   })
 
   it('asks for a column before publishing a sum indicator', async () => {
