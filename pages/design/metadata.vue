@@ -180,9 +180,11 @@
             <h3 class="mt-0 mb-6 border-b border-gray-default pb-4 text-base">
               API
             </h3>
+            <!-- No Swagger below to open here: the button leads to the OpenAPI file. -->
             <DataserviceSidebar
               v-if="richDataservice"
               :dataservice="richDataservice"
+              @open-swagger="navigateTo(richDataservice.machine_documentation_url, { external: true })"
             />
           </article>
           <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
