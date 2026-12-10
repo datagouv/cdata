@@ -4,11 +4,12 @@
     :href="isDeleted ? undefined : user.page"
   >
     <template #image>
-      <!-- A person is shown in a circle, framed like an organization logo without badges
-           (56 px image, 3 px padding, 1 px border). -->
+      <!-- A person is shown in a circle, framed like the logo of an organization with badges
+           (46 px image, 3 px padding, 1 px border): the usual producer of the side metadata, so a
+           user does not look bigger than an organization. -->
       <span
         v-if="isDeleted"
-        class="flex items-center justify-center size-16 p-0.75 border border-gray-default rounded-full bg-white text-gray-medium"
+        class="flex items-center justify-center size-[54px] p-0.75 border border-gray-default rounded-full bg-white text-gray-medium"
       >
         <RiUserLine class="size-6" />
       </span>
@@ -18,7 +19,7 @@
       >
         <Avatar
           :user
-          :size="56"
+          :size="46"
           rounded
         />
       </span>

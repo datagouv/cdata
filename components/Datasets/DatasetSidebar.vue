@@ -23,7 +23,7 @@
           <SimpleBanner
             v-if="dataset.owner"
             type="warning"
-            class="text-sm"
+            class="mt-3 text-sm"
           >
             {{
               $t(
