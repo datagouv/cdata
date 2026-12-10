@@ -59,4 +59,13 @@ describe('useRouteQuerySegment', () => {
     organization.value = undefined
     await vi.waitFor(() => expect(router.currentRoute.value.query).not.toHaveProperty('organization'))
   })
+
+  it('clears a value read as absent that a link brought in', async () => {
+    const { router, organization } = await setup('/datasets/search')
+    await router.push('/datasets/search?organization=abc%252Fextras')
+    expect(organization.value).toBeUndefined()
+
+    organization.value = undefined
+    await vi.waitFor(() => expect(router.currentRoute.value.query).not.toHaveProperty('organization'))
+  })
 })
