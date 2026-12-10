@@ -230,7 +230,7 @@
         id="ressource"
         class="[&>div]:bg-white"
         title="Métadonnées d'une ressource"
-        description="Dans l'accordéon d'une ressource : identifiant en premier, puis URL, URL stable, somme de contrôle, dates, taille, type, format et extras, sur deux colonnes. Les valeurs techniques sont en police mono ; seules l'URL stable, l'identifiant et la somme de contrôle ont une copie, l'URL du fichier changeant à chaque mise à jour. Les extras sont en texte simple, sélectionnable."
+        description="Dans l'accordéon d'une ressource : identifiant en premier, puis URL, URL stable, somme de contrôle, dates, taille, type, type MIME et extras, sur deux colonnes. Les valeurs techniques sont en police mono ; seules l'URL stable, l'identifiant et la somme de contrôle ont une copie, l'URL du fichier changeant à chaque mise à jour. Les extras sont en texte simple, sélectionnable."
       >
         <Metadata :resource="exampleResource" />
       </DocSection>
@@ -514,7 +514,7 @@ const sidebarOrder = [
 
 const copyVariants: Array<{ variant: CopyButtonVariant, text: string, usage: string }> = [
   { variant: 'reveal', text: 'demo-dataset', usage: 'Par défaut. Icône seule au repos, libellé révélé au survol et au focus. À côté d\'une valeur dans une liste de métadonnées.' },
-  { variant: 'label', text: 'demo-dataset', usage: 'Libellé toujours visible. Quand la copie est l\'action principale du bloc (code d\'intégration, par exemple).' },
+  { variant: 'label', text: 'demo-dataset', usage: 'Libellé toujours visible. Quand la copie est l\'action principale du bloc (le jeton d\'API qui vient d\'être créé, par exemple).' },
   { variant: 'icon', text: 'demo-dataset', usage: 'Icône seule, libellé en infobulle (tooltip=false si le libellé est déjà visible à côté). Dans les titres, les en-têtes et les barres d\'outils denses.' },
   { variant: 'inline', text: '5c4ae55a634f4117716d5656', usage: 'La valeur elle-même est le bouton, l\'icône apparaît au survol. Pour une valeur technique courte affichée seule, sans lien.' },
 ]
