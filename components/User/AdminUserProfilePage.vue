@@ -152,6 +152,8 @@
           </template>
         </BannerAction>
       </div>
+      <!-- Disabled until the session presents the second factor of the account's trusted
+           ProConnect identity: udata refuses the switch otherwise. -->
       <BannerAction
         v-if="user.id === me.id && me.has_password && me.proconnect?.verified_at"
         type="primary"
@@ -165,7 +167,7 @@
           {{ $t('Connectez-vous avec ProConnect et sa double authentification pour activer cette option.') }}
         </template>
         <template #button>
-          <ProConnectOnlyModal :disabled="!me.can_switch_to_proconnect_only" />
+          <ProConnectOnlyModal />
         </template>
       </BannerAction>
       <p
