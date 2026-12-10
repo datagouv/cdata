@@ -125,7 +125,7 @@ export type IndicatorForApi = ForApi<Indicator>
 
 export type VisualizationForApi = ChartForApi | IndicatorForApi
 
-type FormBase = Omit<ForApi<Chart>, 'content' | 'owner' | 'organization'> & { owned: OwnedWithId }
+type FormBase = Pick<VisualizationBase, 'title' | 'description' | 'private' | 'extras'> & { owned: OwnedWithId }
 
 export type ChartForm = FormBase & {
   x_axis: XAxisForm
