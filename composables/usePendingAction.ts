@@ -1,6 +1,7 @@
 // The actions of a page that write the same object, run one at a time: the running one shows
 // its spinner (`pendingAction`), the others are disabled (`isBusy`) and do not start
-// meanwhile, since each request sends the object as the page last loaded it.
+// meanwhile, since each request sends the whole form, whose visibility and archive state are
+// the ones the page last loaded: a save sent during a switch to draft would publish again.
 export function usePendingAction<Action extends string>() {
   const pendingAction = ref<Action | null>(null)
   const isBusy = computed(() => pendingAction.value !== null)
