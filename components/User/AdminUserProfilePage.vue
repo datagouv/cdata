@@ -156,6 +156,7 @@
         type="primary"
         :icon="RiShieldUserLine"
         :title="$t('Se connecter uniquement avec ProConnect')"
+        :disabled="!me.can_switch_to_proconnect_only"
         class="mt-4"
       >
         {{ $t('Votre mot de passe permet d\'entrer dans votre compte sans la double authentification de ProConnect.') }}
