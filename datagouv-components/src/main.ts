@@ -23,7 +23,7 @@ import type { Site } from './types/site'
 import type { BadgeTone, Weight, WellType } from './types/ui'
 import type { User, UserReference } from './types/users'
 import type { Report, ReportSubject, ReportReason } from './types/reports'
-import type { VisualizationBase, Visualization, VisualizationClass, VisualizationContent, UnsupportedVisualization, UnsupportedContent, VisualizationForApi, Chart, ChartContent, ChartForm, ChartForApi, Indicator, IndicatorContent, IndicatorForm, IndicatorForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
+import type { VisualizationBase, Visualization, VisualizationClass, VisualizationContent, UnsupportedVisualization, UnsupportedContent, VisualizationForApi, Chart, ChartContent, ChartForm, ChartDraftForm, ChartForApi, Indicator, IndicatorContent, IndicatorForm, IndicatorDraftForm, IndicatorForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
 import type { ColumnFilters, ColumnType, TabularRow, TabularUrlAlias } from './components/TabularExplorer/types'
 import type { GlobalSearchConfig, SearchType, SearchTypeConfig, SortOption, HiddenFilter, BuiltInFilterKey, DatasetSearchConfig, DatasetSearchFilters, DataserviceSearchConfig, DataserviceSearchFilters, ReuseSearchConfig, ReuseSearchFilters, OrganizationSearchConfig, OrganizationSearchFilters, TopicSearchConfig, TopicSearchFilters } from './types/search'
 import { getDefaultDatasetConfig, getDefaultDataserviceConfig, getDefaultReuseConfig, getDefaultOrganizationConfig, getDefaultTopicConfig, getDefaultGlobalSearchConfig, defaultDatasetSortOptions, defaultDataserviceSortOptions, defaultReuseSortOptions, defaultOrganizationSortOptions } from './types/search'
@@ -308,10 +308,12 @@ export type {
   Chart,
   ChartContent,
   ChartForm,
+  ChartDraftForm,
   ChartForApi,
   Indicator,
   IndicatorContent,
   IndicatorForm,
+  IndicatorDraftForm,
   IndicatorForApi,
   CombinedSort,
   ColumnDefinition,

@@ -342,7 +342,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Chart, Indicator, Owned, Resource, VisualizationClass } from '@datagouv/components-next'
+import type { Chart, ChartDraftForm, Indicator, IndicatorDraftForm, Owned, Resource, VisualizationClass } from '@datagouv/components-next'
 import { BlankState, BrandedButton, SimpleBanner, Tab, TabGroup, TabList, TabPanel, TabPanels, aggregateNeedsColumn, hasMixedSeries, humanJoin, isChart, toast, useTranslation, visualizationTypeOptions } from '@datagouv/components-next'
 import { RiBarChartBoxLine, RiSendPlaneLine, RiSettings3Line, RiSparklingLine } from '@remixicon/vue'
 import type { Component } from 'vue'
@@ -358,7 +358,7 @@ import { columnYMessage, serieRequiresColumnY } from '~/utils/charts'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
 import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
-import type { AssistantResultOutcome, ChartDraftForm, IndicatorDraftForm, VisualizationDrafts } from '~/utils/visualizationDrafts'
+import type { AssistantResultOutcome, VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationToolResult } from '~/utils/assistant'
 
 const drafts = defineModel<VisualizationDrafts>({ required: true })

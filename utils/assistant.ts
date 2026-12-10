@@ -40,7 +40,7 @@ export function toAssistantVisualization(visualization: VisualizationForApi, exi
   }
 }
 
-/** `visualization` of udata's `update_chart` output: only the fields it changes, `type` being that of every series. */
+/** `patch` of udata's `update_chart` output: only the fields it changes, `type` being that of every series. */
 export type ChartChanges = {
   title?: string
   description?: string

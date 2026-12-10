@@ -226,7 +226,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ColumnDefinition, CombinedSort, DataSeriesForm } from '@datagouv/components-next'
+import type { ChartDraftForm, ColumnDefinition, CombinedSort, DataSeriesForm } from '@datagouv/components-next'
 import { CHART_PAGE_SIZE, Listbox, SearchableSelect, buildTypeConfig, useTranslation } from '@datagouv/components-next'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine } from '@remixicon/vue'
@@ -237,7 +237,6 @@ import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, column
 import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
 import { setColumnX } from '~/utils/visualizationDrafts'
-import type { ChartDraftForm } from '~/utils/visualizationDrafts'
 
 type SortOption = {
   value: CombinedSort

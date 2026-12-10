@@ -1,5 +1,5 @@
 import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, indicatorDraftToForm, isChart, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
-import type { Chart, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
+import type { Chart, ChartDraftForm, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorDraftForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
 import { toAssistantVisualization } from '~/utils/assistant'
 import { serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf } from '~/utils/charts'
@@ -9,11 +9,7 @@ import { keepIndicatorColumn } from '~/utils/indicators'
 const DEFAULT_LIMIT_WITHOUT_FITTING_COLUMN = 10
 
 // Producer, privacy and extras belong to the visualization, whatever its type: the drafts carry them once.
-type VisualizationFields = 'owned' | 'private' | 'extras'
-export type ChartDraftForm = Omit<ChartForm, VisualizationFields>
-export type IndicatorDraftForm = Omit<IndicatorForm, VisualizationFields>
-
-export type VisualizationDrafts = Pick<ChartForm, VisualizationFields> & {
+export type VisualizationDrafts = Pick<ChartForm, 'owned' | 'private' | 'extras'> & {
   class: VisualizationClass
   resourceId: string
   chart: ChartDraftForm

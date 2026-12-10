@@ -10,7 +10,7 @@ export function columnTypeLabel(typeConfig: ReturnType<typeof buildTypeConfig>, 
   return typeConfig[type]?.label ?? type
 }
 
-// While the profile is pending, failed or lacks it, a stored column still shows: it is kept and saved.
+// While the profile is pending, failed or lacks it, a stored column is kept and shown.
 export function columnValue(column: string | null, columns: Array<ColumnDefinition>): ColumnDefinition | null {
   if (!column) return null
   return columns.find(option => option.name === column) ?? { name: column, type: 'text' }
