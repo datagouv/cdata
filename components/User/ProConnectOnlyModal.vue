@@ -6,15 +6,12 @@
   >
     <template #button="{ attrs, listeners }">
       <BrandedButton
-        color="secondary"
-        size="xs"
-        :icon="RiShieldCheckLine"
-        :disabled="disabled || loading"
+        :disabled="loading"
         :loading="pending"
         v-bind="attrs"
         v-on="listeners"
       >
-        {{ $t('Se connecter uniquement avec ProConnect') }}
+        {{ $t('Activer') }}
       </BrandedButton>
     </template>
 
@@ -28,6 +25,7 @@
       <SimpleBanner
         v-if="errorMessage"
         type="danger"
+        role="alert"
         class="mt-4"
       >
         {{ errorMessage }}
@@ -61,14 +59,7 @@
 
 <script setup lang="ts">
 import { BrandedButton, SimpleBanner, toast } from '@datagouv/components-next'
-import { RiShieldCheckLine } from '@remixicon/vue'
 import { FetchError } from 'ofetch'
-
-defineProps<{
-  // udata refuses the switch from a session that didn't present the second factor of the
-  // account's trusted ProConnect identity.
-  disabled: boolean
-}>()
 
 const { t } = useTranslation()
 const { $api } = useNuxtApp()

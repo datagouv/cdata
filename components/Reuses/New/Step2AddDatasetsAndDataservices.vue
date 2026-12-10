@@ -1,22 +1,10 @@
 <template>
   <div class="fr-p-3w bg-white">
     <SimpleBanner
-      type="primary"
-      class="fr-mb-2w"
+      type="neutral"
+      class="mb-4"
     >
-      <div class="fr-grid-row">
-        <div class="fr-col-auto fr-mr-3v">
-          <span
-            class="fr-icon-info-line"
-            aria-hidden="true"
-          />
-        </div>
-        <div class="fr-col">
-          <p class="fr-m-0 fr-text--xs">
-            {{ t('Il est important d’associer tous les jeux de données utilisés, car cela permet de comprendre les croisements qui ont été nécessaires et d’améliorer la visibilité de votre réutilisation.') }}
-          </p>
-        </div>
-      </div>
+      {{ t('Associez tous les jeux de données utilisés : cela aide à comprendre les croisements nécessaires et améliore la visibilité de votre réutilisation.') }}
     </SimpleBanner>
 
     <div class="space-y-16">

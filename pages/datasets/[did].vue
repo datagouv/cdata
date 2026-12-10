@@ -108,58 +108,35 @@
           v-if="dataset.access_type === 'restricted'"
           class="container"
         >
-          <SimpleBanner
+          <BannerAction
             type="pink"
-            class="p-4 flex justify-between items-center"
+            :title="$t('Ces données ne sont accessibles que sur habilitation')"
           >
-            <div class="space-y-3.5">
-              <div>
-                <AccessTypeBadge
-                  :access-type="dataset.access_type"
-                  size="xs"
-                />
-              </div>
-              <p class="font-bold text-xl">
-                {{ $t('Ces données ne sont accessibles que sur habilitation') }}
-              </p>
-              <p
-                v-if="dataset.access_type_reason"
-                class="text-sm"
-              >
-                {{ dataset.access_type_reason }}
-              </p>
-              <template v-else-if="category">
-                <p class="font-bold text-sm mb-1">
-                  {{ category.label }}
-                </p>
-                <p class="text-sm">
-                  {{ category.definition }}
-                </p>
-              </template>
-              <p
-                v-if="config.public.datasetRestrictedGuideUrl"
-                class="mb-0"
-              >
-                <AppLink
-                  :to="config.public.datasetRestrictedGuideUrl"
-                  external
-                >
-                  En savoir plus
-                </AppLink>
-              </p>
-            </div>
-            <div v-if="dataset.authorization_request_url">
+            <template v-if="dataset.access_type_reason">
+              {{ dataset.access_type_reason }}{{ ' ' }}
+            </template>
+            <template v-else-if="category">
+              {{ category.label }}&nbsp;: {{ category.definition }}{{ ' ' }}
+            </template>
+            <AppLink
+              v-if="config.public.datasetRestrictedGuideUrl"
+              :to="config.public.datasetRestrictedGuideUrl"
+              external
+            >
+              {{ $t('En savoir plus') }}
+            </AppLink>
+            <template
+              v-if="dataset.authorization_request_url"
+              #button
+            >
               <BrandedButton
-                color="secondary"
-                :icon="RiExternalLinkLine"
-                icon-right
                 :href="dataset.authorization_request_url"
                 rel="ugc nofollow noopener"
               >
-                {{ $t('Faire une demande d\'habilitation') }}
+                {{ $t('Demander un accès') }}
               </BrandedButton>
-            </div>
-          </SimpleBanner>
+            </template>
+          </BannerAction>
         </div>
 
         <FullPageTabs
@@ -205,11 +182,8 @@
 </template>
 
 <script setup lang="ts">
-import { ReadMore, type DatasetV2WithFullObject, SimpleBanner, isOrganizationCertified, LoadingBlock, BrandedButton, AppLink, MarkdownViewer, getDescriptionShort, type Resource, RESOURCE_EXPLORER_PAGE_SIZE, AccessTypeBadge, DatasetBadge, getDatasetStatus } from '@datagouv/components-next'
-import {
-  RiExternalLinkLine,
-  RiFullscreenLine,
-} from '@remixicon/vue'
+import { ReadMore, type DatasetV2WithFullObject, isOrganizationCertified, LoadingBlock, BrandedButton, AppLink, BannerAction, MarkdownViewer, getDescriptionShort, type Resource, RESOURCE_EXPLORER_PAGE_SIZE, DatasetBadge, getDatasetStatus } from '@datagouv/components-next'
+import { RiFullscreenLine } from '@remixicon/vue'
 import EditButton from '~/components/Buttons/EditButton.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'

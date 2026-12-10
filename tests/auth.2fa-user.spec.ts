@@ -110,6 +110,26 @@ test.describe('2FA Authentication Flow', () => {
     // Step 15: Verify successful validation and redirect to homepage
     await page.waitForURL(`${loginURL}/`)
     await expect(page).toHaveURL(`${loginURL}/`)
+
+    // Step 16: The profile says the account is protected, and offers to manage it
+    await page.goto(`${loginURL}/admin/me/profile`)
+    await expect(page.getByText('Votre compte est protégé par un code en plus de votre mot de passe.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Gérer', exact: true })).toBeVisible()
+    await expect(page.getByText('Protégez votre compte avec un code en plus de votre mot de passe.')).toHaveCount(0)
+
+    // Step 17: Reconfigure from the profile, with a new key: the modal and its message know
+    // it is a reconfiguration
+    await page.getByRole('button', { name: 'Gérer', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Authentification deux facteurs' })
+    await expect(dialog.getByText('Reconfigurez votre authentification deux facteurs en scannant le nouveau QR code ci-dessous.')).toBeVisible()
+    await expect(dialog.getByTestId('totp-key')).not.toBeEmpty()
+    const newTotpKey = (await dialog.getByTestId('totp-key').textContent())!.trim().replace(/-/g, '')
+    await dialog.locator('[data-testid="totp-code-input"] input').fill(generateSync({ secret: newTotpKey }))
+    await dialog.getByRole('button', { name: 'Reconfigurer' }).click()
+
+    await expect(page.getByText('L\'authentification deux facteurs a été reconfigurée avec succès.')).toBeVisible()
+    await expect(dialog).not.toBeVisible()
+    await expect(page.getByRole('button', { name: 'Gérer', exact: true })).toBeVisible()
   })
 })
 

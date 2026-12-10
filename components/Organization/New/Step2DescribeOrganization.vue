@@ -5,23 +5,10 @@
   >
     <SimpleBanner
       v-if="showWell"
-      type="primary"
-      class="mb-4 flex items-center space-x-5"
+      type="neutral"
+      class="mb-4"
     >
-      <img
-        src="/illustrations/organization.svg"
-        loading="lazy"
-        class="size-14 shrink-0"
-        alt=""
-      >
-      <div class="w-full">
-        <p class="font-bold mb-1">
-          {{ t(`Qu'est-ce qu'une organisation ?`) }}
-        </p>
-        <p class="m-0 text-xs/5">
-          {{ t(`Une organisation est une entité dans laquelle de nombreux utilisateurs peuvent collaborer. Les jeux de données publiés sous l'organisation peuvent être édités par ses membres.`) }}
-        </p>
-      </div>
+      {{ t(`Une organisation est une entité dans laquelle de nombreux utilisateurs peuvent collaborer. Les jeux de données publiés sous l'organisation peuvent être édités par ses membres.`) }}
     </SimpleBanner>
 
     <slot name="top" />
@@ -68,48 +55,40 @@
           :error-text="getFirstError('business_number_id')"
         />
         <ClientOnly>
-          <div
-            v-if="checkOrga.exists !== null"
-            class="fr-col mx-2 mb-2 bg-gray-lower text-center p-4"
+          <!-- The result of the check on annuaire-entreprises.data.gouv.fr, under the field -->
+          <SimpleBanner
+            v-if="checkOrga.exists"
+            class="mt-2"
+            type="success"
+            role="status"
           >
-            <div v-if="checkOrga.exists">
-              <p class="m-0 text-sm font-bold">
-                {{ t('Le SIRET n°{number} correspond', { number: organization.business_number_id ?? '' }) }}
-              </p>
-              <p class="m-0 text-xs">
-                {{ checkOrga.name }}
-              </p>
-              <OwnerType
-                class="justify-center"
-                :type="checkOrga.type"
-                color="black"
-                size="xs"
-              />
-            </div>
-            <div v-else>
-              <p>{{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr') }}</p>
-            </div>
-          </div>
+            {{ t('Le SIRET n°{number} correspond à {name} ({type}).', { number: organization.business_number_id ?? '', name: checkOrga.name, type: findOrganizationType(checkOrga.type).label }) }}
+          </SimpleBanner>
+          <SimpleBanner
+            v-else-if="checkOrga.exists === false"
+            class="mt-2"
+            type="warning"
+            role="status"
+          >
+            {{ t('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.') }}
+          </SimpleBanner>
         </ClientOnly>
         <template #warning>
           <SimpleBanner
             v-if="organizationsWithSameSiret?.total"
-            class="p-4 mt-3 text-warning-dark"
+            class="mt-2"
             type="warning"
           >
-            <div class="flex items-center gap-1">
-              <RiAlertLine class="size-4" /> <span>{{
-                t('Une organisation avec ce SIRET existe déjà sur {site} | {n} organisations avec ce SIRET existent déjà sur {site}', { site: config.public.title, n: organizationsWithSameSiret.total })
-              }}</span>
-            </div>
-            <ul class="text-sm list-none p-0">
+            <p>
+              {{ t('Une organisation avec ce SIRET existe déjà sur {site} | {n} organisations avec ce SIRET existent déjà sur {site}', { site: config.public.title, n: organizationsWithSameSiret.total }) }}&nbsp;:
+            </p>
+            <ul class="list-none p-0">
               <li
                 v-for="org in organizationsWithSameSiret.data"
                 :key="org.id"
               >
                 <CdataLink
                   :href="org.page"
-                  class="link text-gray-plain"
                 >
                   <OrganizationNameWithCertificate
                     :show-type="false"
@@ -207,26 +186,10 @@
       v-model="newBadges"
       entity-type="organizations"
     />
-    <Alert
-      v-if="errors.length"
-      type="error"
-      class="fr-mt-n2w fr-mb-2w"
-    >
-      <template #title>
-        {{ t("Une erreur est survenue | Des erreurs sont survenues", errors.length) }}
-      </template>
-      <ul v-if="errors.length > 1">
-        <li
-          v-for="error in errors"
-          :key="error"
-        >
-          {{ error }}
-        </li>
-      </ul>
-      <p v-else>
-        {{ errors[0] }}
-      </p>
-    </Alert>
+    <FormErrorsBanner
+      :errors
+      class="mb-4"
+    />
     <div
       class="fr-grid-row"
       :class="{ 'fr-grid-row--right': type === 'update', 'justify-between': type === 'create' }"
@@ -252,12 +215,10 @@
 </template>
 
 <script setup lang="ts">
-import { ASSOCIATION, COMPANY, LOCAL_AUTHORITY, PUBLIC_SERVICE, BrandedButton, OwnerType, SimpleBanner, OrganizationNameWithCertificate } from '@datagouv/components-next'
+import { ASSOCIATION, COMPANY, LOCAL_AUTHORITY, PUBLIC_SERVICE, BrandedButton, findOrganizationType, SimpleBanner, OrganizationNameWithCertificate } from '@datagouv/components-next'
 import type { Badge, NewOrganization, Organization, OrganizationTypes } from '@datagouv/components-next'
-import { RiAlertLine } from '@remixicon/vue'
 import { asyncComputed } from '@vueuse/core'
-import { computed, ref, watchEffect } from 'vue'
-import Alert from '~/components/Alert/Alert.vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import FieldsetElement from '~/components/Form/FieldsetElement.vue'
 import FormFieldset from '~/components/Form/FormFieldset.vue'
 import HelpAccordion from '~/components/Form/HelpAccordion.vue'
@@ -305,7 +266,6 @@ const imagePreview = computed(() => file.value ? URL.createObjectURL(file.value)
 
 const checkOrga = ref({
   name: '',
-  siren: '',
   type: 'other' as OrganizationTypes,
   exists: null as boolean | null,
 })
@@ -376,36 +336,44 @@ function getOrganizationType(complements: SearchAdditionalData): OrganizationTyp
   return COMPANY
 }
 
-watchEffect(async () => {
-  const siret = form.value.business_number_id?.replace(/\s/g, '')
-  if (config.public.searchSirenUrl && siret?.length === 14) {
-    const { data } = await useFetch<{
-      total_results: number
-      results: Array<{
-        nom_complet: string
-        siren: string
-        complements: SearchAdditionalData
-      }>
-    }>(config.public.searchSirenUrl, {
-      params: {
-        q: siret,
-        mtm_campaign: 'datagouv/cdata',
-      },
-    })
+type SirenSearch = {
+  results: Array<{
+    nom_complet: string
+    complements: SearchAdditionalData
+  }>
+}
 
-    if (!data.value || data.value.total_results === 0) {
-      checkOrga.value.exists = false
-      checkOrga.value.type = 'other'
-    }
-    else {
-      checkOrga.value.name = data.value.results[0].nom_complet
-      checkOrga.value.siren = data.value.results[0].siren
-      checkOrga.value.type = getOrganizationType(data.value.results[0].complements)
-      checkOrga.value.exists = true
-    }
-  }
-  else {
+// One check per SIRET typed, and only the answer for the SIRET still in the field is shown.
+// `$fetch` in a `watch` rather than `useFetch` in an effect: the latter re-runs the effect when
+// the request fails, asking the annuaire again in a loop. Client side only, like the banner.
+onMounted(() => {
+  watch(() => cleanSiret(form.value.business_number_id), async (siret, _, onCleanup) => {
+    let outdated = false
+    onCleanup(() => outdated = true)
     checkOrga.value.exists = null
-  }
+    if (!config.public.searchSirenUrl || siret?.length !== 14) return
+
+    let data: SirenSearch
+    try {
+      data = await $fetch<SirenSearch>(config.public.searchSirenUrl, {
+        params: { q: siret, mtm_campaign: 'datagouv/cdata' },
+      })
+    }
+    catch {
+      // No answer says nothing about the SIRET: no banner rather than a false « unknown »
+      return
+    }
+    // An answer without results (a proxy error page served with a 200) says nothing either
+    if (outdated || !Array.isArray(data?.results)) return
+
+    const [first] = data.results
+    if (!first) {
+      checkOrga.value.exists = false
+      return
+    }
+    checkOrga.value.name = first.nom_complet
+    checkOrga.value.type = getOrganizationType(first.complements)
+    checkOrga.value.exists = true
+  }, { immediate: true })
 })
 </script>

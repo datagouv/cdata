@@ -1,28 +1,29 @@
 <template>
-  <div
-    class="w-full rounded p-3"
-    :class="classes"
+  <BannerFrame
+    :type
+    :icon
+    :appearance
+    shape="card"
   >
     <slot />
-  </div>
+  </BannerFrame>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import type { Component } from 'vue'
+import type { BannerTone } from '../types/ui'
+import BannerFrame from './BannerFrame.vue'
 
-const props = defineProps<{
-  type: 'primary' | 'primary-frame' | 'warning' | 'gray' | 'danger' | 'success' | 'pink'
-}>()
-
-const classes = computed(() => {
-  return {
-    'primary': 'bg-new-info-light text-new-info',
-    'warning': 'bg-new-warning-light text-new-warning',
-    'success': 'bg-new-success-light text-new-success',
-    'danger': 'bg-new-error-light text-new-error',
-    'pink': 'bg-pink-softest border-2 border-pink-soft',
-    'primary-frame': 'bg-gray-50 border border-datagouv',
-    'gray': 'bg-gray-some text-gray-plain',
-  }[props.type]
+// A message: plain text, one or two sentences, and a link at the end at most. A title and a
+// button make an action: `BannerAction`.
+withDefaults(defineProps<{
+  type: BannerTone
+  // Replaces the icon of the tone; `null` shows no icon.
+  icon?: Component | null
+  // `outline`: no surface, a border only, under a form field.
+  appearance?: 'filled' | 'outline'
+}>(), {
+  icon: undefined,
+  appearance: 'filled',
 })
 </script>

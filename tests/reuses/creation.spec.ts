@@ -55,5 +55,5 @@ test('can create a reuse', async ({ page }) => {
   await page.getByRole('link', { name: 'Modifier' }).click()
   await page.getByRole('button', { name: 'Supprimer' }).click()
   await page.getByText('Envoyer un mail automatique (voies de recours)').click()
-  await page.getByRole('button', { name: 'Supprimer cette réutilisation' }).click()
+  await page.getByRole('button', { name: 'Supprimer la réutilisation' }).click()
 })

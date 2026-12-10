@@ -12,6 +12,8 @@
       :submit-label="t('Sauvegarder')"
       :can-edit="dataset.permissions.edit"
       :read-only-message="t('Vous n\'avez pas la permission de modifier ce jeu de données.')"
+      :busy="isBusy"
+      :saving="pendingAction === 'save'"
       @feature="feature"
       @badges-change="pendingBadges = $event"
       @submit="save"
@@ -31,72 +33,55 @@
         <SimpleBanner
           v-if="!dataset.permissions.edit"
           class="mb-4"
-          type="primary"
+          type="neutral"
         >
-          <p
-            class="font-bold"
-            :class="dataset.organization ? 'mb-1' : 'm-0'"
-          >
-            {{ $t("Vous ne pouvez pas modifier ce jeu de données") }}
-          </p>
-          <p
-            v-if="dataset.organization"
-            class="m-0 text-xs/5"
-          >
-            {{ $t("Demandez à un administrateur de {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
-          </p>
+          <template v-if="dataset.organization">
+            {{ $t('Vous êtes en lecture seule.') }} {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à ce jeu de données.", { org: dataset.organization.name }) }}
+          </template>
+          <template v-else>
+            {{ $t("Vous n'avez pas la permission de modifier ce jeu de données.") }}
+          </template>
         </SimpleBanner>
         <BannerAction
-          v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
+          v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived && !isDatasetLockedByDoi(dataset)"
           class="mb-4"
-          type="primary"
-          :title="$t('Modifier la visibilité du jeu de données')"
+          type="neutral"
+          :icon="dataset.private ? RiEyeOffLine : RiEyeLine"
+          :title="dataset.private ? $t('Jeu de données en brouillon') : $t('Jeu de données public')"
         >
-          <TranslationT
-            v-if="dataset.private"
-            keypath="Ce jeu de données est actuellement {status}. Seul vous ou les membres de votre organisation pouvez le voir et y contribuer."
-          >
-            <template #status>
-              <strong>{{ $t('privé') }}</strong>
-            </template>
-          </TranslationT>
-          <TranslationT
-            v-else
-            keypath="Ce jeu de données est actuellement {status}. N'importe qui sur Internet peut voir ce jeu de données."
-          >
-            <template #status>
-              <strong>{{ $t('public') }}</strong>
-            </template>
-          </TranslationT>
-          <div
-            v-if="isDatasetLockedByDoi(dataset)"
-            class="mt-1"
-          >
-            {{ $t("Un jeu de données porteur d'un DOI ne peut plus repasser en brouillon.") }}
-          </div>
+          {{ dataset.private ? $t("Seuls vous et les membres de votre organisation pouvez le voir et y contribuer.") : $t("N'importe qui sur Internet peut voir ce jeu de données.") }}
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
-              :disabled="isDatasetLockedByDoi(dataset)"
+              :loading="pendingAction === 'visibility'"
+              :disabled="isBusy"
               @click="switchDatasetPrivate"
             >
               {{ dataset.private ? $t('Publier le jeu de données') : $t('Passer en brouillon') }}
             </BrandedButton>
           </template>
         </BannerAction>
+        <!-- Locked by a DOI: the state only, the DOI banner says why it cannot change -->
+        <SimpleBanner
+          v-else-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
+          class="mb-4"
+          type="neutral"
+          :icon="RiEyeLine"
+        >
+          {{ $t("Ce jeu de données est public : n'importe qui sur Internet peut le voir.") }}
+        </SimpleBanner>
         <BannerAction
           v-if="dataset.permissions.edit && dataset.deleted"
           class="mb-4"
           type="warning"
-          :title="$t('Restaurer ce jeu de données')"
+          :title="$t('Restaurer le jeu de données')"
         >
-          {{ $t("Sans restauration le jeu de données sera définitivement supprimé dans la nuit.") }}
+          {{ $t("Sans restauration, le jeu de données sera définitivement supprimé dans la nuit.") }}
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
-              :disabled="isLoading"
+              :loading="pendingAction === 'restore'"
+              :disabled="isBusy"
               @click="restoreDataset"
             >
               {{ $t('Restaurer') }}
@@ -105,22 +90,21 @@
         </BannerAction>
       </template>
       <template v-if="dataset.permissions.edit">
-        <div class="mt-5 space-y-5">
+        <div class="mt-4 space-y-4">
           <TransferBanner
             type="Dataset"
             :subject="dataset"
-            :label="$t('Transférer  le jeu de données')"
+            :label="$t('Transférer le jeu de données')"
           />
           <BannerAction
             v-if="getDatasetDoi(dataset)"
-            type="primary"
+            type="neutral"
+            :icon="RiFingerprintLine"
           >
             <template #title>
               {{ $t('DOI du jeu de données :') }}
               <a
                 :href="`https://doi.org/${getDatasetDoi(dataset)}`"
-                target="_blank"
-                rel="noopener noreferrer"
                 class="link"
               >
                 {{ getDatasetDoi(dataset) }}
@@ -143,17 +127,18 @@
 
             <template #button>
               <BrandedButton
-                :icon="doiCopied ? RiCheckLine : RiFileCopyLine"
                 @click="copyDoi(getDatasetDoi(dataset)!)"
               >
-                {{ doiCopied ? $t('DOI copié !') : $t('Copier le DOI') }}
+                {{ doiCopied ? $t('DOI copié !') : $t('Copier le DOI') }}
               </BrandedButton>
             </template>
           </BannerAction>
           <BannerAction
             v-if="!getDatasetDoi(dataset) && isMeAdmin()"
-            type="primary"
+            type="neutral"
+            :icon="RiFingerprintLine"
             :title="$t('Créer un DOI')"
+            :disabled="!!doiBlockedReason(dataset)"
           >
             {{ doiBlockedReason(dataset) ?? $t("Un DOI est définitif : une fois créé, le jeu de données ne pourra plus être supprimé, seulement archivé.") }}
 
@@ -161,8 +146,7 @@
               <ModalWithButton :title="$t('Êtes-vous sûr de vouloir créer un DOI pour ce jeu de données ?')">
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :icon="RiFingerprintLine"
-                    :disabled="!!doiBlockedReason(dataset)"
+                    :disabled="isBusy"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -176,14 +160,15 @@
                   <div class="flex-1 flex justify-end space-x-4">
                     <BrandedButton
                       color="secondary"
-                      :disabled="isLoading"
+                      :disabled="isBusy"
                       @click="close"
                     >
                       {{ $t('Annuler') }}
                     </BrandedButton>
                     <BrandedButton
                       color="primary"
-                      :loading="isLoading"
+                      :loading="pendingAction === 'doi'"
+                      :disabled="isBusy"
                       @click="mintDoi(close)"
                     >
                       {{ $t('Créer le DOI') }}
@@ -197,12 +182,12 @@
             type="warning"
             :title="dataset.archived ? $t('Désarchiver le jeu de données') : $t('Archiver le jeu de données')"
           >
-            {{ $t("Un jeu de données archivé n'est plus indexé mais reste accessible aux utilisateurs avec un lien direct.") }}
+            {{ dataset.archived ? $t("Ce jeu de données est archivé : il n'apparaît plus dans les résultats de recherche, mais reste accessible avec un lien direct.") : $t("Archiver retire le jeu de données des résultats de recherche ; il reste accessible avec un lien direct.") }}
 
             <template #button>
               <BrandedButton
-                :icon="RiArchiveLine"
-                :loading="isLoading"
+                :loading="pendingAction === 'archive'"
+                :disabled="isBusy"
                 @click="archiveDataset"
               >
                 {{ dataset.archived ? $t('Désarchiver') : $t('Archiver') }}
@@ -214,7 +199,7 @@
             type="danger"
             :title="$t('Supprimer le jeu de données')"
           >
-            {{ $t("Attention, cette action ne peut pas être annulée.") }}
+            {{ $t("Cette action est définitive.") }}
 
             <template #button>
               <AdminDeleteModal
@@ -228,8 +213,7 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :icon="RiDeleteBin6Line"
-                    :loading="isLoading"
+                    :disabled="isBusy"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -237,7 +221,7 @@
                   </BrandedButton>
                 </template>
                 <p class="fr-text--bold">
-                  {{ $t("Cette action est irréversible.") }}
+                  {{ $t("Cette action est définitive.") }}
                 </p>
               </AdminDeleteModal>
             </template>
@@ -250,9 +234,9 @@
 
 <script setup lang="ts">
 // Badge is both the component and the udata badge type
-import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
+import { RiEyeLine, RiEyeOffLine, RiFingerprintLine } from '@remixicon/vue'
 import type { DatasetV2WithFullObject } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowGoBackLine, RiCheckLine, RiDeleteBin6Line, RiFileCopyLine, RiFingerprintLine } from '@remixicon/vue'
 import DescribeDataset from '~/components/Datasets/DescribeDataset.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'
@@ -265,7 +249,7 @@ const { t } = useTranslation()
 const { $api } = useNuxtApp()
 
 const route = useRoute()
-const isLoading = ref(false)
+const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 'restore' | 'archive' | 'feature' | 'doi'>()
 
 const url = computed(() => `/api/2/datasets/${route.params.id}/`)
 const { data: dataset, status, refresh } = await useAPI<DatasetV2WithFullObject>(url, {
@@ -297,24 +281,19 @@ async function copyDoi(doi: string) {
   }
 }
 
-async function mintDoi(close: () => void) {
-  isLoading.value = true
-  try {
+function mintDoi(close: () => void) {
+  return run('doi', async () => {
     await $api(`/api/1/datasets/${route.params.id}/doi`, { method: 'POST' })
     close()
     await refresh()
     toast.success(t('DOI créé !'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function save() {
-  if (!datasetForm.value) throw new Error('No dataset form')
+function save() {
+  return run('save', async () => {
+    if (!datasetForm.value) throw new Error('No dataset form')
 
-  try {
-    isLoading.value = true
     if (
       datasetForm.value.contact_points
       && datasetForm.value.owned?.organization
@@ -338,10 +317,7 @@ async function save() {
     await refresh()
     toast.success(t('Jeu de données mis à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
 function onDatasetDeleted() {
@@ -350,10 +326,9 @@ function onDatasetDeleted() {
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
 }
 
-async function switchDatasetPrivate() {
-  if (!datasetForm.value) throw new Error('No dataset form')
-  isLoading.value = true
-  try {
+function switchDatasetPrivate() {
+  return run('visibility', async () => {
+    if (!datasetForm.value) throw new Error('No dataset form')
     await $api(`/api/1/datasets/${dataset.value?.id}/`, {
       method: 'PUT',
       body: JSON.stringify(datasetToApi(datasetForm.value, { private: !datasetForm.value.private })),
@@ -365,32 +340,24 @@ async function switchDatasetPrivate() {
     else {
       toast.success(t('Jeu de données publié !'))
     }
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function restoreDataset() {
-  if (!datasetForm.value) throw new Error('No dataset form')
-  isLoading.value = true
-  try {
+function restoreDataset() {
+  return run('restore', async () => {
+    if (!datasetForm.value) throw new Error('No dataset form')
     await $api(`/api/1/datasets/${dataset.value?.id}/`, {
       method: 'PUT',
       body: JSON.stringify(datasetToApi(datasetForm.value, { deleted: null })),
     })
     await refresh()
     toast.success(t('Jeu de données restauré !'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function archiveDataset() {
-  if (!datasetForm.value) throw new Error('No dataset form')
-  isLoading.value = true
-  try {
+function archiveDataset() {
+  return run('archive', async () => {
+    if (!datasetForm.value) throw new Error('No dataset form')
     await $api(`/api/1/datasets/${dataset.value?.id}/`, {
       method: 'PUT',
       body: JSON.stringify(datasetToApi(datasetForm.value, { archived: dataset.value?.archived ? null : new Date().toISOString() })),
@@ -403,32 +370,27 @@ async function archiveDataset() {
       toast.success(t('Jeu de données désarchivé !'))
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function feature() {
-  const method = dataset.value?.featured ? 'DELETE' : 'POST'
-  try {
-    isLoading.value = true
-    await $api(`/api/1/datasets/${route.params.id}/featured`, {
-      method,
-    })
-    await refresh()
-    if (method === 'DELETE') {
-      toast.success(t('Jeu de données retiré de la mise en avant !'))
+function feature() {
+  return run('feature', async () => {
+    const method = dataset.value?.featured ? 'DELETE' : 'POST'
+    try {
+      await $api(`/api/1/datasets/${route.params.id}/featured`, {
+        method,
+      })
+      await refresh()
+      if (method === 'DELETE') {
+        toast.success(t('Jeu de données retiré de la mise en avant !'))
+      }
+      else {
+        toast.success(t('Jeu de données mis en avant !'))
+      }
     }
-    else {
-      toast.success(t('Jeu de données mis en avant !'))
+    catch {
+      toast.error(t('Impossible de mettre en avant ce jeu de données'))
     }
-  }
-  catch {
-    toast.error(t('Impossible de mettre en avant ce jeu de données'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 </script>

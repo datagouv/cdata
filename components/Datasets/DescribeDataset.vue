@@ -171,23 +171,10 @@
       <div class="fr-p-3w bg-white">
         <SimpleBanner
           v-if="type === 'create'"
-          type="primary"
-          class="mb-4 flex items-center space-x-5"
+          type="neutral"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/edit.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ $t('Qu’est-ce qu’un jeu de données ?') }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ $t('Sur {site} un jeu de données est un ensemble de fichiers.', { site: config.public.title }) }}
-            </p>
-          </div>
+          {{ $t('Sur {site}, un jeu de données est un ensemble de fichiers.', { site: config.public.title }) }}
         </SimpleBanner>
 
         <slot name="top" />
@@ -196,7 +183,7 @@
         <fieldset
           v-if="isGlobalAdmin && type === 'update'"
           class="fr-fieldset"
-          :disabled="!canEdit"
+          :disabled="!canEdit || busy"
         >
           <legend
             id="featured-legend"
@@ -268,6 +255,7 @@
             <SimpleBanner
               v-if="getFirstWarning('title')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("title") }}
             </SimpleBanner>
@@ -302,6 +290,7 @@
             <SimpleBanner
               v-if="getFirstWarning('description')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("description") }}
             </SimpleBanner>
@@ -326,6 +315,7 @@
             <SimpleBanner
               v-if="getFirstWarning('description_short')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("description_short") }}
             </SimpleBanner>
@@ -375,9 +365,10 @@
             <SimpleBanner
               v-if="descriptionShortGenerationError"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
-              {{ $t("Une erreur est survenue lors de la génération de la description courte. Veuillez réessayer ou signaler le problème.") }}
+              {{ $t("La génération de la description courte a échoué. Réessayez ou signalez le problème.") }}
             </SimpleBanner>
           </LinkedToAccordion>
           <LinkedToAccordion
@@ -433,13 +424,15 @@
             <SimpleBanner
               v-if="tagsGenerationError"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
-              {{ $t("Une erreur est survenue lors de la génération des mots-clés. Veuillez réessayer ou signaler le problème.") }}
+              {{ $t("La génération des mots-clés a échoué. Réessayez ou signalez le problème.") }}
             </SimpleBanner>
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("tags") }}
             </SimpleBanner>
@@ -529,6 +522,7 @@
             <SimpleBanner
               v-if="getFirstWarning('license')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning('license') }}
             </SimpleBanner>
@@ -613,6 +607,7 @@
             <SimpleBanner
               v-if="getFirstWarning('frequency')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("frequency") }}
             </SimpleBanner>
@@ -645,6 +640,7 @@
             <SimpleBanner
               v-if="getFirstWarning('temporal_coverage')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("temporal_coverage") }}
             </SimpleBanner>
@@ -741,6 +737,7 @@
                 <SimpleBanner
                   v-if="getFirstWarning('spatial_granularity')"
                   type="warning"
+                  appearance="outline"
                 >
                   {{ getFirstWarning("spatial_granularity") }}
                 </SimpleBanner>
@@ -773,7 +770,8 @@
             </p>
             <BrandedButton
               color="primary"
-              :disabled="!canEdit"
+              :loading="saving"
+              :disabled="!canEdit || busy"
               @click="submit"
             >
               {{ submitLabel }}
@@ -806,6 +804,10 @@ const props = withDefaults(defineProps<{
   badges?: Array<Badge>
   canEdit?: boolean
   readOnlyMessage?: string
+  // An action of the page is running: the featured switch and the submit button wait for it,
+  // the submit button spinning when it is the save
+  busy?: boolean
+  saving?: boolean
 }>(), {
   canEdit: true,
 })

@@ -36,14 +36,11 @@
     <div v-else>
       <SimpleBanner
         type="warning"
-        class="mb-5"
+        class="mb-4"
       >
-        {{ $t("Merci de ne signaler qu’en cas d’inquiétude sérieuse.") }}
-        <CdataLink
-          to="/pages/legal/cgu/"
-        >
-          {{ $t("Voir nos modalités d'utilisation.") }}
-        </CdataLink>
+        {{ $t("Ne signalez qu’en cas d’inquiétude sérieuse.") }}
+        <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
+        <CdataLink to="/pages/legal/cgu/">{{ $t("Voir nos modalités d'utilisation") }}</CdataLink>.
       </SimpleBanner>
 
       <SelectGroup

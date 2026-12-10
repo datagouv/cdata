@@ -9,6 +9,7 @@
       v-model="dataserviceForm"
       type="update"
       :can-edit="dataservice.permissions.edit"
+      :busy="isBusy"
       @feature="feature"
       @submit="save"
     >
@@ -27,47 +28,28 @@
         <SimpleBanner
           v-if="!dataservice.permissions.edit"
           class="mb-4"
-          type="primary"
+          type="neutral"
         >
-          <p
-            class="font-bold"
-            :class="dataservice.organization ? 'mb-1' : 'm-0'"
-          >
-            {{ $t("Vous ne pouvez pas modifier cette API") }}
-          </p>
-          <p
-            v-if="dataservice.organization"
-            class="m-0 text-xs/5"
-          >
-            {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
-          </p>
+          <template v-if="dataservice.organization">
+            {{ $t('Vous êtes en lecture seule.') }} {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à cette API.", { org: dataservice.organization.name }) }}
+          </template>
+          <template v-else>
+            {{ $t("Vous n'avez pas la permission de modifier cette API.") }}
+          </template>
         </SimpleBanner>
         <BannerAction
           v-if="dataservice.permissions.edit && !dataservice.deleted_at && !dataservice.archived_at"
           class="mb-4"
-          type="primary"
-          :title="$t(`Modifier la visibilité de l'API`)"
+          type="neutral"
+          :icon="dataservice.private ? RiEyeOffLine : RiEyeLine"
+          :title="dataservice.private ? $t('API en brouillon') : $t('API publique')"
         >
-          <TranslationT
-            v-if="dataservice.private"
-            keypath="Cette API est actuellement {status}. Seul vous ou les membres de votre organisation pouvez la voir et y contribuer."
-          >
-            <template #status>
-              <strong>{{ $t('privée') }}</strong>
-            </template>
-          </TranslationT>
-          <TranslationT
-            v-else
-            keypath="Cette API est actuellement {status}. N'importe qui sur Internet peut voir cette API."
-          >
-            <template #status>
-              <strong>{{ $t('publique') }}</strong>
-            </template>
-          </TranslationT>
+          {{ dataservice.private ? $t("Seuls vous et les membres de votre organisation pouvez la voir et y contribuer.") : $t("N'importe qui sur Internet peut voir cette API.") }}
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
+              :loading="pendingAction === 'visibility'"
+              :disabled="isBusy"
               @click="switchDataservicePrivate"
             >
               {{ dataservice.private ? $t("Publier l'API") : $t('Passer en brouillon') }}
@@ -78,14 +60,14 @@
           v-if="dataservice.permissions.edit && dataservice.deleted_at"
           class="mb-4"
           type="warning"
-          :title="$t('Restaurer cette API')"
+          :title="$t(`Restaurer l'API`)"
         >
-          {{ $t("Sans restauration l'API sera définitivement supprimée dans la nuit.") }}
+          {{ $t("Sans restauration, l'API sera définitivement supprimée dans la nuit.") }}
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
-              :loading="isLoading"
+              :loading="pendingAction === 'restore'"
+              :disabled="isBusy"
               @click="restoreDataservice"
             >
               {{ $t('Restaurer') }}
@@ -104,15 +86,15 @@
           <BrandedButton
             type="submit"
             v-bind="attrs"
-            :loading="isLoading"
-            :disabled="!dataservice.permissions.edit"
+            :loading="pendingAction === 'save'"
+            :disabled="isBusy || !dataservice.permissions.edit"
           >
             {{ t("Sauvegarder") }}
           </BrandedButton>
         </div>
       </template>
       <template v-if="dataservice.permissions.edit">
-        <div class="mt-5 space-y-5">
+        <div class="mt-4 space-y-4">
           <TransferBanner
             type="Dataservice"
             :subject="dataservice"
@@ -120,13 +102,14 @@
           />
           <BannerAction
             type="warning"
-            :title="dataservice.archived_at ? $t('Désarchiver cette API') : $t('Archiver cette API')"
+            :title="dataservice.archived_at ? $t(`Désarchiver l'API`) : $t(`Archiver l'API`)"
           >
-            {{ $t("Une API archivée n'est plus indexée mais reste accessible aux utilisateurs avec un lien direct.") }}
+            {{ dataservice.archived_at ? $t("Cette API est archivée : elle n'apparaît plus dans les résultats de recherche, mais reste accessible avec un lien direct.") : $t("Archiver retire l'API des résultats de recherche ; elle reste accessible avec un lien direct.") }}
 
             <template #button>
               <BrandedButton
-                :icon="RiArchiveLine"
+                :loading="pendingAction === 'archive'"
+                :disabled="isBusy"
                 @click="archiveDataservice"
               >
                 {{ dataservice.archived_at ? $t('Désarchiver') : $t('Archiver') }}
@@ -138,7 +121,7 @@
             type="danger"
             :title="$t(`Supprimer l'API`)"
           >
-            {{ $t("Attention, cette action ne peut pas être annulée.") }}
+            {{ $t("Cette action est définitive.") }}
             <template #button>
               <AdminDeleteModal
                 :title="$t('Êtes-vous sûr de vouloir supprimer cette API ?')"
@@ -151,9 +134,7 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    color="danger"
-                    size="xs"
-                    :icon="RiDeleteBin6Line"
+                    :disabled="isBusy"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -161,7 +142,7 @@
                   </BrandedButton>
                 </template>
                 <p class="fr-text--bold">
-                  {{ $t("Cette action est irréversible.") }}
+                  {{ $t("Cette action est définitive.") }}
                 </p>
               </AdminDeleteModal>
             </template>
@@ -173,9 +154,9 @@
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
+import { RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import type { Dataservice } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowGoBackLine, RiDeleteBin6Line } from '@remixicon/vue'
 import DescribeDataservice from '~/components/Dataservices/DescribeDataservice.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'
@@ -186,7 +167,7 @@ const { t } = useTranslation()
 const { $api } = useNuxtApp()
 
 const route = useRoute()
-const isLoading = ref(false)
+const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 'restore' | 'archive' | 'feature'>()
 
 const url = computed(() => `/api/1/dataservices/${route.params.id}`)
 const { data: dataservice, status, refresh } = await useAPI<Dataservice>(url, { showErrorPage: true })
@@ -196,11 +177,9 @@ watchEffect(() => {
   dataserviceForm.value = dataserviceToForm(dataservice.value)
 })
 
-async function save() {
-  if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
-
-  try {
-    isLoading.value = true
+function save() {
+  return run('save', async () => {
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
 
     if (
       dataserviceForm.value.contact_points
@@ -219,17 +198,13 @@ async function save() {
 
     toast.success(t('Fiche API mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function archiveDataservice() {
-  if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+function archiveDataservice() {
+  return run('archive', async () => {
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
 
-  try {
-    isLoading.value = true
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { archived_at: dataservice.value.archived_at ? null : new Date().toISOString() })),
@@ -242,17 +217,13 @@ async function archiveDataservice() {
       toast.success(t('API désarchivée !'))
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function switchDataservicePrivate() {
-  if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+function switchDataservicePrivate() {
+  return run('visibility', async () => {
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
 
-  try {
-    isLoading.value = true
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { private: !dataservice.value.private })),
@@ -264,26 +235,19 @@ async function switchDataservicePrivate() {
     else {
       toast.success(t('API publiée !'))
     }
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function restoreDataservice() {
-  if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataset form')
-  isLoading.value = true
-  try {
+function restoreDataservice() {
+  return run('restore', async () => {
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataset form')
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { deleted_at: null })),
     })
     refresh()
     toast.success(t('API restaurée !'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
 function onDataserviceDeleted() {
@@ -292,27 +256,25 @@ function onDataserviceDeleted() {
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
 }
 
-async function feature() {
-  if (!dataservice.value) return
-  const method = dataservice.value.featured ? 'DELETE' : 'POST'
-  try {
-    isLoading.value = true
-    await $api(`/api/1/dataservices/${route.params.id}/featured`, {
-      method,
-    })
-    await refresh()
-    if (method === 'DELETE') {
-      toast.success(t('API retirée de la mise en avant !'))
+function feature() {
+  return run('feature', async () => {
+    if (!dataservice.value) return
+    const method = dataservice.value.featured ? 'DELETE' : 'POST'
+    try {
+      await $api(`/api/1/dataservices/${route.params.id}/featured`, {
+        method,
+      })
+      await refresh()
+      if (method === 'DELETE') {
+        toast.success(t('API retirée de la mise en avant !'))
+      }
+      else {
+        toast.success(t('API mise en avant !'))
+      }
     }
-    else {
-      toast.success(t('API mise en avant !'))
+    catch {
+      toast.error(t('Impossible de mettre en avant cette API'))
     }
-  }
-  catch {
-    toast.error(t('Impossible de mettre en avant cette API'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 </script>

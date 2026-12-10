@@ -50,21 +50,18 @@
     </template>
     <BannerAction
       v-if="harvester.permissions.delete"
-      class="mt-5"
+      class="mt-4"
       type="danger"
       :title="$t('Supprimer le moissonneur')"
     >
-      {{ $t("Attention, cette action ne peut pas être annulée.") }}
+      {{ $t("Cette action est définitive.") }}
       <template #button>
         <ModalWithButton
-          :title="$t('Êtes-vous sûrs de vouloir supprimer ce moissonneur ?')"
+          :title="$t('Êtes-vous sûr de vouloir supprimer ce moissonneur ?')"
           size="lg"
         >
           <template #button="{ attrs, listeners }">
             <BrandedButton
-              color="danger"
-              size="xs"
-              :icon="RiDeleteBin6Line"
               v-bind="attrs"
               v-on="listeners"
             >
@@ -72,7 +69,7 @@
             </BrandedButton>
           </template>
           <p class="fr-text--bold">
-            {{ $t("Cette action est irréversible.") }}
+            {{ $t("Cette action est définitive.") }}
           </p>
           <template #footer>
             <div class="flex-1 flex justify-end">
@@ -92,7 +89,6 @@
 </template>
 
 <script setup lang="ts">
-import { RiDeleteBin6Line } from '@remixicon/vue'
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
 import DescribeHarvester from '~/components/Harvesters/DescribeHarvester.vue'
 import JobPage from '~/components/Harvesters/JobPage.vue'

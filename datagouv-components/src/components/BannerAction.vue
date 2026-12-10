@@ -1,45 +1,57 @@
 <template>
-  <div
-    class="group flex items-center justify-between gap-2 rounded border p-2.5"
-    :data-banner-action-type="type"
-    :class="{
-      '!border-new-info bg-new-info-light text-new-info': type === 'primary',
-      '!border-new-error bg-new-error-light text-new-error': type === 'danger',
-      '!border-new-warning bg-new-warning-light text-new-warning': type === 'warning',
-    }"
+  <BannerFrame
+    :type
+    :icon
+    :disabled
+    :actions-below
+    shape="card"
   >
-    <div>
-      <div class="text-gray-900">
-        <slot name="title">
-          {{ title }}
-        </slot>
-      </div>
-      <div
-        v-if="$slots.default"
-        class="text-xs mt-1"
-      >
-        <slot />
-      </div>
-    </div>
-    <div v-if="$slots.button">
+    <template
+      v-if="title || $slots.title"
+      #title
+    >
+      <slot name="title">
+        {{ title }}
+      </slot>
+    </template>
+    <template
+      v-if="$slots.default"
+      #default
+    >
+      <slot />
+    </template>
+    <template
+      v-if="$slots.button"
+      #actions
+    >
       <slot name="button" />
-    </div>
-  </div>
+    </template>
+  </BannerFrame>
 </template>
 
-<script lang="ts">
-import { provide, type InjectionKey } from 'vue'
-
-export const bannerActionTypeKey = Symbol() as InjectionKey<'primary' | 'danger' | 'warning'>
-</script>
-
 <script setup lang="ts">
-const props = defineProps<{
-  type: 'primary' | 'danger' | 'warning'
+import type { Component } from 'vue'
+import type { BannerTone } from '../types/ui'
+import BannerFrame from './BannerFrame.vue'
+
+// An action: a bold title that says the state or the action, a text that says the consequence,
+// and one button, a compact secondary tinted with the colour of the banner.
+withDefaults(defineProps<{
+  type: BannerTone
   // Optional so the title can be a slot, for instance to make it the toggle of a
   // disclosure whose panel lives in the banner
   title?: string
-}>()
-
-provide(bannerActionTypeKey, props.type)
+  // Replaces the icon of the tone; `null` shows no icon.
+  icon?: Component | null
+  // The action is not available for now: the banner turns grey and disables its buttons.
+  disabled?: boolean
+  // Puts the button under the text whatever the width, for a banner whose text is long
+  // or holds a table.
+  actionsBelow?: boolean
+}>(), {
+  title: undefined,
+  icon: undefined,
+  disabled: false,
+  actionsBelow: false,
+})
 </script>

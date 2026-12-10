@@ -20,7 +20,7 @@ import type { RegisteredSchema, Schema, SchemaDetails, SchemaField, SchemaPath, 
 import type { TopicV2, TopicElement, TopicElementClass, TopicElementRel } from './types/topics'
 import type { CommunityResource, FileResourceFileType, RemoteResourceFileType, ResourceFileType, ResourceGroup, ResourceType, Resource } from './types/resources'
 import type { Site } from './types/site'
-import type { BadgeTone, Weight, WellType } from './types/ui'
+import type { BadgeTone, BannerTone, Weight, WellType } from './types/ui'
 import type { User, UserReference } from './types/users'
 import type { Report, ReportSubject, ReportReason } from './types/reports'
 import type { Chart, ChartForm, ChartForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
@@ -101,6 +101,7 @@ import ReuseBadge from './components/ReuseBadge.vue'
 import ReuseCard from './components/ReuseCard.vue'
 import ReuseDetails from './components/ReuseDetails.vue'
 import SchemaCard from './components/SchemaCard.vue'
+import NoticeBanner from './components/NoticeBanner.vue'
 import SimpleBanner from './components/SimpleBanner.vue'
 import StatBox from './components/StatBox.vue'
 import Tab from './components/Tabs/Tab.vue'
@@ -144,6 +145,7 @@ export type { CopyButtonVariant } from './components/CopyButton.vue'
 export type Badge = BadgeObject
 
 export { Toaster, toast } from 'vue-sonner'
+export { bannerDisabledKey, insideBannerKey } from './components/bannerContext'
 
 export * from './composables/useActiveDescendant'
 export * from './composables/useDebouncedRef'
@@ -208,6 +210,7 @@ export type {
   Activity,
   ActivityKey,
   BadgeTone,
+  BannerTone,
   Badges,
   CommunityResource,
   ContactPoint,
@@ -460,6 +463,7 @@ export {
   ReuseCard,
   ReuseDetails,
   SchemaCard,
+  NoticeBanner,
   SimpleBanner,
   StatBox,
   OpenApiViewer,

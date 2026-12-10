@@ -4,19 +4,16 @@
       <SimpleBanner
         v-if="!schema"
         type="warning"
-        class="flex items-center space-x-2"
       >
-        <RiErrorWarningLine class="shrink-0 size-6" />
-        <span>{{ $t(`Aucun schéma n'a été sélectionné. Veuillez retourner à l'étape précédente.`) }}</span>
+        {{ $t(`Aucun schéma n'a été sélectionné. Revenez à l'étape précédente pour en choisir un.`) }}
       </SimpleBanner>
 
       <SimpleBanner
         v-else-if="schemaDetailsError"
         type="danger"
-        class="flex items-center space-x-2"
+        role="alert"
       >
-        <RiErrorWarningLine class="shrink-0 size-6" />
-        <span>{{ $t(`Le schéma sélectionné n'a pas pu être chargé. Réessayez, ou retournez à l'étape précédente pour en choisir un autre.`) }}</span>
+        {{ $t(`Le schéma sélectionné n'a pas pu être chargé. Réessayez, ou retournez à l'étape précédente pour en choisir un autre.`) }}
       </SimpleBanner>
 
       <AnimatedLoader v-else-if="!schemaDetails" />
@@ -65,7 +62,6 @@ import type { SchemaPublicationMode, RegisteredSchema, SchemaDetails } from '@da
 import { ref, onMounted, computed } from 'vue'
 import type { ResourceForm } from '~/types/types'
 import 'tabulator-tables/dist/css/tabulator.min.css'
-import { RiErrorWarningLine } from '@remixicon/vue'
 import { computedAsync } from '@vueuse/core'
 import { ofetch } from 'ofetch'
 import type { ValidationReport } from '~/types/schema'

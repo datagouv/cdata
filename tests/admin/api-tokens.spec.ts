@@ -9,7 +9,7 @@ test('a created token is shown in the modal until it is closed', async ({ page }
   await dialog.getByLabel('Nom (optionnel)').fill(name)
   await dialog.getByRole('button', { name: 'Créer', exact: true }).click()
 
-  await expect(dialog.getByText('Copiez ce token maintenant, il ne sera plus affiché.')).toBeVisible()
+  await expect(dialog.getByText('Copiez ce token maintenant : il ne sera plus affiché.')).toBeVisible()
   await expect(dialog.locator('code')).not.toBeEmpty()
 
   await dialog.getByRole('button', { name: 'Fermer', exact: true }).last().click()

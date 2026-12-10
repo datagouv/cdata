@@ -139,21 +139,27 @@
         v-if="user.id === me.id"
         class="fr-input-group"
       >
+        <!-- An invitation until it is set up, then a state: `me` is reloaded once it is -->
         <BannerAction
-          type="warning"
+          :type="me.has_two_factor ? 'neutral' : 'primary'"
+          :icon="RiShieldCheckLine"
           :title="$t('Authentification deux facteurs')"
           class="mt-4"
         >
-          {{ $t("Configurer l'authentification deux facteurs") }}
+          {{ me.has_two_factor ? $t("Votre compte est protégé par un code en plus de votre mot de passe.") : $t("Protégez votre compte avec un code en plus de votre mot de passe.") }}
           <template #button>
             <TwoFactorSetupModal />
           </template>
         </BannerAction>
       </div>
+      <!-- Disabled until the session presents the second factor of the account's trusted
+           ProConnect identity: udata refuses the switch otherwise. -->
       <BannerAction
         v-if="user.id === me.id && me.has_password && me.proconnect?.verified_at"
-        type="warning"
+        type="primary"
+        :icon="RiShieldUserLine"
         :title="$t('Se connecter uniquement avec ProConnect')"
+        :disabled="!me.can_switch_to_proconnect_only"
         class="mt-4"
       >
         {{ $t('Votre mot de passe permet d\'entrer dans votre compte sans la double authentification de ProConnect.') }}
@@ -161,7 +167,7 @@
           {{ $t('Connectez-vous avec ProConnect et sa double authentification pour activer cette option.') }}
         </template>
         <template #button>
-          <ProConnectOnlyModal :disabled="!me.can_switch_to_proconnect_only" />
+          <ProConnectOnlyModal />
         </template>
       </BannerAction>
       <p
@@ -205,7 +211,7 @@
         :title="$t('Supprimer le compte')"
         class="mt-4"
       >
-        {{ $t("Attention, cette action ne peut pas être annulée.") }}
+        {{ $t("Cette action est définitive.") }}
 
         <template #button>
           <DeleteUserModal :user />
@@ -226,7 +232,7 @@
 <script setup lang="ts">
 import { BannerAction, BrandedButton, FormattedDate, PaddedContainer, toast, SearchableSelect, TranslationT } from '@datagouv/components-next'
 import type { User } from '@datagouv/components-next'
-import { RiSaveLine } from '@remixicon/vue'
+import { RiSaveLine, RiShieldCheckLine, RiShieldUserLine } from '@remixicon/vue'
 import DeleteUserModal from './DeleteUserModal.vue'
 import ChangePasswordModal from './ChangePasswordModal.vue'
 import ChangeEmailModal from './ChangeEmailModal.vue'

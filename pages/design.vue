@@ -29,6 +29,11 @@
           to="/design/buttons"
         />
         <AdminSidebarLink
+          :icon="RiInformationLine"
+          :label="$t('Bannières')"
+          to="/design/banners"
+        />
+        <AdminSidebarLink
           :icon="RiPriceTag3Line"
           :label="$t('Tags et labels')"
           to="/design/tags"

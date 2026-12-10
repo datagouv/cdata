@@ -14,18 +14,14 @@
     </template>
 
     <template #button>
-      <a
+      <BrandedButton
         v-if="connected !== true || reauthRequired"
-        class="fr-btn fr-btn--sm"
         :href="geopfLoginUrl"
       >
         {{ t('Se connecter') }}
-      </a>
+      </BrandedButton>
       <BrandedButton
         v-else
-        color="tertiary"
-        size="xs"
-        :icon="RiLogoutBoxLine"
         :loading="disconnecting"
         @click="disconnect"
       >
@@ -37,7 +33,6 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
-import { RiLogoutBoxLine } from '@remixicon/vue'
 
 const props = defineProps<{
   // Id, not slug: /geopf/login/ only resolves by id.
@@ -58,7 +53,7 @@ const geopfLoginUrl = computed(() => `${config.public.apiBase}/api/1/geopf/login
 
 const bannerType = computed(() => {
   if (props.reauthRequired) return 'danger'
-  return props.connected === true ? 'primary' : 'warning'
+  return props.connected === true ? 'neutral' : 'primary'
 })
 const bannerTitle = computed(() => {
   if (props.reauthRequired) return t('Reconnexion à cartes.gouv.fr requise')

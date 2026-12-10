@@ -69,11 +69,12 @@
         type="warning"
         class="mt-2"
       >
-        {{ t('Statistiques de prévisualisations non disponibles.') }}
+        {{ t('Les statistiques de prévisualisation ne sont pas disponibles.') }}
       </SimpleBanner>
       <SimpleBanner
         v-else-if="error"
-        type="warning"
+        type="danger"
+        role="alert"
         class="mt-2"
       >
         {{ t('Les statistiques n\'ont pas pu être chargées.') }}

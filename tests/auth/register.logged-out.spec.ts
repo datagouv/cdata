@@ -31,7 +31,7 @@ test.describe('Register page', () => {
     })
     await page.getByRole('button', { name: 'S\'enregistrer' }).click()
 
-    await expect(page.getByText('Un email vous a été envoyé afin de confirmer votre adresse email.')).toBeVisible()
+    await expect(page.getByText('Nous vous avons envoyé un e-mail pour confirmer votre adresse.')).toBeVisible()
   })
 
   test('shows an error when the email is already taken', async ({ page }) => {
@@ -46,7 +46,7 @@ test.describe('Register page', () => {
 
     await expect(page.locator('.fr-error-text').first()).toBeVisible()
     await expect(page).toHaveURL(/\/register/)
-    await expect(page.getByText('Un email vous a été envoyé afin de confirmer votre adresse email.')).not.toBeVisible()
+    await expect(page.getByText('Nous vous avons envoyé un e-mail pour confirmer votre adresse.')).not.toBeVisible()
   })
 
   test('shows an error when passwords do not match', async ({ page }) => {
@@ -61,6 +61,6 @@ test.describe('Register page', () => {
     await page.getByRole('button', { name: 'S\'enregistrer' }).click()
 
     await expect(page.locator('.fr-error-text').first()).toBeVisible()
-    await expect(page.getByText('Un email vous a été envoyé afin de confirmer votre adresse email.')).not.toBeVisible()
+    await expect(page.getByText('Nous vous avons envoyé un e-mail pour confirmer votre adresse.')).not.toBeVisible()
   })
 })

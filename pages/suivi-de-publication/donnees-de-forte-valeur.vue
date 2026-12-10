@@ -56,7 +56,7 @@
         :filters="filters"
         :sort-fn="sortByTitle"
         :loading="loading"
-        :error="error"
+        :failed="!!recordsError"
         table-min-width="1200px"
       >
         <template #row="{ record }">
@@ -167,9 +167,6 @@ const recordsUrl = `${config.public.hvdGristBaseUrl}/tables/${config.public.hvdG
 const { data: recordsData, status: recordsStatus, error: recordsError } = useFetch<{ records?: Array<GristRecord> }>(recordsUrl)
 
 const loading = computed(() => recordsStatus.value === 'pending')
-const error = computed<string | null>(() =>
-  recordsError.value ? t('Erreur lors du chargement des données') : null,
-)
 
 // Grist stores empty cells as "" — normalise to null so display and filters agree.
 function str(value: unknown): string | null {

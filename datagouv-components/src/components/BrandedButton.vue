@@ -77,7 +77,7 @@ import {
 import { RiExternalLinkLine, RiLoader4Line } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import AppLink from './AppLink.vue'
-import { bannerActionTypeKey } from './BannerAction.vue'
+import { bannerDisabledKey, insideBannerKey } from './bannerContext'
 import { useTranslation } from '../composables/useTranslation'
 
 /**
@@ -130,27 +130,24 @@ const props = withDefaults(defineProps<{
 const slots = useSlots()
 const { t } = useTranslation()
 
-const bannerActionType = inject(bannerActionTypeKey, null)
+// In the actions of a `BannerAction`, buttons are compact secondary buttons tinted with the
+// banner's text colour, and a disabled `BannerAction` disables them.
+const insideBanner = inject(insideBannerKey, false)
+const bannerDisabled = inject(bannerDisabledKey, null)
 
 const size = computed<Size>(() => {
   if (props.size) return props.size
-  if (bannerActionType) return 'xs'
+  if (insideBanner) return 'xs'
   return 'sm'
 })
 
 const color = computed<ColorType>(() => {
   if (props.color) return props.color
-  if (bannerActionType) {
-    return {
-      primary: 'secondary' as ColorType,
-      warning: 'warning' as ColorType,
-      danger: 'danger' as ColorType,
-    }[bannerActionType]
-  }
+  if (insideBanner) return 'secondary'
   return 'primary'
 })
 
-const isDisabled = computed(() => props.disabled || props.loading)
+const isDisabled = computed(() => props.disabled || props.loading || !!bannerDisabled?.value)
 
 const hasLabel = computed(() => hasSlotContent(slots.default))
 
@@ -239,6 +236,9 @@ const COLORS: Record<ColorType, string> = {
   'green-illustration': 'border-transparent bg-new-green-illustration text-white hover:brightness-95 active:brightness-90',
 }
 
+// Secondary in a banner: tinted with the banner's text colour, on white
+const BANNER_SECONDARY = 'border-current bg-white text-current hover:bg-[color-mix(in_oklab,currentColor_8%,white)] active:bg-[color-mix(in_oklab,currentColor_14%,white)]'
+
 // Shared by every color, for disabled and loading buttons
 const DISABLED = 'border-gray-default bg-new-disabled-background text-new-disabled-text opacity-100'
 
@@ -256,19 +256,22 @@ const buttonClasses = computed(() => [
   // `bg-none`, `no-underline` and `after:content-none` override the DSFR rules on links.
   // No `white-space` and no transparent background: the defaults already apply, and a parent
   // (a `whitespace-nowrap` toolbar, a `bg-white` floating button) can then set them freely.
-  'relative inline-flex items-center justify-center gap-2 box-border border bg-none font-marianne font-medium text-center no-underline after:hidden after:content-none',
+  'branded-button relative inline-flex items-center justify-center gap-2 box-border border bg-none font-marianne font-medium text-center no-underline after:hidden after:content-none',
   'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-new-focus',
   // Touch targets: an invisible 44px hit area centered on the button, so that compact
   // buttons keep their visual size and the layout does not change
   'pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-[max(100%,--spacing(11))] pointer-coarse:before:-translate-1/2',
   sizeClasses.value.variables,
+  insideBanner ? 'max-w-full' : '',
   sizeClasses.value.text,
   'min-h-(--btn-h)',
   isIconOnly.value ? 'min-w-(--btn-h) p-0' : sizeClasses.value.paddingY,
   sideClasses(START, hasStartIcon.value, props.flush === 'start'),
   sideClasses(END, hasEndIcon.value, props.flush === 'end'),
   isIconOnlyOnMobile.value ? 'max-sm:min-w-(--btn-h) max-sm:p-0' : '',
-  isDisabled.value ? DISABLED : COLORS[color.value],
+  isDisabled.value
+    ? DISABLED
+    : (insideBanner && color.value === 'secondary' ? BANNER_SECONDARY : COLORS[color.value]),
   props.loading ? 'cursor-wait' : (isDisabled.value ? 'cursor-default' : 'cursor-pointer'),
 ])
 

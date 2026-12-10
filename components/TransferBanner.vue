@@ -1,9 +1,12 @@
 <template>
+  <!-- Definitive: a consequence to take into account, so warning; the plane says it is a
+       transfer -->
   <BannerAction
-    type="primary"
+    type="warning"
+    :icon="RiSendPlaneLine"
     :title="label"
   >
-    {{ $t("Attention, cette action ne peut pas être annulée.") }}
+    {{ $t("Cette action est définitive.") }}
 
     <template #button>
       <ModalWithButton
@@ -13,7 +16,6 @@
       >
         <template #button="{ attrs, listeners }">
           <BrandedButton
-            :icon="RiSendPlaneLine"
             v-bind="attrs"
             v-on="listeners"
           >
@@ -57,7 +59,7 @@
             :subject
           />
           <p>
-            <span class="font-bold">{{ $t("Cette action est irréversible.") }}</span>
+            <span class="font-bold">{{ $t("Cette action est définitive.") }}</span>
             <span>{{ $t("Vous n’aurez plus accès à la gestion de ce jeu de données.") }}</span>
           </p>
           <ProducerSelect

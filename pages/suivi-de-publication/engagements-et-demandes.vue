@@ -81,7 +81,7 @@
         :filters="filters"
         :sort-fn="sortByTitle"
         :loading="loading"
-        :error="error"
+        :failed="!!(recordsError || orgsError)"
         table-min-width="1100px"
       >
         <template #row="{ record }">
@@ -265,9 +265,6 @@ const { data: recordsData, status: recordsStatus, error: recordsError } = useFet
 const { data: orgsData, status: orgsStatus, error: orgsError } = useFetch<{ records?: Array<OrganisationRecord> }>(organisationsUrl)
 
 const loading = computed(() => recordsStatus.value === 'pending' || orgsStatus.value === 'pending')
-const error = computed<string | null>(() =>
-  recordsError.value || orgsError.value ? t('Erreur lors du chargement des données') : null,
-)
 
 const enrichedRecords = computed<Array<OuvertureRecord>>(() => {
   const records = recordsData.value?.records

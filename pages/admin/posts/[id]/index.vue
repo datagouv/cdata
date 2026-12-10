@@ -9,16 +9,16 @@
       :loading
       @submit="save"
     >
-      <div class="mt-5 space-y-5">
+      <div class="mt-4 space-y-4">
         <BannerAction
-          type="warning"
+          type="neutral"
           :title="post.published ? $t(`Dépublier l'article`) : $t(`Publier l'article`)"
         >
           <template v-if="post.published">
-            {{ $t("Attention l'article ne sera plus visible.") }}
+            {{ $t("L'article ne sera plus visible.") }}
           </template>
           <template v-else>
-            {{ $t("Attention l'article sera visible par tous une fois publié.") }}
+            {{ $t("L'article sera visible par tous une fois publié.") }}
           </template>
 
           <template #button>
@@ -33,7 +33,7 @@
           type="danger"
           :title="$t(`Supprimer l'article`)"
         >
-          {{ $t("Attention, cette action ne peut pas être annulée.") }}
+          {{ $t("Cette action est définitive.") }}
           <template #button>
             <ModalWithButton
               :title="$t(`Êtes-vous sûr de vouloir supprimer cet article ?`)"
@@ -41,9 +41,6 @@
             >
               <template #button="{ attrs, listeners }">
                 <BrandedButton
-                  color="danger"
-                  size="xs"
-                  :icon="RiDeleteBin6Line"
                   v-bind="attrs"
                   v-on="listeners"
                 >
@@ -51,7 +48,7 @@
                 </BrandedButton>
               </template>
               <p class="fr-text--bold">
-                {{ $t("Cette action est irréversible.") }}
+                {{ $t("Cette action est définitive.") }}
               </p>
               <template #footer>
                 <div class="flex-1 flex justify-end">
@@ -74,7 +71,7 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
-import { RiDeleteBin6Line } from '@remixicon/vue'
+
 import DescribePost from '~/components/Posts/DescribePost.vue'
 import type { Post, PostForm } from '~/types/posts'
 

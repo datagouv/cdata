@@ -38,6 +38,7 @@
         <BannerAction
           :type="statusActionType"
           class="mb-4"
+          actions-below
         >
           <template #title>
             <DisclosureButton
@@ -94,8 +95,6 @@
 
           <template #button>
             <BrandedButton
-              color="secondary"
-              size="xs"
               @click="$emit('changeSchema')"
             >
               {{ $t('Changer de schéma') }}
@@ -109,13 +108,10 @@
         :type="statusBannerType"
         class="mb-4"
       >
-        <p class="mb-0">
+        <p>
           {{ statusMessage }}
         </p>
-        <p
-          v-if="unrecognizedColumnsMessage"
-          class="mb-0 mt-1 text-sm"
-        >
+        <p v-if="unrecognizedColumnsMessage">
           {{ unrecognizedColumnsMessage }}
         </p>
       </SimpleBanner>
@@ -136,29 +132,10 @@
         </p>
       </div>
     </div>
-    <SimpleBanner
-      v-if="customErrors.length"
-      type="danger"
+    <FormErrorsBanner
+      :errors="customErrors"
       class="my-4"
-    >
-      <p class="font-bold mb-1">
-        {{ $t("Une erreur est survenue | Des erreurs sont survenues", customErrors.length) }}
-      </p>
-      <ul v-if="customErrors.length > 1">
-        <li
-          v-for="error in customErrors"
-          :key="error"
-        >
-          {{ error }}
-        </li>
-      </ul>
-      <p
-        v-else
-        class="mb-0"
-      >
-        {{ customErrors[0] }}
-      </p>
-    </SimpleBanner>
+    />
   </div>
 </template>
 
@@ -252,7 +229,7 @@ const statusMessage = computed(() => {
 // Only read when no action is offered, which means no error to report: the failing
 // states are carried by `statusActionType` below
 const statusBannerType = computed(() => {
-  if (validating.value || !validationReport.value) return 'gray'
+  if (validating.value || !validationReport.value) return 'neutral'
   return 'success'
 })
 

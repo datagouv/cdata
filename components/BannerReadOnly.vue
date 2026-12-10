@@ -1,16 +1,17 @@
 <template>
-  <SimpleBanner
+  <NoticeBanner
     v-if="config.public.readOnlyMode"
     type="warning"
   >
-    <div class="fr-container">
-      {{ $t('Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.') }}
-    </div>
-  </SimpleBanner>
+    {{ $t('Pour des raisons techniques, la création de nouveaux contenus est actuellement désactivée.') }}
+    <template #action>
+      <a :href="config.public.supportUrl">{{ $t('Contacter le support') }}</a>
+    </template>
+  </NoticeBanner>
 </template>
 
 <script setup lang="ts">
-import { SimpleBanner } from '@datagouv/components-next'
+import { NoticeBanner } from '@datagouv/components-next'
 
 const config = useRuntimeConfig()
 </script>

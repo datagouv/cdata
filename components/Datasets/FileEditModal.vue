@@ -119,15 +119,13 @@
 
         <BannerAction
           v-if="dataset && resource.resource && !isCommunityResource(resource.resource) && isMeAdmin()"
-          class="w-full mt-6"
-          type="primary"
+          class="mt-4"
+          type="neutral"
           :title="$t(`Relancer l'analyse`)"
         >
           {{ $t(`Le fichier sera téléchargé et analysé à nouveau, même s'il n'a pas changé. Les résultats apparaîtront d'ici quelques minutes.`) }}
           <template #button>
             <BrandedButton
-              size="xs"
-              :icon="RiRefreshLine"
               :loading="analysing"
               @click="forceAnalysis(dataset, resource.resource)"
             >
@@ -138,11 +136,11 @@
 
         <BannerAction
           v-if="dataset && resource.resource"
-          class="w-full mt-6"
+          class="mt-4"
           type="danger"
           :title="$t('Supprimer la ressource')"
         >
-          {{ $t('Attention, cette action ne peut pas être annulée.') }}
+          {{ $t('Cette action est définitive.') }}
           <template #button>
             <ModalWithButton
               :title="$t('Êtes-vous sûr de vouloir supprimer cette ressource ?')"
@@ -150,9 +148,6 @@
             >
               <template #button="{ attrs, listeners }">
                 <BrandedButton
-                  color="danger"
-                  size="xs"
-                  :icon="RiDeleteBin6Line"
                   v-bind="attrs"
                   v-on="listeners"
                 >
@@ -160,14 +155,14 @@
                 </BrandedButton>
               </template>
               <p class="fr-text--bold">
-                {{ $t('Cette action est irréversible.') }}
+                {{ $t('Cette action est définitive.') }}
               </p>
               <div
                 v-if="hasTabularApi"
                 class="fr-mt-4w"
               >
                 <p>
-                  {{ $t('Attention : cette ressource est exposée via une') }}
+                  {{ $t('Cette ressource est exposée via une') }}
                   <CdataLink
                     :to="`/dataservices/${runtimeConfig.public.tabularApiDataserviceId}`"
                     target="_blank"
@@ -214,7 +209,7 @@
 import { BannerAction, BrandedButton, isCommunityResource, toast, useHasTabularData } from '@datagouv/components-next'
 import type { Dataset, DatasetV2, Resource } from '@datagouv/components-next'
 import { cloneDeep } from 'lodash-es'
-import { RiDeleteBin6Line, RiPencilLine, RiRefreshLine } from '@remixicon/vue'
+import { RiPencilLine } from '@remixicon/vue'
 import ModalWithButton from '../Modal/ModalWithButton.vue'
 import DescribeResource from './DescribeResource.vue'
 import CdataLink from '../CdataLink.vue'

@@ -9,6 +9,7 @@
       v-model="reuseForm"
       type="update"
       :can-edit="reuse.permissions.edit"
+      :busy="isBusy"
       @feature="feature"
       @submit="save"
     >
@@ -27,47 +28,28 @@
         <SimpleBanner
           v-if="!reuse.permissions.edit"
           class="mb-4"
-          type="primary"
+          type="neutral"
         >
-          <p
-            class="font-bold"
-            :class="reuse.organization ? 'mb-1' : 'm-0'"
-          >
-            {{ $t("Vous ne pouvez pas modifier cette réutilisation") }}
-          </p>
-          <p
-            v-if="reuse.organization"
-            class="m-0 text-xs/5"
-          >
-            {{ $t("Demandez à un administrateur de {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
-          </p>
+          <template v-if="reuse.organization">
+            {{ $t('Vous êtes en lecture seule.') }} {{ $t("Demandez à un administrateur de l'organisation {org} de vous donner accès à cette réutilisation.", { org: reuse.organization.name }) }}
+          </template>
+          <template v-else>
+            {{ $t("Vous n'avez pas la permission de modifier cette réutilisation.") }}
+          </template>
         </SimpleBanner>
         <BannerAction
           v-if="reuse.permissions.edit && !reuse.deleted && !reuse.archived"
           class="mb-4"
-          type="primary"
-          :title="$t('Modifier la visibilité de la réutilisation')"
+          type="neutral"
+          :icon="reuse.private ? RiEyeOffLine : RiEyeLine"
+          :title="reuse.private ? $t('Réutilisation en brouillon') : $t('Réutilisation publique')"
         >
-          <TranslationT
-            v-if="reuse.private"
-            keypath="Cette réutilisation est actuellement {status}. Seul vous ou les membres de votre organisation pouvez la voir et y contribuer."
-          >
-            <template #status>
-              <strong>{{ $t('privée') }}</strong>
-            </template>
-          </TranslationT>
-          <TranslationT
-            v-else
-            keypath="Cette réutilisation est actuellement {status}. N'importe qui sur Internet peut voir cette réutilisation."
-          >
-            <template #status>
-              <strong>{{ $t('publique') }}</strong>
-            </template>
-          </TranslationT>
+          {{ reuse.private ? $t("Seuls vous et les membres de votre organisation pouvez la voir et y contribuer.") : $t("N'importe qui sur Internet peut voir cette réutilisation.") }}
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
+              :loading="pendingAction === 'visibility'"
+              :disabled="isBusy"
               @click="switchReusePrivate"
             >
               {{ reuse.private ? $t('Publier la réutilisation') : $t('Passer en brouillon') }}
@@ -84,8 +66,8 @@
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
-              :loading="isLoading"
+              :loading="pendingAction === 'restore'"
+              :disabled="isBusy"
               @click="restoreReuse"
             >
               {{ $t('Restaurer') }}
@@ -104,30 +86,30 @@
           <BrandedButton
             type="submit"
             color="primary"
-            :loading="isLoading"
-            :disabled="!reuse.permissions.edit"
+            :loading="pendingAction === 'save'"
+            :disabled="isBusy || !reuse.permissions.edit"
           >
             {{ t("Sauvegarder") }}
           </BrandedButton>
         </div>
       </template>
       <template v-if="reuse.permissions.edit">
-        <div class="mt-5 space-y-5">
+        <div class="mt-4 space-y-4">
           <TransferBanner
             type="Reuse"
             :subject="reuse"
-            :label="$t('Transférer cette réutilisation')"
+            :label="$t('Transférer la réutilisation')"
           />
           <BannerAction
             type="warning"
             :title="reuse.archived ? $t('Désarchiver la réutilisation') : $t('Archiver la réutilisation')"
           >
-            {{ $t("Une réutilisation archivée n'est plus indexée mais reste accessible aux utilisateurs avec un lien direct.") }}
+            {{ reuse.archived ? $t("Cette réutilisation est archivée : elle n'apparaît plus dans les résultats de recherche, mais reste accessible avec un lien direct.") : $t("Archiver retire la réutilisation des résultats de recherche ; elle reste accessible avec un lien direct.") }}
 
             <template #button>
               <BrandedButton
-                :icon="RiArchiveLine"
-                :loading="isLoading"
+                :loading="pendingAction === 'archive'"
+                :disabled="isBusy"
                 @click="archiveReuse"
               >
                 {{ reuse.archived ? $t('Désarchiver') : $t('Archiver') }}
@@ -136,16 +118,15 @@
           </BannerAction>
           <BannerAction
             v-if="!reuse.deleted"
-            class="mt-5"
             type="danger"
-            :title="$t('Supprimer cette réutilisation')"
+            :title="$t('Supprimer la réutilisation')"
           >
-            {{ $t("Attention, cette action ne peut pas être annulée.") }}
+            {{ $t("Cette action est définitive.") }}
             <template #button>
               <AdminDeleteModal
                 :title="$t('Êtes-vous sûr de vouloir supprimer cette réutilisation ?')"
                 :delete-url="`/api/1/reuses/${route.params.id}`"
-                :delete-button-label="$t('Supprimer cette réutilisation')"
+                :delete-button-label="$t('Supprimer la réutilisation')"
                 :deletable-object="reuse"
                 object-type="reuse"
                 :object-title="reuse.title"
@@ -153,9 +134,7 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    color="danger"
-                    size="xs"
-                    :icon="RiDeleteBin6Line"
+                    :disabled="isBusy"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -163,7 +142,7 @@
                   </BrandedButton>
                 </template>
                 <p class="fr-text--bold">
-                  {{ $t("Cette action ne peut pas être annulée.") }}
+                  {{ $t("Cette action est définitive.") }}
                 </p>
               </AdminDeleteModal>
             </template>
@@ -175,9 +154,9 @@
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, TranslationT, toast } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
+import { RiEyeLine, RiEyeOffLine } from '@remixicon/vue'
 import type { Reuse, ReuseTopic, ReuseType } from '@datagouv/components-next'
-import { RiArchiveLine, RiArrowGoBackLine, RiDeleteBin6Line } from '@remixicon/vue'
 import DescribeReuse from '~/components/Reuses/DescribeReuse.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'
@@ -188,7 +167,7 @@ const { t } = useTranslation()
 const { $api, $fileApi } = useNuxtApp()
 
 const route = useRoute()
-const isLoading = ref(false)
+const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 'restore' | 'archive' | 'feature'>()
 
 const url = computed(() => `/api/1/reuses/${route.params.id}`)
 const { data: reuse, status, refresh } = await useAPI<Reuse>(url, { showErrorPage: true })
@@ -202,12 +181,10 @@ watchEffect(() => {
   reuseForm.value = reuseToForm(reuse.value, types.value || [], topics.value || [])
 })
 
-async function save() {
-  if (!reuseForm.value) throw new Error('No reuse form')
-  if (!reuse.value) return
-
-  try {
-    isLoading.value = true
+function save() {
+  return run('save', async () => {
+    if (!reuseForm.value) throw new Error('No reuse form')
+    if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
@@ -225,10 +202,7 @@ async function save() {
 
     toast.success(t('Réutilisation mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
 function onReuseDeleted() {
@@ -237,12 +211,10 @@ function onReuseDeleted() {
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
 }
 
-async function archiveReuse() {
-  if (!reuseForm.value) throw new Error('No reuse form')
-  if (!reuse.value) return
-
-  try {
-    isLoading.value = true
+function archiveReuse() {
+  return run('archive', async () => {
+    if (!reuseForm.value) throw new Error('No reuse form')
+    if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
@@ -257,18 +229,13 @@ async function archiveReuse() {
       toast.success(t('Réutilisation désarchivée !'))
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function switchReusePrivate() {
-  if (!reuseForm.value) throw new Error('No reuse form')
-  if (!reuse.value) return
-
-  try {
-    isLoading.value = true
+function switchReusePrivate() {
+  return run('visibility', async () => {
+    if (!reuseForm.value) throw new Error('No reuse form')
+    if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
@@ -283,18 +250,13 @@ async function switchReusePrivate() {
       toast.success(t('Réutilisation publiée !'))
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function restoreReuse() {
-  if (!reuseForm.value) throw new Error('No reuse form')
-  if (!reuse.value) return
-
-  try {
-    isLoading.value = true
+function restoreReuse() {
+  return run('restore', async () => {
+    if (!reuseForm.value) throw new Error('No reuse form')
+    if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
@@ -304,33 +266,28 @@ async function restoreReuse() {
     await refresh()
     toast.success(t('Réutilisation restaurée !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function feature() {
-  if (!reuse.value) return
-  const method = reuse.value.featured ? 'DELETE' : 'POST'
-  try {
-    isLoading.value = true
-    await $api(`/api/1/reuses/${route.params.id}/featured`, {
-      method,
-    })
-    await refresh()
-    if (method === 'DELETE') {
-      toast.success(t('Réutilisation retirée de la mise en avant !'))
+function feature() {
+  return run('feature', async () => {
+    if (!reuse.value) return
+    const method = reuse.value.featured ? 'DELETE' : 'POST'
+    try {
+      await $api(`/api/1/reuses/${route.params.id}/featured`, {
+        method,
+      })
+      await refresh()
+      if (method === 'DELETE') {
+        toast.success(t('Réutilisation retirée de la mise en avant !'))
+      }
+      else {
+        toast.success(t('Réutilisation mise en avant !'))
+      }
     }
-    else {
-      toast.success(t('Réutilisation mise en avant !'))
+    catch {
+      toast.error(t('Impossible de mettre en avant cette réutilisation'))
     }
-  }
-  catch {
-    toast.error(t('Impossible de mettre en avant cette réutilisation'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 </script>
