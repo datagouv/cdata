@@ -26,10 +26,6 @@ const TYPE_ICONS: Record<VisualizationClass, Component> = {
   Indicator: RiNumbersLine,
 }
 
-export function visualizationTypeIcon(visualizationType: VisualizationClass): Component {
-  return TYPE_ICONS[visualizationType]
-}
-
 export function visualizationTypeOptions(t: TranslationFunction): Array<VisualizationTypeOption> {
   return [
     { class: 'Chart', label: t('Graphique'), pluralLabel: t('Graphiques'), icon: TYPE_ICONS.Chart },
