@@ -1,7 +1,5 @@
 <template>
-  <aside
-    class="flex w-full min-w-0 flex-col gap-6 pl-0"
-  >
+  <aside class="flex w-full min-w-0 flex-col gap-4">
     <DescriptionList single-column>
       <div>
         <DescriptionListTerm>
