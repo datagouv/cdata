@@ -63,7 +63,6 @@ import FilterChip from './components/FilterChip.vue'
 import FormattedDate from './components/FormattedDate.vue'
 import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection } from './components/DatasetInformation'
 import LeafletMap from './components/LeafletMap.vue'
-import LicenseBadge from './components/LicenseBadge.vue'
 import Tag from './components/Tag.vue'
 import DatasetQuality from './components/DatasetQuality.vue'
 import DatasetQualityInline from './components/DatasetQualityInline.vue'
@@ -423,7 +422,6 @@ export {
   ExtraAccordion,
   LabelTag,
   LeafletMap,
-  LicenseBadge,
   LoadingBlock,
   Tag,
   MarkdownViewer,
