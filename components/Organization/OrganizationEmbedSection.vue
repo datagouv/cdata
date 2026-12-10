@@ -15,7 +15,7 @@
         <CodeBlock
           :code="getOrganizationOEmbedHtml(embed.type, organization.id)"
           language="HTML"
-          :label="$t(`Copier l'intégration`)"
+          :label="$t(`Copier l'intégration « {title} »`, { title: $t(embed.title) })"
           :copied-label="$t('Intégration copiée !')"
         />
       </article>
