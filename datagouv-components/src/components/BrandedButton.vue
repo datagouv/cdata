@@ -41,7 +41,6 @@
       v-if="hasLabel"
       class="wrap-break-word [text-box:trim-both_cap_alphabetic]"
       :class="{
-        'text-start': insideBanner,
         'sr-only': iconOnly,
         'max-sm:sr-only': isIconOnlyOnMobile,
         'text-transparent': isLoadingOverlay,
