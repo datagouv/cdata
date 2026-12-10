@@ -177,6 +177,11 @@ function indicator(content: Partial<Indicator['content']>): Indicator {
   } as unknown as Indicator
 }
 
+function xAxisOptions(wrapper: Editor) {
+  const xAxis = wrapper.findAllComponents({ name: 'SearchableSelect' }).find(select => select.props('label') === 'Choisir quoi afficher')
+  return (xAxis!.props('options') as Array<ColumnDefinition>).map(option => option.name)
+}
+
 async function sendAssistantResult(wrapper: Editor, result: VisualizationToolResult) {
   wrapper.getComponent({ name: 'ChatPanel' }).vm.$emit('visualization-result', result)
   await flushPromises()
@@ -558,13 +563,23 @@ describe('VisualizationEditor', () => {
     await answerProfile('r1', COLUMNS)
     await answerProfile('r2', [{ name: 'département', type: 'text' }])
 
-    const xAxis = wrapper.findAllComponents({ name: 'SearchableSelect' }).find(select => select.props('label') === 'Choisir quoi afficher')
-    expect((xAxis?.props('options') as Array<{ name: string }>).map(option => option.name)).toEqual(['nom_region', 'Nombre de logements', 'département'])
+    expect(xAxisOptions(wrapper)).toEqual(['nom_region', 'Nombre de logements', 'département'])
 
     wrapper.getComponent({ name: 'VisualizationSourceBand' }).vm.$emit('update:resourceId', 'r3')
     await flushPromises()
 
     expect(drafts.chart.series.map(serie => serie.resource_id)).toEqual(['r3', 'r2'])
+    await answerProfile('r3', [{ name: 'commune', type: 'text' }])
+    expect(xAxisOptions(wrapper)).toEqual(['commune', 'département'])
+  })
+
+  it('offers an X column shared by two resources of the chart once', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r2' }])
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
+    await answerProfile('r2', [{ name: 'nom_region', type: 'text' }, { name: 'population', type: 'number' }])
+
+    expect(xAxisOptions(wrapper)).toEqual(['nom_region', 'Nombre de logements', 'population'])
   })
 
   it('saves an opened chart unchanged when its column is missing from its profile, but for the documented normalisations', async () => {

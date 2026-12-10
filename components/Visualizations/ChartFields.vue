@@ -232,7 +232,6 @@ import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine } from '@remixicon/vue'
 import type { Component, ComponentPublicInstance } from 'vue'
 import { computed, useId, watch } from 'vue'
-import type { ResourceProfile } from './useResourceProfiles'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
 import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
@@ -254,7 +253,6 @@ const CHART_MAX_LIMIT = CHART_PAGE_SIZE
 const form = defineModel<ChartDraftForm>({ required: true })
 
 const props = defineProps<{
-  profiles: Record<string, ResourceProfile>
   columnsOf: ColumnsOf
   showColumnYErrors: boolean
 }>()
@@ -275,10 +273,12 @@ function setColumnYField(index: number, field: Element | ComponentPublicInstance
   columnYFields[index] = field instanceof HTMLElement ? field : null
 }
 
-// From every resource of the chart: one created through the API may read several.
-const xAxisColumnOptions = computed<Array<ColumnDefinition>>(() =>
-  Object.values(props.profiles).flatMap(profile => profile.columns),
-)
+// From every resource of the series, once by name: a chart created through the API may read several.
+const xAxisColumnOptions = computed<Array<ColumnDefinition>>(() => {
+  const resourceIds = new Set(form.value.series.map(serie => serie.resource_id))
+  const columns = [...resourceIds].flatMap(id => props.columnsOf(id) ?? [])
+  return columns.filter((column, index) => columns.findIndex(other => other.name === column.name) === index)
+})
 
 const xAxisColumnProxy = computed<ColumnDefinition | null>({
   get: () => columnValue(form.value.x_axis.column_x, xAxisColumnOptions.value),

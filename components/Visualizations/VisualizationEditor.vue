@@ -306,7 +306,6 @@
                       v-if="drafts.class === 'Chart'"
                       ref="chartFields"
                       v-model="drafts.chart"
-                      :profiles="profiles"
                       :columns-of="columnsOf"
                       :show-column-y-errors="!!getFirstError('series')"
                     />
