@@ -71,7 +71,7 @@
           {{ $t('Taux de disponibilité') }}
         </DescriptionListTerm>
         <DescriptionListDetails>
-          {{ `${dataservice.availability} %` }}
+          {{ formatPercent(dataservice.availability) }}
         </DescriptionListDetails>
       </div>
 
@@ -155,4 +155,11 @@ defineProps<{
 defineEmits<{
   openSwagger: []
 }>()
+
+const { locale } = useTranslation()
+
+// udata gives the availability out of 100: "99,95 %" in French, "99.95%" in English.
+function formatPercent(value: number) {
+  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(value / 100)
+}
 </script>
