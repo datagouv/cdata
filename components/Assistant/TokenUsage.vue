@@ -15,7 +15,7 @@
       <div class="p-2 text-[11px] leading-4 text-new-gray-medium">
         <template v-if="counted && total !== null">
           <p class="m-0 mb-1 text-[11px] leading-4 font-medium text-new-gray-dark">
-            {{ t('Tokens utilisés par la dernière question') }}
+            {{ t('Tokens utilisés par cette conversation') }}
           </p>
           <div class="mt-1 flex items-center justify-between gap-4">
             <span>{{ t('Entrée') }}</span>
@@ -60,7 +60,7 @@ const pendingMessage = computed(() => t('Nombre de tokens disponible à la fin d
 const unavailableMessage = computed(() => props.usage === 'pending' ? pendingMessage.value : t('Nombre de tokens utilisés indisponible'))
 
 const buttonLabel = computed(() => {
-  if (total.value !== null) return t('{n} tokens utilisés par la dernière question', { n: total.value.toLocaleString(locale) })
+  if (total.value !== null) return t('{n} tokens utilisés par cette conversation', { n: total.value.toLocaleString(locale) })
   return props.usage === 'pending' ? pendingMessage.value : t('Tokens indisponibles')
 })
 </script>

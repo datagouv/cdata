@@ -489,6 +489,11 @@ describe('useAssistantErrorMessage', () => {
       .toBe('Cette conversation utilise un autre modèle. Commencez-en une nouvelle.')
   })
 
+  it('shows udata\'s message for a 429 over the daily limit', () => {
+    const message = 'Vous avez atteint la limite d\'utilisation de l\'assistant pour aujourd\'hui. Réessayez dans 5 heures.'
+    expect(errorMessage(refused(429, JSON.stringify({ message })))).toBe(message)
+  })
+
   it('keeps its own text where udata answers werkzeug\'s English default', () => {
     expect(errorMessage(refused(401, '{"message": "The server could not verify that you are authorized."}'))).toContain('Veuillez vous reconnecter')
     expect(errorMessage(refused(413, '{"message": "The data value transmitted exceeds the capacity limit."}'))).toBe('Votre message est trop long.')
@@ -1682,7 +1687,7 @@ describe('ChatPanel', () => {
       expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe('Tokens indisponibles')
 
       chatState.usage.value = { inputTokens: 1200, outputTokens: 300 }
-      expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par la dernière question`)
+      expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par cette conversation`)
     })
 
     it('keeps the token usage enabled while responding', () => {
@@ -1823,18 +1828,18 @@ describe('TokenUsage', () => {
     props: { usage },
   })
 
-  it('details the input, output and total tokens of the last question', () => {
+  it('details the input, output and total tokens of the conversation', () => {
     const wrapper = mountUsage({ inputTokens: 1200, outputTokens: 300 })
 
     const text = wrapper.text()
-    expect(text).toContain('Tokens utilisés par la dernière question')
+    expect(text).toContain('Tokens utilisés par cette conversation')
     expect(text).toContain('Entrée')
     expect(text).toContain((1200).toLocaleString(locale))
     expect(text).toContain('Réponse')
     expect(text).toContain((300).toLocaleString(locale))
     expect(text).toContain('Total')
     expect(text).toContain((1500).toLocaleString(locale))
-    expect(wrapper.find('button').attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par la dernière question`)
+    expect(wrapper.find('button').attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par cette conversation`)
   })
 
   it('says the count comes with the end of the answer while one is being written', () => {

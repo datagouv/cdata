@@ -31,6 +31,7 @@ function capturedInit() {
 }
 
 const USAGE = { inputTokens: 900, outputTokens: 100 }
+const LATER_USAGE = { inputTokens: 1500, outputTokens: 200 }
 // The metadata of udata's end-of-turn chunk: pydantic-ai's own key next to the usage.
 const finished = { message: { metadata: { pydantic_ai: { timestamp: '2026-11-27T09:00:00Z' }, usage: USAGE } }, isAbort: false, isError: false }
 
@@ -200,7 +201,7 @@ describe('useAssistantChat wire contract', () => {
       expect(chat.usage.value).toBe('hidden')
     })
 
-    it('shows the usage of the finished turn', async () => {
+    it('shows the conversation\'s usage sent at the end of the turn', async () => {
       expect((await answeredChat()).usage.value).toEqual(USAGE)
     })
 
@@ -212,29 +213,36 @@ describe('useAssistantChat wire contract', () => {
       expect(chat.usage.value).toBe('pending')
     })
 
-    it.each([
-      ['an error of the stream', { message: { metadata: { usage: USAGE } }, isError: true }, 'error', new Error('Le modèle ne répond pas.')],
-      ['an abort', { message: { metadata: { usage: USAGE } }, isAbort: true }, 'ready', undefined],
-      ['a reply without usage', { message: { metadata: { pydantic_ai: {}, usage: null } }, isAbort: false, isError: false }, 'ready', undefined],
-    ])('marks the usage unavailable after %s', async (_name, event, status, error) => {
+    const interruptions = [
+      ['an error of the stream', { message: { metadata: { usage: LATER_USAGE } }, isError: true }, 'error', new Error('Le modèle ne répond pas.')],
+      ['an abort', { message: { metadata: { usage: LATER_USAGE } }, isAbort: true }, 'ready', undefined],
+      ['a refusal of udata', { message: { metadata: undefined }, isError: true }, 'error', refusal()],
+    ] as const
+
+    it.each(interruptions)('keeps the previous total after %s', async (_name, event, status, error) => {
       const chat = await answeredChat()
       chat.status.value = 'streaming'
 
       finishTurn(chat, event, status, error)
 
-      expect(chat.usage.value).toBe('unavailable')
+      expect(chat.usage.value).toEqual(USAGE)
     })
 
-    it.each([
-      ['an error of the stream', { message: { metadata: undefined }, isError: true }, 'error', new Error('Le modèle ne répond pas.')],
-      ['an abort', { message: { metadata: undefined }, isAbort: true }, 'ready', undefined],
-    ])('turns unavailable when the very first question ends with %s', async (_name, event, status, error) => {
+    it.each(interruptions)('stays hidden when the very first question ends with %s', async (_name, event, status, error) => {
       const chat = useAssistantChat(ref(null), () => null, () => null)
       await sendQuestion()
       chat.status.value = 'streaming'
-      expect(chat.usage.value).toBe('hidden')
 
       finishTurn(chat, event, status, error)
+
+      expect(chat.usage.value).toBe('hidden')
+    })
+
+    it('marks the usage unavailable after a reply without usage', async () => {
+      const chat = await answeredChat()
+      chat.status.value = 'streaming'
+
+      finishTurn(chat, { message: { metadata: { pydantic_ai: {}, usage: null } }, isAbort: false, isError: false })
 
       expect(chat.usage.value).toBe('unavailable')
     })
@@ -247,25 +255,6 @@ describe('useAssistantChat wire contract', () => {
       finishTurn(chat, { message: { metadata: undefined }, isAbort: true })
 
       expect(chat.usage.value).toBe('hidden')
-    })
-
-    it('stays hidden when udata refuses the very first request', async () => {
-      const chat = useAssistantChat(ref(null), () => null, () => null)
-      await sendQuestion()
-      chat.status.value = 'submitted'
-
-      finishTurn(chat, { message: { metadata: undefined }, isError: true }, 'error', refusal())
-
-      expect(chat.usage.value).toBe('hidden')
-    })
-
-    it('keeps the usage of the previous turn when udata refuses the request', async () => {
-      const chat = await answeredChat()
-      chat.status.value = 'submitted'
-
-      finishTurn(chat, { message: { metadata: undefined }, isError: true }, 'error', refusal())
-
-      expect(chat.usage.value).toEqual(USAGE)
     })
 
     it('hides again when the conversation is renewed', async () => {

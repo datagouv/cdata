@@ -139,9 +139,9 @@ export async function routeAssistantStream(page: Page, stream: string | ((body: 
   }))
 }
 
-/** Refuses the chat request of `page` as udata does, with a `status` and its localized `message`. */
-export async function routeAssistantRefusal(page: Page, status: number, message: string) {
-  await routeAssistantPath(page, ASSISTANT_CHAT_PATH, 'POST, OPTIONS', (route, cors) => route.fulfill({ status, headers: cors, json: { message, status } }))
+/** Refuses the chat request of `page` as udata does: a `status`, a body with its localized `message`, and its `headers` (a 429's `Retry-After`). */
+export async function routeAssistantRefusal(page: Page, status: number, message: string, headers: Record<string, string> = {}) {
+  await routeAssistantPath(page, ASSISTANT_CHAT_PATH, 'POST, OPTIONS', (route, cors) => route.fulfill({ status, headers: { ...cors, ...headers }, json: { message } }))
 }
 
 /** Answers the models list of `page` with `models`. */
