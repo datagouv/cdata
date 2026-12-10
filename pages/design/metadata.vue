@@ -156,7 +156,7 @@
         id="metadonnees-laterales"
         class="[&>div]:bg-white"
         title="Métadonnées latérales"
-        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation, montrée ici à sa largeur réelle (384 px au maximum, à partir de md). Une seule colonne, les lignes absentes disparaissent. Le bouton de demande d'accès vient après les lignes, les bannières tout à la fin. Ces exemples remplissent toutes les métadonnées possibles. Licence, téléchargements, qualité et labels n'existent qu'en accès ouvert, le panneau d'accès et le bouton de demande qu'en accès restreint : le jeu de données a donc deux exemples. Les statistiques sont réelles et disparaissent si l'API de statistiques ne répond pas."
+        description="Colonne affichée à côté de la description sur les fiches de jeu de données, d'API et de réutilisation, montrée ici à sa largeur réelle (384 px au maximum, à partir de md). Une seule colonne, les lignes absentes disparaissent. Le bouton de demande d'accès vient après les lignes, les bannières tout à la fin. Ces exemples remplissent toutes les métadonnées possibles. Licence, téléchargements et qualité n'existent qu'en accès ouvert, le panneau d'accès et le bouton de demande qu'en accès restreint : le jeu de données a donc deux exemples. Les statistiques sont réelles et disparaissent si l'API de statistiques ne répond pas."
       >
         <div class="flex flex-wrap items-start gap-6">
           <article class="w-full min-w-0 max-w-[384px] border border-gray-default bg-white p-6">
@@ -507,13 +507,13 @@ const principles = [
 ]
 
 const sidebarOrder = [
-  { object: 'Jeu de données', order: 'Producteur (ou Diffuseur), Contacts (ou Attributions), Licence (si l\'accès est ouvert), Dernière mise à jour, panneau d\'accès (si l\'accès n\'est pas ouvert), statistiques, qualité et labels (si l\'accès est ouvert), bouton de demande d\'accès (si l\'accès n\'est pas ouvert), puis les bannières : avertissement sur la qualité, portail externe, Point d\'Accès National, ecologie.data.gouv.fr.' },
+  { object: 'Jeu de données', order: 'Producteur (ou Diffuseur), Contacts (ou Attributions), Licence (si l\'accès est ouvert), Dernière mise à jour, panneau d\'accès (si l\'accès n\'est pas ouvert), vues, téléchargements et qualité (si l\'accès est ouvert), labels, bouton de demande d\'accès (si l\'accès n\'est pas ouvert), puis les bannières : avertissement sur la qualité, portail externe, Point d\'Accès National, ecologie.data.gouv.fr.' },
   { object: 'API', order: 'Producteur, Contact, panneau d\'accès, URL de base, Limite d\'appels, Taux de disponibilité, documentations métier, technique et machine, qualité, bouton de demande d\'accès.' },
   { object: 'Réutilisation', order: 'Thématique, Type, Mots-clés (cliquables), Dernière mise à jour, Date de création, statistiques.' },
 ]
 
 const copyVariants: Array<{ variant: CopyButtonVariant, text: string, usage: string }> = [
-  { variant: 'reveal', text: 'demo-dataset', usage: 'Par défaut. Icône seule au repos, libellé révélé au survol et au focus. À côté d\'une valeur dans une liste de métadonnées.' },
+  { variant: 'reveal', text: 'demo-dataset', usage: 'Par défaut. Icône seule au repos, libellé révélé au survol et au focus. À côté de ce qu\'elle copie, hors d\'une liste de métadonnées (lien d\'une ressource, extrait de code) : une valeur d\'une liste passe par TechnicalValue.' },
   { variant: 'label', text: 'demo-dataset', usage: 'Libellé toujours visible. Quand la copie est l\'action principale du bloc (le jeton d\'API qui vient d\'être créé, par exemple).' },
   { variant: 'icon', text: 'demo-dataset', usage: 'Icône seule, libellé en infobulle (tooltip=false si le libellé est déjà visible à côté). Dans les titres, les en-têtes et les barres d\'outils denses.' },
   { variant: 'inline', text: '5c4ae55a634f4117716d5656', usage: 'La valeur elle-même est le bouton, l\'icône apparaît au survol. Pour une valeur technique courte affichée seule, sans lien.' },
@@ -583,7 +583,7 @@ const richDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
     }) as DatasetV2WithFullObject
   : null)
 
-// Open access: everything that only exists in open access (license, statistics, quality, labels)
+// Open access: everything that only exists in open access (license, downloads, quality), labels
 // and every banner (harvested from a CSW-ISO-19139 portal, so the quality warning shows too).
 const openDataset = computed<DatasetV2WithFullObject | null>(() => dataset.value
   ? ({
