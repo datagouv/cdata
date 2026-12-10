@@ -12,8 +12,14 @@ const props = defineProps<{
 
 const { t } = useTranslation()
 
-const start = computed(() => new Date(props.range.start))
-const end = computed(() => props.range.end ? new Date(props.range.end) : null)
+// The range is made of days (`2019-01-01`), which `new Date()` reads as midnight UTC: in a negative
+// time zone, that is still the day before. With a time and no offset, it is read as a local date.
+function parseDay(value: string): Date {
+  return new Date(`${value.slice(0, 10)}T00:00`)
+}
+
+const start = computed(() => parseDay(props.range.start))
+const end = computed(() => props.range.end ? parseDay(props.range.end) : null)
 
 // A metadata value starts with a capital letter: "Depuis 2019", "Mars 2024".
 const display = computed(() => {
