@@ -105,8 +105,6 @@
               {{ $t('DOI du jeu de données :') }}
               <a
                 :href="`https://doi.org/${getDatasetDoi(dataset)}`"
-                target="_blank"
-                rel="noopener noreferrer"
                 class="link"
               >
                 {{ getDatasetDoi(dataset) }}

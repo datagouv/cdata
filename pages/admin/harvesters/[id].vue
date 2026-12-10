@@ -75,7 +75,6 @@
           <template #button>
             <BrandedButton
               :href="config.public.harvesterRequestValidationUrl"
-              new-tab
             >
               {{ $t("Demander la validation") }}
             </BrandedButton>
