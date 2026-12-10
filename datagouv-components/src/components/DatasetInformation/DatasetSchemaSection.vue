@@ -9,7 +9,7 @@
         :label="t('Schéma de données')"
       >
         <template #toggletip>
-          <section class="flex flex-col gap-3 text-sm/[22px] normal-case font-normal text-gray-title">
+          <section class="flex flex-col gap-3 text-sm/[22px] text-gray-title">
             <p class="m-0 font-semibold">
               {{ t('Schéma de données') }}
             </p>
