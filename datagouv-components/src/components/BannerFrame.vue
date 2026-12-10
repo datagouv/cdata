@@ -12,14 +12,12 @@
         class="flex items-start gap-3 min-w-0 @max-[420px]/banner:gap-2"
         :class="shapeClasses.body"
       >
-        <!-- Centred on the first line of text, then aligned optically: the line box centre
-             sits above the visual centre of mostly lowercase text, so round icons go down by
-             0.09em. The warning triangle, whose weight is at the bottom, already looks centred. -->
+        <!-- Centred on the first line of text, then aligned optically (see `ICON_OFFSETS`) -->
         <component
           :is="resolvedIcon"
           v-if="resolvedIcon"
           class="size-4 flex-none mt-[calc((1lh-1rem)/2)]"
-          :class="{ 'translate-y-[0.09em]': type !== 'warning' }"
+          :class="iconOffset"
           aria-hidden="true"
           focusable="false"
         />
@@ -90,6 +88,16 @@ const ICONS: Record<BannerTone, Component> = {
   pink: RiLockLine,
 }
 const resolvedIcon = computed(() => props.icon === undefined ? ICONS[props.type] : props.icon)
+
+// The line box centre sits above the visual centre of mostly lowercase text, so an icon goes
+// down by 0.09em to look centred on the first line. An icon whose weight is elsewhere gets its
+// own offset here, whatever the tone it shows on: the warning triangle, heavy at the bottom,
+// already looks centred.
+const DEFAULT_ICON_OFFSET = 'translate-y-[0.09em]'
+const ICON_OFFSETS = new Map<Component, string>([
+  [RiAlertLine, ''],
+])
+const iconOffset = computed(() => resolvedIcon.value ? ICON_OFFSETS.get(resolvedIcon.value) ?? DEFAULT_ICON_OFFSET : '')
 
 // The colours of the `Badge` tones: the tone colour for the text, its light colour for the
 // surface, and the tone colour at 20 % for the border. Neutral, the most frequent, and pink sit
