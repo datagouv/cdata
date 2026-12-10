@@ -192,3 +192,12 @@ test.describe('with visualizations', () => {
     await expect(typeFilter).toBeVisible()
   })
 })
+
+test('the publish menu and the admin menu lead to the visualization URLs', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Publier sur data.gouv.fr' }).click()
+  await expect(page.getByRole('link', { name: 'Une visualisation' })).toHaveAttribute('href', '/admin/beta/visualization')
+
+  await page.goto('/admin/site/topics')
+  await expect(page.getByRole('link', { name: 'Visualisations', exact: true })).toHaveAttribute('href', '/admin/site/visualizations')
+})
