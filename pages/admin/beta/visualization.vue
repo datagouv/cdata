@@ -11,7 +11,10 @@
         {{ $t('Formulaire de publication') }}
       </BreadcrumbItem>
     </Breadcrumb>
-    <VisualizationEditor v-model="drafts" />
+    <VisualizationEditor
+      v-model="drafts"
+      @created="showEditUrl"
+    />
   </div>
 </template>
 
@@ -24,4 +27,9 @@ const me = useMe()
 const { t } = useTranslation()
 
 const drafts = ref(newDrafts({ organization: null, owner: me.value.id }, t))
+
+// Not the router: the edit page would remount the editor, losing the assistant conversation. A reload then edits the saved visualization.
+function showEditUrl(id: string) {
+  window.history.replaceState(window.history.state, '', `/admin/beta/visualizations/${id}`)
+}
 </script>
