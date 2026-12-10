@@ -53,6 +53,7 @@
           <AppLink
             v-if="schema.url || schema.name"
             :to="schema.url || getSchemaDocumentation(schema.name!)"
+            :rel="schema.url ? 'ugc nofollow noopener' : undefined"
             class="metadata-link"
           >
             {{ t('Lire la documentation du schéma') }}
