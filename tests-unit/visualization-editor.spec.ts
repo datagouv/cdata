@@ -492,6 +492,31 @@ describe('VisualizationEditor', () => {
     expect(button.attributes('aria-describedby')).toBe(wrapper.getComponent({ name: 'VisualizationSourceBand' }).props('statusId'))
   })
 
+  it.each([
+    ['pending', () => Promise.resolve()],
+    ['failed', () => {
+      profileRequests.r3!.reject(new Error('500'))
+      return flushPromises()
+    }],
+  ])('cannot publish while the profile of the newly chosen resource is %s, and points to the source status', async (_status, settleR3) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const opened = chart([{ resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    await answerProfile('r1', COLUMNS)
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBeUndefined()
+
+    wrapper.getComponent({ name: 'VisualizationSourceBand' }).vm.$emit('update:resourceId', 'r3')
+    await flushPromises()
+    await settleR3()
+
+    const button = publishButton(wrapper)
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('aria-describedby')).toBe(wrapper.getComponent({ name: 'VisualizationSourceBand' }).props('statusId'))
+    await publish(wrapper)
+    expect(api).not.toHaveBeenCalled()
+  })
+
   it('cannot publish a chart whose series differ in type, and points to the banner', async () => {
     const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', type: 'line' }])
     const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)

@@ -74,7 +74,7 @@ import type { IndicatorDraftForm } from '~/utils/visualizationDrafts'
 const form = defineModel<IndicatorDraftForm>({ required: true })
 
 const props = defineProps<{
-  // null while the profile is pending or failed: unknown columns keep the stored column, still shown and saved.
+  // null while the profile is pending or failed: unknown columns keep the stored column, still shown.
   columns: Array<ColumnDefinition> | null
   columnError?: string
 }>()

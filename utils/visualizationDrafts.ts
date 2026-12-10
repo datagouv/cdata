@@ -204,7 +204,7 @@ function fitChartToColumns(drafts: VisualizationDrafts, columns: Array<ColumnDef
 }
 
 export function fitDraftToColumns(drafts: VisualizationDrafts, columns: Array<ColumnDefinition> | null) {
-  // Unknown columns (failed profile) keep the draft as it is: saving it must not lose them.
+  // Unknown columns (failed profile) drop nothing: a retry may still bring them.
   if (!columns) return
   if (drafts.class === 'Chart') {
     fitChartToColumns(drafts, columns)

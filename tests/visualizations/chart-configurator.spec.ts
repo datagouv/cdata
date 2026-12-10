@@ -1188,24 +1188,19 @@ test.describe('when a resource profile cannot be read', () => {
     await expect(status).toHaveText(/colonnes disponibles/)
   })
 
-  test('opening a chart keeps its columns', async ({ page }) => {
+  test('opening a chart keeps its columns, and cannot publish it until they arrive', async ({ page }) => {
     await page.route('**/assistant/chat/**', route => route.abort())
     const chart = await createChart(page.request, { title: 'Profil en panne', xColumn: 'region' })
     try {
       await mockTabular(page)
       await page.route('**/api/resources/*/profile/', route => route.fulfill({ status: 500, body: 'down' }))
-      let saved: { content: { x_axis: { column_x: string }, series: Array<{ column_y: string }> } } | null = null
-      await page.route(url => url.pathname === `/api/1/visualizations/${chart.id}/`, async (route) => {
-        if (route.request().method() !== 'PATCH') return route.fallback()
-        saved = route.request().postDataJSON()
-        await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
-      })
       await page.goto(`/admin/beta/visualizations/${chart.id}`)
-      await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
-      await page.getByRole('button', { name: 'Publier les modifications' }).click()
-      await expect.poll(() => saved).not.toBeNull()
-      expect(saved!.content.x_axis.column_x).toBe('region')
-      expect(saved!.content.series[0]!.column_y).toBe('valeur')
+      const status = page.getByTestId('source-status')
+      await expect(status).toHaveText('Colonnes indisponibles')
+      await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveValue('region')
+      const publish = page.getByRole('button', { name: 'Publier les modifications' })
+      await expect(publish).toHaveAttribute('aria-disabled', 'true')
+      await expect(publish).toHaveAttribute('aria-describedby', (await status.getAttribute('id'))!)
     }
     finally {
       await deleteVisualization(page.request, chart.id)
