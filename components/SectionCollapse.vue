@@ -22,7 +22,7 @@
       </div>
     </div>
     <DisclosurePanel
-      class="pt-6"
+      class="pt-6 pb-5"
     >
       <slot />
     </DisclosurePanel>
