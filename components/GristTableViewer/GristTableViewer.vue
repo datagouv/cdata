@@ -8,12 +8,12 @@
     </div>
 
     <SimpleBanner
-      v-else-if="error"
+      v-else-if="failed"
       type="danger"
       role="alert"
       class="mb-4"
     >
-      {{ error }}
+      {{ $t('Les données n\'ont pas pu être chargées.') }}
     </SimpleBanner>
 
     <template v-else-if="records.length > 0 && columns">
@@ -133,7 +133,7 @@
       type="neutral"
       class="mb-4"
     >
-      {{ $t('Aucune donnée disponible') }}
+      {{ $t('Aucune donnée disponible.') }}
     </SimpleBanner>
   </div>
 </template>
@@ -180,8 +180,8 @@ type Props = {
   sortFn?: ((a: T, b: T) => number) | undefined
   // External loading state — used when records are provided via `data`.
   loading?: boolean
-  // External error message — used when records are provided via `data`.
-  error?: string | null
+  // External failure — used when records are provided via `data`.
+  failed?: boolean
   // Minimum width of the table — when set, the table scrolls horizontally
   // below this width. Useful for tables with many columns.
   tableMinWidth?: string
@@ -193,16 +193,14 @@ defineSlots<{
   row?: (props: { record: T }) => unknown
 }>()
 
-const { t } = useTranslation()
-
 const internalRecords = ref<Array<GristRecord>>([])
 // Start in the loading state when we fetch ourselves (url mode); in data mode the
 // parent owns the loading state via the `loading` prop, so we stay out of the way.
 const internalLoading = ref(!props.data)
-const internalError = ref<string | null>(null)
+const internalFailed = ref(false)
 
 const isLoading = computed(() => props.loading || internalLoading.value)
-const error = computed(() => props.error ?? internalError.value)
+const failed = computed(() => props.failed || internalFailed.value)
 
 // In url mode no `data` is passed, so T stays GristRecord and the cast is a no-op.
 const records = computed<Array<T>>(() => props.data ?? (internalRecords.value as Array<T>))
@@ -300,35 +298,29 @@ function getFieldValue(record: GristRecord, column: string): string {
   return formatNumber(value as number | string)
 }
 
-async function fetchData() {
-  if (!props.url) {
-    internalError.value = t('URL non définie')
-    internalLoading.value = false
-    return
-  }
-
+async function fetchData(url: string) {
   internalLoading.value = true
-  internalError.value = null
+  internalFailed.value = false
 
   try {
-    const response = await fetch(props.url)
+    const response = await fetch(url)
 
     if (!response.ok) {
-      throw new Error(`${t('Erreur HTTP')}: ${response.status} ${response.statusText}`)
+      throw new Error(`Grist answered HTTP ${response.status} ${response.statusText} for ${url}`)
     }
 
     const result: GristResponse = await response.json()
 
     if (!result.records) {
-      throw new Error(t('Format de réponse invalide: propriété "records" manquante'))
+      throw new Error(`Grist answered without "records" for ${url}`)
     }
 
     internalRecords.value = result.records
   }
   catch (err) {
     // The banner says what happened in a sentence; the cause stays in the console
-    console.error('Erreur lors de la récupération des données Grist:', err)
-    internalError.value = t('Les données n\'ont pas pu être chargées.')
+    console.error('Could not load the Grist records:', err)
+    internalFailed.value = true
   }
   finally {
     internalLoading.value = false
@@ -337,13 +329,13 @@ async function fetchData() {
 
 watch(() => props.url, () => {
   if (props.url && !props.data) {
-    fetchData()
+    fetchData(props.url)
   }
 })
 
 onMounted(() => {
   if (props.url && !props.data) {
-    fetchData()
+    fetchData(props.url)
   }
 })
 </script>
