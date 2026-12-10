@@ -1,6 +1,6 @@
 <template>
   <div class="flex w-full min-w-0 flex-col gap-4">
-    <dl class="m-0 space-y-4 p-0">
+    <DescriptionList single-column>
       <div>
         <DescriptionListTerm>
           <template v-if="hasContactPointsWithSpecificRole">
@@ -89,7 +89,7 @@
         v-if="dataset.access_type !== 'open'"
         :object="dataset"
       />
-    </dl>
+    </DescriptionList>
 
     <div
       v-if="!metricsError"
@@ -139,9 +139,9 @@
       }}
     </SimpleBanner>
 
-    <dl
+    <DescriptionList
       v-if="badges.length > 0"
-      class="m-0 p-0"
+      single-column
     >
       <div>
         <DescriptionListTerm>
@@ -197,7 +197,7 @@
           />
         </DescriptionListDetails>
       </div>
-    </dl>
+    </DescriptionList>
 
     <AccessRequestButton
       v-if="dataset.access_type !== 'open'"
@@ -258,7 +258,7 @@
 </template>
 
 <script setup lang="ts">
-import { DatasetQuality, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, LabelTag, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, LabelTag, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import ContactPoint from '~/components/ContactPoint.vue'

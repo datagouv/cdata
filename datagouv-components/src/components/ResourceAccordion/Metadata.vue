@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Resource } from '../../types/resources'
+import DescriptionList from '../DescriptionList.vue'
 import DescriptionListDetails from '../DescriptionListDetails.vue'
 import DescriptionListTerm from '../DescriptionListTerm.vue'
 import FormattedDate from '../FormattedDate.vue'
@@ -24,7 +25,10 @@ const { t } = useTranslation()
 <template>
   <div class="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-4 sm:grid-cols-2">
     <!-- One column per list: the two lists make the two columns of the grid. -->
-    <dl class="m-0 grid min-w-0 grid-cols-1 gap-y-4 p-0">
+    <DescriptionList
+      single-column
+      class="min-w-0"
+    >
       <div class="min-w-0">
         <DescriptionListTerm>{{ t('Identifiant') }}</DescriptionListTerm>
         <DescriptionListDetails>
@@ -85,9 +89,11 @@ const { t } = useTranslation()
           <MetadataEmptyValue v-else />
         </DescriptionListDetails>
       </div>
-    </dl>
-    <!-- One column per list: the two lists make the two columns of the grid. -->
-    <dl class="m-0 grid min-w-0 grid-cols-1 gap-y-4 p-0">
+    </DescriptionList>
+    <DescriptionList
+      single-column
+      class="min-w-0"
+    >
       <div class="min-w-0">
         <DescriptionListTerm>{{ t('Date de création') }}</DescriptionListTerm>
         <DescriptionListDetails>
@@ -128,7 +134,7 @@ const { t } = useTranslation()
           <MetadataEmptyValue v-else />
         </DescriptionListDetails>
       </div>
-    </dl>
+    </DescriptionList>
     <MetadataExtras
       class="mt-4 border-y border-gray-default py-4 sm:col-span-2"
       :button-text="t('Voir les extras')"

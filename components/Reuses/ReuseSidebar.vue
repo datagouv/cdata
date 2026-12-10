@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <dl class="m-0 space-y-4 p-0">
+    <DescriptionList single-column>
       <div v-if="topic">
         <DescriptionListTerm>{{ $t('Thématique') }}</DescriptionListTerm>
         <DescriptionListDetails>
@@ -37,7 +37,7 @@
           <FormattedDate :date="reuse.created_at" />
         </DescriptionListDetails>
       </div>
-    </dl>
+    </DescriptionList>
     <div v-if="!metricsError">
       <!-- ClientOnly: the loading skeletons of StatBox get their ids from
            `Math.random()`, which differ between the server and the client render. -->
@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { DescriptionListDetails, DescriptionListTerm, FormattedDate, getTopic, getType, StatBox, Tag, useMetrics, type Reuse, type ReuseTopic, type ReuseType } from '@datagouv/components-next'
+import { DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, getTopic, getType, StatBox, Tag, useMetrics, type Reuse, type ReuseTopic, type ReuseType } from '@datagouv/components-next'
 
 // Side metadata of a reuse page. Also shown on /design/metadata: the design page and
 // the reuse pages render this same component, so they cannot drift apart.

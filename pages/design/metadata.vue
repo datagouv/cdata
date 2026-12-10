@@ -95,12 +95,12 @@
             <p class="text-xs text-gray-medium mb-3">
               Métadonnées latérales
             </p>
-            <dl class="m-0 grid grid-cols-1 gap-y-4 p-0">
+            <DescriptionList single-column>
               <div>
                 <DescriptionListTerm>Fréquence de mise à jour</DescriptionListTerm>
                 <DescriptionListDetails>Annuelle</DescriptionListDetails>
               </div>
-            </dl>
+            </DescriptionList>
           </div>
         </div>
       </DocSection>
@@ -415,7 +415,7 @@
         id="description-list"
         class="[&>div]:bg-white"
         title="Liste de description"
-        description="DescriptionList pose la grille : une colonne sur mobile, deux à partir de sm, 16 px entre les lignes et 24 px entre les colonnes. Chaque paire terme / valeur est dans un div. Pour une colonne unique (vues latérales, panneaux étroits), utiliser un dl simple sur une colonne avec 16 px entre les lignes, comme les vues latérales : la classe !grid-cols-1 ne suffit pas, la variante sm:grid-cols-2 de DescriptionList l'emporte."
+        description="DescriptionList pose la grille : une colonne sur mobile, deux à partir de sm, 16 px entre les lignes et 24 px entre les colonnes. Chaque paire terme / valeur est dans un div. Pour une colonne unique (vues latérales, panneaux étroits), l'option single-column."
       >
         <DescriptionList>
           <div>

@@ -2,7 +2,7 @@
   <aside
     class="flex w-full min-w-0 flex-col gap-6 pl-0"
   >
-    <dl class="m-0 space-y-4 p-0">
+    <DescriptionList single-column>
       <div>
         <DescriptionListTerm>
           {{ $t('Producteur') }}
@@ -130,7 +130,7 @@
           </button>
         </DescriptionListDetails>
       </div>
-    </dl>
+    </DescriptionList>
 
     <DataserviceQuality
       v-if="dataservice.quality"
@@ -142,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import { DataserviceQuality, DescriptionListDetails, DescriptionListTerm, TechnicalValue, type Dataservice } from '@datagouv/components-next'
+import { DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, TechnicalValue, type Dataservice } from '@datagouv/components-next'
 import { RiArrowDownSLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
