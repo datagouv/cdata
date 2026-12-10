@@ -218,7 +218,7 @@
 import { ASSOCIATION, COMPANY, LOCAL_AUTHORITY, PUBLIC_SERVICE, BrandedButton, findOrganizationType, SimpleBanner, OrganizationNameWithCertificate } from '@datagouv/components-next'
 import type { Badge, NewOrganization, Organization, OrganizationTypes } from '@datagouv/components-next'
 import { asyncComputed } from '@vueuse/core'
-import { computed, ref, watchEffect } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import FieldsetElement from '~/components/Form/FieldsetElement.vue'
 import FormFieldset from '~/components/Form/FormFieldset.vue'
 import HelpAccordion from '~/components/Form/HelpAccordion.vue'
@@ -266,7 +266,6 @@ const imagePreview = computed(() => file.value ? URL.createObjectURL(file.value)
 
 const checkOrga = ref({
   name: '',
-  siren: '',
   type: 'other' as OrganizationTypes,
   exists: null as boolean | null,
 })
@@ -337,40 +336,43 @@ function getOrganizationType(complements: SearchAdditionalData): OrganizationTyp
   return COMPANY
 }
 
-watchEffect(async () => {
-  const siret = form.value.business_number_id?.replace(/\s/g, '')
-  if (config.public.searchSirenUrl && siret?.length === 14) {
-    const { data } = await useFetch<{
-      total_results: number
-      results: Array<{
-        nom_complet: string
-        siren: string
-        complements: SearchAdditionalData
-      }>
-    }>(config.public.searchSirenUrl, {
-      params: {
-        q: siret,
-        mtm_campaign: 'datagouv/cdata',
-      },
-    })
+type SirenSearch = {
+  results: Array<{
+    nom_complet: string
+    complements: SearchAdditionalData
+  }>
+}
 
-    // No answer says nothing about the SIRET: no banner rather than a false « unknown »
-    if (!data.value) {
-      checkOrga.value.exists = null
-    }
-    else if (data.value.total_results === 0) {
-      checkOrga.value.exists = false
-      checkOrga.value.type = 'other'
-    }
-    else {
-      checkOrga.value.name = data.value.results[0].nom_complet
-      checkOrga.value.siren = data.value.results[0].siren
-      checkOrga.value.type = getOrganizationType(data.value.results[0].complements)
-      checkOrga.value.exists = true
-    }
-  }
-  else {
+// One check per SIRET typed, and only the answer for the SIRET still in the field is shown.
+// `$fetch` in a `watch` rather than `useFetch` in an effect: the latter re-runs the effect when
+// the request fails, asking the annuaire again in a loop. Client side only, like the banner.
+onMounted(() => {
+  watch(() => cleanSiret(form.value.business_number_id), async (siret, _, onCleanup) => {
+    let outdated = false
+    onCleanup(() => outdated = true)
     checkOrga.value.exists = null
-  }
+    if (!config.public.searchSirenUrl || siret?.length !== 14) return
+
+    let data: SirenSearch
+    try {
+      data = await $fetch<SirenSearch>(config.public.searchSirenUrl, {
+        params: { q: siret, mtm_campaign: 'datagouv/cdata' },
+      })
+    }
+    catch {
+      // No answer says nothing about the SIRET: no banner rather than a false « unknown »
+      return
+    }
+    if (outdated) return
+
+    const [first] = data.results
+    if (!first) {
+      checkOrga.value.exists = false
+      return
+    }
+    checkOrga.value.name = first.nom_complet
+    checkOrga.value.type = getOrganizationType(first.complements)
+    checkOrga.value.exists = true
+  }, { immediate: true })
 })
 </script>
