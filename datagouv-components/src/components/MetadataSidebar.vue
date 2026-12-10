@@ -4,8 +4,14 @@
        a dataset page has a second complementary landmark: the resource explorer. -->
   <aside
     class="flex w-full min-w-0 flex-col gap-4"
-    :aria-label="$t('Métadonnées')"
+    :aria-label="t('Métadonnées')"
   >
     <slot />
   </aside>
 </template>
+
+<script setup lang="ts">
+import { useTranslation } from '../composables/useTranslation'
+
+const { t } = useTranslation()
+</script>
