@@ -90,7 +90,7 @@ const { getReuseMetrics } = useMetrics()
 // The box disappears on `error` rather than loading forever.
 const { data: reuseMetrics, error: metricsError } = useAsyncData(
   () => `reuse-metrics-${props.reuse.id}`,
-  () => props.reuse.id ? getReuseMetrics(props.reuse.id) : Promise.resolve(null),
+  () => getReuseMetrics(props.reuse.id),
   { lazy: true, server: false },
 )
 </script>

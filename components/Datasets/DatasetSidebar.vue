@@ -322,7 +322,7 @@ const { getDatasetMetrics } = useMetrics()
 const { data: datasetMetrics, error: metricsError } = useAsyncData(
   // One entry per dataset: /design/metadata shows several sidebars.
   () => `dataset-metrics-${props.dataset.id}`,
-  () => props.dataset.id ? getDatasetMetrics(props.dataset.id) : Promise.resolve(null),
+  () => getDatasetMetrics(props.dataset.id),
   { lazy: true, server: false },
 )
 </script>
