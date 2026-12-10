@@ -168,7 +168,7 @@
               data-testid="chart-mixed-series"
             >
               <p>
-                {{ $t('Les séries n\'ont pas toutes le même type ou le même filtre. Publier depuis ce formulaire leur donnerait à toutes le même.') }}
+                {{ $t('Les séries n\'ont pas toutes le même type ou le même filtre : ce formulaire ne peut pas les publier sans leur donner à toutes le même.') }}
               </p>
             </SimpleBanner>
             <BannerAction
