@@ -47,10 +47,10 @@ test('edits an indicator and keeps its settings', async ({ page, request }) => {
 })
 
 test('asks for a column before publishing a sum', async ({ page, request }) => {
-  const indicator = await createIndicator(request, { title: `Indicateur sans colonne ${Date.now()}`, aggregate: 'count', column: 'nom_region' })
+  const indicator = await createIndicator(request, { title: `Indicateur sans colonne ${Date.now()}`, aggregate: 'count', column: null })
   try {
     await mockTabular(page)
-    await mockIndicatorData(page, { nom_region__count: 18 })
+    await mockIndicatorData(page, { __id: 1 }, 18)
     let patched = false
     await page.route(url => url.pathname === `/api/1/visualizations/${indicator.id}/`, async (route) => {
       if (route.request().method() === 'PATCH') patched = true
@@ -173,6 +173,7 @@ test('counts the rows of the filtered resource', async ({ page }) => {
   await page.getByTestId('visualization-type').getByText('Indicateur', { exact: true }).click()
 
   await page.getByLabel('Calcul').selectOption({ label: 'Compter les lignes' })
+  await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveCount(0)
   const filters = page.locator('fieldset', { hasText: 'Filtres' })
   await page.getByRole('button', { name: 'Ajouter une règle' }).click()
   await filters.getByRole('button').first().click()
@@ -201,7 +202,8 @@ test('keeps the chart source when switching type back and forth', async ({ page 
   await typeChooser.getByText('Indicateur', { exact: true }).click()
   await expect(page.getByLabel('Choix de la ressource')).toHaveCount(1)
   await expect(page.getByLabel('Choix de la ressource')).toHaveValue(RESOURCE_ID)
-  await expect(page.getByPlaceholder('Rechercher une colonne...')).toBeVisible()
+  await expect(page.getByLabel('Calcul')).toHaveValue('count')
+  await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveCount(0)
   await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveCount(0)
   await expect(page.getByTestId('indicator-value')).toHaveText('7')
 

@@ -42,10 +42,10 @@ describe('fetchIndicatorValue', () => {
     expect(url).toBe('https://tabular.example.com/api/resources/r/data/?page=1&page_size=1&region__exact=Bretagne')
   })
 
-  it('counts the values of a column', async () => {
-    ofetchMock.mockResolvedValue(response([{ code__count: 7 }]))
-    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: 'code', aggregate: 'count', filters: null })).toBe(7)
-    expect(String(ofetchMock.mock.calls[0]![0])).toMatch(/&code__count$/)
+  it('counts the rows of a count stored with a column, without aggregation', async () => {
+    ofetchMock.mockResolvedValue(response([{ __id: 1 }], { total: 42 }))
+    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: 'code', aggregate: 'count', filters: null })).toBe(42)
+    expect(String(ofetchMock.mock.calls[0]![0])).toBe('https://tabular.example.com/api/resources/r/data/?page=1&page_size=1')
   })
 
   it('reads a numeric string', async () => {
@@ -212,6 +212,11 @@ describe('indicatorDraftToForm', () => {
     const form = indicatorDraftToForm({ title: 'T', description: 'D', content })
     expect(form).toEqual({ title: 'T', description: 'D', resource_id: 'r', column: 'x', aggregate: 'sum', filters: bretagne, unit: '', unit_position: 'suffix' })
     expect(form.filters).not.toBe(bretagne)
+  })
+
+  it('drops the column of a count, which counts the rows', () => {
+    const content = { class: 'Indicator', resource_id: 'r', column: 'x', aggregate: 'count', filters: null, unit: null, unit_position: null } as IndicatorContent
+    expect(indicatorDraftToForm({ title: 'T', description: 'D', content }).column).toBeNull()
   })
 })
 

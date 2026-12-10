@@ -539,18 +539,14 @@ describe('VisualizationEditor', () => {
   })
 
   it('saves an opened indicator unchanged when its column is missing from its profile', async () => {
-    for (const content of [{ aggregate: 'count', column: 'colonne_disparue' }, { aggregate: 'sum', column: 'colonne_disparue' }] as const) {
-      api.mockClear()
-      const opened = indicator(content)
-      const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
-      await answerProfile('r1', COLUMNS)
+    const opened = indicator({ aggregate: 'sum', column: 'colonne_disparue' })
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
 
-      await publish(wrapper)
+    await publish(wrapper)
 
-      expect(api).toHaveBeenCalledWith('/api/1/visualizations/i1/', expect.objectContaining({ method: 'PATCH' }))
-      expect(JSON.parse(api.mock.calls[0]![1].body).content).toEqual(opened.content)
-      wrapper.unmount()
-    }
+    expect(api).toHaveBeenCalledWith('/api/1/visualizations/i1/', expect.objectContaining({ method: 'PATCH' }))
+    expect(JSON.parse(api.mock.calls[0]![1].body).content).toEqual(opened.content)
   })
 
   it('warns that an update_chart result was not applied while the page shows an indicator', async () => {
