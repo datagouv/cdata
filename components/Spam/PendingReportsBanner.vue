@@ -10,7 +10,7 @@
          other reports, the DOI lock and the other actions -->
     <p>
       <template v-if="report.message">
-        {{ report.message }}
+        {{ report.message }}{{ ' ' }}
       </template>
       <TranslationT
         keypath="Signalé {date} par {author}"

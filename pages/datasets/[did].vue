@@ -113,10 +113,10 @@
             :title="$t('Ces données ne sont accessibles que sur habilitation')"
           >
             <template v-if="dataset.access_type_reason">
-              {{ dataset.access_type_reason }}
+              {{ dataset.access_type_reason }}{{ ' ' }}
             </template>
             <template v-else-if="category">
-              {{ category.label }}&nbsp;: {{ category.definition }}
+              {{ category.label }}&nbsp;: {{ category.definition }}{{ ' ' }}
             </template>
             <AppLink
               v-if="config.public.datasetRestrictedGuideUrl"
