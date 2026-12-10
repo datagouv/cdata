@@ -363,7 +363,8 @@ onMounted(() => {
       // No answer says nothing about the SIRET: no banner rather than a false « unknown »
       return
     }
-    if (outdated) return
+    // An answer without results (a proxy error page served with a 200) says nothing either
+    if (outdated || !Array.isArray(data?.results)) return
 
     const [first] = data.results
     if (!first) {

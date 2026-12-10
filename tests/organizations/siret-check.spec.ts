@@ -43,6 +43,24 @@ test('a SIRET unknown to the annuaire says so', async ({ page }) => {
   await expect(page.getByText('Aucune organisation ne correspond à ce SIRET sur annuaire-entreprises.data.gouv.fr.')).toBeVisible()
 })
 
+test('an answer of the annuaire without results says nothing about the SIRET', async ({ page }) => {
+  let answered = false
+  await page.route(ANNUAIRE, async (route) => {
+    // A proxy in front of the annuaire serving its error page with a 200
+    await route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Service indisponible</body></html>' })
+    answered = true
+  })
+  await gotoHydrated(page, '/admin/organizations/new?step=2')
+
+  await typeSiret(page, SIRET)
+  await expect.poll(() => answered).toBe(true)
+
+  // Nothing on the page tells when the answer reached the component; an error thrown while
+  // reading it would fail the test through the console
+  await page.waitForTimeout(500)
+  await expect(page.getByText('Aucune organisation ne correspond à ce SIRET')).toHaveCount(0)
+})
+
 test('the answer for a SIRET replaced in the meantime is not shown', async ({ page }) => {
   let releaseFirst: () => void = () => {}
   const firstReleased = new Promise<void>(resolve => releaseFirst = resolve)
