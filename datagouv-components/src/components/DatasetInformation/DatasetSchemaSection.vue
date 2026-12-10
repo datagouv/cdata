@@ -4,33 +4,35 @@
     :title="t('Schéma de données')"
   >
     <template #title>
-      <span class="inline-flex items-center gap-1.5">
-        <Toggletip
-          :styled-button="false"
-          button-class="inline-flex rounded-sm text-gray-secondary hover:text-new-primary focus-visible:text-new-primary focus-visible:outline-2 focus-visible:outline-new-focus"
-        >
-          <RiInformationLine
-            class="size-4"
-            aria-hidden="true"
-          />
-          <span class="sr-only">{{ t(`Qu'est-ce qu'un schéma de données ?`) }}</span>
-          <template #toggletip>
-            <p class="m-0 text-sm/5 normal-case font-normal">
+      <HelpToggletip
+        class="flex"
+        :label="t('Schéma de données')"
+      >
+        <template #toggletip>
+          <section class="flex flex-col gap-3 text-sm/[22px] normal-case font-normal text-gray-title">
+            <p class="m-0 font-semibold">
+              {{ t('Schéma de données') }}
+            </p>
+            <p class="m-0">
               {{ t(`Les schémas de données permettent de décrire des modèles de données.`) }}
               <template v-if="config.schemasSiteUrl && config.schemasSiteName">
                 {{ t(`Découvrez comment les schémas améliorent la qualité des données et quels sont les cas d'usages possibles sur {site}.`, { site: config.schemasSiteName }) }}
-                <AppLink
-                  :to="config.schemasSiteUrl"
-                  class="metadata-link"
-                >
-                  {{ t('En savoir plus sur {site}', { site: config.schemasSiteName }) }}
-                </AppLink>
               </template>
             </p>
-          </template>
-        </Toggletip>
-        {{ t('Schéma de données') }}
-      </span>
+            <p
+              v-if="config.schemasSiteUrl && config.schemasSiteName"
+              class="m-0 font-medium"
+            >
+              <AppLink
+                :to="config.schemasSiteUrl"
+                class="metadata-link"
+              >
+                {{ t('En savoir plus sur {site}', { site: config.schemasSiteName }) }}
+              </AppLink>
+            </p>
+          </section>
+        </template>
+      </HelpToggletip>
     </template>
     <div class="grid gap-4 sm:grid-cols-2">
       <div
@@ -76,8 +78,7 @@ import { useGetSchemaDocumentation } from '../../functions/schemas'
 import type { Dataset, DatasetV2, DatasetV2WithFullObject } from '../../types/datasets'
 import type { Schema } from '../../types/schemas'
 import AppLink from '../AppLink.vue'
-import Toggletip from '../Toggletip.vue'
-import { RiInformationLine } from '@remixicon/vue'
+import HelpToggletip from '../HelpToggletip.vue'
 import MetadataSection from './MetadataSection.vue'
 
 const props = defineProps<{

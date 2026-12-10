@@ -144,23 +144,12 @@
       class="m-0 p-0"
     >
       <div>
-        <!-- Same trigger and content as the quality toggletip: the icon and the term in one button,
-           a title, the text and a link in the panel. -->
         <DescriptionListTerm>
-          <Toggletip
+          <HelpToggletip
             class="flex"
-            :styled-button="false"
-            button-class="-m-1.5 inline-flex items-center gap-1 rounded-sm border-transparent p-1.5 text-left -outline-offset-2 transition-colors hover:bg-gray-some"
-            :button-props="{
-              'title': $t('Label'),
-              'data-testid': 'label-toggletip-button',
-            }"
+            :label="$t('Label')"
+            :button-props="{ 'data-testid': 'label-toggletip-button' }"
           >
-            <RiInformationLine
-              class="size-4 shrink-0 text-gray-secondary"
-              aria-hidden="true"
-            />
-            <span class="text-sm/5 font-normal text-gray-secondary">{{ $t("Label") }}</span>
             <template #toggletip>
               <section
                 class="flex flex-col gap-3"
@@ -194,7 +183,7 @@
                 </p>
               </section>
             </template>
-          </Toggletip>
+          </HelpToggletip>
         </DescriptionListTerm>
         <DescriptionListDetails
           class="flex flex-wrap gap-1"
@@ -269,8 +258,7 @@
 </template>
 
 <script setup lang="ts">
-import { DatasetQuality, DescriptionListDetails, DescriptionListTerm, FormattedDate, LabelTag, SimpleBanner, StatBox, Toggletip, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
-import { RiInformationLine } from '@remixicon/vue'
+import { DatasetQuality, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, LabelTag, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import ContactPoint from '~/components/ContactPoint.vue'

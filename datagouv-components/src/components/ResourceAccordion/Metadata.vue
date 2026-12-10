@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RiInformationLine } from '@remixicon/vue'
 import type { Resource } from '../../types/resources'
 import DescriptionListDetails from '../DescriptionListDetails.vue'
 import DescriptionListTerm from '../DescriptionListTerm.vue'
@@ -9,7 +8,7 @@ import { filesize } from '../../functions/helpers'
 import MetadataExtras from '../MetadataExtras.vue'
 import TechnicalValue from '../TechnicalValue.vue'
 import MetadataEmptyValue from '../MetadataEmptyValue.vue'
-import Toggletip from '../Toggletip.vue'
+import HelpToggletip from '../HelpToggletip.vue'
 import { getResourceLabel, getResourceFilesize } from '../../functions/resources'
 import { useTranslation } from '../../composables/useTranslation'
 
@@ -47,23 +46,22 @@ const { t } = useTranslation()
         </DescriptionListDetails>
       </div>
       <div class="min-w-0">
-        <DescriptionListTerm class="flex items-center gap-1">
-          <span>{{ t('URL stable') }}</span>
-          <Toggletip
-            :styled-button="false"
-            button-class="border-transparent -outline-offset-2 inline-flex items-center justify-center rounded-sm p-1 text-gray-secondary hover:bg-gray-some transition-colors"
+        <DescriptionListTerm>
+          <HelpToggletip
+            class="flex"
+            :label="t('URL stable')"
           >
-            <RiInformationLine
-              class="size-4"
-              aria-hidden="true"
-            />
-            <span class="sr-only">{{ t(`Qu'est-ce qu'une URL stable ?`) }}</span>
             <template #toggletip>
-              <p class="fr-text--sm m-0">
-                {{ t(`Cette URL redirige toujours vers la dernière version du fichier. L'URL du fichier, elle, change à chaque mise à jour : privilégiez l'URL stable pour partager la ressource ou l'utiliser dans un script.`) }}
-              </p>
+              <section class="flex flex-col gap-3 text-sm/[22px] text-gray-title">
+                <p class="m-0 font-semibold">
+                  {{ t('URL stable') }}
+                </p>
+                <p class="m-0">
+                  {{ t(`Cette URL redirige toujours vers la dernière version du fichier. L'URL du fichier, elle, change à chaque mise à jour : privilégiez l'URL stable pour partager la ressource ou l'utiliser dans un script.`) }}
+                </p>
+              </section>
             </template>
-          </Toggletip>
+          </HelpToggletip>
         </DescriptionListTerm>
         <DescriptionListDetails>
           <TechnicalValue

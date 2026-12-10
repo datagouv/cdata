@@ -115,6 +115,7 @@ import TabPanel from './components/Tabs/TabPanel.vue'
 import TabPanels from './components/Tabs/TabPanels.vue'
 import Tooltip from './components/Tooltip.vue'
 import Toggletip from './components/Toggletip.vue'
+import HelpToggletip from './components/HelpToggletip.vue'
 import TopicCard from './components/TopicCard.vue'
 import TranslationT from './components/TranslationT.vue'
 import SegmentedControl from './components/SegmentedControl.vue'
@@ -466,6 +467,7 @@ export {
   TabPanels,
   Tooltip,
   Toggletip,
+  HelpToggletip,
   TopicCard,
   TranslationT,
   UserActivityList,
