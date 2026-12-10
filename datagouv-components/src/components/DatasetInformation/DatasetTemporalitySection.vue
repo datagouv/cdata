@@ -33,7 +33,7 @@
         </DescriptionListDetails>
       </div>
       <div>
-        <DescriptionListTerm>{{ t('Dernière mise à jour des ressources') }}</DescriptionListTerm>
+        <DescriptionListTerm>{{ t('Dernière mise à jour') }}</DescriptionListTerm>
         <DescriptionListDetails>
           <FormattedDate :date="dataset.last_update" />
         </DescriptionListDetails>
