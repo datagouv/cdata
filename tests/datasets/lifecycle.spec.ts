@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { createDataset, deleteDatasets } from '../helpers'
+import { API_BASE, createDataset, deleteDatasets } from '../helpers'
 
 const createdDatasets: Array<string> = []
 
@@ -36,6 +36,38 @@ test.describe('Dataset lifecycle', () => {
     await page.goto(`/datasets/${dataset.id}/`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByText('Brouillon', { exact: true })).not.toBeVisible()
+  })
+
+  test('the other actions wait while a switch to draft is running', async ({ page, request }) => {
+    const dataset = await createDataset(request, `Test lifecycle pending ${Date.now()}`, 'Dataset pour tester le cycle de vie')
+    createdDatasets.push(dataset.id)
+
+    // Each action sends the whole form: a save sent during the switch would publish it again
+    let release: () => void = () => {}
+    const released = new Promise<void>(resolve => release = resolve)
+    let puts = 0
+    await page.route(url => url.pathname === `/api/1/datasets/${dataset.id}/`, async (route) => {
+      if (route.request().method() !== 'PUT') return route.fallback()
+      puts++
+      await released
+      await route.fallback()
+    })
+
+    await page.goto(`/admin/datasets/${dataset.id}/`)
+    await page.waitForLoadState('networkidle')
+
+    await page.getByRole('button', { name: 'Passer en brouillon' }).click()
+    await expect.poll(() => puts).toBe(1)
+    await expect(page.getByRole('button', { name: 'Sauvegarder' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Archiver', exact: true })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Supprimer', exact: true })).toBeDisabled()
+    await page.getByRole('button', { name: 'Sauvegarder' }).click({ force: true })
+
+    release()
+    await expect(page.getByText('Jeu de données passé en brouillon !')).toBeVisible()
+    expect(puts).toBe(1)
+    const saved = await request.get(`${API_BASE}/api/1/datasets/${dataset.id}/`)
+    expect((await saved.json()).private).toBe(true)
   })
 
   test('can archive and unarchive a dataset', async ({ page, request }) => {
