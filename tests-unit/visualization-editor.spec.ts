@@ -203,7 +203,7 @@ describe('VisualizationEditor', () => {
 
   it('publishes an indicator, public, without image nor warning', async () => {
     const drafts = draftsOn('r1')
-    drafts.indicator.private = true
+    drafts.private = true
     const wrapper = await mountEditor(drafts)
     await answerProfile('r1', COLUMNS)
     await chooseClass(wrapper, 'Indicator')

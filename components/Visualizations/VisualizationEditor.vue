@@ -349,7 +349,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Chart, ChartForm, Indicator, IndicatorForm, Owned, Resource, VisualizationClass } from '@datagouv/components-next'
+import type { Chart, Indicator, Owned, Resource, VisualizationClass } from '@datagouv/components-next'
 import { BlankState, BrandedButton, SimpleBanner, Tab, TabGroup, TabList, TabPanel, TabPanels, aggregateNeedsColumn, hasMixedSeries, humanJoin, isChart, toast, useTranslation } from '@datagouv/components-next'
 import { RiBarChartBoxLine, RiNumbersLine, RiSendPlaneLine, RiSettings3Line, RiSparklingLine } from '@remixicon/vue'
 import type { Component } from 'vue'
@@ -365,7 +365,7 @@ import { columnYMessage, serieRequiresColumnY } from '~/utils/charts'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
 import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
-import type { AssistantResultOutcome, VisualizationDrafts } from '~/utils/visualizationDrafts'
+import type { AssistantResultOutcome, ChartDraftForm, IndicatorDraftForm, VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationToolResult } from '~/utils/assistant'
 
 const drafts = defineModel<VisualizationDrafts>({ required: true })
@@ -446,8 +446,8 @@ const sourceText = computed(() => {
   return `${dataset.value.title}${orgName ? ` - ${orgName}` : ''} - datagouv.fr`
 })
 
-function chartDataFields(chart: ChartForm) {
-  return [chart.series, chart.x_axis, chart.y_axis, chart.filter, chart.extras, chart.chart_type]
+function chartDataFields(chart: ChartDraftForm) {
+  return [chart.series, chart.x_axis, chart.y_axis, chart.filter, chart.chart_type]
 }
 
 const preview = ref(draftForApi(drafts.value))
@@ -461,7 +461,7 @@ watch(
 )
 
 const indicatorNeedsColumn = computed(() => drafts.value.class === 'Indicator' && aggregateNeedsColumn(drafts.value.indicator.aggregate))
-const { touch, isTouched, getFirstError, validate, removeErrorsAndWarnings } = useForm<ChartForm | IndicatorForm>(form, {
+const { touch, isTouched, getFirstError, validate, removeErrorsAndWarnings } = useForm<ChartDraftForm | IndicatorDraftForm>(form, {
   title: [required()],
   description: [required()],
   column: [ruleIf(indicatorNeedsColumn, required(t('Choisissez une colonne pour ce calcul.')))],

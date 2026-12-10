@@ -191,22 +191,11 @@ describe('switchClass', () => {
     expect(drafts.indicator.title).toBe('Logements')
   })
 
-  it('copies the producer to the target, as its own object', () => {
-    const drafts = chartDrafts([serie()])
-    drafts.chart.owned = { organization: 'o', owner: null }
-    switchClass(drafts, 'Indicator', COLUMNS, t)
-    expect(drafts.indicator.owned).toEqual({ organization: 'o', owner: null })
-    expect(drafts.indicator.owned).not.toBe(drafts.chart.owned)
-  })
-
-  it('carries the privacy and the extras of the visualization to the other type', () => {
-    const drafts = draftsFrom(storedIndicator(), t)
-    expect(drafts.chart).toMatchObject({ private: true, extras: {} })
-    drafts.indicator.private = false
-    drafts.indicator.extras = { keep: 'me' }
+  it('sends the producer, the privacy and the extras of the visualization with either type', () => {
+    const drafts = draftsFrom({ ...storedIndicator(), extras: { keep: 'me' } }, t)
+    expect(draftForApi(drafts)).toMatchObject({ organization: 'o', owner: null, private: true, extras: { keep: 'me' } })
     switchClass(drafts, 'Chart', COLUMNS, t)
-    expect(drafts.chart).toMatchObject({ private: false, extras: { keep: 'me' } })
-    expect(drafts.chart.extras).not.toBe(drafts.indicator.extras)
+    expect(draftForApi(drafts)).toMatchObject({ organization: 'o', owner: null, private: true, extras: { keep: 'me' } })
   })
 
   it('drops an indicator column the resource lacks once the columns are known', () => {
@@ -425,30 +414,30 @@ describe('the count series of an opened chart', () => {
 })
 
 describe('setProducer', () => {
-  it('sets the producer on both drafts', () => {
+  it('sets the producer that either type sends', () => {
     const drafts = newDrafts({ organization: null, owner: 'u' }, t)
     setProducer(drafts, { organization: { id: 'o' }, owner: null } as Parameters<typeof setProducer>[1])
-    expect(drafts.chart.owned).toEqual({ organization: 'o', owner: null })
-    expect(drafts.indicator.owned).toEqual(drafts.chart.owned)
-    expect(drafts.indicator.owned).not.toBe(drafts.chart.owned)
+    expect(draftForApi(drafts)).toMatchObject({ organization: 'o', owner: null })
+    drafts.class = 'Indicator'
+    expect(draftForApi(drafts)).toMatchObject({ organization: 'o', owner: null })
   })
 
-  it('leaves both drafts alone without producer', () => {
+  it('leaves the producer alone without one', () => {
     const drafts = newDrafts({ organization: null, owner: 'u' }, t)
     setProducer(drafts, null)
-    expect(drafts.chart.owned).toEqual({ organization: null, owner: 'u' })
-    expect(drafts.indicator.owned).toEqual({ organization: null, owner: 'u' })
+    expect(drafts.owned).toEqual({ organization: null, owner: 'u' })
   })
 })
 
 describe('newDrafts', () => {
-  it('starts on a chart, with distinct producers and default titles', () => {
-    const drafts = newDrafts({ organization: null, owner: 'u' }, t)
-    expect(drafts.class).toBe('Chart')
-    expect(drafts.resourceId).toBe('')
+  it('starts on a public chart, with its own copy of the producer and default titles', () => {
+    const owned = { organization: null, owner: 'u' }
+    const drafts = newDrafts(owned, t)
+    expect(drafts).toMatchObject({ class: 'Chart', resourceId: '', private: false, extras: {} })
     expect(drafts.chart.title).toBe('Mon graphique')
     expect(drafts.indicator.title).toBe('Mon indicateur')
-    expect(drafts.chart.owned).not.toBe(drafts.indicator.owned)
+    expect(drafts.owned).toEqual(owned)
+    expect(drafts.owned).not.toBe(owned)
   })
 })
 
@@ -456,8 +445,8 @@ describe('draftsFrom', () => {
   it('reads the class and the resource of a chart from its content, which activeForm and draftForApi follow', () => {
     const chart = storedChart([{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: 'r1', filters: null, column_x_name_override: null }])
     const drafts = draftsFrom(chart, t)
-    expect(drafts).toMatchObject({ class: 'Chart', resourceId: 'r1', chart: { title: 'T', private: true, owned: { organization: 'o', owner: null } } })
-    expect(drafts.indicator).toMatchObject({ title: 'Mon indicateur', resource_id: 'r1', owned: { organization: 'o', owner: null } })
+    expect(drafts).toMatchObject({ class: 'Chart', resourceId: 'r1', private: true, owned: { organization: 'o', owner: null }, chart: { title: 'T' } })
+    expect(drafts.indicator).toMatchObject({ title: 'Mon indicateur', resource_id: 'r1' })
     expect(activeForm(drafts)).toBe(drafts.chart)
     expect(draftForApi(drafts)).toMatchObject({ organization: 'o', title: 'T', content: { class: 'Chart', series: [{ resource_id: 'r1', column_y: 'Nombre de logements' }] } })
   })
@@ -520,7 +509,7 @@ describe('applyAssistantResult', () => {
     const chartBefore = structuredClone(drafts.chart)
     expect(applyAssistantResult(drafts, create(createdIndicator))).toBe('applied')
     expect(drafts.class).toBe('Indicator')
-    expect(drafts.indicator).toMatchObject({ title: 'Logements au total', column: 'Nombre de logements', aggregate: 'sum', unit: 'logements', private: false, owned: { organization: null, owner: 'u' } })
+    expect(drafts.indicator).toMatchObject({ title: 'Logements au total', column: 'Nombre de logements', aggregate: 'sum', unit: 'logements' })
     expect(drafts.indicator.filters).toEqual(bretagne)
     expect(drafts.indicator.filters).not.toBe(createdIndicator.content.filters)
     expect(drafts.chart).toEqual(chartBefore)
@@ -546,13 +535,11 @@ describe('applyAssistantResult', () => {
 
   it('replaces the chart content on create, but not the owner, privacy and extras', () => {
     const drafts = chartDrafts([serie()])
-    Object.assign(drafts.chart, { private: true, extras: { keep: 'me' } })
+    Object.assign(drafts, { private: true, extras: { keep: 'me' } })
     applyAssistantResult(drafts, create(createdChart))
     expect(drafts.chart.title).toBe('New')
     expect(drafts.chart.series[0]!.resource_id).toBe('r1')
-    expect(drafts.chart.owned).toEqual({ organization: null, owner: 'u' })
-    expect(drafts.chart.private).toBe(true)
-    expect(drafts.chart.extras).toEqual({ keep: 'me' })
+    expect(draftForApi(drafts)).toMatchObject({ owner: 'u', organization: null, private: true, extras: { keep: 'me' } })
   })
 
   it('forgets a pending resource move once the assistant replaces the series', () => {
@@ -599,7 +586,7 @@ describe('applyAssistantResult', () => {
 describe('assistantVisualization', () => {
   it('sends the chart shown, in the shape of the API, without its owner, privacy or extras', () => {
     const drafts = chartDrafts([serie()])
-    Object.assign(drafts.chart, { private: true, extras: { secret: 1 } })
+    Object.assign(drafts, { private: true, extras: { secret: 1 } })
     expect(assistantVisualization(drafts, false, () => COLUMNS)).toEqual({
       exists: false,
       title: 'Logements',
