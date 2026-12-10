@@ -9,8 +9,7 @@
         <DescriptionListDetails>
           <TechnicalValue
             :value="dataservice.id"
-            :label="$t(`Copier l'identifiant`)"
-            :copied-label="$t('Identifiant copié !')"
+            :description="$t(`l'identifiant`)"
           />
         </DescriptionListDetails>
       </div>

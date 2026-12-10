@@ -126,8 +126,7 @@
                       :value="data.doi"
                       :href="`https://doi.org/${data.doi}`"
                       :copy-text="`https://doi.org/${data.doi}`"
-                      label="Copier le lien du DOI"
-                      copied-label="Lien du DOI copié !"
+                      description="le lien du DOI"
                     />
                   </DescriptionListDetails>
                 </div>
@@ -317,7 +316,7 @@
         id="valeurs-techniques"
         class="[&>div]:bg-white"
         title="Valeurs techniques"
-        description="TechnicalValue affiche un identifiant, une URL ou une somme de contrôle en Geist Mono 13/18 (classe text-technical, variables --text-technical de main.css) : lien éventuel, troncature visuelle si la place manque, copie adjacente seulement si un libellé de copie est fourni. Sans label, la valeur s'affiche sans bouton : l'URL du fichier ci-dessous en est un exemple, l'URL stable garde sa copie."
+        description="TechnicalValue affiche un identifiant, une URL ou une somme de contrôle en Geist Mono 13/18 (classe text-technical, variables --text-technical de main.css) : lien éventuel, troncature visuelle si la place manque, copie adjacente seulement si une description est fournie. La description dit ce qu'est la valeur (« l'identifiant ») : le bouton s'appelle « Copier l'identifiant » et confirme « Copié ! ». Quand la même valeur revient pour plusieurs objets d'une page, elle nomme l'objet (« l'URL stable de « Fichier 2024 » »). Sans description, la valeur s'affiche sans bouton : l'URL du fichier ci-dessous en est un exemple, l'URL stable garde sa copie."
       >
         <DescriptionList>
           <div>
@@ -325,8 +324,7 @@
             <DescriptionListDetails>
               <TechnicalValue
                 value="5c4ae55a634f4117716d5656"
-                label="Copier l’identifiant"
-                copied-label="Identifiant copié !"
+                description="l’identifiant"
               />
             </DescriptionListDetails>
           </div>
@@ -345,8 +343,7 @@
               <TechnicalValue
                 :value="exampleResource.latest"
                 :href="exampleResource.latest"
-                label="Copier l’URL stable"
-                copied-label="URL stable copiée !"
+                description="l’URL stable"
               />
             </DescriptionListDetails>
           </div>

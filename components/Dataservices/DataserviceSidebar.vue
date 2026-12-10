@@ -42,8 +42,7 @@
             :value="dataservice.base_api_url"
             :href="dataservice.base_api_url"
             rel="ugc nofollow noopener"
-            :label="$t(`Copier l'URL de base de l'API`)"
-            :copied-label="$t('URL copiée !')"
+            :description="$t(`l'URL de base de l'API`)"
           />
         </DescriptionListDetails>
       </div>

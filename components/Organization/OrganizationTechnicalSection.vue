@@ -9,8 +9,7 @@
         <DescriptionListDetails>
           <TechnicalValue
             :value="organization.id"
-            :label="$t(`Copier l'identifiant de l'organisation`)"
-            :copied-label="$t(`Identifiant de l'organisation copié !`)"
+            :description="$t(`l'identifiant de l'organisation`)"
           />
         </DescriptionListDetails>
       </div>

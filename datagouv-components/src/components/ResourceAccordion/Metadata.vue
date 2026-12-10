@@ -34,8 +34,7 @@ const { t } = useTranslation()
         <DescriptionListDetails>
           <TechnicalValue
             :value="resource.id"
-            :label="t(`Copier l'identifiant`)"
-            :copied-label="t('Identifiant copié !')"
+            :description="t(`l'identifiant de « {title} »`, { title: resource.title })"
           />
         </DescriptionListDetails>
       </div>
@@ -71,8 +70,7 @@ const { t } = useTranslation()
           <TechnicalValue
             :value="resource.latest"
             :href="resource.latest"
-            :label="t(`Copier l'URL stable`)"
-            :copied-label="t('URL stable copiée !')"
+            :description="t(`l'URL stable de « {title} »`, { title: resource.title })"
           />
         </DescriptionListDetails>
       </div>
@@ -83,8 +81,7 @@ const { t } = useTranslation()
             v-if="resource.checksum"
             :value="`${resource.checksum.type}:${resource.checksum.value}`"
             :copy-text="resource.checksum.value"
-            :label="t('Copier la somme de contrôle')"
-            :copied-label="t('Somme de contrôle copiée !')"
+            :description="t('la somme de contrôle de « {title} »', { title: resource.title })"
           />
           <MetadataEmptyValue v-else />
         </DescriptionListDetails>
