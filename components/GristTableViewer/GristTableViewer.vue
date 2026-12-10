@@ -326,8 +326,9 @@ async function fetchData() {
     internalRecords.value = result.records
   }
   catch (err) {
+    // The banner says what happened in a sentence; the cause stays in the console
     console.error('Erreur lors de la récupération des données Grist:', err)
-    internalError.value = err instanceof Error ? err.message : t('Erreur inconnue')
+    internalError.value = t('Les données n\'ont pas pu être chargées.')
   }
   finally {
     internalLoading.value = false
