@@ -22,9 +22,10 @@ test('sidebar displays correct metadata values', async ({ page }) => {
 
   // Technical block
   await expect(page.getByText(`URL de base de l'API`, { exact: true })).toBeVisible()
-  await expect(
-    page.locator('aside a[href="https://opendata.caissedesdepots.fr/api/explore/v2.1/"]'),
-  ).toBeVisible()
+  const baseUrl = page.locator('aside a[href="https://opendata.caissedesdepots.fr/api/explore/v2.1/"]')
+  await expect(baseUrl).toBeVisible()
+  // A URL typed by the producer: not followed by search engines.
+  await expect(baseUrl).toHaveAttribute('rel', 'ugc nofollow noopener')
   // Availability is not filled in for this API: the row is hidden, as any empty side metadata.
   await expect(page.getByText('Taux de disponibilité')).toHaveCount(0)
 })
