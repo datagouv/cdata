@@ -16,13 +16,16 @@ describe.each(['Europe/Paris', 'America/Guadeloupe'])('DateRangeDetails in %s', 
   beforeEach(() => {
     previousTimeZone = process.env.TZ
     process.env.TZ = timeZone
+    // A worker thread ignores a TZ set at run time: the tests would then all run in the system
+    // zone, and pass without checking anything.
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(timeZone)
   })
 
   afterEach(() => {
     process.env.TZ = previousTimeZone
   })
 
-  it('shows a single day as the date alone, capitalized', () => {
+  it('shows a single day as the date alone', () => {
     expect(display('2026-08-05', '2026-08-05')).toBe('5 août 2026')
   })
 
