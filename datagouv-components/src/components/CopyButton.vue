@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RiCheckLine, RiFileCopyLine } from '@remixicon/vue'
-import { computed, onBeforeUnmount, ref, useAttrs, useSlots } from 'vue'
+import { computed, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { toast } from 'vue-sonner'
 import { useTranslation } from '../composables/useTranslation'
 import Tooltip from './Tooltip.vue'
@@ -25,12 +25,11 @@ const props = withDefaults(defineProps<{
   // Only for the `icon` variant: set to false when the label is already visible nearby.
   tooltip?: boolean
 }>(), {
-  variant: undefined,
+  variant: 'reveal',
   size: 'md',
   tooltip: true,
 })
 
-const slots = useSlots()
 const attrs = useAttrs()
 const { t } = useTranslation()
 
@@ -38,14 +37,11 @@ const { t } = useTranslation()
 // whole, on its root; the other attributes (`aria-*`, `data-*`) describe the button.
 const buttonAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class')))
 
-// Without an explicit variant, a value given in the default slot is the button itself.
-const resolvedVariant = computed<CopyButtonVariant>(() => props.variant ?? (slots.default ? 'inline' : 'reveal'))
-
 // `reveal` and `label` keep their label in the button text (hidden visually for `reveal`), and
 // `inline` keeps it next to the value, for screen readers only: the visible text stays in the
 // accessible name. Only `icon` has no text to name it.
-const hasTextLabel = computed(() => resolvedVariant.value !== 'icon')
-const hasTooltip = computed(() => resolvedVariant.value === 'icon' && props.tooltip)
+const hasTextLabel = computed(() => props.variant !== 'icon')
+const hasTooltip = computed(() => props.variant === 'icon' && props.tooltip)
 
 const copied = ref(false)
 const COPY_FEEDBACK_DURATION_MS = 2000
@@ -70,7 +66,7 @@ async function copy() {
 
 // `inline`: the value is the button, in the technical font, blue on hover.
 const buttonClasses = computed(() => {
-  if (resolvedVariant.value === 'inline') {
+  if (props.variant === 'inline') {
     return 'max-w-full min-w-0 min-h-4.5 p-0 border-0 bg-transparent text-gray-title font-mono text-technical font-normal hover:text-new-primary'
   }
   return [
@@ -93,7 +89,7 @@ const revealClasses = computed(() => copied.value
 <template>
   <span
     class="copy-button relative flex-none align-middle"
-    :class="[{ 'max-w-full min-w-0': resolvedVariant === 'inline' }, attrs.class]"
+    :class="[{ 'max-w-full min-w-0': variant === 'inline' }, attrs.class]"
     :data-copied="copied"
   >
     <component
@@ -110,12 +106,12 @@ const revealClasses = computed(() => copied.value
         @click="copy"
       >
         <span
-          v-if="resolvedVariant === 'inline'"
+          v-if="variant === 'inline'"
           class="block min-w-0 truncate"
         ><slot /></span>
         <span
           class="relative inline-grid leading-0 *:[grid-area:1/1] *:transition-[opacity,filter,scale] *:duration-150 *:ease-in-out motion-reduce:*:transition-none"
-          :class="resolvedVariant === 'inline' && revealClasses"
+          :class="variant === 'inline' && revealClasses"
           aria-hidden="true"
         >
           <RiFileCopyLine
@@ -129,7 +125,7 @@ const revealClasses = computed(() => copied.value
         </span>
         <span
           v-if="hasTextLabel"
-          :class="resolvedVariant === 'inline' ? 'sr-only' : resolvedVariant === 'reveal' && revealClasses"
+          :class="variant === 'inline' ? 'sr-only' : variant === 'reveal' && revealClasses"
         >{{ copied ? copiedLabel : label }}</span>
       </button>
       <template #tooltip>

@@ -19,7 +19,7 @@ function render(props: Record<string, unknown>, attrs: Record<string, string> = 
 
 describe('the accessible name of a CopyButton', () => {
   it('keeps the value of the inline variant, followed by the label', () => {
-    const button = render({}, {}, '5c4ae55a634f4117716d5656').get('button')
+    const button = render({ variant: 'inline' }, {}, '5c4ae55a634f4117716d5656').get('button')
     expect(button.attributes('aria-label')).toBeUndefined()
     expect(button.text()).toBe('5c4ae55a634f4117716d5656Copier l\'identifiant')
   })
