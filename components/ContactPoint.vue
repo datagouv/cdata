@@ -8,10 +8,10 @@
     >
       {{ label || t('Contact non renseigné') }}
     </component>
-    <span
-      v-if="role"
-      class="text-gray-secondary text-xs/4.5"
-    ><span class="sr-only">, </span>{{ role }}</span>
+    <template v-if="role">
+      <span class="sr-only">, </span>
+      <span class="text-gray-secondary text-xs/4.5">{{ role }}</span>
+    </template>
   </div>
 </template>
 
