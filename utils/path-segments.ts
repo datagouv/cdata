@@ -11,7 +11,7 @@ import type { LocationQuery, RouteParams } from 'vue-router'
 // the filters of the tabular and Grist pages…): a new key that a page of cdata interpolates
 // into a path must be added here. A key read by a component of the library is guarded by its
 // useRouteQuerySegment, since the other apps mounting the component lack this middleware.
-const PATH_QUERY_KEYS = new Set(['dataset', 'dataset_id', 'dataservice_id', 'resource_id', 'discussion_id', 'organization'])
+const PATH_QUERY_KEYS = new Set(['dataset', 'dataset_id', 'dataservice_id', 'resource_id', 'discussion_id', 'organization', 'geozone'])
 
 export function routeBreaksOutOfSegments(params: RouteParams, query: LocationQuery): boolean {
   // A catch-all param is an array of segments: each one must stay a segment.

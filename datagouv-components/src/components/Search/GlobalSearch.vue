@@ -90,6 +90,8 @@
               <GeozoneSelect
                 v-if="isEnabled('geozone')"
                 v-model:id="geozone"
+                :levels="geozoneLevels"
+                :zones="geozoneZones"
                 :style="{ order: getOrder('geozone') }"
               />
               <GranularitySelect
@@ -460,6 +462,12 @@ const activeBasicFilters = computed(() =>
 const activeAdvancedFilters = computed(() =>
   (currentTypeConfig.value?.advancedFilters ?? []) as string[],
 )
+
+const datasetTypeConfig = computed(() =>
+  currentTypeConfig.value?.class === 'datasets' ? currentTypeConfig.value : undefined,
+)
+const geozoneLevels = computed(() => datasetTypeConfig.value?.geozoneLevels)
+const geozoneZones = computed(() => datasetTypeConfig.value?.geozoneZones)
 
 const activeSortOptions = computed(() =>
   currentTypeConfig.value?.sortOptions ?? [],
