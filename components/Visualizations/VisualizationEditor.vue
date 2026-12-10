@@ -10,6 +10,7 @@
         :resource-id="drafts.resourceId"
         :column-count="columnCount(selectedProfile)"
         :status-id="sourceStatusId"
+        :locked="saving"
         @update:resource-id="(id: string) => chooseResource(drafts, id)"
         @retry="load([drafts.resourceId])"
       />
