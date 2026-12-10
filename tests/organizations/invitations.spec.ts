@@ -1,24 +1,28 @@
 import { test, expect } from '@playwright/test'
+import { createOrganization, deleteOrganizations } from '../helpers'
 
 test.describe('Organization member invitations', () => {
   test('can invite member by email', async ({ page }) => {
-    await page.goto('/admin/organizations/6461fa1f4e1de2ee027048b7/members')
+    // The address of an existing account, which other tests make join their own
+    // organizations in parallel: here it is invited into an organization of its own.
+    const organization = await createOrganization(page.request, `Invitation test ${Date.now()}`)
+    try {
+      await page.goto(`/admin/organizations/${organization.id}/members`)
 
-    await page.getByRole('button', { name: 'Inviter un membre' }).click()
-    await expect(page.getByRole('heading', { name: 'Inviter un membre' })).toBeVisible()
+      await page.getByRole('button', { name: 'Inviter un membre' }).click()
+      await expect(page.getByRole('heading', { name: 'Inviter un membre' })).toBeVisible()
 
-    await page.locator('input[type="email"]').fill('normal@example.com')
-    await page.locator('input[type="radio"][value="editor"] + label').click()
+      await page.locator('input[type="email"]').fill('normal@example.com')
+      await page.locator('input[type="radio"][value="editor"] + label').click()
 
-    await page.getByRole('button', { name: 'Envoyer l\'invitation' }).click()
-    await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible({ timeout: 10000 })
+      await page.getByRole('button', { name: 'Envoyer l\'invitation' }).click()
+      await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible({ timeout: 10000 })
 
-    await expect(page.getByText('normal@example.com')).toBeVisible()
-
-    // Clean up: cancel the invitation so other browsers can re-run this test
-    const invitationRow = page.locator('.relative').filter({ hasText: 'normal@example.com' })
-    await invitationRow.getByRole('button', { name: 'Annuler l\'invitation' }).click()
-    await expect(page.getByText('normal@example.com')).not.toBeVisible({ timeout: 10000 })
+      await expect(page.getByText('normal@example.com')).toBeVisible()
+    }
+    finally {
+      await deleteOrganizations(page.request, [organization.id])
+    }
   })
 
   test('can cancel a sent invitation', async ({ page }) => {

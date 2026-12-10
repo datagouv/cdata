@@ -1,4 +1,5 @@
 import { test as base, type ConsoleMessage } from '@playwright/test'
+import { trackRequests } from './helpers'
 import { fakeMatomo } from './matomo'
 import { fakeMetricsApi } from './metricsApi'
 
@@ -32,7 +33,11 @@ const IGNORED_MESSAGES = [
 ]
 
 // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
-export const test = base.extend<{ allowedConsoleMessages: Array<string>, assertNoConsoleErrors: void, metricsApi: void, matomo: void }>({
+export const test = base.extend<{ allowedConsoleMessages: Array<string>, assertNoConsoleErrors: void, metricsApi: void, matomo: void, requestTracking: void }>({
+  requestTracking: [async ({ page }, use) => {
+    trackRequests(page)
+    await use()
+  }, { auto: true }],
   // A test that provokes an error on purpose declares the message it expects,
   // rather than adding it to the list above and silencing it for every test.
   allowedConsoleMessages: [[], { option: true }],
