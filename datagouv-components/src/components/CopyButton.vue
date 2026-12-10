@@ -24,19 +24,10 @@ const props = withDefaults(defineProps<{
   size?: 'md' | 'sm'
   // Only for the `icon` variant: set to false when the label is already visible nearby.
   tooltip?: boolean
-  /** @deprecated use `variant="icon"`, which drops the bordered box of this option. */
-  hideLabel?: boolean
-  /** @deprecated use `variant="icon"`. */
-  iconOnly?: boolean
-  // Label before the icon, for the `label` variant.
-  reverse?: boolean
 }>(), {
   variant: undefined,
   size: 'md',
   tooltip: true,
-  hideLabel: false,
-  iconOnly: false,
-  reverse: false,
 })
 
 const slots = useSlots()
@@ -47,11 +38,8 @@ const { t } = useTranslation()
 // whole, on its root; the other attributes (`aria-*`, `data-*`) describe the button.
 const buttonAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class')))
 
-const resolvedVariant = computed<CopyButtonVariant>(() => {
-  if (props.variant) return props.variant
-  if (props.hideLabel || props.iconOnly) return 'icon'
-  return slots.default ? 'inline' : 'reveal'
-})
+// Without an explicit variant, a value given in the default slot is the button itself.
+const resolvedVariant = computed<CopyButtonVariant>(() => props.variant ?? (slots.default ? 'inline' : 'reveal'))
 
 // `reveal` and `label` keep their label in the button text (hidden visually for `reveal`), and
 // `inline` keeps it next to the value, for screen readers only: the visible text stays in the
@@ -88,9 +76,8 @@ const buttonClasses = computed(() => {
   return [
     'border rounded font-marianne text-sm font-medium not-disabled:hover:bg-gray-some not-disabled:hover:text-gray-title',
     props.size === 'sm' ? 'min-w-4 min-h-4.5 p-0' : 'min-h-8 px-2 py-1.5',
-    props.hideLabel ? 'border-gray-default bg-white' : 'border-transparent bg-transparent',
+    'border-transparent bg-transparent',
     copied.value ? 'text-new-success' : 'text-gray-secondary',
-    { 'flex-row-reverse': props.reverse },
   ]
 })
 

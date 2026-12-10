@@ -69,13 +69,6 @@ describe('a copy', () => {
   })
 })
 
-describe('the deprecated options of a CopyButton', () => {
-  it.each(['hideLabel', 'iconOnly'])('%s give the icon variant, named by its label', (option) => {
-    const button = render({ [option]: true, tooltip: false }).get('button')
-    expect(button.attributes('aria-label')).toBe('Copier l\'identifiant')
-  })
-})
-
 describe('the attributes given to a CopyButton', () => {
   it('lay out the whole component with the classes, and describe the button with the rest', () => {
     const wrapper = render({ variant: 'icon', tooltip: false }, { 'class': 'hidden md:inline-flex', 'aria-describedby': 'resource-title' })

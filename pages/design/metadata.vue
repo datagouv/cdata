@@ -309,7 +309,6 @@
           </table>
         </div>
         <p class="text-sm text-gray-medium mt-4 mb-0">
-          <code>hideLabel</code> et <code>iconOnly</code> sont dépréciés : utiliser <code>variant="icon"</code>.
           <code>size="sm"</code> retire le padding pour une icône placée dans une ligne de texte.
         </p>
       </DocSection>
