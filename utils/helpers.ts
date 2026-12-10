@@ -143,10 +143,6 @@ export function getAllErrorsInErrorFields(errors: FieldsErrors, key: string): st
   return errors[key].join(', ')
 }
 
-export function removeLangPrefix(url: string): string {
-  return url.replace(/^\/(fr|en)(?=\/|$)/, '')
-}
-
 /**
  * Saves a file built in the browser and frees its object URL.
  *
