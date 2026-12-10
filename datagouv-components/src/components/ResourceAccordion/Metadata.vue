@@ -45,6 +45,7 @@ const { t } = useTranslation()
           <TechnicalValue
             :value="resource.url"
             :href="resource.url"
+            rel="ugc nofollow noopener"
           />
         </DescriptionListDetails>
       </div>
