@@ -62,7 +62,7 @@
             :to="`${config.baseUrl}/datasets/search?schema=${encodeURIComponent(schema.name)}`"
             class="metadata-link"
           >
-            {{ t('Explorer les fichiers sur data.gouv.fr') }}
+            {{ t('Explorer les jeux de données sur {site}', { site: config.name }) }}
           </AppLink>
         </div>
       </div>
