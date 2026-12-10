@@ -49,7 +49,8 @@ const rawDisplay = computed(() => {
     startDisplay = start.value.getFullYear() === end.value?.getFullYear() ? showMonth(start.value) : showMonthYear(start.value)
     if (end.value && (end.value.getFullYear() > start.value.getFullYear() || end.value.getMonth() > start.value.getMonth())) {
       endDisplay = showMonthYear(end.value)
-      isDiscrete = (end.value.getMonth() === start.value.getMonth() + 1) || (end.value.getMonth() === 0 && start.value.getMonth() === 11)
+      const monthsApart = (end.value.getFullYear() - start.value.getFullYear()) * 12 + end.value.getMonth() - start.value.getMonth()
+      isDiscrete = monthsApart === 1
     }
     else if (end.value) {
       // We are the same month, we will not show the endDisplay so we need to add back the year to the startDisplay

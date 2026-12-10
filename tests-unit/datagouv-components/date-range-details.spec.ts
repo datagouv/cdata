@@ -41,6 +41,17 @@ describe.each(['Europe/Paris', 'America/Guadeloupe'])('DateRangeDetails in %s', 
     expect(display('2024-03-01', '2024-03-31')).toBe('Mars 2024')
   })
 
+  it('joins two consecutive months with "et"', () => {
+    expect(display('2024-03-01', '2024-04-30')).toBe('Mars et avril 2024')
+    expect(display('2024-12-01', '2025-01-31')).toBe('Décembre 2024 et janvier 2025')
+  })
+
+  // The same months a year apart are not consecutive: the range covers them and all in between.
+  it('shows months over several years as a range', () => {
+    expect(display('2024-03-01', '2025-04-30')).toBe('Mars 2024 à avril 2025')
+    expect(display('2024-12-01', '2026-01-31')).toBe('Décembre 2024 à janvier 2026')
+  })
+
   it('shows a range of days within a year', () => {
     expect(display('2024-03-01', '2024-03-12')).toBe('Du 1 mars au 12 mars 2024')
   })
