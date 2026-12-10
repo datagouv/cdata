@@ -226,7 +226,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ChartForm, ColumnDefinition, CombinedSort, DataSeriesForm } from '@datagouv/components-next'
+import type { ColumnDefinition, CombinedSort, DataSeriesForm } from '@datagouv/components-next'
 import { CHART_PAGE_SIZE, Listbox, SearchableSelect, buildTypeConfig, useTranslation } from '@datagouv/components-next'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine } from '@remixicon/vue'
@@ -238,6 +238,7 @@ import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, column
 import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
 import { setColumnX } from '~/utils/visualizationDrafts'
+import type { ChartDraftForm } from '~/utils/visualizationDrafts'
 
 type SortOption = {
   value: CombinedSort
@@ -250,7 +251,7 @@ type SortOption = {
 // The chart fetches at most CHART_PAGE_SIZE groups: a larger limit would show nothing more.
 const CHART_MAX_LIMIT = CHART_PAGE_SIZE
 
-const form = defineModel<ChartForm>({ required: true })
+const form = defineModel<ChartDraftForm>({ required: true })
 
 const props = defineProps<{
   profiles: Record<string, ResourceProfile>

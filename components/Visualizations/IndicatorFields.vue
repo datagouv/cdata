@@ -60,15 +60,16 @@
 </template>
 
 <script setup lang="ts">
-import type { ColumnDefinition, IndicatorForm } from '@datagouv/components-next'
+import type { ColumnDefinition } from '@datagouv/components-next'
 import { SearchableSelect, aggregateNeedsColumn, buildTypeConfig, useTranslation } from '@datagouv/components-next'
 import { computed, useId, useTemplateRef, watch } from 'vue'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
 import { aggregateOptions } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
 import { indicatorColumnOptions, keepIndicatorColumn } from '~/utils/indicators'
+import type { IndicatorDraftForm } from '~/utils/visualizationDrafts'
 
-const form = defineModel<IndicatorForm>({ required: true })
+const form = defineModel<IndicatorDraftForm>({ required: true })
 
 const props = defineProps<{
   // null while the profile is pending or failed: unknown columns keep the stored column, still shown and saved.

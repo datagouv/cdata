@@ -2,27 +2,25 @@
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import type { ColumnDefinition, IndicatorForm } from '@datagouv/components-next'
+import type { ColumnDefinition } from '@datagouv/components-next'
 import IndicatorFields from '~/components/Visualizations/IndicatorFields.vue'
+import type { IndicatorDraftForm } from '~/utils/visualizationDrafts'
 
 vi.mock('@datagouv/components-next', async importOriginal => ({
   ...await importOriginal<object>(),
   SearchableSelect: { render: () => null },
 }))
 
-function indicator(): IndicatorForm {
+function indicator(): IndicatorDraftForm {
   return {
-    owned: { organization: null, owner: 'u' },
     title: 'Logements',
     description: '',
-    private: false,
     resource_id: 'r1',
     column: 'nom_region',
     aggregate: 'count',
     filters: null,
     unit: '',
     unit_position: 'suffix',
-    extras: {},
   }
 }
 
