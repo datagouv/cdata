@@ -42,6 +42,8 @@ describe('useRouteQuerySegment', () => {
     // udata decodes it once more before routing.
     'abc%2Fextras',
     '..',
+    // ufo ends the API path at a line break.
+    '\nabc',
   ])('reads %j, which leaves its segment, as absent', async (value) => {
     const { organization } = await setup(`/datasets/search?organization=${encodeURIComponent(value)}`)
     expect(organization.value).toBeUndefined()
