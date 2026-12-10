@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useRouteQuerySegment } from '~/datagouv-components/src/composables/useRouteQuerySegment'
 
-async function setup(fullPath: string) {
+async function setup(fullPath: string, name = 'organization') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: {} }],
@@ -14,7 +14,7 @@ async function setup(fullPath: string) {
   let organization!: Ref<string | undefined>
   mount(defineComponent({
     setup() {
-      organization = useRouteQuerySegment('organization')
+      organization = useRouteQuerySegment(name)
       return () => null
     },
   }), { global: { plugins: [router] } })
@@ -22,13 +22,19 @@ async function setup(fullPath: string) {
 }
 
 describe('useRouteQuerySegment', () => {
-  it.each([
-    '534fff75a3a7292c64a77de4',
-    'fr:region:11',
-    'fr:commune:75056@1942-01-01',
-  ])('reads the id %s', async (id) => {
-    const { organization } = await setup(`/datasets/search?organization=${encodeURIComponent(id)}`)
-    expect(organization.value).toBe(id)
+  it('reads an organization id', async () => {
+    const { organization } = await setup('/datasets/search?organization=534fff75a3a7292c64a77de4')
+    expect(organization.value).toBe('534fff75a3a7292c64a77de4')
+  })
+
+  it.each(['fr:region:11', 'fr:commune:75056@1942-01-01'])('reads the zone id %s, whose `:` and `@` stay in the segment', async (id) => {
+    const { organization: geozone } = await setup(`/datasets/search?geozone=${encodeURIComponent(id)}`, 'geozone')
+    expect(geozone.value).toBe(id)
+  })
+
+  it('reads a key without a value as absent', async () => {
+    const { organization } = await setup('/datasets/search?organization')
+    expect(organization.value).toBeUndefined()
   })
 
   it.each([
