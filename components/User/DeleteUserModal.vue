@@ -4,13 +4,20 @@
     :title="$t('Êtes-vous sûr de vouloir supprimer ce compte utilisateur ?')"
     size="lg"
   >
+    <!-- The default suits a banner, which styles its buttons; elsewhere the page brings its own -->
     <template #button="{ attrs, listeners }">
-      <BrandedButton
-        v-bind="attrs"
-        v-on="listeners"
+      <slot
+        name="button"
+        :attrs
+        :listeners
       >
-        {{ $t('Supprimer') }}
-      </BrandedButton>
+        <BrandedButton
+          v-bind="attrs"
+          v-on="listeners"
+        >
+          {{ $t('Supprimer') }}
+        </BrandedButton>
+      </slot>
     </template>
     <template #default>
       <template v-if="!deleted">
