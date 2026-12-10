@@ -3,6 +3,7 @@
     <AppLink
       v-if="href"
       :to="href"
+      external
       :rel
       class="metadata-link inline-flex items-center min-w-0 max-w-full font-mono text-technical font-normal"
       :title="value"
