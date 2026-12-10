@@ -18,7 +18,6 @@ export type PluginConfig = {
   pmtilesViewerBaseUrl?: string | null // Base URL of a pmtiles viewer (ex: https://pmtiles.io/#url=)
   metricsApiUrl?: string
   schemaValidataUrl?: string
-  schemaDocumentationUrl?: string
   schemasSiteUrl?: string
   schemasSiteName?: string
   tabularApiUrl?: string
