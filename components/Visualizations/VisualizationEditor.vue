@@ -137,7 +137,7 @@
             </div>
             <BlankState
               v-else
-              :icon="drafts.class === 'Chart' ? RiBarChartBoxLine : RiNumbersLine"
+              :icon="classIcon"
               :title="$t('Aucune source sélectionnée')"
               :description="$t('Choisissez un jeu de données et une ressource dans le bandeau source pour commencer.')"
             />
@@ -323,26 +323,13 @@
                       :column-error="getFirstError('column') ?? undefined"
                     />
                   </fieldset>
-                  <div
+                  <BlankState
                     v-else
-                    class="grid min-h-[420px] place-items-center text-center"
+                    :icon="RiSettings3Line"
+                    :title="$t('Aucune visualisation à configurer')"
+                    :description="$t('Sélectionnez d’abord un jeu de données et une ressource.')"
                     data-testid="form-panel-empty"
-                  >
-                    <div class="max-w-xs">
-                      <span class="mx-auto grid size-12 place-items-center rounded-full bg-gray-lower text-new-gray-medium-clic">
-                        <RiSettings3Line
-                          class="size-5"
-                          aria-hidden="true"
-                        />
-                      </span>
-                      <p class="mb-0 mt-4 text-sm font-semibold text-new-gray-dark">
-                        {{ $t('Aucune visualisation à configurer') }}
-                      </p>
-                      <p class="mb-0 mt-1 text-xs leading-5 text-new-gray-medium">
-                        {{ $t('Sélectionnez d’abord un jeu de données et une ressource.') }}
-                      </p>
-                    </div>
-                  </div>
+                  />
                 </form>
               </TabPanel>
             </TabPanels>
@@ -355,8 +342,8 @@
 
 <script setup lang="ts">
 import type { Chart, Indicator, Owned, Resource, VisualizationClass } from '@datagouv/components-next'
-import { BlankState, BrandedButton, SimpleBanner, Tab, TabGroup, TabList, TabPanel, TabPanels, aggregateNeedsColumn, hasMixedSeries, humanJoin, isChart, toast, useTranslation } from '@datagouv/components-next'
-import { RiBarChartBoxLine, RiNumbersLine, RiSendPlaneLine, RiSettings3Line, RiSparklingLine } from '@remixicon/vue'
+import { BlankState, BrandedButton, SimpleBanner, Tab, TabGroup, TabList, TabPanel, TabPanels, aggregateNeedsColumn, hasMixedSeries, humanJoin, isChart, toast, useTranslation, visualizationTypeOptions } from '@datagouv/components-next'
+import { RiBarChartBoxLine, RiSendPlaneLine, RiSettings3Line, RiSparklingLine } from '@remixicon/vue'
 import type { Component } from 'vue'
 import { computed, defineAsyncComponent, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChartFields from './ChartFields.vue'
@@ -415,6 +402,9 @@ const assistantBusy = computed(() => chatPanel.value?.busy ?? false)
 const selectedProfile = computed(() => drafts.value.resourceId ? profiles.value[drafts.value.resourceId] : undefined)
 const columns = computed(() => columnsOf(drafts.value.resourceId) ?? [])
 const form = computed(() => activeForm(drafts.value))
+
+const typeOptions = visualizationTypeOptions(t)
+const classIcon = computed(() => typeOptions.find(option => option.class === drafts.value.class)!.icon)
 
 const visualizationClass = computed<VisualizationClass>({
   get: () => drafts.value.class,
