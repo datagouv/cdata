@@ -23,16 +23,6 @@
         </DescriptionListDetails>
       </div>
       <div>
-        <DescriptionListTerm>{{ t('Prochaine mise à jour prévue') }}</DescriptionListTerm>
-        <DescriptionListDetails>
-          <FormattedDate
-            v-if="dataset.frequency_date"
-            :date="dataset.frequency_date"
-          />
-          <MetadataEmptyValue v-else />
-        </DescriptionListDetails>
-      </div>
-      <div>
         <DescriptionListTerm>{{ t('Couverture temporelle') }}</DescriptionListTerm>
         <DescriptionListDetails>
           <DateRangeDetails
