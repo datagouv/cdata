@@ -1,12 +1,67 @@
 import { createApp } from 'vue'
 import { describe, expect, test } from 'vitest'
 import { configKey, type ResolvedPluginConfig } from '~/datagouv-components/src/config'
-import { getGeneratedFormats, getWfsExportFormats } from '~/datagouv-components/src/functions/resourceCapabilities'
+import { getGeneratedFormats, getOriginalDownloadSize, getWfsExportFormats } from '~/datagouv-components/src/functions/resourceCapabilities'
 import { useResourceCapabilities } from '~/datagouv-components/src/composables/useResourceCapabilities'
 import type { Dataset } from '~/datagouv-components/src/types/datasets'
 import type { Resource } from '~/datagouv-components/src/types/resources'
 
 const TABULAR_API_URL = 'https://tabular-api.data.gouv.fr'
+
+describe('original download size', () => {
+  const completeGzipCheck = {
+    'analysis:content-length': 4875,
+    'check:headers:content-length': 75,
+    'check:headers:content-type': 'application/gzip',
+    'check:status': 200,
+  }
+
+  function gzipResource(overrides: Partial<Resource> = {}): Resource {
+    return { filetype: 'remote', format: 'gz', filesize: null, extras: completeGzipCheck, ...overrides } as Resource
+  }
+
+  test.each(['gz', ' GZIP ', 'CSV.GZ', ''])('uses a full gzip check for format %j', (format) => {
+    expect(getOriginalDownloadSize(gzipResource({ format }))).toBe(75)
+  })
+
+  test('uses the size of the checked representation over a remote declaration', () => {
+    expect(getOriginalDownloadSize(gzipResource({ filesize: 4875 }))).toBe(75)
+  })
+
+  test('accepts the alternate gzip MIME and does not require analysis', () => {
+    expect(getOriginalDownloadSize(gzipResource({
+      extras: { 'check:headers:content-length': 75, 'check:headers:content-type': ' Application/X-Gzip ', 'check:status': 200 },
+    }))).toBe(75)
+  })
+
+  test.each([undefined, null, 0, -1, 1.1, '75', Number.MAX_SAFE_INTEGER + 1])('hides an invalid or unavailable checked size %j', (length) => {
+    const extras = { ...completeGzipCheck, 'check:headers:content-length': length }
+    expect(getOriginalDownloadSize(gzipResource({ extras }))).toBeNull()
+  })
+
+  test.each([undefined, 206, 304, 404])('does not use the length of a check with status %j', (status) => {
+    expect(getOriginalDownloadSize(gzipResource({ extras: { ...completeGzipCheck, 'check:status': status } }))).toBeNull()
+  })
+
+  test.each([undefined, 'application/octet-stream', 'text/csv'])('requires a checked gzip MIME, not %j', (mime) => {
+    const extras = { ...completeGzipCheck, 'check:headers:content-type': mime }
+    expect(getOriginalDownloadSize(gzipResource({ extras }))).toBeNull()
+  })
+
+  test('uses the stored size for a hosted gzip and never falls back to analysis', () => {
+    expect(getOriginalDownloadSize(gzipResource({ filetype: 'file', filesize: 100 }))).toBe(100)
+    expect(getOriginalDownloadSize(gzipResource({ filetype: 'file', filesize: 0 }))).toBe(0)
+    expect(getOriginalDownloadSize(gzipResource({ filetype: 'file', filesize: -1 }))).toBeNull()
+    expect(getOriginalDownloadSize(gzipResource({ filetype: 'file' }))).toBeNull()
+  })
+
+  test('keeps analyzed and declared sizes for ordinary files', () => {
+    const extras = { ...completeGzipCheck, 'check:headers:content-type': 'text/csv' }
+    expect(getOriginalDownloadSize(gzipResource({ format: 'csv', extras }))).toBe(4875)
+    expect(getOriginalDownloadSize(gzipResource({ format: 'csv', extras, filesize: 4000 }))).toBe(4000)
+    expect(getOriginalDownloadSize(gzipResource({ format: 'csv', extras: {} }))).toBeNull()
+  })
+})
 
 test('generated formats expose the storage URL read from extras', () => {
   const resource = {
