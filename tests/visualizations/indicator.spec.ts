@@ -61,7 +61,7 @@ test('asks for a column before publishing a sum', async ({ page, request }) => {
 
     await page.getByLabel('Calcul').selectOption({ label: 'Somme' })
     await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('')
-    await expect(page.getByText('Choisissez une colonne pour afficher l’indicateur.')).toBeVisible()
+    await expect(page.getByText('Choisissez une colonne pour afficher l’indicateur.').filter({ visible: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Publier les modifications' }).click()
     await expect(page.getByText('Choisissez une colonne pour ce calcul.')).toBeVisible()
