@@ -80,16 +80,7 @@
         <SimpleBanner type="neutral">
           Votre question porte sur autre chose que ce jeu de données ? <a href="#message">Visiter notre forum</a>.
         </SimpleBanner>
-        <SimpleBanner
-          type="danger"
-          role="alert"
-        >
-          <p>Corrigez ces 2 points pour continuer :</p>
-          <ul>
-            <li>La colonne « date » contient des valeurs qui ne sont pas des dates.</li>
-            <li>La colonne « siret » doit contenir 14 chiffres.</li>
-          </ul>
-        </SimpleBanner>
+        <FormErrorsBanner :errors="['La colonne « date » contient des valeurs qui ne sont pas des dates.', 'La colonne « siret » doit contenir 14 chiffres.']" />
         <div class="max-w-md">
           <SimpleBanner
             type="warning"
@@ -361,6 +352,7 @@
 import { BannerAction, BrandedButton, NoticeBanner, SimpleBanner } from '@datagouv/components-next'
 import { RiEyeLine, RiEyeOffLine, RiFingerprintLine, RiSendPlaneLine, RiShieldCheckLine, RiTimeLine } from '@remixicon/vue'
 import DocSection from '~/design-system/DocSection.vue'
+import FormErrorsBanner from '~/components/FormErrorsBanner.vue'
 
 const types = [
   { type: 'neutral', example: 'Sur data.gouv.fr, un jeu de données est un ensemble de fichiers.', usage: 'Une information : aide contextuelle, droits insuffisants, état d’un contenu. Le type le plus fréquent.' },
@@ -414,10 +406,8 @@ const codes = {
   Votre question porte sur autre chose ? <a href="/forum">Visiter notre forum</a>.
 </SimpleBanner>
 
-<SimpleBanner type="danger" role="alert">
-  <p>Corrigez ces 2 points pour continuer :</p>
-  <ul><li>…</li><li>…</li></ul>
-</SimpleBanner>
+<!-- The errors of a form: a SimpleBanner danger, role="alert", one error alone or a list -->
+<FormErrorsBanner :errors />
 
 <SimpleBanner type="warning" appearance="outline">…</SimpleBanner>`,
   notice: `<NoticeBanner type="warning">

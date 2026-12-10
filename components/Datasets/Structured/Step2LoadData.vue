@@ -85,27 +85,10 @@
         </FieldsetElement>
       </FormFieldset>
 
-      <SimpleBanner
-        v-if="customErrors.length"
-        type="danger"
-        role="alert"
+      <FormErrorsBanner
+        :errors="customErrors"
         class="my-4"
-      >
-        <p v-if="customErrors.length > 1">
-          {{ $t('Corrigez ces {n} points pour continuer :', { n: customErrors.length }) }}
-        </p>
-        <ul v-if="customErrors.length > 1">
-          <li
-            v-for="error in customErrors"
-            :key="error"
-          >
-            {{ error }}
-          </li>
-        </ul>
-        <template v-else>
-          {{ customErrors[0] }}
-        </template>
-      </SimpleBanner>
+      />
 
       <div class="fr-grid-row justify-between fr-mt-4w">
         <BrandedButton
@@ -127,7 +110,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, getSchemaVersion, PaddedContainer, SchemaCard, SimpleBanner, type RegisteredSchema, type SchemaPublicationMode } from '@datagouv/components-next'
+import { BrandedButton, getSchemaVersion, PaddedContainer, SchemaCard, type RegisteredSchema, type SchemaPublicationMode } from '@datagouv/components-next'
 import { RiTableLine } from '@remixicon/vue'
 import FieldsetElement from '~/components/Form/FieldsetElement.vue'
 import HelpAccordion from '~/components/Form/HelpAccordion.vue'

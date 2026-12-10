@@ -126,27 +126,10 @@
             </template>
           </LinkedToAccordion>
         </fieldset>
-        <SimpleBanner
-          v-if="errors.length"
-          type="danger"
-          role="alert"
+        <FormErrorsBanner
+          :errors
           class="mb-4"
-        >
-          <p v-if="errors.length > 1">
-            {{ $t('Corrigez ces {n} points pour continuer :', { n: errors.length }) }}
-          </p>
-          <ul v-if="errors.length > 1">
-            <li
-              v-for="error in errors"
-              :key="error"
-            >
-              {{ error }}
-            </li>
-          </ul>
-          <template v-else>
-            {{ errors[0] }}
-          </template>
-        </SimpleBanner>
+        />
         <div class="fr-grid-row justify-between">
           <BrandedButton
             color="secondary"
