@@ -82,7 +82,7 @@
             <p>
               {{ t('Une organisation avec ce SIRET existe déjà sur {site} | {n} organisations avec ce SIRET existent déjà sur {site}', { site: config.public.title, n: organizationsWithSameSiret.total }) }}&nbsp;:
             </p>
-            <ul class="list-none !p-0">
+            <ul class="list-none p-0">
               <li
                 v-for="org in organizationsWithSameSiret.data"
                 :key="org.id"

@@ -149,7 +149,7 @@ const shapeClasses = computed(() => SHAPES[props.shape])
 // only space consecutive paragraphs. A table keeps whole words; when it scrolls sideways (the
 // DSFR `.fr-table` wrapper makes it its own scroll container), its right edge fades while some
 // of it is hidden.
-const TEXT_CLASSES = '[&_p]:m-0 [&_p]:text-[length:inherit] [&_p]:leading-[inherit] [&_p+p]:mt-2 [&_ul]:m-0 [&_ul]:pl-5 [&_li]:p-0 [&_table]:wrap-normal [&_table]:animate-banner-table-fade [&_table]:[animation-timeline:scroll(self_inline)]'
+const TEXT_CLASSES = '[&_p]:m-0 [&_p]:text-[length:inherit] [&_p]:leading-[inherit] [&_p+p]:mt-2 [&_ul]:m-0 [&_ul:not(.list-none)]:pl-5 [&_li]:p-0 [&_table]:wrap-normal [&_table]:animate-banner-table-fade [&_table]:[animation-timeline:scroll(self_inline)]'
 
 // Links keep the colour of the text, with a lighter underline that darkens on hover. Buttons
 // with `.banner-link` look the same, and fade while their action is running (disabled).
