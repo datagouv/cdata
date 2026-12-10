@@ -1,10 +1,10 @@
 import { test, expect } from '../base'
-import { gotoHydrated } from '../helpers'
+import { gotoHydrated, gotoSettled, waitForSettled } from '../helpers'
 
 // udata lands the agent back on /verify after the ProConnect round-trip: the destination
 // was remembered when the page was first opened, before leaving for ProConnect.
 test('a successful ProConnect reauthentication goes on to the remembered destination', async ({ page }) => {
-  await gotoHydrated(page, '/verify?next=/admin/me/profile')
+  await gotoSettled(page, '/verify?next=/admin/me/profile')
 
   await page.goto('/verify?flash=proconnect_reauth_success')
 
@@ -13,7 +13,7 @@ test('a successful ProConnect reauthentication goes on to the remembered destina
 })
 
 test('going back after a successful ProConnect reauthentication does not bounce forward', async ({ page }) => {
-  await gotoHydrated(page, '/verify?next=/admin/me/profile')
+  await gotoSettled(page, '/verify?next=/admin/me/profile')
   await page.goto('/verify?flash=proconnect_reauth_success')
   await expect(page).toHaveURL(/\/admin\/me\/profile/)
 
@@ -32,6 +32,7 @@ test.describe('when the two-factor setup requires a fresh session', () => {
     await gotoHydrated(page, '/admin/me/profile')
     await page.getByRole('button', { name: 'Configurer l\'authentification deux facteurs' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
+    await waitForSettled(page)
 
     await page.unroute('**/tf-setup?*')
     await page.goto('/verify?flash=proconnect_reauth_success')
@@ -42,7 +43,7 @@ test.describe('when the two-factor setup requires a fresh session', () => {
 
   test('going back from the reauthentication lands on the profile, without the modal', async ({ page }) => {
     await page.route('**/tf-setup?*', route => route.fulfill({ status: 401, json: { response: { reauth_required: true } } }))
-    await gotoHydrated(page, '/')
+    await gotoSettled(page, '/')
     await gotoHydrated(page, '/admin/me/profile')
     await page.getByRole('button', { name: 'Configurer l\'authentification deux facteurs' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
@@ -64,6 +65,7 @@ test.describe('when the email change requires a fresh session', () => {
     await gotoHydrated(page, '/admin/me/profile')
     await page.getByRole('button', { name: 'Modifier l\'adresse email' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
+    await waitForSettled(page)
 
     await page.unroute('**/change-email?*')
     await page.goto('/verify?flash=proconnect_reauth_success')
@@ -75,7 +77,7 @@ test.describe('when the email change requires a fresh session', () => {
 
   test('going back from the reauthentication lands on the profile, without the modal', async ({ page }) => {
     await page.route('**/change-email?*', route => route.fulfill({ status: 401, json: { response: { reauth_required: true } } }))
-    await gotoHydrated(page, '/')
+    await gotoSettled(page, '/')
     await gotoHydrated(page, '/admin/me/profile')
     await page.getByRole('button', { name: 'Modifier l\'adresse email' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
@@ -96,7 +98,7 @@ test('the ProConnect button asks udata for a reauthentication, not a login', asy
   })
   // Submitting the form leaves the page: the modules still loading would be cancelled, which
   // Firefox reports in the console
-  await gotoHydrated(page, '/verify')
+  await gotoSettled(page, '/verify')
 
   await page.getByRole('button', { name: 'S’identifier avec ProConnect' }).click()
 
@@ -104,7 +106,7 @@ test('the ProConnect button asks udata for a reauthentication, not a login', asy
 })
 
 test('a failed ProConnect reauthentication stays on the page and says so', async ({ page }) => {
-  await page.goto('/verify?next=/admin/me/profile')
+  await gotoSettled(page, '/verify?next=/admin/me/profile')
   await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
 
   await page.goto('/verify?flash=proconnect_reauth_failed')

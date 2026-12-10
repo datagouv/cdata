@@ -1,11 +1,11 @@
 // Plain @playwright/test (no assertNoConsoleErrors fixture): failed login attempts
 // trigger expected 4xx responses that the browser logs as console errors.
 import { test, expect } from '@playwright/test'
+import { gotoHydrated } from '../helpers'
 
 test.describe('Login page', () => {
   test('can login with valid credentials and is redirected to home', async ({ page, baseURL }) => {
-    await page.goto('/login')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login')
 
     await page.getByLabel('Adresse email').fill('normal@example.com')
     await page.getByLabel('Mot de passe').fill('@1337Password42')
@@ -15,8 +15,7 @@ test.describe('Login page', () => {
   })
 
   test('redirects to the next param after login', async ({ page, baseURL }) => {
-    await page.goto('/login?next=%2Fdatasets%2Fsearch')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login?next=%2Fdatasets%2Fsearch')
 
     await page.getByLabel('Adresse email').fill('normal@example.com')
     await page.getByLabel('Mot de passe').fill('@1337Password42')
@@ -32,8 +31,7 @@ test.describe('Login page', () => {
       requested = new URL(route.request().url())
       return route.abort()
     })
-    await page.goto('/login?next=%2Foauth%2Fauthorize%3Fclient_id%3Dabc')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login?next=%2Foauth%2Fauthorize%3Fclient_id%3Dabc')
 
     await page.getByRole('button', { name: 'Se connecter avec ProConnect' }).click()
 
@@ -48,10 +46,8 @@ test.describe('Login page', () => {
       return route.abort()
     })
     // The login page keeps `next`, then leads to the setup page without it.
-    await page.goto('/login?next=%2Fdatasets%2Fsearch')
-    await page.waitForLoadState('networkidle')
-    await page.goto('/setup-two-factor')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login?next=%2Fdatasets%2Fsearch')
+    await gotoHydrated(page, '/setup-two-factor')
 
     await page.getByRole('button', { name: 'Se connecter avec ProConnect' }).click()
 
@@ -60,8 +56,7 @@ test.describe('Login page', () => {
   })
 
   test('shows an error with a wrong password and stays on the login page', async ({ page }) => {
-    await page.goto('/login')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login')
 
     await page.getByLabel('Adresse email').fill('normal@example.com')
     await page.getByLabel('Mot de passe').fill('wrong-password')
@@ -73,8 +68,7 @@ test.describe('Login page', () => {
   })
 
   test('keeps the next param intact across failed attempts', async ({ page, baseURL }) => {
-    await page.goto('/login?next=%2Fdatasets%2Fsearch')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login?next=%2Fdatasets%2Fsearch')
 
     for (const wrongPassword of ['wrong-password', 'wrong-password-again']) {
       await page.getByLabel('Mot de passe').fill(wrongPassword)
@@ -92,8 +86,7 @@ test.describe('Login page', () => {
   })
 
   test('shows an error with an unknown account', async ({ page }) => {
-    await page.goto('/login')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login')
 
     await page.getByLabel('Adresse email').fill(`unknown-${Date.now()}@example.com`)
     await page.getByLabel('Mot de passe').fill('@1337Password42')
@@ -104,14 +97,12 @@ test.describe('Login page', () => {
   })
 
   test('has links to password recovery and account creation', async ({ page }) => {
-    await page.goto('/login')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login')
 
     await page.getByRole('link', { name: 'Récupérer votre mot de passe' }).click()
     await expect(page).toHaveURL(/\/reset/)
 
-    await page.goto('/login')
-    await page.waitForLoadState('networkidle')
+    await gotoHydrated(page, '/login')
 
     await page.getByRole('link', { name: 'Créer un compte' }).click()
     await expect(page).toHaveURL(/\/register/)

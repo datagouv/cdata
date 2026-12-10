@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
+import { API_BASE, createDataset, createOrganization, deleteDatasets, deleteOrganizations, joinOrganization, withAccount } from '../helpers'
 
-const API_BASE = process.env.NUXT_PUBLIC_API_BASE || 'http://dev.local:7000'
 const ORG_ID = '6461fa1f4e1de2ee027048b7'
 const MEMBERS_URL = `/admin/organizations/${ORG_ID}/members`
 
@@ -76,40 +76,22 @@ test.describe('Partial editor', () => {
 
   test('can edit a partial editor member and see dataset selector', async ({ page, browser }) => {
     const uniqueId = Date.now()
-    const datasetResponse = await page.request.post(`${API_BASE}/api/1/datasets/`, {
-      data: {
-        title: `Test assigned dataset ${uniqueId}`,
-        description: 'Dataset assigned to the partial editor',
-        frequency: 'unknown',
-        organization: ORG_ID,
-      },
-    })
-    const dataset = await datasetResponse.json()
-
-    // Invite normal@example.com as partial_editor via API
-    const inviteResponse = await page.request.post(`${API_BASE}/api/1/organizations/${ORG_ID}/member/`, {
-      data: {
-        email: 'normal@example.com',
-        role: 'partial_editor',
-      },
-    })
-    const invitation = await inviteResponse.json()
-
-    // Accept the invitation as the normal user
-    const normalUserContext = await browser.newContext({ storageState: 'playwright/.auth/normal-user.json' })
-    const normalUserPage = await normalUserContext.newPage()
-    await normalUserPage.request.post(`${API_BASE}/api/1/me/org_invitations/${invitation.id}/accept/`, {})
-    await normalUserContext.close()
+    // An organization of its own: the normal user joins it, which other tests do in parallel
+    // in theirs, and leaves it at the end.
+    const organization = await createOrganization(page.request, `Partial editor test ${uniqueId}`)
+    const dataset = await createDataset(page.request, `Test assigned dataset ${uniqueId}`, 'Dataset assigned to the partial editor', { organization: organization.id })
 
     try {
-      const orgResponse = await page.request.get(`${API_BASE}/api/1/organizations/${ORG_ID}/`)
-      const org = await orgResponse.json()
-      const normalUser = org.members.find((m: { user: { email: string } }) => m.user.email === 'normal@example.com')
-      await page.request.put(`${API_BASE}/api/1/organizations/${ORG_ID}/member/${normalUser.user.id}/assignments/`, {
+      const normalUser = await withAccount(browser, 'playwright/.auth/normal-user.json', async (normalUserRequest) => {
+        await joinOrganization(page.request, normalUserRequest, organization.id, 'partial_editor')
+        return await (await normalUserRequest.get(`${API_BASE}/api/1/me/`)).json() as { id: string }
+      })
+      const assigned = await page.request.put(`${API_BASE}/api/1/organizations/${organization.id}/member/${normalUser.id}/assignments/`, {
         data: [{ class: 'Dataset', id: dataset.id }],
       })
+      expect(assigned.ok()).toBe(true)
 
-      await page.goto(MEMBERS_URL)
+      await page.goto(`/admin/organizations/${organization.id}/members`)
       await page.waitForLoadState('networkidle')
 
       // Find the member row for "Normal User" and click edit
@@ -157,14 +139,8 @@ test.describe('Partial editor', () => {
       await expect(page.getByRole('button', { name: 'Valider', exact: true })).toBeVisible()
     }
     finally {
-      await page.request.delete(`${API_BASE}/api/1/datasets/${dataset.id}/`)
-      // Cleanup: remove the member
-      const orgResponse = await page.request.get(`${API_BASE}/api/1/organizations/${ORG_ID}/`)
-      const org = await orgResponse.json()
-      const normalUser = org.members.find((m: { user: { email: string } }) => m.user.email === 'normal@example.com')
-      if (normalUser) {
-        await page.request.delete(`${API_BASE}/api/1/organizations/${ORG_ID}/member/${normalUser.user.id}`)
-      }
+      await deleteDatasets(page.request, [dataset.id])
+      await deleteOrganizations(page.request, [organization.id])
     }
   })
 })
