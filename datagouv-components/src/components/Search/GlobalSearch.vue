@@ -524,8 +524,8 @@ provide(searchFilterContextKey, {
   },
 })
 
-// Filter values. OrganizationSelect fetches the organization through a path
-// (`/api/1/organizations/${id}/`): its id must stay one segment.
+// Filter values. OrganizationSelect and GeozoneSelect fetch their object through a path
+// (`/api/1/organizations/${id}/`, `/api/1/spatial/zone/${id}/`): these ids must stay one segment.
 const organizationId = useRouteQuerySegment('organization')
 const organizationType = useRouteQuery<string | undefined>('organization_badge')
 const tag = useRouteQuery<string | undefined>('tag')
