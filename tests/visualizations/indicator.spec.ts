@@ -146,13 +146,21 @@ test('creates an indicator without image and reopens it', async ({ page, request
     expect(imageUploads).toEqual([])
     await expect(page.getByRole('button', { name: 'Publier les modifications' })).toBeVisible()
     await expect(page.getByRole('radio', { name: 'Graphique' })).toBeEnabled()
+    await expect(page.getByRole('heading', { name: 'Modifier la visualisation' })).toBeVisible()
+    await expect(page).toHaveURL(`/admin/beta/visualizations/${createdId}`)
 
-    await page.goto(`/admin/beta/visualizations/${createdId}`)
+    await page.reload()
     await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeChecked()
     await expect(page.getByRole('radio', { name: 'Graphique' })).toBeEnabled()
     await expect(page.getByLabel('Calcul')).toHaveValue('sum')
     await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('Nombre de logements')
     await expect(page.getByLabel('Unité')).toHaveValue('logements')
+
+    const patchPromise = page.waitForResponse(response =>
+      new URL(response.url()).pathname === `/api/1/visualizations/${createdId}/` && response.request().method() === 'PATCH',
+    )
+    await page.getByRole('button', { name: 'Publier les modifications' }).click()
+    expect((await patchPromise).status()).toBe(200)
   }
   finally {
     if (createdId) await deleteVisualization(request, createdId)

@@ -153,13 +153,13 @@
               :id="editorHeadingId"
               class="mb-0 text-xs font-bold"
             >
-              {{ initialVisualization ? $t('Modifier la visualisation') : $t('Créer une visualisation') }}
+              {{ published ? $t('Modifier la visualisation') : $t('Créer une visualisation') }}
             </h2>
             <p
               v-if="assistantEnabled"
               class="mb-0 mt-0.5 text-[11px] leading-4 text-new-gray-medium"
             >
-              {{ initialVisualization ? $t('Assistant de modification de visualisation') : $t('Assistant de création de visualisation') }}
+              {{ published ? $t('Assistant de modification de visualisation') : $t('Assistant de création de visualisation') }}
             </p>
           </div>
           <TabGroup
@@ -373,6 +373,8 @@ const drafts = defineModel<VisualizationDrafts>({ required: true })
 const props = defineProps<{
   initialVisualization?: Chart | Indicator
 }>()
+
+const emit = defineEmits<{ created: [id: string] }>()
 
 // Loaded on demand: it brings the AI SDK and zod, whose eval probe a strict CSP reports.
 const ChatPanel = defineAsyncComponent(() => import('~/components/Assistant/ChatPanel.vue'))
@@ -601,6 +603,7 @@ async function save() {
       return
     }
     savedVisualization.value = saved
+    if (!update) emit('created', saved.id)
 
     if (isChart(saved)) await uploadImage(saved.id)
     published.value = true

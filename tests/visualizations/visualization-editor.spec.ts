@@ -220,8 +220,12 @@ test('saves an indicator created by the assistant, without image', async ({ page
     })
     await expect(page.getByText('Visualisation publiée !')).toBeVisible()
     expect(imageUploads).toEqual([])
+    await expect(page).toHaveURL(`/admin/beta/visualizations/${createdId}`)
+    await page.getByRole('tab', { name: 'Assistant' }).click()
+    await expect(page.getByTestId('assistant-panel').getByText('Combien de logements au total ?')).toBeVisible()
+    await expect(lastReply(page)).toContainText('Indicateur créé.')
 
-    await page.goto(`/admin/beta/visualizations/${createdId}`)
+    await page.reload()
     await expect(page.getByLabel('Titre')).toHaveValue('Logements au total')
     await expect(page.getByLabel('Description')).toHaveValue('Le nombre total de logements.')
     await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeChecked()

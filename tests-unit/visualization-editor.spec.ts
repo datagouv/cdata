@@ -234,6 +234,26 @@ describe('VisualizationEditor', () => {
     expect(publishButton(wrapper).text()).toBe('Publier les modifications')
   })
 
+  it('tells its page the id of the visualization it creates, and edits it from then on', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.description = 'Par région'
+    expect(wrapper.text()).toContain('Créer une visualisation')
+
+    await publish(wrapper)
+
+    expect(wrapper.emitted('created')).toEqual([['v1']])
+    expect(wrapper.text()).toContain('Modifier la visualisation')
+    expect(wrapper.text()).toContain('Assistant de modification de visualisation')
+    expect(wrapper.text()).not.toContain('Créer une visualisation')
+
+    await publish(wrapper)
+
+    expect(api).toHaveBeenLastCalledWith('/api/1/visualizations/v1/', expect.objectContaining({ method: 'PATCH' }))
+    expect(wrapper.emitted('created')).toHaveLength(1)
+  })
+
   it('warns when a chart image cannot be captured', async () => {
     mocks.capturedImage = null
     const drafts = draftsOn('r1')
