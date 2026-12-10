@@ -116,13 +116,11 @@
           {{ $t('Documentation machine') }}
         </DescriptionListTerm>
         <DescriptionListDetails>
-          <!-- On the API page, the Swagger opens in the page below, as on main; elsewhere (design
-               page), a plain link to the machine documentation. -->
+          <!-- The page shows the Swagger below the description. -->
           <button
-            v-if="onOpenSwagger"
             type="button"
             class="inline-flex items-center gap-1 text-left metadata-link"
-            @click="onOpenSwagger"
+            @click="$emit('openSwagger')"
           >
             {{ $t('Consulter le Swagger') }}
             <RiArrowDownSLine
@@ -130,15 +128,6 @@
               aria-hidden="true"
             />
           </button>
-          <CdataLink
-            v-else
-            :href="dataservice.machine_documentation_url"
-            external
-            rel="ugc nofollow noopener"
-            class="metadata-link"
-          >
-            {{ $t('Swagger / OpenAPI') }}
-          </CdataLink>
         </DescriptionListDetails>
       </div>
     </dl>
@@ -166,7 +155,8 @@ import UserIdentity from '~/components/User/UserIdentity.vue'
 // the dataservice pages render this same component, so they cannot drift apart.
 defineProps<{
   dataservice: Dataservice
-  // Declared as a prop so the sidebar knows whether the page shows the Swagger below.
-  onOpenSwagger?: () => void
+}>()
+defineEmits<{
+  openSwagger: []
 }>()
 </script>
