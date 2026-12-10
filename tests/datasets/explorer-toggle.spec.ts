@@ -19,7 +19,7 @@ test('switching back to the old navigation drops ?resource_id', async ({ page, r
   // The old layout has no notion of a selected resource in the URL, so the flag is
   // dropped rather than left pointing at nothing.
   await expect(page).not.toHaveURL(/resource_id=/)
-  await expect(page.locator('aside')).toBeHidden()
+  await expect(page.getByRole('complementary', { name: 'Ressources' })).toBeHidden()
   await expect(page.getByRole('button', { name: 'Utiliser la nouvelle navigation' })).toBeVisible()
 })
 
@@ -38,7 +38,7 @@ test('the header explore button opens the fullscreen explorer from a tab that ha
 
   await exploreButton.click()
   await expect(page).toHaveURL(/\/explore\//)
-  await expect(page.locator('aside')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByRole('complementary', { name: 'Ressources' })).toBeVisible({ timeout: 30000 })
 })
 
 test('the explorer choice survives a reload', async ({ page, request }) => {
@@ -52,7 +52,7 @@ test('the explorer choice survives a reload', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Revenir sur l\'ancienne navigation' }).click()
   await page.goto(`/datasets/${dataset.id}`)
   await expect(page.getByRole('button', { name: 'Utiliser la nouvelle navigation' })).toBeVisible({ timeout: 30000 })
-  await expect(page.locator('aside')).toBeHidden()
+  await expect(page.getByRole('complementary', { name: 'Ressources' })).toBeHidden()
 
   // …until the visitor opts back in: once settled, the page stays on the new explorer.
   await page.getByRole('button', { name: 'Utiliser la nouvelle navigation' }).click()
