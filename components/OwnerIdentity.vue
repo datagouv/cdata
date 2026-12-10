@@ -1,15 +1,13 @@
 <template>
-  <div
-    class="group/owner flex gap-3 min-w-0 text-gray-title font-marianne"
-    :class="name.length > 64 ? 'items-start' : 'items-center'"
-  >
-    <!-- The name and the badges are centred on the image; a long name, on several lines, starts at
-         the top of the image instead.
+  <div class="group/owner flex gap-3 min-w-0 text-gray-title font-marianne">
+    <!-- The name and the badges are centred on the image while they are not as tall as it; taller
+         (a long name on several lines), they start at the top of the image. The text column
+         stretches to the row and centres its content; the image stays at the top.
          The image repeats the link of the name for the pointer only: one stop for the keyboard. -->
     <CdataLink
       v-if="href"
       :to="href"
-      class="block flex-none leading-0 bg-none"
+      class="block flex-none self-start leading-0 bg-none"
       data-owner-image
       tabindex="-1"
       aria-hidden="true"
@@ -18,12 +16,12 @@
     </CdataLink>
     <span
       v-else
-      class="block flex-none leading-0"
+      class="block flex-none self-start leading-0"
       aria-hidden="true"
     >
       <slot name="image" />
     </span>
-    <span class="grid justify-items-start gap-1.5 min-w-0">
+    <span class="grid content-center justify-items-start gap-1.5 min-w-0">
       <component
         :is="as"
         class="m-0 min-w-0 text-base font-normal font-marianne wrap-anywhere"
