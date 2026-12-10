@@ -365,7 +365,7 @@
     <DocSection
       id="banniere"
       title="Dans une bannière"
-      description="Dans une SimpleBanner ou une BannerAction, sans taille ni couleur précisées, le bouton est secondary, en xs, sans icône. Quand l’action passe sous le texte, il prend toute la largeur de la bannière. Une BannerAction disabled désactive son bouton. Voir la page Bannières."
+      description="Dans l’action d’une BannerAction, sans taille ni couleur précisées, le bouton est secondary, en xs, teinté de la couleur de la bannière ; on ne lui donne pas d’icône. Une SimpleBanner n’a pas de bouton. Quand l’action passe sous le texte, il prend toute la largeur de la bannière. Une BannerAction disabled désactive son bouton. Voir la page Bannières."
       :code="codes.banner"
     >
       <div
