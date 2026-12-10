@@ -389,7 +389,10 @@
             <OrganizationIdentity :organization="dataset.organization" />
             <OrganizationOwner
               :organization="dataset.organization"
+              logo-size-class="size-3"
+              logo-no-border
               name-size="xs"
+              name-color="text-gray-plain"
             />
           </div>
           <div class="space-y-4">
