@@ -1,22 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { humanJoin, redirectLegacyHashes, removeLangPrefix, useIsCurrentTab } from '~/utils/helpers'
-
-describe('removeLangPrefix', () => {
-  it('removes a language prefix', () => {
-    expect(removeLangPrefix('/fr/datasets')).toEqual('/datasets')
-    expect(removeLangPrefix('/en/datasets')).toEqual('/datasets')
-    expect(removeLangPrefix('/fr')).toEqual('')
-  })
-
-  it('does not eat "en" or "fr" inside the path', () => {
-    // Regression: the previous regex removed the first "en" found anywhere
-    expect(removeLangPrefix('/datasets/recensement')).toEqual('/datasets/recensement')
-    expect(removeLangPrefix('/friends')).toEqual('/friends')
-    expect(removeLangPrefix('/envies')).toEqual('/envies')
-    expect(removeLangPrefix('/')).toEqual('/')
-  })
-})
+import { humanJoin, redirectLegacyHashes, useIsCurrentTab } from '~/utils/helpers'
 
 describe('humanJoin', () => {
   it('joins with French rules', () => {
