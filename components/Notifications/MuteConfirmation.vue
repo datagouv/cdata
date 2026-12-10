@@ -1,23 +1,33 @@
 <template>
+  <!-- Nothing left to stop: a message, which the link at its end closes -->
+  <SimpleBanner
+    v-if="key && nothingToStop"
+    type="neutral"
+  >
+    {{ question }}
+    <button
+      type="button"
+      class="banner-link"
+      @click="dismiss"
+    >
+      {{ t('Fermer') }}
+    </button>
+  </SimpleBanner>
   <BannerAction
-    v-if="key"
+    v-else-if="key"
     type="neutral"
     :title="question"
   >
-    <template v-if="!nothingToStop">
-      <button
-        type="button"
-        class="banner-link"
-        @click="dismiss"
-      >
-        {{ t('Garder mes réglages') }}
-      </button>
-    </template>
-    <!-- Nothing left to stop: the banner only says so, with no button to close it -->
-    <template
-      v-if="!nothingToStop"
-      #button
+    <!-- Disabled while saving: the request is already sent, keeping the settings could not undo it -->
+    <button
+      type="button"
+      class="banner-link"
+      :disabled="saving"
+      @click="dismiss"
     >
+      {{ t('Garder mes réglages') }}
+    </button>
+    <template #button>
       <BrandedButton
         :loading="saving"
         @click="confirm"
@@ -29,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, SimpleBanner, toast } from '@datagouv/components-next'
 import type { NotificationResolved, NotificationRuleKey, NotificationScope } from '~/types/notifications'
 
 // The ways out a mail offers land here rather than acting on their own: a mail scanner

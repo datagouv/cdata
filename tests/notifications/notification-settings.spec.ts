@@ -208,8 +208,10 @@ test('the link of a thread mail already confirmed offers nothing to confirm', as
 
   await expect(page.getByText(`Vous ne suivez déjà plus la discussion « Fil déjà coupé ${uniqueId} ».`)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmer' })).not.toBeVisible()
-  // Only a message: a banner has no button to close it
-  await expect(page.getByRole('button', { name: 'Fermer' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  await expect(page).toHaveURL(/\/admin\/me\/notifications$/)
+  await expect(page.getByText(`Vous ne suivez déjà plus la discussion « Fil déjà coupé ${uniqueId} ».`)).not.toBeVisible()
 })
 
 test('a followed subject is unfollowed from the settings page', async ({ page, request }) => {
@@ -258,9 +260,10 @@ test('the link of a mail about what one hears nothing of offers nothing to confi
 
   await expect(page.getByText(`Vous ne recevez déjà rien sur « Test lien déjà coupé ${uniqueId} ».`)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirmer' })).not.toBeVisible()
-  // Only a message: a banner has no button to close it
-  await expect(page.getByRole('button', { name: 'Fermer' })).toHaveCount(0)
   expect(await rulesOn(request, dataset.id)).toEqual([])
+
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  await expect(page).toHaveURL(/\/admin\/me\/notifications$/)
 })
 
 test('answering in a thread follows it, without reloading the page', async ({ page, browser }) => {
