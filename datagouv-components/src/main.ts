@@ -108,7 +108,6 @@ import Tab from './components/Tabs/Tab.vue'
 import TechnicalValue from './components/TechnicalValue.vue'
 import MetadataEmptyValue from './components/MetadataEmptyValue.vue'
 import CodeBlock from './components/CodeBlock.vue'
-import MetadataExtras from './components/MetadataExtras.vue'
 import TabGroup from './components/Tabs/TabGroup.vue'
 import TabList from './components/Tabs/TabList.vue'
 import TabPanel from './components/Tabs/TabPanel.vue'
@@ -461,7 +460,6 @@ export {
   TechnicalValue,
   MetadataEmptyValue,
   CodeBlock,
-  MetadataExtras,
   TabGroup,
   TabList,
   TabPanel,

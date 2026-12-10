@@ -33,14 +33,15 @@
     <DatasetSchemaSection :dataset="dataset" />
     <DatasetEmbedSection :dataset="dataset" />
     <div>
-      <MetadataExtras
+      <ExtraAccordion
         class="border-b border-gray-default py-4"
         :button-text="$t('Voir les extras')"
         :title-text="$t('Extras du jeu de données')"
         :extra="dataset.extras"
         title-level="h3"
       />
-      <MetadataExtras
+      <!-- The accordion hides itself without extras; this `v-if` types `dataset.harvest` for the button. -->
+      <ExtraAccordion
         v-if="dataset.harvest"
         class="border-b border-gray-default py-4"
         :button-text="$t('Voir les extras du moissonnage')"
@@ -59,13 +60,13 @@
             {{ $t('Voir la source du moissonnage') }}
           </BrandedButton>
         </template>
-      </MetadataExtras>
+      </ExtraAccordion>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, DescriptionListDetails, DescriptionListTerm, MetadataExtras, TechnicalValue, LeafletMap, type DatasetV2WithFullObject } from '@datagouv/components-next'
+import { BrandedButton, DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, DescriptionListDetails, DescriptionListTerm, ExtraAccordion, TechnicalValue, LeafletMap, type DatasetV2WithFullObject } from '@datagouv/components-next'
 import { RiServerLine } from '@remixicon/vue'
 import DoiRequestModal from '~/components/Datasets/DoiRequestModal.vue'
 

@@ -1,5 +1,7 @@
 <template>
+  <!-- Hidden when there are no extras, like any empty metadata. -->
   <Disclosure
+    v-if="extra && Object.keys(extra).length"
     v-slot="{ open }"
     as="div"
   >
@@ -31,25 +33,23 @@
       :id="accordionId"
       class="pt-6"
     >
-      <div>
-        <!-- Keys are terms of a list, not headings: they would flood the outline of the page. -->
-        <DescriptionList data-testid="extra-list">
-          <div
-            v-for="(value, key) in extra"
-            :key="key"
-            class="min-w-0"
-          >
-            <DescriptionListTerm class="[overflow-wrap:anywhere]">
-              {{ key }}
-            </DescriptionListTerm>
-            <DescriptionListDetails>
-              <!-- Plain, selectable text: extras mix identifiers, dates, booleans and JSON, a copy
-                   button on each of them would mostly be noise. -->
-              <span class="font-mono text-technical">{{ display(value) }}</span>
-            </DescriptionListDetails>
-          </div>
-        </DescriptionList>
-      </div>
+      <!-- Keys are terms of a list, not headings: they would flood the outline of the page. -->
+      <DescriptionList data-testid="extra-list">
+        <div
+          v-for="(value, key) in extra"
+          :key="key"
+          class="min-w-0"
+        >
+          <DescriptionListTerm class="[overflow-wrap:anywhere]">
+            {{ key }}
+          </DescriptionListTerm>
+          <DescriptionListDetails>
+            <!-- Plain, selectable text: extras mix identifiers, dates, booleans and JSON, a copy
+                 button on each of them would mostly be noise. -->
+            <span class="font-mono text-technical">{{ display(value) }}</span>
+          </DescriptionListDetails>
+        </div>
+      </DescriptionList>
     </DisclosurePanel>
   </Disclosure>
 </template>
@@ -75,7 +75,7 @@ const { t } = useTranslation()
 defineProps<{
   buttonText: string
   titleText: string
-  extra: Record<string, unknown>
+  extra: Record<string, unknown> | null | undefined
   titleLevel: 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'div'
 }>()
 

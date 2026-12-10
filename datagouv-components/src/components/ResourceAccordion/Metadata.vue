@@ -6,7 +6,7 @@ import DescriptionListDetails from '../DescriptionListDetails.vue'
 import DescriptionListTerm from '../DescriptionListTerm.vue'
 import FormattedDate from '../FormattedDate.vue'
 import { filesize } from '../../functions/helpers'
-import MetadataExtras from '../MetadataExtras.vue'
+import ExtraAccordion from '../ExtraAccordion.vue'
 import TechnicalValue from '../TechnicalValue.vue'
 import MetadataEmptyValue from '../MetadataEmptyValue.vue'
 import HelpToggletip from '../HelpToggletip.vue'
@@ -132,7 +132,7 @@ const { t } = useTranslation()
         </DescriptionListDetails>
       </div>
     </DescriptionList>
-    <MetadataExtras
+    <ExtraAccordion
       class="mt-4 border-y border-gray-default py-4 sm:col-span-2"
       :button-text="t('Voir les extras')"
       :title-text="t('Extras de la ressource')"
