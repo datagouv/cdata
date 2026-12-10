@@ -1,22 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useTranslation } from '../composables/useTranslation'
 import CopyButton from './CopyButton.vue'
 
-const props = withDefaults(defineProps<{
+defineProps<{
   code: string
-  language?: string
-  label?: string
-  copiedLabel?: string
-}>(), {
-  language: 'CODE',
-  label: '',
-  copiedLabel: '',
-})
-
-const { t } = useTranslation()
-const visibleCopyLabel = computed(() => props.label || t('Copier'))
-const visibleCopiedLabel = computed(() => props.copiedLabel || t('Copié'))
+  language: string
+  label: string
+  copiedLabel: string
+}>()
 </script>
 
 <template>
@@ -25,8 +15,8 @@ const visibleCopiedLabel = computed(() => props.copiedLabel || t('Copié'))
       <span class="text-gray-secondary font-mono text-xs/4.5 uppercase">{{ language }}</span>
       <CopyButton
         variant="icon"
-        :label="visibleCopyLabel"
-        :copied-label="visibleCopiedLabel"
+        :label
+        :copied-label
         :text="code"
       />
     </div>
