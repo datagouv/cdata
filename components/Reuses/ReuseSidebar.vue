@@ -89,8 +89,8 @@ const { getReuseMetrics } = useMetrics()
 // and its numbers are secondary to the page, so waiting for it would delay the whole page.
 // The box disappears on `error` rather than loading forever.
 const { data: reuseMetrics, error: metricsError } = useAsyncData(
-  'reuse-metrics',
+  () => `reuse-metrics-${props.reuse.id}`,
   () => props.reuse.id ? getReuseMetrics(props.reuse.id) : Promise.resolve(null),
-  { lazy: true, server: false, watch: [() => props.reuse.id] },
+  { lazy: true, server: false },
 )
 </script>

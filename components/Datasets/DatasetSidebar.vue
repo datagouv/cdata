@@ -335,8 +335,9 @@ const { getDatasetMetrics } = useMetrics()
 // and its numbers are secondary to the page, so waiting for it would delay the whole page.
 // The boxes disappear on `error` rather than presenting a zero the API never returned.
 const { data: datasetMetrics, error: metricsError } = useAsyncData(
-  'dataset-metrics',
+  // One entry per dataset: /design/metadata shows several sidebars.
+  () => `dataset-metrics-${props.dataset.id}`,
   () => props.dataset.id ? getDatasetMetrics(props.dataset.id) : Promise.resolve(null),
-  { lazy: true, server: false, watch: [() => props.dataset.id] },
+  { lazy: true, server: false },
 )
 </script>
