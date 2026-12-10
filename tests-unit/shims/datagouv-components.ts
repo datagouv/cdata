@@ -9,7 +9,7 @@ export { getResourceFilesize } from '~/datagouv-components/src/functions/resourc
 export { useTranslation } from '~/datagouv-components/src/composables/useTranslation'
 export { default as MarkdownViewer } from '~/datagouv-components/src/components/MarkdownViewer.vue'
 export { buildColumnsFromProfile, chartDraftToForm, defaultXColumn, fitsInChart, hasMixedSeries, toChartApi, toChartForm } from '~/datagouv-components/src/functions/charts'
-export { indicatorDraftToForm, indicatorValueParts, toIndicatorApi, toIndicatorForm } from '~/datagouv-components/src/functions/indicators'
+export { indicatorDraftToForm, indicatorValueParts, toIndicatorApi } from '~/datagouv-components/src/functions/indicators'
 export { copyFilter, isChart, isIndicator, toOwnedForm, UNIT_SEPARATOR, visualizationTypeLabel, visualizationTypeOptions } from '~/datagouv-components/src/functions/visualizations'
 export { FILTER_CONDITIONS } from '~/datagouv-components/src/types/visualizations'
 export { aggregateNeedsColumn, TABULAR_AGGREGATES } from '~/datagouv-components/src/functions/tabularApi'

@@ -138,6 +138,11 @@ export type ChartForm = FormBase & {
 /** `resource_id` is `''` until a resource is chosen, `unit` `''` without a unit. */
 export type IndicatorForm = FormBase & Omit<IndicatorContent, 'class' | 'unit'> & { unit: string }
 
+// Producer, privacy and extras belong to the visualization, whatever its type: a draft of one type leaves them out.
+type VisualizationFormFields = 'owned' | 'private' | 'extras'
+export type ChartDraftForm = Omit<ChartForm, VisualizationFormFields>
+export type IndicatorDraftForm = Omit<IndicatorForm, VisualizationFormFields>
+
 /** `values`: distinct values in the profile, a missing value counting as one. */
 export type ColumnDefinition = { name: string, type: ColumnType, min?: number, max?: number, values?: number }
 export type ColumnsDefinition = Record<string, Array<ColumnDefinition>>

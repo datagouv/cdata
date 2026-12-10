@@ -1,7 +1,7 @@
 import type { PluginConfig } from '../config'
-import type { Indicator, IndicatorContent, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
+import type { Indicator, IndicatorContent, IndicatorDraftForm, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
 import { aggregateNeedsColumn, fetchTabularData } from './tabularApi'
-import { copyFilter, normalizeUnit, toOwnedForm, unitParts } from './visualizations'
+import { copyFilter, normalizeUnit, unitParts } from './visualizations'
 
 type IndicatorQuery = Pick<IndicatorContent, 'resource_id' | 'column' | 'aggregate' | 'filters'>
 
@@ -42,7 +42,7 @@ export function indicatorValueParts(value: number, locale: string, unit: string 
 export type IndicatorDraft = Pick<Indicator, 'title' | 'description' | 'content'>
 
 // Field by field: an indicator from the assistant may carry keys the form does not know.
-export function indicatorDraftToForm({ title, description, content }: IndicatorDraft): Omit<IndicatorForm, 'owned' | 'private' | 'extras'> {
+export function indicatorDraftToForm({ title, description, content }: IndicatorDraft): IndicatorDraftForm {
   return {
     title,
     description,
@@ -53,15 +53,6 @@ export function indicatorDraftToForm({ title, description, content }: IndicatorD
     filters: copyFilter(content.filters),
     unit: content.unit ?? '',
     unit_position: content.unit_position ?? 'suffix',
-  }
-}
-
-export function toIndicatorForm(indicator: Indicator): IndicatorForm {
-  return {
-    ...indicatorDraftToForm(indicator),
-    private: indicator.private,
-    owned: toOwnedForm(indicator),
-    extras: indicator.extras,
   }
 }
 

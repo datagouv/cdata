@@ -1,4 +1,4 @@
-import type { Chart, ChartForm, ChartForApi, DataSeries, ColumnDefinition, YAxis } from '../types/visualizations'
+import type { Chart, ChartDraftForm, ChartForm, ChartForApi, DataSeries, ColumnDefinition, YAxis } from '../types/visualizations'
 import type { ColumnType, TabularProfile } from '../components/TabularExplorer/types'
 import type { TranslationFunction } from '../composables/useTranslation'
 import { CHART_PAGE_SIZE } from './chartData'
@@ -64,7 +64,7 @@ export function chartDraftToForm(draft: ChartDraft) {
     })),
     chart_type: content.series[0]?.type ?? null,
     filter: copyFilter(content.series[0]?.filters ?? null),
-  } satisfies Omit<ChartForm, 'private' | 'owned' | 'extras'>
+  } satisfies ChartDraftForm
 }
 
 export function toChartForm(chart: Chart) {

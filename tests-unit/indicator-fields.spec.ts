@@ -2,10 +2,9 @@
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import type { ColumnDefinition, TabularAggregateType } from '@datagouv/components-next'
+import type { ColumnDefinition, IndicatorDraftForm, TabularAggregateType } from '@datagouv/components-next'
 import { SearchableSelect } from '@datagouv/components-next'
 import IndicatorFields from '~/components/Visualizations/IndicatorFields.vue'
-import type { IndicatorDraftForm } from '~/utils/visualizationDrafts'
 
 vi.mock('@datagouv/components-next', async importOriginal => ({
   ...await importOriginal<object>(),

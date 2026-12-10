@@ -62,14 +62,13 @@
 </template>
 
 <script setup lang="ts">
-import type { ColumnDefinition } from '@datagouv/components-next'
+import type { ColumnDefinition, IndicatorDraftForm } from '@datagouv/components-next'
 import { SearchableSelect, aggregateNeedsColumn, buildTypeConfig, useTranslation } from '@datagouv/components-next'
 import { computed, useId, useTemplateRef, watch } from 'vue'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
 import { aggregateOptions, getSerieColumnYOptions } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
 import { keepIndicatorColumn } from '~/utils/indicators'
-import type { IndicatorDraftForm } from '~/utils/visualizationDrafts'
 
 const form = defineModel<IndicatorDraftForm>({ required: true })
 
