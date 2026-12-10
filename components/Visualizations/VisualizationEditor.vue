@@ -571,43 +571,45 @@ async function uploadImage(id: string) {
   }
 }
 
+async function publish() {
+  const body = JSON.stringify({ ...draftForApi(drafts.value), private: false })
+  const update = savedVisualization.value?.id
+  let saved: Chart | Indicator
+  try {
+    saved = update
+      ? await $api<Chart | Indicator>(`/api/1/visualizations/${update}/`, { method: 'PATCH', body })
+      : await $api<Chart | Indicator>('/api/1/visualizations/', { method: 'POST', body })
+  }
+  catch {
+    // $api already shows the error in a toast.
+    return
+  }
+  savedVisualization.value = saved
+  if (!update) emit('created', saved.id)
+
+  if (isChart(saved)) await uploadImage(saved.id)
+  published.value = true
+  toast.success(update ? t('Visualisation mise à jour !') : t('Visualisation publiée !'))
+}
+
 async function save() {
   // Set before the first await: a second click while validating would pass the guard
   // too, and create a second visualization.
   if (saving.value || !canPublish.value) return
   saving.value = true
+  let valid = false
   try {
-    if (!await validate()) {
-      saveBlocked.value = true
-      // The form is disabled while saving: a disabled field cannot take the focus.
-      saving.value = false
-      await nextTick()
-      await focusFirstMissingField()
-      return
-    }
-    saveBlocked.value = false
-
-    const body = JSON.stringify({ ...draftForApi(drafts.value), private: false })
-    const update = savedVisualization.value?.id
-    let saved: Chart | Indicator
-    try {
-      saved = update
-        ? await $api<Chart | Indicator>(`/api/1/visualizations/${update}/`, { method: 'PATCH', body })
-        : await $api<Chart | Indicator>('/api/1/visualizations/', { method: 'POST', body })
-    }
-    catch {
-      // $api already shows the error in a toast.
-      return
-    }
-    savedVisualization.value = saved
-    if (!update) emit('created', saved.id)
-
-    if (isChart(saved)) await uploadImage(saved.id)
-    published.value = true
-    toast.success(update ? t('Visualisation mise à jour !') : t('Visualisation publiée !'))
+    valid = await validate()
+    saveBlocked.value = !valid
+    if (valid) await publish()
   }
   finally {
     saving.value = false
+  }
+  // After the finally: a field disabled by the saving lock cannot take the focus.
+  if (!valid) {
+    await nextTick()
+    await focusFirstMissingField()
   }
 }
 

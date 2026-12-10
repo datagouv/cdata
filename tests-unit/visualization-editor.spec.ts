@@ -514,6 +514,23 @@ describe('VisualizationEditor', () => {
     expect(document.activeElement).toBe(fieldByLabel(wrapper, 'Description').element)
   })
 
+  it('focuses the first missing field once the manual form is enabled again, and a second click meanwhile sends nothing', async () => {
+    const wrapper = await mountEditor(draftsOn('r1'))
+    await answerProfile('r1', COLUMNS)
+    const fields = wrapper.get('[data-testid="manual-form-fields"]').element
+    const description = fieldByLabel(wrapper, 'Description').element
+    const disabledOnFocus: Array<boolean> = []
+    description.addEventListener('focus', () => disabledOnFocus.push(fields.hasAttribute('disabled')))
+
+    const button = publishButton(wrapper)
+    await Promise.all([button.trigger('click'), button.trigger('click')])
+    await flushPromises()
+
+    expect(api).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(description)
+    expect(disabledOnFocus).toEqual([false])
+  })
+
   it('cannot publish a chart before its columns arrive, and points to the source status', async () => {
     const wrapper = await mountEditor(draftsOn('r1'))
 
