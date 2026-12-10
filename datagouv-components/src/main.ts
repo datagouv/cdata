@@ -54,6 +54,7 @@ import DatasetCard from './components/DatasetCard.vue'
 import DataStructure from './components/ResourceAccordion/DataStructure.vue'
 import Downloads from './components/ResourceAccordion/Downloads.vue'
 import Metadata from './components/ResourceAccordion/Metadata.vue'
+import DescriptionList from './components/DescriptionList.vue'
 import DescriptionListTerm from './components/DescriptionListTerm.vue'
 import DescriptionListDetails from './components/DescriptionListDetails.vue'
 import DiscussionMessageCard from './components/DiscussionMessageCard.vue'
@@ -62,7 +63,6 @@ import FilterChip from './components/FilterChip.vue'
 import FormattedDate from './components/FormattedDate.vue'
 import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection } from './components/DatasetInformation'
 import LeafletMap from './components/LeafletMap.vue'
-import LicenseBadge from './components/LicenseBadge.vue'
 import Tag from './components/Tag.vue'
 import DatasetQuality from './components/DatasetQuality.vue'
 import DatasetQualityInline from './components/DatasetQualityInline.vue'
@@ -104,12 +104,18 @@ import SchemaCard from './components/SchemaCard.vue'
 import SimpleBanner from './components/SimpleBanner.vue'
 import StatBox from './components/StatBox.vue'
 import Tab from './components/Tabs/Tab.vue'
+import TechnicalValue from './components/TechnicalValue.vue'
+import MetadataEmptyValue from './components/MetadataEmptyValue.vue'
+import CodeBlock from './components/CodeBlock.vue'
 import TabGroup from './components/Tabs/TabGroup.vue'
 import TabList from './components/Tabs/TabList.vue'
 import TabPanel from './components/Tabs/TabPanel.vue'
 import TabPanels from './components/Tabs/TabPanels.vue'
 import Tooltip from './components/Tooltip.vue'
 import Toggletip from './components/Toggletip.vue'
+import HelpToggletip from './components/HelpToggletip.vue'
+import MetadataTitle from './components/MetadataTitle.vue'
+import MetadataSidebar from './components/MetadataSidebar.vue'
 import TopicCard from './components/TopicCard.vue'
 import TranslationT from './components/TranslationT.vue'
 import SegmentedControl from './components/SegmentedControl.vue'
@@ -132,6 +138,7 @@ import { useTranslation } from './composables/useTranslation'
 import { setDisplayedLanguages } from './composables/displayedLanguages'
 
 export type { SegmentedControlOption } from './components/SegmentedControl.vue'
+export type { CopyButtonVariant } from './components/CopyButton.vue'
 
 // Same name as the Badge component on purpose: as a type, `Badge` is the udata badge (spd, hvd, certified…)
 export type Badge = BadgeObject
@@ -407,6 +414,7 @@ export {
   DatasetSpatialSection,
   DatasetSchemaSection,
   DatasetEmbedSection,
+  DescriptionList,
   DescriptionListTerm,
   DescriptionListDetails,
   DiscussionMessageCard,
@@ -421,7 +429,6 @@ export {
   ExtraAccordion,
   LabelTag,
   LeafletMap,
-  LicenseBadge,
   LoadingBlock,
   Tag,
   MarkdownViewer,
@@ -456,12 +463,18 @@ export {
   StatBox,
   OpenApiViewer,
   Tab,
+  TechnicalValue,
+  MetadataEmptyValue,
+  CodeBlock,
   TabGroup,
   TabList,
   TabPanel,
   TabPanels,
   Tooltip,
   Toggletip,
+  HelpToggletip,
+  MetadataSidebar,
+  MetadataTitle,
   TopicCard,
   TranslationT,
   UserActivityList,

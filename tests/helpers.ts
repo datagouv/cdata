@@ -189,7 +189,7 @@ export async function gotoSettled(page: Page, url: string): Promise<void> {
 // Opens a dataset page and checks it stays on the new explorer once settled
 export async function openNewExplorer(page: Page, url: string): Promise<void> {
   await gotoSettled(page, url)
-  await expect(page.locator('aside')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByRole('complementary', { name: 'Ressources' })).toBeVisible({ timeout: 30000 })
   await expect(page.getByRole('button', { name: 'Utiliser la nouvelle navigation' })).toHaveCount(0)
 }
 

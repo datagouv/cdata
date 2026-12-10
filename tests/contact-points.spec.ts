@@ -78,7 +78,7 @@ test('can add an attribution with a specific role to a directly published datase
 
   await expect(page.getByText('Attributions', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: `Service producteur ${uniqueId}` })).toBeVisible()
-  await expect(page.getByText('(Créateur)')).toBeVisible()
+  await expect(page.getByRole('link', { name: `Service producteur ${uniqueId}` }).locator('..').getByText('Créateur', { exact: true })).toBeVisible()
   // A dataset carrying a role other than "contact" presents its organization as the
   // distributor, the producer being the attribution.
   await expect(page.getByText('Diffuseur', { exact: true })).toBeVisible()
@@ -106,7 +106,7 @@ test('keeps the plain contact wording when the default role is kept', async ({ p
 
   await expect(page.getByText('Contacts', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: `Guichet unique ${uniqueId}` })).toBeVisible()
-  await expect(page.getByText('(Contact)')).toBeVisible()
+  await expect(page.getByRole('link', { name: `Guichet unique ${uniqueId}` }).locator('..').getByText('Contact', { exact: true })).toBeVisible()
   await expect(page.getByText('Producteur', { exact: true })).toBeVisible()
 })
 
@@ -135,7 +135,7 @@ test('can select an attribution already created by the organization', async ({ p
   await page.waitForLoadState('networkidle')
 
   await expect(page.getByRole('link', { name: contactPoint.name })).toBeVisible()
-  await expect(page.getByText('(Détenteur des droits)')).toBeVisible()
+  await expect(page.getByRole('link', { name: contactPoint.name }).locator('..').getByText('Détenteur des droits', { exact: true })).toBeVisible()
 })
 
 test('can update a contact point and see the new role on the dataset page', async ({ page, request }) => {
@@ -178,5 +178,5 @@ test('can update a contact point and see the new role on the dataset page', asyn
 
   await expect(page.getByText('Attributions', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: `Direction juridique ${uniqueId}` })).toBeVisible()
-  await expect(page.getByText('(Détenteur des droits)')).toBeVisible()
+  await expect(page.getByRole('link', { name: `Direction juridique ${uniqueId}` }).locator('..').getByText('Détenteur des droits', { exact: true })).toBeVisible()
 })

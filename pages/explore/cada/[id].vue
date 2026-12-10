@@ -95,6 +95,7 @@
                   v-for="th in themeParts"
                   :key="th"
                   :to="{ path: '/explore/cada', query: { topic: th } }"
+                  wrap
                 >
                   {{ th }}
                 </Tag>

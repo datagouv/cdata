@@ -30,7 +30,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     metricsApiUrl: runtimeConfig.public.metricsApi,
     pmtilesViewerBaseUrl: null,
     schemaValidataUrl: runtimeConfig.public.schemaValidataUrl,
-    schemaDocumentationUrl: runtimeConfig.public.schemasSite.url,
     schemasSiteUrl: runtimeConfig.public.schemasSite.url,
     schemasSiteName: runtimeConfig.public.schemasSite.name,
     tabularApiUrl: runtimeConfig.public.tabularApiUrl,

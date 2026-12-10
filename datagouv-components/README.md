@@ -70,8 +70,7 @@ app.vueApp.use(datagouv, {
 ### I18n
 
 `@datagouv/components` is using a few custom functions to provide internationalisation:
-- `$t()` inside templates
-- `const { t } = useTranslation()` inside JS
+- `const { t } = useTranslation()` in `<script setup>`, then `t()` inside templates and JS (there is no global `$t`: the one cdata templates use comes from its own Nuxt plugin)
 - `<TranslationT keypath="xxx"></TranslationT>` for putting HTML inside text
 
 

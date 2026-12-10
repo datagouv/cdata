@@ -12,10 +12,22 @@ const props = defineProps<{
 
 const { t } = useTranslation()
 
-const start = computed(() => new Date(props.range.start))
-const end = computed(() => props.range.end ? new Date(props.range.end) : null)
+// The range is made of days (`2019-01-01`), which `new Date()` reads as midnight UTC: in a negative
+// time zone, that is still the day before. With a time and no offset, it is read as a local date.
+function parseDay(value: string): Date {
+  return new Date(`${value.slice(0, 10)}T00:00`)
+}
 
+const start = computed(() => parseDay(props.range.start))
+const end = computed(() => props.range.end ? parseDay(props.range.end) : null)
+
+// A metadata value starts with a capital letter: "Depuis 2019", "Mars 2024".
 const display = computed(() => {
+  const text = String(rawDisplay.value)
+  return text.charAt(0).toLocaleUpperCase('fr-FR') + text.slice(1)
+})
+
+const rawDisplay = computed(() => {
   let startDisplay: string | number | null = null
   let endDisplay: string | number | null = null
   let isDiscrete = false
@@ -37,7 +49,8 @@ const display = computed(() => {
     startDisplay = start.value.getFullYear() === end.value?.getFullYear() ? showMonth(start.value) : showMonthYear(start.value)
     if (end.value && (end.value.getFullYear() > start.value.getFullYear() || end.value.getMonth() > start.value.getMonth())) {
       endDisplay = showMonthYear(end.value)
-      isDiscrete = (end.value.getMonth() === start.value.getMonth() + 1) || (end.value.getMonth() === 0 && start.value.getMonth() === 11)
+      const monthsApart = (end.value.getFullYear() - start.value.getFullYear()) * 12 + end.value.getMonth() - start.value.getMonth()
+      isDiscrete = monthsApart === 1
     }
     else if (end.value) {
       // We are the same month, we will not show the endDisplay so we need to add back the year to the startDisplay
@@ -80,7 +93,8 @@ const display = computed(() => {
   if (!end.value) {
     return t('depuis {start}', { start: addPronoun(startDisplay) })
   }
-  return addPronoun(startDisplay)
+  // A single day: the date alone, "le 5 août 2026" would read like a sentence fragment.
+  return startDisplay
 })
 
 function lastDayOfMonth(date: Date) {
