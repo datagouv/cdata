@@ -44,9 +44,7 @@
           :icon="reuse.private ? RiEyeOffLine : RiEyeLine"
           :title="reuse.private ? $t('Réutilisation en brouillon') : $t('Réutilisation publique')"
         >
-          <p>
-            {{ reuse.private ? $t("Seuls vous et les membres de votre organisation pouvez la voir et y contribuer.") : $t("N'importe qui sur Internet peut voir cette réutilisation.") }}
-          </p>
+          {{ reuse.private ? $t("Seuls vous et les membres de votre organisation pouvez la voir et y contribuer.") : $t("N'importe qui sur Internet peut voir cette réutilisation.") }}
 
           <template #button>
             <BrandedButton

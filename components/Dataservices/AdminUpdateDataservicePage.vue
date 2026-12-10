@@ -44,9 +44,7 @@
           :icon="dataservice.private ? RiEyeOffLine : RiEyeLine"
           :title="dataservice.private ? $t('API en brouillon') : $t('API publique')"
         >
-          <p>
-            {{ dataservice.private ? $t("Seuls vous et les membres de votre organisation pouvez la voir et y contribuer.") : $t("N'importe qui sur Internet peut voir cette API.") }}
-          </p>
+          {{ dataservice.private ? $t("Seuls vous et les membres de votre organisation pouvez la voir et y contribuer.") : $t("N'importe qui sur Internet peut voir cette API.") }}
 
           <template #button>
             <BrandedButton
