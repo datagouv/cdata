@@ -8,8 +8,9 @@ import type { LocationQuery, RouteParams } from 'vue-router'
 
 // The query keys whose value a page interpolates into an API path. The other query values
 // stay out of it, as they legitimately carry slashes (`next`, `q`, `schema`, `redirect_uri`,
-// the filters of the tabular and Grist pages…): a new key interpolated into a path must be
-// added here.
+// the filters of the tabular and Grist pages…): a new key that a page of cdata interpolates
+// into a path must be added here. A key read by a component of the library is guarded by its
+// useRouteQuerySegment, since the other apps mounting the component lack this middleware.
 const PATH_QUERY_KEYS = new Set(['dataset', 'dataset_id', 'dataservice_id', 'resource_id', 'discussion_id', 'organization'])
 
 export function routeBreaksOutOfSegments(params: RouteParams, query: LocationQuery): boolean {
