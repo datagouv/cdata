@@ -1,6 +1,6 @@
 <template>
-  <!-- Preview date banner — mirrors TabularPreviewDateBanner, a SimpleBanner bar:
-       one centred line with its icon -->
+  <!-- Preview date banner — mirrors TabularPreviewDateBanner, a NoticeBanner:
+       one centred line with its icon, 21px high (14px text at line height 1.5) -->
   <div class="animate-pulse-placeholder flex shrink-0 items-center justify-center gap-3 border-b border-gray-default px-4 py-2.5">
     <div class="size-4 shrink-0 rounded bg-gray-200" />
     <div class="flex h-[21px] w-1/2 items-center">

@@ -7,7 +7,7 @@
       {{ $t('Signalé : {reason}', { reason: getReportReasonLabel(report, reasons) }) }}
     </template>
     <!-- One idea per paragraph: the report (its message, when and by whom), then the
-         other reports, the DOI lock and the other actions -->
+         other reports, then the DOI lock or the other actions -->
     <p>
       <template v-if="report.message">
         {{ report.message }}{{ ' ' }}

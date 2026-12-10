@@ -209,7 +209,7 @@
         {{ $t("La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.") }}
       </p>
       <TranslationT
-        v-if="'transport:url' in dataset.extras && dataset.extras['transport:url']"
+        v-if="dataset.extras['transport:url']"
         keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
         tag="p"
       >
