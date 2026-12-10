@@ -358,7 +358,7 @@
         id="qualite"
         class="[&>div]:bg-white"
         title="Qualité des métadonnées"
-        description="DatasetQuality et DataserviceQuality fonctionnent de la même façon : score et jauge, icône d'information à gauche qui ouvre le détail des critères. La liste des problèmes n'est plus affichée en dessous (hideWarnings vaut true par défaut). Le libellé « Label » des métadonnées latérales d'un jeu de données suit le même modèle : icône et libellé dans un seul bouton, puis un titre, un texte et un lien dans l'infobulle."
+        description="DatasetQuality et DataserviceQuality fonctionnent de la même façon : score et jauge, icône d'information à gauche qui ouvre le détail des critères. Les critères manquants ne sont listés que dans l'infobulle. Le libellé « Label » des métadonnées latérales d'un jeu de données suit le même modèle : icône et libellé dans un seul bouton, puis un titre, un texte et un lien dans l'infobulle."
       >
         <div class="grid gap-6 md:grid-cols-2">
           <div v-if="dataset?.quality">

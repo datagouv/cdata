@@ -133,7 +133,6 @@
     <DataserviceQuality
       v-if="dataservice.quality"
       :quality="dataservice.quality"
-      hide-warnings
     />
     <AccessRequestButton :object="dataservice" />
   </aside>

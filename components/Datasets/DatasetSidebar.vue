@@ -121,10 +121,7 @@
     </div>
 
     <div v-if="dataset.access_type === 'open'">
-      <DatasetQuality
-        :quality="dataset.quality"
-        hide-warnings
-      />
+      <DatasetQuality :quality="dataset.quality" />
     </div>
 
     <SimpleBanner
