@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { toast } from 'vue-sonner'
 import CopyButton from '~/datagouv-components/src/components/CopyButton.vue'
 import { configKey } from '~/datagouv-components/src/config'
 
@@ -24,6 +26,52 @@ describe('the accessible name of a CopyButton', () => {
 
   it('is the label of the icon variant, which has no text', () => {
     const button = render({ variant: 'icon', tooltip: false }).get('button')
+    expect(button.attributes('aria-label')).toBe('Copier l\'identifiant')
+  })
+})
+
+describe('a copy', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('writes the text and confirms it for two seconds', async () => {
+    vi.useFakeTimers()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const wrapper = render({ variant: 'label' })
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledWith('5c4ae55a634f4117716d5656')
+    expect(wrapper.get('[role="status"]').text()).toBe('Identifiant copié !')
+
+    vi.advanceTimersByTime(1999)
+    await nextTick()
+    expect(wrapper.get('[role="status"]').text()).toBe('Identifiant copié !')
+
+    vi.advanceTimersByTime(1)
+    await nextTick()
+    expect(wrapper.get('[role="status"]').text()).toBe('')
+    expect(wrapper.get('button').text()).toBe('Copier l\'identifiant')
+  })
+
+  it('tells the copy failed, instead of confirming it, when the clipboard refuses it', async () => {
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
+    const error = vi.spyOn(toast, 'error')
+    const wrapper = render({ variant: 'label' })
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.attributes('data-copied')).toBe('false')
+    expect(wrapper.get('[role="status"]').text()).toBe('')
+    expect(error).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the deprecated options of a CopyButton', () => {
+  it.each(['hideLabel', 'iconOnly'])('%s give the icon variant, named by its label', (option) => {
+    const button = render({ [option]: true, tooltip: false }).get('button')
     expect(button.attributes('aria-label')).toBe('Copier l\'identifiant')
   })
 })
