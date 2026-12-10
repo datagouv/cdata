@@ -21,8 +21,8 @@ describe('routeBreaksOutOfSegments', () => {
     // The rest of the path becomes the query or the fragment.
     'abc?x',
     'abc#x',
-    // ufo, which builds the `$fetch` URL, ends the path at a line terminator: the page of
-    // the Sentry report fetched `/api/1/reuses/` and rendered the listing as a reuse.
+    // ufo, which builds the `$fetch` URL, ends the path at a line terminator: the reuse page
+    // would fetch `/api/1/reuses/` and render the listing as a reuse.
     '\npizza-s5:pizza=pizza',
     'abc\rx',
     'abc\u2028x',

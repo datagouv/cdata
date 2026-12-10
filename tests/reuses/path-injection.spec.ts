@@ -29,8 +29,8 @@ test.describe('rejected by the middleware', () => {
     expect(extrasRequests).toEqual([])
   })
 
-  // The URL of the Sentry report: a line break cut the API path to `/api/1/reuses/`, whose
-  // listing the page then rendered as a reuse.
+  // A line break cuts the API path to `/api/1/reuses/`, whose listing the page would render
+  // as a reuse.
   test('a line break in the reuse slug answers a 404 instead of loading the listing', async ({ page }) => {
     const response = await page.goto('/reuses/%0Apizza-s5:pizza=pizza')
 
