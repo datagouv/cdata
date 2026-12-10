@@ -41,17 +41,17 @@ async function otherResourceId(page: Page) {
 test('title input updates form value without debounce', async ({ page }) => {
   await setupChart(page)
 
-  await page.getByLabel('Titre').fill('Nouveau titre de graphique')
+  await page.getByRole('textbox', { name: 'Titre' }).fill('Nouveau titre de graphique')
 
-  expect(await page.getByLabel('Titre').inputValue()).toBe('Nouveau titre de graphique')
+  expect(await page.getByRole('textbox', { name: 'Titre' }).inputValue()).toBe('Nouveau titre de graphique')
 })
 
 test('description input updates form value without debounce', async ({ page }) => {
   await setupChart(page)
 
-  await page.getByLabel('Description').fill('Nouvelle description de graphique')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Nouvelle description de graphique')
 
-  expect(await page.getByLabel('Description').inputValue()).toBe('Nouvelle description de graphique')
+  expect(await page.getByRole('textbox', { name: 'Description' }).inputValue()).toBe('Nouvelle description de graphique')
 })
 
 test('chart type button group defaults to histogram', async ({ page }) => {
@@ -300,7 +300,7 @@ test.describe('when the API rejects the chart', () => {
       await route.fulfill({ status: 400, json: { message: 'Validation error', errors: { description: ['Field is required'] } } })
     })
     // Filled so that the request passes the form validation and reaches the API.
-    await page.getByLabel('Description').fill('Description')
+    await page.getByRole('textbox', { name: 'Description' }).fill('Description')
 
     await page.getByRole('button', { name: 'Publier la visualisation' }).click()
     await expect(page.getByText(/Le formulaire contient des erreurs/)).toBeVisible()
@@ -310,8 +310,8 @@ test.describe('when the API rejects the chart', () => {
 test('marks the title and the description as required', async ({ page }) => {
   await setupChart(page)
 
-  await expect(page.getByLabel('Titre')).toHaveAttribute('aria-required', 'true')
-  await expect(page.getByLabel('Description')).toHaveAttribute('aria-required', 'true')
+  await expect(page.getByRole('textbox', { name: 'Titre' })).toHaveAttribute('aria-required', 'true')
+  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveAttribute('aria-required', 'true')
 })
 
 /** Counts the chart creations the page sends, and keeps the assistant chat off the network. */
@@ -339,14 +339,14 @@ test('the publish button stays above the preview in both tabs', async ({ page })
 
 test('Enter in a field of the form does not publish the chart', async ({ page }) => {
   await setupChart(page)
-  await page.getByLabel('Description').fill('Complète, mais pas publiée au clavier')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Complète, mais pas publiée au clavier')
   const posts = trackChartCreations(page)
   // Implicit submission fires `submit` while the key is handled: checked right after the press.
   await page.locator('#chart-form').evaluate((form) => {
     form.addEventListener('submit', () => form.setAttribute('data-submitted', ''))
   })
 
-  await page.getByLabel('Titre').press('Enter')
+  await page.getByRole('textbox', { name: 'Titre' }).press('Enter')
 
   await expect(page.locator('#chart-form')).not.toHaveAttribute('data-submitted')
   expect(posts).toHaveLength(0)
@@ -355,7 +355,7 @@ test('Enter in a field of the form does not publish the chart', async ({ page })
 test('publishing from the assistant tab creates the chart, even with a decimal y-axis bound', async ({ page }) => {
   await page.route('**/assistant/chat/**', route => route.abort())
   await setupChart(page)
-  await page.getByLabel('Description').fill('Publiée depuis l’assistant')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Publiée depuis l’assistant')
   await page.getByLabel('Minimum', { exact: true }).fill('0.5')
   await page.getByRole('tab', { name: 'Assistant' }).click()
 
@@ -378,7 +378,7 @@ function holdImageUpload(page: Page) {
 
 test('the label stays « Publier la visualisation » until the first publication completes', async ({ page }) => {
   await setupChart(page)
-  await page.getByLabel('Description').fill('Publiée une première fois')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Publiée une première fois')
   await expect(page.locator('canvas').first()).toBeVisible()
   const upload = await holdImageUpload(page)
   const visualization = page.getByRole('region', { name: 'Visualisation' })
@@ -432,7 +432,7 @@ test('publishing waits for the assistant to answer', async ({ page }) => {
 
 test('the assistant cannot be written to while the visualization is published', async ({ page }) => {
   await setupChart(page)
-  await page.getByLabel('Description').fill('Publiée pendant que l’assistant est verrouillé')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Publiée pendant que l’assistant est verrouillé')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page.getByRole('tab', { name: 'Assistant' }).click()
   // A message ready to send: only the lock keeps the button disabled.
@@ -468,7 +468,7 @@ test('publishing a draft makes it public', async ({ page }) => {
     await mockTabular(page)
     await page.goto(`/admin/beta/charts/${chart.id}`)
     await page.waitForLoadState('networkidle')
-    await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
+    await expect(page.getByRole('textbox', { name: 'Titre' })).toHaveValue(chart.title)
 
     const responsePromise = page.waitForResponse(response =>
       response.url().includes(`/api/1/visualizations/${chart.id}/`) && response.request().method() === 'PATCH',
@@ -511,12 +511,12 @@ test('saving from the assistant tab leads to the missing field', async ({ page }
   const warning = page.getByTestId('chart-publish-warnings').getByRole('alert')
   await expect(warning).toContainText('Titre et description obligatoires pour publier')
   await expect(page.getByTestId('form-panel')).toBeVisible()
-  await expect(page.getByLabel('Description')).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'Description' })).toBeFocused()
 
   await page.getByRole('tab', { name: 'Assistant' }).click()
   await warning.getByRole('button', { name: 'Compléter' }).click()
   await expect(page.getByTestId('form-panel')).toBeVisible()
-  await expect(page.getByLabel('Description')).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'Description' })).toBeFocused()
   expect(posts).toHaveLength(0)
 })
 
@@ -551,18 +551,18 @@ test('saving without a description warns above the preview and leads to the fiel
   await expect(warning).toContainText('À compléter : Description.')
   expect(posts).toHaveLength(0)
 
-  await expect(page.getByLabel('Description')).toBeFocused()
-  await page.getByLabel('Titre').focus()
+  await expect(page.getByRole('textbox', { name: 'Description' })).toBeFocused()
+  await page.getByRole('textbox', { name: 'Titre' }).focus()
   await warning.getByRole('button', { name: 'Compléter' }).click()
-  await expect(page.getByLabel('Description')).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'Description' })).toBeFocused()
 
-  await page.getByLabel('Description').fill('Description complétée')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Description complétée')
   await expect(warning).toBeHidden()
-  await expect(page.getByLabel('Description')).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByRole('textbox', { name: 'Description' })).not.toHaveAttribute('aria-invalid', 'true')
   // Once complete, emptying a field again does not bring the warning back before a new save
-  await page.getByLabel('Description').fill('')
+  await page.getByRole('textbox', { name: 'Description' }).fill('')
   await expect(warnings.getByRole('alert')).toBeHidden()
-  await page.getByLabel('Description').fill('Description complétée')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Description complétée')
 
   const responsePromise = page.waitForResponse(response => response.url().includes('/api/1/visualizations/') && response.request().method() === 'POST')
   await page.getByRole('button', { name: 'Publier la visualisation' }).click()
@@ -581,26 +581,26 @@ test('saving with empty required fields shows their errors and focuses the first
   await setupChart(page)
   const posts = trackChartCreations(page)
 
-  await page.getByLabel('Titre').fill('')
+  await page.getByRole('textbox', { name: 'Titre' }).fill('')
   await page.getByRole('button', { name: 'Publier la visualisation' }).click()
 
   for (const label of ['Titre', 'Description']) {
-    const field = page.getByLabel(label)
+    const field = page.getByRole('textbox', { name: label })
     await expect(field).toHaveAttribute('aria-invalid', 'true')
     const errorId = await field.getAttribute('aria-describedby')
     expect(errorId).toBeTruthy()
     await expect(page.locator(`#${errorId}`)).toHaveText('Le champ est requis.')
     await expect(page.locator(`#${errorId}`)).toHaveClass(/fr-error-text/)
   }
-  await expect(page.getByLabel('Titre')).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'Titre' })).toBeFocused()
   expect(posts).toHaveLength(0)
 })
 
 test('saving chart sends correct data to API', async ({ page }) => {
   await setupChart(page)
 
-  await page.getByLabel('Titre').fill('Test Chart')
-  await page.getByLabel('Description').fill('Test Description')
+  await page.getByRole('textbox', { name: 'Titre' }).fill('Test Chart')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Test Description')
 
   const responsePromise = page.waitForResponse(response => response.url().includes('/api/1/visualizations/') && response.request().method() === 'POST')
 
@@ -615,8 +615,8 @@ test('saving chart sends correct data to API', async ({ page }) => {
 test('saving chart shows success message', async ({ page }) => {
   await setupChart(page)
 
-  await page.getByLabel('Titre').fill('Test Chart')
-  await page.getByLabel('Description').fill('Test Description')
+  await page.getByRole('textbox', { name: 'Titre' }).fill('Test Chart')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Test Description')
 
   const responsePromise = page.waitForResponse(response => response.url().includes('/api/1/visualizations/') && response.request().method() === 'POST')
 
@@ -634,8 +634,8 @@ test('saving chart shows success message', async ({ page }) => {
 test('complete chart configuration flow', async ({ page }) => {
   await setupChart(page)
 
-  await page.getByLabel('Titre').fill('Graphique complet')
-  await page.getByLabel('Description').fill('Test complet de configuration')
+  await page.getByRole('textbox', { name: 'Titre' }).fill('Graphique complet')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Test complet de configuration')
 
   await page.getByTestId('chart-type').getByText('Courbe', { exact: true }).click()
 
@@ -669,8 +669,8 @@ test('complete chart configuration flow', async ({ page }) => {
   expect(responseBody!.title).toBe('Graphique complet')
   expect(responseBody.series[0]).toMatchObject({ aggregate_y: 'avg', column_y: 'Taux de logements vacants* (en %)' })
 
-  expect(await page.getByLabel('Titre').inputValue()).toBe('Graphique complet')
-  expect(await page.getByLabel('Description').inputValue()).toBe('Test complet de configuration')
+  expect(await page.getByRole('textbox', { name: 'Titre' }).inputValue()).toBe('Graphique complet')
+  expect(await page.getByRole('textbox', { name: 'Description' }).inputValue()).toBe('Test complet de configuration')
 
   await expect(page.getByRole('radio', { name: 'Courbe' })).toBeChecked()
 
@@ -713,8 +713,8 @@ test('y-axis column options update when selecting different resource', async ({ 
 test('y-axis columns should not be empty after selecting resource from loaded chart', async ({ page }) => {
   await setupChart(page)
 
-  await page.getByLabel('Titre').fill('Test Columns Wipe')
-  await page.getByLabel('Description').fill('Test')
+  await page.getByRole('textbox', { name: 'Titre' }).fill('Test Columns Wipe')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Test')
 
   // The chart preview must be rendered before saving, otherwise the capture is empty
   // and no image upload happens.
@@ -766,8 +766,8 @@ test('x-axis dropdown should show columns from all chart resources after loading
     response => response.url().includes('/image/') && response.request().method() === 'POST',
     { timeout: 30000 },
   )
-  await page.getByLabel('Titre').fill('Test All Columns Loaded')
-  await page.getByLabel('Description').fill('Test')
+  await page.getByRole('textbox', { name: 'Titre' }).fill('Test All Columns Loaded')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Test')
 
   // The chart preview must be rendered before saving, otherwise the capture is empty
   // and no image upload happens.
@@ -988,7 +988,7 @@ test('the form fields keep their DSFR look', async ({ page }) => {
 test('value limit input is bounded to 50, and empty means no limit', async ({ page }) => {
   await setupChart(page)
 
-  await page.getByLabel('Description').fill('Limite du nombre de valeurs')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Limite du nombre de valeurs')
   const limitInput = page.getByLabel('Nombre de valeurs')
   await expect(limitInput).toHaveValue('')
   await expect(limitInput).toHaveAttribute('min', '1')
@@ -1019,7 +1019,7 @@ test('editing a chart PATCHes the value limit with the x axis', async ({ page })
     await mockTabular(page)
     await page.goto(`/admin/beta/charts/${chart.id}`)
     await page.waitForLoadState('networkidle')
-    await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
+    await expect(page.getByRole('textbox', { name: 'Titre' })).toHaveValue(chart.title)
 
     await page.getByLabel('Nombre de valeurs').fill('5')
 
@@ -1050,7 +1050,7 @@ test('changing the x column moves every count series to it', async ({ page }) =>
     await mockTabular(page)
     await page.goto(`/admin/beta/charts/${chart.id}`)
     await page.waitForLoadState('networkidle')
-    await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
+    await expect(page.getByRole('textbox', { name: 'Titre' })).toHaveValue(chart.title)
 
     await page.getByTestId('searchable-select-choisir-quoi-afficher').click()
     await page.getByRole('option', { name: 'nom_region', exact: true }).click()
@@ -1428,8 +1428,8 @@ test('a double click on save creates one chart, with its image', async ({ page }
   })
   await setupChart(page)
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
-  await page.getByLabel('Titre').fill('Double clic')
-  await page.getByLabel('Description').fill('Vérification du double clic.')
+  await page.getByRole('textbox', { name: 'Titre' }).fill('Double clic')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Vérification du double clic.')
   // Every chart created is deleted, a second one too should the guard regress.
   const createdIds: Array<Promise<string>> = []
   page.on('response', (response) => {
@@ -1512,8 +1512,8 @@ test.describe('when a chart of several series changes resource', () => {
   test('a resource chosen after switching datasets takes the series along', async ({ page }) => {
     await withSecondTabularResource(page)
     await setupChart(page)
-    await page.getByLabel('Titre').fill('Changement de jeu de données')
-    await page.getByLabel('Description').fill('La série suit la ressource choisie.')
+    await page.getByRole('textbox', { name: 'Titre' }).fill('Changement de jeu de données')
+    await page.getByRole('textbox', { name: 'Description' }).fill('La série suit la ressource choisie.')
 
     // Away and back: the resource select is emptied, the series still read the first resource.
     const datasetSelect = page.getByTestId('searchable-select-jeu-de-donn-es')
