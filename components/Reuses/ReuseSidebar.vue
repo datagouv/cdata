@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-col gap-4">
     <dl class="m-0 space-y-4 p-0">
-      <div>
+      <div v-if="topic">
         <DescriptionListTerm>{{ $t('Thématique') }}</DescriptionListTerm>
         <DescriptionListDetails>
           {{ topic }}
         </DescriptionListDetails>
       </div>
-      <div>
+      <div v-if="type">
         <DescriptionListTerm>{{ $t('Type') }}</DescriptionListTerm>
         <DescriptionListDetails>
           {{ type }}
@@ -68,11 +68,14 @@ const props = defineProps<{
 
 const config = useRuntimeConfig()
 
-// Loaded with `useAPI` rather than `useReuseType`, whose client-side fetch leaves the label
-// empty during hydration and makes it differ from the server render.
-const { data: types } = await useAPI<Array<ReuseType>>('/api/1/reuses/types/')
+// Loaded with `useAPI` rather than `useReuseType`, whose label only arrives on the client: the
+// server render would miss the type. Both lists in parallel, to wait for one round trip only.
+const [{ data: types }, { data: topics }] = await Promise.all([
+  useAPI<Array<ReuseType>>('/api/1/reuses/types/'),
+  useAPI<Array<ReuseTopic>>('/api/1/reuses/topics/'),
+])
+// Empty when a list fails to load: the row is then hidden, like any empty side metadata.
 const type = computed(() => getType(types.value ?? [], props.reuse.type))
-const { data: topics } = await useAPI<Array<ReuseTopic>>('/api/1/reuses/topics/')
 const topic = computed(() => getTopic(topics.value ?? [], props.reuse.topic))
 
 const metricsSince = computed(() => {
