@@ -8,10 +8,6 @@
       {{ $t('pour rejoindre') }}
       <OrganizationOwner
         :organization="notification.details.organization as OrganizationReference"
-        logo-size-class="size-3"
-        :logo-no-border="true"
-        name-size="xs"
-        name-color="text-gray-plain"
         :with-link="false"
       />
     </p>
