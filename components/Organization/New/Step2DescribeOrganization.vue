@@ -371,7 +371,11 @@ watchEffect(async () => {
       },
     })
 
-    if (!data.value || data.value.total_results === 0) {
+    // No answer says nothing about the SIRET: no banner rather than a false « unknown »
+    if (!data.value) {
+      checkOrga.value.exists = null
+    }
+    else if (data.value.total_results === 0) {
       checkOrga.value.exists = false
       checkOrga.value.type = 'other'
     }
