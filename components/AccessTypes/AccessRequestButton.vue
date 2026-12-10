@@ -5,6 +5,7 @@
       color="primary"
       size="sm"
       :href="object.authorization_request_url"
+      external
       rel="ugc nofollow noopener"
     >
       {{ $t("Demander un accès") }}
