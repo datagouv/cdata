@@ -504,7 +504,7 @@ const principles = [
 ]
 
 const sidebarOrder = [
-  { object: 'Jeu de données', order: 'Producteur (ou Diffuseur), Contacts (ou Attributions), Licence (si l\'accès est ouvert), Dernière mise à jour, panneau d\'accès (si l\'accès n\'est pas ouvert), vues, téléchargements et qualité (si l\'accès est ouvert), labels, bouton de demande d\'accès (si l\'accès n\'est pas ouvert), puis les bannières : avertissement sur la qualité, portail externe, Point d\'Accès National, ecologie.data.gouv.fr.' },
+  { object: 'Jeu de données', order: 'Producteur (ou Diffuseur), Contacts (ou Attributions), Licence (si l\'accès est ouvert), Dernière mise à jour, panneau d\'accès (si l\'accès n\'est pas ouvert), vues, téléchargements et qualité (si l\'accès est ouvert), avertissement sur la qualité juste sous elle, labels, bouton de demande d\'accès (si l\'accès n\'est pas ouvert), puis les bannières : portail externe, Point d\'Accès National, ecologie.data.gouv.fr.' },
   { object: 'API', order: 'Producteur, Contact, panneau d\'accès, URL de base, Limite d\'appels, Taux de disponibilité, documentations métier, technique et machine, qualité, bouton de demande d\'accès.' },
   { object: 'Réutilisation', order: 'Thématique, Type, Mots-clés (cliquables), Dernière mise à jour, Date de création, statistiques.' },
 ]
@@ -675,7 +675,7 @@ const exampleResource: Resource = {
 }
 const practices = [
   'Dans les onglets Informations et la ressource, mettre l\'identifiant en premier, puis la licence, puis le reste du plus utile au plus technique. Garder le même ordre d\'un objet à l\'autre : un utilisateur qui a appris où trouver la licence d\'un jeu de données la cherche au même endroit sur une API.',
-  'Utiliser les composants partagés (DatasetSidebar, DataserviceSidebar, ReuseSidebar, sections d\'informations techniques) plutôt que recomposer une liste dans la page : la page de design et les fiches affichent alors le même composant et ne peuvent pas diverger. Une colonne latérale s\'enveloppe dans MetadataSidebar, qui fixe son élément, sa largeur et l\'espacement de ses blocs.',
+  'Utiliser les composants partagés (DatasetSidebar, DataserviceSidebar, ReuseSidebar, sections d\'informations techniques) plutôt que recomposer une liste dans la page : la page de design et les fiches affichent alors le même composant et ne peuvent pas diverger. Une colonne latérale s\'enveloppe dans MetadataSidebar, qui fixe son élément et l\'espacement de ses blocs ; sa largeur, la page la fixe.',
   'Dans un onglet Informations, afficher un tiret (MetadataEmptyValue) pour une métadonnée non renseignée : on voit ce qui manque. Masquer une catégorie entière si aucune de ses métadonnées n\'est renseignée. Dans les métadonnées latérales, masquer la ligne : la colonne doit rester courte.',
   'Ne pas inventer de valeur par défaut (« Inconnu », « 0 », « Aucune ») quand la donnée est absente : un zéro et une absence ne disent pas la même chose. Seule exception : le type d\'accès, toujours affiché (« Non spécifié »), car son absence est une information.',
   'Afficher identifiants, URL et sommes de contrôle avec TechnicalValue : police mono, troncature sur une ligne, valeur complète lisible au survol et copiée entière quand une copie est proposée. Ne jamais couper une valeur technique en plein milieu sur deux lignes, elle ne serait plus recopiable à la main.',
