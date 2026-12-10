@@ -198,6 +198,14 @@ describe('switchClass', () => {
     expect(draftForApi(drafts)).toMatchObject({ organization: 'o', owner: null, private: true, extras: { keep: 'me' } })
   })
 
+  it('finds an indicator count intact after a round trip through Chart, counting the rows', () => {
+    const drafts = indicatorDrafts({ title: 'Nombre de communes' })
+    switchClass(drafts, 'Chart', COLUMNS, t)
+    switchClass(drafts, 'Indicator', COLUMNS, t)
+    expect(draftForApi(drafts).content).toMatchObject({ aggregate: 'count', column: null })
+    expect(drafts.indicator.title).toBe('Nombre de communes')
+  })
+
   it('drops an indicator column the resource lacks once the columns are known', () => {
     const drafts = chartDrafts([serie({ column_y: 'colonne_absente', aggregate_y: 'sum' })])
     switchClass(drafts, 'Indicator', COLUMNS, t)
@@ -321,7 +329,7 @@ describe('fitDraftToColumns', () => {
   })
 
   it('keeps the column of an opened indicator that its profile lacks or that does not suit its calculation', () => {
-    for (const content of [{ aggregate: 'sum', column: 'colonne_absente' }, { aggregate: 'avg', column: 'nom_region' }, { aggregate: 'count', column: 'colonne_absente' }] as const) {
+    for (const content of [{ aggregate: 'sum', column: 'colonne_absente' }, { aggregate: 'avg', column: 'nom_region' }] as const) {
       const drafts = draftsFrom(storedIndicator(content), t)
       fitDraftToColumns(drafts, COLUMNS)
       expect(draftForApi(drafts).content).toMatchObject(content)
@@ -345,6 +353,11 @@ describe('fitDraftToColumns', () => {
     chooseResource(drafts, 'r2')
     fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS)
     expect(drafts.indicator.column).toBeNull()
+  })
+
+  it('opens an indicator count without the column it was stored with', () => {
+    const drafts = draftsFrom(storedIndicator({ aggregate: 'count', column: 'nom_region' }), t)
+    expect(draftForApi(drafts).content).toMatchObject({ aggregate: 'count', column: null })
   })
 
   it('keeps the indicator column when the resource chosen is the one already used', () => {

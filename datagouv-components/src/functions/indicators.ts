@@ -19,18 +19,19 @@ function toNumber(value: unknown): number | null {
   return typeof number === 'number' && Number.isFinite(number) ? number : null
 }
 
-// A count without column sends no `__count`: api-tabular would build `"".count()`, a database error.
+// A count reads the total of the rows, whatever column it comes with: it sends no `__count`.
 export async function fetchIndicatorValue(config: PluginConfig, { resource_id, column, aggregate, filters }: IndicatorQuery): Promise<number | null> {
+  const aggregatedColumn = aggregateNeedsColumn(aggregate) ? column : null
   // Without a column, the total of a one-row page is a row count, never a sum.
-  if (!column && aggregateNeedsColumn(aggregate)) return null
+  if (!aggregatedColumn && aggregateNeedsColumn(aggregate)) return null
   const response = await fetchTabularData(config, {
     resourceId: resource_id,
     page: 1,
     pageSize: 1,
     filters: filters ?? undefined,
-    aggregation: column ? { column, type: aggregate } : undefined,
+    aggregation: aggregatedColumn ? { column: aggregatedColumn, type: aggregate } : undefined,
   })
-  return toNumber(column ? response.data[0]?.[`${column}__${aggregate}`] : response.meta.total)
+  return toNumber(aggregatedColumn ? response.data[0]?.[`${aggregatedColumn}__${aggregate}`] : response.meta.total)
 }
 
 export function indicatorValueParts(value: number, locale: string, unit: string | null, unitPosition: UnitPosition | null): Array<string> {
@@ -46,7 +47,8 @@ export function indicatorDraftToForm({ title, description, content }: IndicatorD
     title,
     description,
     resource_id: content.resource_id,
-    column: content.column,
+    // A count counts the rows: a column sent with it, by the assistant for instance, is dropped.
+    column: aggregateNeedsColumn(content.aggregate) ? content.column : null,
     aggregate: content.aggregate,
     filters: copyFilter(content.filters),
     unit: content.unit ?? '',
