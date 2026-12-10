@@ -11,7 +11,7 @@
     <span
       v-if="role"
       class="text-gray-secondary text-xs/4.5"
-    >{{ role }}</span>
+    ><span class="sr-only">, </span>{{ role }}</span>
   </div>
 </template>
 
