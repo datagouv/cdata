@@ -127,6 +127,14 @@
 
     <div v-if="dataset.access_type === 'open'">
       <DatasetQuality :quality="dataset.quality" />
+      <!-- Under the score it qualifies, not with the provenance: it is read with the score -->
+      <SimpleBanner
+        v-if="isQualityUnreliable"
+        type="neutral"
+        class="mt-2"
+      >
+        {{ $t("La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.") }}
+      </SimpleBanner>
     </div>
 
     <DescriptionList
@@ -195,18 +203,15 @@
     />
 
     <!-- One banner for everything about where the dataset comes from, rather than
-         up to four stacked banners -->
+         up to three stacked banners -->
     <SimpleBanner
-      v-if="isQualityUnreliable || (dataset.harvest && 'remote_url' in dataset.harvest) || dataset.extras['transport:url'] || ecologieUrl"
+      v-if="(dataset.harvest && 'remote_url' in dataset.harvest) || dataset.extras['transport:url'] || ecologieUrl"
       type="neutral"
     >
       <p v-if="dataset.harvest && 'remote_url' in dataset.harvest">
         {{ $t("Ce jeu de données provient d'un portail externe.") }}
         <!-- eslint-disable-next-line vue/singleline-html-element-content-newline, vue/max-attributes-per-line -->
         <CdataLink :to="dataset.harvest.remote_url as string" rel="ugc nofollow noopener" external>{{ $t("Voir la source originale") }}</CdataLink>.
-      </p>
-      <p v-if="isQualityUnreliable">
-        {{ $t("La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.") }}
       </p>
       <TranslationT
         v-if="dataset.extras['transport:url']"
