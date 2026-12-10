@@ -37,6 +37,14 @@ describe('the copy button of a TechnicalValue', () => {
     expect(wrapper.get('[role="status"]').text()).toBe('Copié !')
   })
 
+  // A checksum is shown with its type (`sha256:…`), but only the value is reused.
+  it('copies the copy text rather than the shown value', async () => {
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const wrapper = render({ value: 'sha256:abc123', copyText: 'abc123', description: 'la somme de contrôle' })
+    await wrapper.get('button').trigger('click')
+    expect(writeText).toHaveBeenCalledWith('abc123')
+  })
+
   it('is left out without a description', () => {
     expect(render({}).find('button').exists()).toBe(false)
   })
