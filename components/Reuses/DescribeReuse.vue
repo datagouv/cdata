@@ -123,7 +123,7 @@
         <fieldset
           v-if="isMeAdmin() && type === 'update'"
           class="fr-fieldset"
-          :disabled="!canEdit"
+          :disabled="!canEdit || busy"
         >
           <legend
             id="featured-legend"
@@ -427,6 +427,8 @@ const reuseForm = defineModel<ReuseForm>({ required: true })
 const props = withDefaults(defineProps<{
   type: 'create' | 'update'
   canEdit?: boolean
+  // Another action of the page is running: the featured switch waits for it
+  busy?: boolean
 }>(), {
   canEdit: true,
 })

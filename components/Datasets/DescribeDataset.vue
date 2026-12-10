@@ -183,7 +183,7 @@
         <fieldset
           v-if="isGlobalAdmin && type === 'update'"
           class="fr-fieldset"
-          :disabled="!canEdit"
+          :disabled="!canEdit || busy"
         >
           <legend
             id="featured-legend"
@@ -770,7 +770,8 @@
             </p>
             <BrandedButton
               color="primary"
-              :disabled="!canEdit"
+              :loading="saving"
+              :disabled="!canEdit || busy"
               @click="submit"
             >
               {{ submitLabel }}
@@ -803,6 +804,10 @@ const props = withDefaults(defineProps<{
   badges?: Array<Badge>
   canEdit?: boolean
   readOnlyMessage?: string
+  // An action of the page is running: the featured switch and the submit button wait for it,
+  // the submit button spinning when it is the save
+  busy?: boolean
+  saving?: boolean
 }>(), {
   canEdit: true,
 })

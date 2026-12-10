@@ -12,6 +12,8 @@
       :submit-label="t('Sauvegarder')"
       :can-edit="dataset.permissions.edit"
       :read-only-message="t('Vous n\'avez pas la permission de modifier ce jeu de données.')"
+      :busy="isBusy"
+      :saving="pendingAction === 'save'"
       @feature="feature"
       @badges-change="pendingBadges = $event"
       @submit="save"
@@ -51,7 +53,8 @@
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
+              :loading="pendingAction === 'visibility'"
+              :disabled="isBusy"
               @click="switchDatasetPrivate"
             >
               {{ dataset.private ? $t('Publier le jeu de données') : $t('Passer en brouillon') }}
@@ -77,7 +80,8 @@
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
+              :loading="pendingAction === 'restore'"
+              :disabled="isBusy"
               @click="restoreDataset"
             >
               {{ $t('Restaurer') }}
@@ -144,6 +148,7 @@
               <ModalWithButton :title="$t('Êtes-vous sûr de vouloir créer un DOI pour ce jeu de données ?')">
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
+                    :disabled="isBusy"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -157,14 +162,15 @@
                   <div class="flex-1 flex justify-end space-x-4">
                     <BrandedButton
                       color="secondary"
-                      :disabled="isLoading"
+                      :disabled="isBusy"
                       @click="close"
                     >
                       {{ $t('Annuler') }}
                     </BrandedButton>
                     <BrandedButton
                       color="primary"
-                      :loading="isLoading"
+                      :loading="pendingAction === 'doi'"
+                      :disabled="isBusy"
                       @click="mintDoi(close)"
                     >
                       {{ $t('Créer le DOI') }}
@@ -182,7 +188,8 @@
 
             <template #button>
               <BrandedButton
-                :loading="isLoading"
+                :loading="pendingAction === 'archive'"
+                :disabled="isBusy"
                 @click="archiveDataset"
               >
                 {{ dataset.archived ? $t('Désarchiver') : $t('Archiver') }}
@@ -208,7 +215,7 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
-                    :loading="isLoading"
+                    :disabled="isBusy"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -245,7 +252,7 @@ const { t } = useTranslation()
 const { $api } = useNuxtApp()
 
 const route = useRoute()
-const isLoading = ref(false)
+const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 'restore' | 'archive' | 'feature' | 'doi'>()
 
 const url = computed(() => `/api/2/datasets/${route.params.id}/`)
 const { data: dataset, status, refresh } = await useAPI<DatasetV2WithFullObject>(url, {
@@ -277,24 +284,19 @@ async function copyDoi(doi: string) {
   }
 }
 
-async function mintDoi(close: () => void) {
-  isLoading.value = true
-  try {
+function mintDoi(close: () => void) {
+  return run('doi', async () => {
     await $api(`/api/1/datasets/${route.params.id}/doi`, { method: 'POST' })
     close()
     await refresh()
     toast.success(t('DOI créé !'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function save() {
-  if (!datasetForm.value) throw new Error('No dataset form')
+function save() {
+  return run('save', async () => {
+    if (!datasetForm.value) throw new Error('No dataset form')
 
-  try {
-    isLoading.value = true
     if (
       datasetForm.value.contact_points
       && datasetForm.value.owned?.organization
@@ -318,10 +320,7 @@ async function save() {
     await refresh()
     toast.success(t('Jeu de données mis à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
 function onDatasetDeleted() {
@@ -330,10 +329,9 @@ function onDatasetDeleted() {
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
 }
 
-async function switchDatasetPrivate() {
-  if (!datasetForm.value) throw new Error('No dataset form')
-  isLoading.value = true
-  try {
+function switchDatasetPrivate() {
+  return run('visibility', async () => {
+    if (!datasetForm.value) throw new Error('No dataset form')
     await $api(`/api/1/datasets/${dataset.value?.id}/`, {
       method: 'PUT',
       body: JSON.stringify(datasetToApi(datasetForm.value, { private: !datasetForm.value.private })),
@@ -345,32 +343,24 @@ async function switchDatasetPrivate() {
     else {
       toast.success(t('Jeu de données publié !'))
     }
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function restoreDataset() {
-  if (!datasetForm.value) throw new Error('No dataset form')
-  isLoading.value = true
-  try {
+function restoreDataset() {
+  return run('restore', async () => {
+    if (!datasetForm.value) throw new Error('No dataset form')
     await $api(`/api/1/datasets/${dataset.value?.id}/`, {
       method: 'PUT',
       body: JSON.stringify(datasetToApi(datasetForm.value, { deleted: null })),
     })
     await refresh()
     toast.success(t('Jeu de données restauré !'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function archiveDataset() {
-  if (!datasetForm.value) throw new Error('No dataset form')
-  isLoading.value = true
-  try {
+function archiveDataset() {
+  return run('archive', async () => {
+    if (!datasetForm.value) throw new Error('No dataset form')
     await $api(`/api/1/datasets/${dataset.value?.id}/`, {
       method: 'PUT',
       body: JSON.stringify(datasetToApi(datasetForm.value, { archived: dataset.value?.archived ? null : new Date().toISOString() })),
@@ -383,32 +373,27 @@ async function archiveDataset() {
       toast.success(t('Jeu de données désarchivé !'))
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function feature() {
-  const method = dataset.value?.featured ? 'DELETE' : 'POST'
-  try {
-    isLoading.value = true
-    await $api(`/api/1/datasets/${route.params.id}/featured`, {
-      method,
-    })
-    await refresh()
-    if (method === 'DELETE') {
-      toast.success(t('Jeu de données retiré de la mise en avant !'))
+function feature() {
+  return run('feature', async () => {
+    const method = dataset.value?.featured ? 'DELETE' : 'POST'
+    try {
+      await $api(`/api/1/datasets/${route.params.id}/featured`, {
+        method,
+      })
+      await refresh()
+      if (method === 'DELETE') {
+        toast.success(t('Jeu de données retiré de la mise en avant !'))
+      }
+      else {
+        toast.success(t('Jeu de données mis en avant !'))
+      }
     }
-    else {
-      toast.success(t('Jeu de données mis en avant !'))
+    catch {
+      toast.error(t('Impossible de mettre en avant ce jeu de données'))
     }
-  }
-  catch {
-    toast.error(t('Impossible de mettre en avant ce jeu de données'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 </script>

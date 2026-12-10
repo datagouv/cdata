@@ -9,6 +9,7 @@
       v-model="dataserviceForm"
       type="update"
       :can-edit="dataservice.permissions.edit"
+      :busy="isBusy"
       @feature="feature"
       @submit="save"
     >
@@ -49,7 +50,8 @@
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
+              :loading="pendingAction === 'visibility'"
+              :disabled="isBusy"
               @click="switchDataservicePrivate"
             >
               {{ dataservice.private ? $t("Publier l'API") : $t('Passer en brouillon') }}
@@ -66,7 +68,8 @@
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
+              :loading="pendingAction === 'restore'"
+              :disabled="isBusy"
               @click="restoreDataservice"
             >
               {{ $t('Restaurer') }}
@@ -85,8 +88,8 @@
           <BrandedButton
             type="submit"
             v-bind="attrs"
-            :loading="isLoading"
-            :disabled="!dataservice.permissions.edit"
+            :loading="pendingAction === 'save'"
+            :disabled="isBusy || !dataservice.permissions.edit"
           >
             {{ t("Sauvegarder") }}
           </BrandedButton>
@@ -107,7 +110,8 @@
 
             <template #button>
               <BrandedButton
-                :loading="isLoading"
+                :loading="pendingAction === 'archive'"
+                :disabled="isBusy"
                 @click="archiveDataservice"
               >
                 {{ dataservice.archived_at ? $t('Désarchiver') : $t('Archiver') }}
@@ -132,6 +136,7 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
+                    :disabled="isBusy"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -165,7 +170,7 @@ const { t } = useTranslation()
 const { $api } = useNuxtApp()
 
 const route = useRoute()
-const isLoading = ref(false)
+const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 'restore' | 'archive' | 'feature'>()
 
 const url = computed(() => `/api/1/dataservices/${route.params.id}`)
 const { data: dataservice, status, refresh } = await useAPI<Dataservice>(url, { showErrorPage: true })
@@ -175,11 +180,9 @@ watchEffect(() => {
   dataserviceForm.value = dataserviceToForm(dataservice.value)
 })
 
-async function save() {
-  if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
-
-  try {
-    isLoading.value = true
+function save() {
+  return run('save', async () => {
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
 
     if (
       dataserviceForm.value.contact_points
@@ -198,17 +201,13 @@ async function save() {
 
     toast.success(t('Fiche API mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function archiveDataservice() {
-  if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+function archiveDataservice() {
+  return run('archive', async () => {
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
 
-  try {
-    isLoading.value = true
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { archived_at: dataservice.value.archived_at ? null : new Date().toISOString() })),
@@ -221,17 +220,13 @@ async function archiveDataservice() {
       toast.success(t('API désarchivée !'))
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function switchDataservicePrivate() {
-  if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+function switchDataservicePrivate() {
+  return run('visibility', async () => {
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
 
-  try {
-    isLoading.value = true
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { private: !dataservice.value.private })),
@@ -243,26 +238,19 @@ async function switchDataservicePrivate() {
     else {
       toast.success(t('API publiée !'))
     }
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function restoreDataservice() {
-  if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataset form')
-  isLoading.value = true
-  try {
+function restoreDataservice() {
+  return run('restore', async () => {
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataset form')
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { deleted_at: null })),
     })
     refresh()
     toast.success(t('API restaurée !'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
 function onDataserviceDeleted() {
@@ -271,27 +259,25 @@ function onDataserviceDeleted() {
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
 }
 
-async function feature() {
-  if (!dataservice.value) return
-  const method = dataservice.value.featured ? 'DELETE' : 'POST'
-  try {
-    isLoading.value = true
-    await $api(`/api/1/dataservices/${route.params.id}/featured`, {
-      method,
-    })
-    await refresh()
-    if (method === 'DELETE') {
-      toast.success(t('API retirée de la mise en avant !'))
+function feature() {
+  return run('feature', async () => {
+    if (!dataservice.value) return
+    const method = dataservice.value.featured ? 'DELETE' : 'POST'
+    try {
+      await $api(`/api/1/dataservices/${route.params.id}/featured`, {
+        method,
+      })
+      await refresh()
+      if (method === 'DELETE') {
+        toast.success(t('API retirée de la mise en avant !'))
+      }
+      else {
+        toast.success(t('API mise en avant !'))
+      }
     }
-    else {
-      toast.success(t('API mise en avant !'))
+    catch {
+      toast.error(t('Impossible de mettre en avant cette API'))
     }
-  }
-  catch {
-    toast.error(t('Impossible de mettre en avant cette API'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 </script>

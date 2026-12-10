@@ -9,6 +9,7 @@
       v-model="reuseForm"
       type="update"
       :can-edit="reuse.permissions.edit"
+      :busy="isBusy"
       @feature="feature"
       @submit="save"
     >
@@ -49,7 +50,8 @@
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
+              :loading="pendingAction === 'visibility'"
+              :disabled="isBusy"
               @click="switchReusePrivate"
             >
               {{ reuse.private ? $t('Publier la réutilisation') : $t('Passer en brouillon') }}
@@ -66,7 +68,8 @@
 
           <template #button>
             <BrandedButton
-              :loading="isLoading"
+              :loading="pendingAction === 'restore'"
+              :disabled="isBusy"
               @click="restoreReuse"
             >
               {{ $t('Restaurer') }}
@@ -85,8 +88,8 @@
           <BrandedButton
             type="submit"
             color="primary"
-            :loading="isLoading"
-            :disabled="!reuse.permissions.edit"
+            :loading="pendingAction === 'save'"
+            :disabled="isBusy || !reuse.permissions.edit"
           >
             {{ t("Sauvegarder") }}
           </BrandedButton>
@@ -107,7 +110,8 @@
 
             <template #button>
               <BrandedButton
-                :loading="isLoading"
+                :loading="pendingAction === 'archive'"
+                :disabled="isBusy"
                 @click="archiveReuse"
               >
                 {{ reuse.archived ? $t('Désarchiver') : $t('Archiver') }}
@@ -132,6 +136,7 @@
               >
                 <template #button="{ attrs, listeners }">
                   <BrandedButton
+                    :disabled="isBusy"
                     v-bind="attrs"
                     v-on="listeners"
                   >
@@ -165,7 +170,7 @@ const { t } = useTranslation()
 const { $api, $fileApi } = useNuxtApp()
 
 const route = useRoute()
-const isLoading = ref(false)
+const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 'restore' | 'archive' | 'feature'>()
 
 const url = computed(() => `/api/1/reuses/${route.params.id}`)
 const { data: reuse, status, refresh } = await useAPI<Reuse>(url, { showErrorPage: true })
@@ -179,12 +184,10 @@ watchEffect(() => {
   reuseForm.value = reuseToForm(reuse.value, types.value || [], topics.value || [])
 })
 
-async function save() {
-  if (!reuseForm.value) throw new Error('No reuse form')
-  if (!reuse.value) return
-
-  try {
-    isLoading.value = true
+function save() {
+  return run('save', async () => {
+    if (!reuseForm.value) throw new Error('No reuse form')
+    if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
@@ -202,10 +205,7 @@ async function save() {
 
     toast.success(t('Réutilisation mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
 function onReuseDeleted() {
@@ -214,12 +214,10 @@ function onReuseDeleted() {
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
 }
 
-async function archiveReuse() {
-  if (!reuseForm.value) throw new Error('No reuse form')
-  if (!reuse.value) return
-
-  try {
-    isLoading.value = true
+function archiveReuse() {
+  return run('archive', async () => {
+    if (!reuseForm.value) throw new Error('No reuse form')
+    if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
@@ -234,18 +232,13 @@ async function archiveReuse() {
       toast.success(t('Réutilisation désarchivée !'))
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function switchReusePrivate() {
-  if (!reuseForm.value) throw new Error('No reuse form')
-  if (!reuse.value) return
-
-  try {
-    isLoading.value = true
+function switchReusePrivate() {
+  return run('visibility', async () => {
+    if (!reuseForm.value) throw new Error('No reuse form')
+    if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
@@ -260,18 +253,13 @@ async function switchReusePrivate() {
       toast.success(t('Réutilisation publiée !'))
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function restoreReuse() {
-  if (!reuseForm.value) throw new Error('No reuse form')
-  if (!reuse.value) return
-
-  try {
-    isLoading.value = true
+function restoreReuse() {
+  return run('restore', async () => {
+    if (!reuseForm.value) throw new Error('No reuse form')
+    if (!reuse.value) return
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
@@ -281,33 +269,28 @@ async function restoreReuse() {
     await refresh()
     toast.success(t('Réutilisation restaurée !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 
-async function feature() {
-  if (!reuse.value) return
-  const method = reuse.value.featured ? 'DELETE' : 'POST'
-  try {
-    isLoading.value = true
-    await $api(`/api/1/reuses/${route.params.id}/featured`, {
-      method,
-    })
-    await refresh()
-    if (method === 'DELETE') {
-      toast.success(t('Réutilisation retirée de la mise en avant !'))
+function feature() {
+  return run('feature', async () => {
+    if (!reuse.value) return
+    const method = reuse.value.featured ? 'DELETE' : 'POST'
+    try {
+      await $api(`/api/1/reuses/${route.params.id}/featured`, {
+        method,
+      })
+      await refresh()
+      if (method === 'DELETE') {
+        toast.success(t('Réutilisation retirée de la mise en avant !'))
+      }
+      else {
+        toast.success(t('Réutilisation mise en avant !'))
+      }
     }
-    else {
-      toast.success(t('Réutilisation mise en avant !'))
+    catch {
+      toast.error(t('Impossible de mettre en avant cette réutilisation'))
     }
-  }
-  catch {
-    toast.error(t('Impossible de mettre en avant cette réutilisation'))
-  }
-  finally {
-    isLoading.value = false
-  }
+  })
 }
 </script>
