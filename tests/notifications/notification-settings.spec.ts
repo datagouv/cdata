@@ -328,7 +328,7 @@ test('the link of a mail about a type of notification can be dismissed', async (
   await gotoHydrated(page, '/admin/me/notifications?event=discussion.comment')
 
   await expect(page.getByText('Ne plus recevoir : Réponses aux discussions ?')).toBeVisible()
-  await page.getByRole('button', { name: 'Annuler' }).click()
+  await page.getByRole('button', { name: 'Garder mes réglages' }).click()
 
   await expect(page).toHaveURL(/\/admin\/me\/notifications$/)
   await expect(page.getByRole('button', { name: 'Confirmer' })).not.toBeVisible()

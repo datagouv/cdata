@@ -84,7 +84,7 @@ test('CADA homepage gives the date of the last analysis above the table', async 
   await page.goto('/explore/cada')
 
   await expect(page.getByRole('button', { name: /Colonnes/ })).toBeVisible({ timeout: 30000 })
-  await expect(page.getByText(/Dernière mise à jour le/)).toBeVisible()
+  await expect(page.getByText(/Aperçu mis à jour le/)).toBeVisible()
 })
 
 test('CADA homepage leaves the Tabular API to the browser', async ({ request }) => {

@@ -547,8 +547,8 @@ test('saving without a description warns above the preview and leads to the fiel
   const warnings = page.getByTestId('chart-publish-warnings')
   const warning = warnings.getByRole('alert')
   await expect(warning).toContainText('Titre et description obligatoires pour publier')
-  await expect(warning).toContainText('Description')
-  await expect(warning).not.toContainText('Titre')
+  // Only the missing field is listed: the title of the banner names both
+  await expect(warning).toContainText('À compléter : Description.')
   expect(posts).toHaveLength(0)
 
   await expect(page.getByLabel('Description')).toBeFocused()
