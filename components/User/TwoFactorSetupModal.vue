@@ -91,11 +91,9 @@ import RequiredExplanation from '~/components/RequiredExplanation/RequiredExplan
 
 const { t } = useTranslation()
 const me = useMe()
-const isConfigured = ref(false)
-
-const emit = defineEmits<{
-  setupComplete: []
-}>()
+// `me` is reloaded when the modal opens and once the setup succeeds, so the modal, its button
+// and the profile follow it together, even after a setup done in another tab
+const isConfigured = computed(() => !!me.value.has_two_factor)
 
 const {
   qrcode,
@@ -109,22 +107,23 @@ const {
 
 const { $api } = useNuxtApp()
 const { isOpen, pending } = useFreshSessionModal('two_factor', 'setup', async () => {
-  const { response } = await $api<{ response: { tf_primary_method: string | null } | null }>('/tf-setup')
-  isConfigured.value = !!response?.tf_primary_method
+  // Asks for a fresh session before the setup, when udata requires one
+  await $api('/tf-setup')
+  await loadMe(me)
   // Not awaited: the modal opens while the QR code loads.
   fetchQRCode()
 })
 
 const submit = async (close: () => void) => {
+  // Read before `me` is reloaded, which sets it
+  const wasConfigured = isConfigured.value
   const success = await validateCode(async () => {
     await loadMe(me)
-    emit('setupComplete')
     close()
   })
 
   if (success) {
-    toast.success(isConfigured.value ? t('L\'authentification deux facteurs a été reconfigurée avec succès.') : t('L\'authentification deux facteurs a été configurée avec succès.'))
-    isConfigured.value = true
+    toast.success(wasConfigured ? t('L\'authentification deux facteurs a été reconfigurée avec succès.') : t('L\'authentification deux facteurs a été configurée avec succès.'))
   }
 }
 </script>

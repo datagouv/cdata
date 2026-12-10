@@ -139,13 +139,14 @@
         v-if="user.id === me.id"
         class="fr-input-group"
       >
+        <!-- An invitation until it is set up, then a state: `me` is reloaded once it is -->
         <BannerAction
-          type="primary"
+          :type="me.has_two_factor ? 'neutral' : 'primary'"
           :icon="RiShieldCheckLine"
           :title="$t('Authentification deux facteurs')"
           class="mt-4"
         >
-          {{ $t("Protégez votre compte avec un code en plus de votre mot de passe.") }}
+          {{ me.has_two_factor ? $t("Votre compte est protégé par un code en plus de votre mot de passe.") : $t("Protégez votre compte avec un code en plus de votre mot de passe.") }}
           <template #button>
             <TwoFactorSetupModal />
           </template>
