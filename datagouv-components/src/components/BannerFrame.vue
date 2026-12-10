@@ -27,6 +27,7 @@
         >
           <div
             v-if="$slots.title"
+            :id="titleId"
             class="font-bold"
           >
             <slot name="title" />
@@ -47,6 +48,7 @@
         v-if="$slots.actions"
         :below="actionsBelow"
         :disabled
+        :labelledby="$slots.title ? titleId : undefined"
       >
         <slot name="actions" />
       </BannerActions>
@@ -55,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, useId, type Component } from 'vue'
 import { RiAlertLine, RiCheckboxCircleLine, RiErrorWarningLine, RiInformationLine, RiLockLine } from '@remixicon/vue'
 import type { BannerTone } from '../types/ui'
 import BannerActions from './BannerActions.vue'
@@ -88,6 +90,9 @@ const ICONS: Record<BannerTone, Component> = {
   pink: RiLockLine,
 }
 const resolvedIcon = computed(() => props.icon === undefined ? ICONS[props.type] : props.icon)
+
+// The title names the actions: a button labelled « Configurer » is announced with what it configures
+const titleId = useId()
 
 // The line box centre sits above the visual centre of mostly lowercase text, so an icon goes
 // down by 0.09em to look centred on the first line. An icon whose weight is elsewhere gets its

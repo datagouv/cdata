@@ -3,6 +3,8 @@
        rather than squeezing the text into a thin column. Under the text, buttons take the
        whole width of the banner, under the icon too, one per line. -->
   <div
+    :role="labelledby ? 'group' : undefined"
+    :aria-labelledby="labelledby"
     class="flex gap-2 min-w-0 box-border"
     :class="below
       ? 'flex-col items-stretch justify-self-stretch max-w-full [&_.branded-button]:w-full'
@@ -19,6 +21,8 @@ import { bannerDisabledKey, insideBannerKey } from './bannerContext'
 const props = defineProps<{
   below: boolean
   disabled: boolean
+  // The id of the banner title, which names the group of actions
+  labelledby?: string
 }>()
 
 // Only the actions get the banner context: a button elsewhere in the banner keeps its own style.
