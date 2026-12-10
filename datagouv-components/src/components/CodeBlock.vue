@@ -25,7 +25,6 @@ const visibleCopiedLabel = computed(() => props.copiedLabel || t('Copié'))
       <span class="text-gray-secondary font-mono text-xs/4.5 uppercase">{{ language }}</span>
       <CopyButton
         variant="icon"
-        :tooltip="false"
         :label="visibleCopyLabel"
         :copied-label="visibleCopiedLabel"
         :text="code"
