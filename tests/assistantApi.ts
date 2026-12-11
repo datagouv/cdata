@@ -115,6 +115,20 @@ export function createIndicatorStream(
   return toStream(toolCallChunks('create_indicator', { config: output.visualization }, output, 'Indicateur créé.', usage))
 }
 
+/** A Vercel AI UI message stream answering `text` without tools. */
+export function textAnswerStream(text: string): string {
+  const id = `text-${randomUUID()}`
+  return toStream([
+    { type: 'start', messageId: randomUUID() },
+    { type: 'start-step' },
+    { type: 'text-start', id },
+    { type: 'text-delta', id, delta: text },
+    { type: 'text-end', id },
+    { type: 'finish-step' },
+    { type: 'finish', finishReason: 'stop' },
+  ])
+}
+
 /** A Vercel AI UI message stream that fails, with the server's localized `errorText`. */
 export function errorStream(errorText: string): string {
   return toStream([{ type: 'start' }, { type: 'error', errorText }])
