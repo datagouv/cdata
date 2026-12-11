@@ -303,6 +303,47 @@ export function formatMarkdown(md: string, config: number | FormatMarkdownOption
   return String(result)
 }
 
+// Escaped so that an alt text read as Markdown cannot become an image, HTML or a table cell once pasted.
+function escapeAltText(alt: string) {
+  return alt.replace(/[\\[\]<|]/g, '\\$&')
+}
+
+// Inside an HTML block the alt text is read as HTML, not as Markdown.
+function escapeHtmlText(text: string) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+}
+
+// The mdast parents of an HTML block; any other parent holds inline HTML, read with the Markdown around it.
+const FLOW_PARENTS = ['root', 'blockquote', 'listItem', 'footnoteDefinition']
+
+/**
+ * The Markdown with its images, Markdown or HTML, replaced by their alt text, as `generated` content shows them:
+ * pasted elsewhere, it must not fetch a URL chosen by the content either. The rest is kept as written.
+ */
+export function replaceMarkdownImagesWithAlt(md: string) {
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw)
+  const mdast = processor.parse(md)
+  const htmlBlocks: Array<{ start: number, end: number }> = []
+  visit(mdast, 'html', (node, _index, parent) => {
+    const start = node.position?.start.offset
+    const end = node.position?.end.offset
+    if (start !== undefined && end !== undefined && parent && FLOW_PARENTS.includes(parent.type)) htmlBlocks.push({ start, end })
+  })
+  // rehype-raw parses the HTML as the display does, and positions its images in `md`.
+  const replacements: Array<{ start: number, end: number, value: string }> = []
+  visit(processor.runSync(mdast), 'element', (el) => {
+    const start = el.position?.start.offset
+    const end = el.position?.end.offset
+    if (el.tagName !== 'img' || start === undefined || end === undefined) return
+    const alt = typeof el.properties.alt === 'string' ? el.properties.alt : ''
+    const inHtmlBlock = htmlBlocks.some(block => block.start <= start && end <= block.end)
+    replacements.push({ start, end, value: inHtmlBlock ? escapeHtmlText(alt) : escapeAltText(alt) })
+  })
+  // Footnotes come last in the HTML, wherever they are written.
+  replacements.sort((a, b) => a.start - b.start)
+  return replacements.reduceRight((text, { start, end, value }) => text.slice(0, start) + value + text.slice(end), md)
+}
+
 export async function removeMarkdownAsync(text: string) {
   const file = await unified()
     // Take Markdown as input and turn it into MD syntax tree

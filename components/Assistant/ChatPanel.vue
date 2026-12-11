@@ -114,16 +114,35 @@
               :running="message === liveMessage && messageDisplay(message).toolsRunning"
             />
           </div>
-          <MarkdownViewer
-            v-for="(text, index) in messageDisplay(message).texts"
-            :key="index"
-            :content="text"
-            :id-prefix="`${message.id}-${index}`"
-            :streaming="message === liveMessage"
-            generated
-            class="not-last:mb-2"
-            data-testid="assistant-text"
-          />
+          <div
+            v-if="messageDisplay(message).texts.length"
+            :id="answerId(message)"
+          >
+            <MarkdownViewer
+              v-for="(text, index) in messageDisplay(message).texts"
+              :key="index"
+              :content="text"
+              :id-prefix="`${message.id}-${index}`"
+              :streaming="message === liveMessage"
+              generated
+              class="not-last:mb-2"
+              data-testid="assistant-text"
+            />
+          </div>
+          <div
+            v-if="message !== liveMessage && messageDisplay(message).texts.length"
+            class="mt-2 flex pb-1 pl-1"
+            aria-live="off"
+          >
+            <CopyButton
+              :text="messageDisplay(message).copiedText"
+              :label="$t('Copier la réponse')"
+              :copied-label="$t('Réponse copiée')"
+              :aria-describedby="answerId(message)"
+              variant="icon"
+              tooltip-placement="bottom-start"
+            />
+          </div>
         </template>
       </article>
       <!-- Before the SDK creates the assistant message (status submitted). -->
@@ -305,7 +324,7 @@
 <script setup lang="ts">
 import { RiAddLine, RiArrowUpLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
 import { computed, nextTick, ref, toRef, useId, watch } from 'vue'
-import { BrandedButton, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
+import { BrandedButton, CopyButton, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
 import AssistantTimeline from './AssistantTimeline.vue'
 import ModelSelector from './ModelSelector.vue'
 import ReasoningBlock from './ReasoningBlock.vue'
@@ -388,12 +407,6 @@ async function scrollMessagesToBottom() {
   if (el) el.scrollTop = el.scrollHeight
 }
 
-// useChat publishes a new array on each chunk, with a new object for each
-// changed message only: no deep watch, and finished messages are skipped.
-watch(messages, () => {
-  if (nearBottom.value) scrollMessagesToBottom()
-})
-
 type ChatMessage = (typeof messages.value)[number]
 
 const buildMessageDisplay = useMessageDisplay()
@@ -406,6 +419,12 @@ function messageDisplay(message: ChatMessage): ChatMessageDisplay {
     messageDisplayCache.set(message, display)
   }
   return display
+}
+
+const answerIdPrefix = useId()
+
+function answerId(message: ChatMessage): string {
+  return `${answerIdPrefix}-answer-${message.id}`
 }
 
 const buildTimeline = useTurnTimeline()
@@ -436,6 +455,13 @@ const liveMessage = computed(() => {
   return busy.value && last?.role === 'assistant' ? last : null
 })
 const liveTimeline = computed(() => (busy.value ? buildTimeline(liveMessage.value?.parts ?? []) : null))
+
+// useChat publishes a new array on each chunk, with a new object for each
+// changed message only: no deep watch, and finished messages are skipped.
+// The end of a turn adds the copy button after the last chunk.
+watch([messages, busy], () => {
+  if (nearBottom.value) scrollMessagesToBottom()
+})
 
 function liveTimelineOf(message: ChatMessage): TurnTimeline | null {
   return message === liveMessage.value ? liveTimeline.value : null
