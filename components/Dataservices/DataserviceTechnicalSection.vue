@@ -1,7 +1,7 @@
 <template>
-  <SectionCollapse
+  <MetadataSection
     :title="$t('Informations techniques')"
-    :button-text="$t('Voir les informations techniques')"
+    title-tag="h2"
   >
     <DescriptionList>
       <div>
@@ -26,12 +26,11 @@
         </DescriptionListDetails>
       </div>
     </DescriptionList>
-  </SectionCollapse>
+  </MetadataSection>
 </template>
 
 <script setup lang="ts">
-import { DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, TechnicalValue, type Dataservice } from '@datagouv/components-next'
-import SectionCollapse from '~/components/SectionCollapse.vue'
+import { DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, MetadataSection, TechnicalValue, type Dataservice } from '@datagouv/components-next'
 
 // Section of the Informations tab of an API. Also shown on /design/metadata: the design page and
 // the API pages render this same component, so they cannot drift apart.

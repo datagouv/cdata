@@ -1,8 +1,7 @@
 <template>
-  <div class="space-y-5">
+  <div>
     <section
       v-if="status === 'success' && pageData"
-      class="mb-5"
     >
       <h2 class="text-sm font-bold uppercase m-0 text-gray-title">
         {{ $t('{n} jeu de données associé | {n} jeux de données associés', pageData.total) }}
@@ -30,13 +29,11 @@
         />
       </div>
     </section>
-    <DataserviceTechnicalSection :dataservice />
   </div>
 </template>
 
 <script setup lang="ts">
 import { Pagination, type Dataservice, type DatasetV2 } from '@datagouv/components-next'
-import DataserviceTechnicalSection from '~/components/Dataservices/DataserviceTechnicalSection.vue'
 import type { PaginatedArray } from '~/types/types'
 
 const props = defineProps<{ dataservice: Dataservice }>()
