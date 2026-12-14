@@ -4,7 +4,7 @@
       type="success"
     >
       {{ $t("Votre moissonneur a été créé, il est en attente de validation par l’équipe d’administration.") }}
-      {{ $t("Vous serez notifié de notre décision.") }}
+      {{ $t("Vous serez notifié de sa décision.") }}
     </SimpleBanner>
     <div class="flex justify-between">
       <BrandedButton
