@@ -520,7 +520,7 @@ describe('applyAssistantResult', () => {
   it('switches to indicator when the assistant creates one, and keeps the chart', () => {
     const drafts = chartDrafts([serie()])
     const chartBefore = structuredClone(drafts.chart)
-    expect(applyAssistantResult(drafts, create(createdIndicator))).toBe('applied')
+    expect(applyAssistantResult(drafts, create(createdIndicator), false)).toBe('applied')
     expect(drafts.class).toBe('Indicator')
     expect(drafts.indicator).toMatchObject({ title: 'Logements au total', column: 'Nombre de logements', aggregate: 'sum', unit: 'logements' })
     expect(drafts.indicator.filters).toEqual(bretagne)
@@ -531,25 +531,40 @@ describe('applyAssistantResult', () => {
   it('switches to chart when the assistant creates one, and keeps the indicator', () => {
     const drafts = indicatorDrafts({ title: 'Mon chiffre' })
     const indicatorBefore = structuredClone(drafts.indicator)
-    expect(applyAssistantResult(drafts, create(createdChart))).toBe('applied')
+    expect(applyAssistantResult(drafts, create(createdChart), false)).toBe('applied')
     expect(drafts.class).toBe('Chart')
     expect(drafts.chart.title).toBe('New')
     expect(drafts.chart.series[0]!.column_y).toBe('amount')
     expect(drafts.indicator).toEqual(indicatorBefore)
   })
 
-  it('switches the type of a saved visualization both ways, keeping its producer and privacy', () => {
+  it('switches the type both ways before the first save, keeping its producer and privacy', () => {
+    const drafts = indicatorDrafts()
+    drafts.private = true
+    expect(applyAssistantResult(drafts, create(createdChart), false)).toBe('applied')
+    expect(draftForApi(drafts)).toMatchObject({ owner: 'u', private: true, title: 'New', content: { class: 'Chart' } })
+    expect(applyAssistantResult(drafts, create(createdIndicator), false)).toBe('applied')
+    expect(draftForApi(drafts)).toMatchObject({ owner: 'u', private: true, title: 'Logements au total', content: { class: 'Indicator', aggregate: 'sum' } })
+  })
+
+  it('leaves a saved visualization unchanged when the assistant creates one of the other class', () => {
+    for (const [drafts, visualization] of [[draftsFrom(storedIndicator(), t), createdChart], [draftsFrom(storedChart([{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: 'r1', filters: null, column_x_name_override: null }]), t), createdIndicator]] as const) {
+      const before = structuredClone(drafts)
+      expect(applyAssistantResult(drafts, create(visualization), true)).toBe('other-class')
+      expect(drafts).toEqual(before)
+    }
+  })
+
+  it('replaces a saved visualization by an assistant creation of its own class', () => {
     const drafts = draftsFrom(storedIndicator(), t)
-    expect(applyAssistantResult(drafts, create(createdChart))).toBe('applied')
-    expect(draftForApi(drafts)).toMatchObject({ organization: 'o', private: true, title: 'New', content: { class: 'Chart' } })
-    expect(applyAssistantResult(drafts, create(createdIndicator))).toBe('applied')
-    expect(draftForApi(drafts)).toMatchObject({ organization: 'o', private: true, title: 'Logements au total', content: { class: 'Indicator', aggregate: 'sum' } })
+    expect(applyAssistantResult(drafts, create(createdIndicator), true)).toBe('applied')
+    expect(drafts.indicator).toMatchObject({ title: 'Logements au total', aggregate: 'sum' })
   })
 
   it('replaces the chart content on create, but not the owner, privacy and extras', () => {
     const drafts = chartDrafts([serie()])
     Object.assign(drafts, { private: true, extras: { keep: 'me' } })
-    applyAssistantResult(drafts, create(createdChart))
+    applyAssistantResult(drafts, create(createdChart), false)
     expect(drafts.chart.title).toBe('New')
     expect(drafts.chart.series[0]!.resource_id).toBe('r1')
     expect(draftForApi(drafts)).toMatchObject({ owner: 'u', organization: null, private: true, extras: { keep: 'me' } })
@@ -558,7 +573,7 @@ describe('applyAssistantResult', () => {
   it('forgets a pending resource move once the assistant replaces the series', () => {
     const drafts = chartDrafts([serie({ resource_id: 'r0' })])
     chooseResource(drafts, 'r1')
-    applyAssistantResult(drafts, create({ ...createdChart, content: { ...createdChart.content, x_axis: { ...createdChart.content.x_axis, column_x: 'x_absente' } } }))
+    applyAssistantResult(drafts, create({ ...createdChart, content: { ...createdChart.content, x_axis: { ...createdChart.content.x_axis, column_x: 'x_absente' } } }), false)
     fitDraftToColumns(drafts, COLUMNS)
     expect(drafts.chart.x_axis.column_x).toBe('x_absente')
     expect(drafts.chart.series[0]!.column_y).toBe('amount')
@@ -569,7 +584,7 @@ describe('applyAssistantResult', () => {
       const drafts = chartDrafts([serie()])
       drafts.resourceId = 'r2'
       const before = structuredClone(drafts)
-      expect(applyAssistantResult(drafts, create(visualization))).toBe('other-resource')
+      expect(applyAssistantResult(drafts, create(visualization), false)).toBe('other-resource')
       expect(drafts).toEqual(before)
     }
   })
@@ -577,20 +592,20 @@ describe('applyAssistantResult', () => {
   it('ignores update_chart on an indicator', () => {
     const drafts = indicatorDrafts()
     const before = structuredClone(drafts)
-    expect(applyAssistantResult(drafts, update({ title: 'T' }))).toBe('not-a-chart')
+    expect(applyAssistantResult(drafts, update({ title: 'T' }), false)).toBe('not-a-chart')
     expect(drafts).toEqual(before)
   })
 
   it('patches only the given fields on update, its type applying to every series', () => {
     const drafts = chartDrafts([serie(), serie({ column_y: 'nom_region', aggregate_y: 'count' })])
     Object.assign(drafts.chart.y_axis, { label: 'old label', min: 1, max: 9, unit: 'kg', unit_position: 'prefix' })
-    expect(applyAssistantResult(drafts, update({ title: 'Patched', content: { type: 'histogram', y_axis: { unit: '%', max: null } } }))).toBe('applied')
+    expect(applyAssistantResult(drafts, update({ title: 'Patched', content: { type: 'histogram', y_axis: { unit: '%', max: null } } }), false)).toBe('applied')
     expect(drafts.chart.title).toBe('Patched')
     expect(drafts.chart.description).toBe('Par région')
     expect(drafts.chart.y_axis).toEqual({ label: 'old label', min: 1, max: null, unit: '%', unit_position: 'prefix' })
     expect(drafts.chart.x_axis.column_x).toBe('nom_region')
     expect(draftForApi(drafts).content).toMatchObject({ series: [{ type: 'histogram' }, { type: 'histogram' }] })
-    applyAssistantResult(drafts, update({ content: { y_axis: { label: null, unit: null } } }))
+    applyAssistantResult(drafts, update({ content: { y_axis: { label: null, unit: null } } }), false)
     expect(drafts.chart.y_axis.label).toBe('')
     expect(drafts.chart.y_axis.unit).toBe('')
   })

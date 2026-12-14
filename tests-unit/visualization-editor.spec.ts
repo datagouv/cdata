@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Chart, ColumnDefinition, DataSeries, Indicator, TranslationFunction } from '@datagouv/components-next'
+import type { Chart, ChartDraft, ColumnDefinition, DataSeries, Indicator, TranslationFunction } from '@datagouv/components-next'
 import VisualizationEditor from '~/components/Visualizations/VisualizationEditor.vue'
 import { chooseResource, draftsFrom, newDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
@@ -651,6 +651,32 @@ describe('VisualizationEditor', () => {
 
     expect(drafts.class).toBe('Chart')
     expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.')
+  })
+
+  it('warns that a create_indicator result was not applied on a saved chart, and keeps the chart', async () => {
+    const opened = chart([{ resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    const created = { title: 'Total', description: '', content: { class: 'Indicator', resource_id: 'r1', column: null, aggregate: 'count', filters: null, unit: null, unit_position: 'suffix' } } as const
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'create', visualization: created, value: null })
+
+    expect(drafts.class).toBe('Chart')
+    expect(drafts.indicator.title).not.toBe('Total')
+    expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : il propose un indicateur, alors que la visualisation enregistrée est un graphique.')
+  })
+
+  it('warns that a create_chart result was not applied on a saved indicator, and keeps the indicator', async () => {
+    const opened = indicator({})
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    const created = { title: 'Autre', description: '', content: { class: 'Chart', x_axis: { column_x: 'nom_region', type: 'discrete', sort_x_by: null, sort_x_direction: null, limit: null }, y_axis: { label: null, min: null, max: null, unit: null, unit_position: null }, series: [{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }] } } satisfies ChartDraft
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'create', visualization: created, value: null })
+
+    expect(drafts.class).toBe('Indicator')
+    expect(drafts.chart.title).not.toBe('Autre')
+    expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : il propose un graphique, alors que la visualisation enregistrée est un indicateur.')
   })
 
   it('applies an assistant result for the resource shown without warning', async () => {

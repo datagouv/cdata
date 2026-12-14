@@ -520,10 +520,13 @@ watch(() => columnsOf(drafts.value.resourceId), (resourceColumns) => {
 function applyResult(result: VisualizationToolResult) {
   const reasons: Record<Exclude<AssistantResultOutcome, 'applied'>, string> = {
     'not-a-chart': t('Le résultat de l’assistant n’a pas été appliqué : la visualisation affichée n’est pas un graphique.'),
+    'other-class': drafts.value.class === 'Chart'
+      ? t('Le résultat de l’assistant n’a pas été appliqué : il propose un indicateur, alors que la visualisation enregistrée est un graphique.')
+      : t('Le résultat de l’assistant n’a pas été appliqué : il propose un graphique, alors que la visualisation enregistrée est un indicateur.'),
     'other-resource': t('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.'),
   }
   const shown = drafts.value.class
-  const outcome = applyAssistantResult(drafts.value, result)
+  const outcome = applyAssistantResult(drafts.value, result, isSaved.value)
   if (outcome !== 'applied') toast.warning(reasons[outcome])
   else if (drafts.value.class !== shown) forgetPublishAttempt()
 }

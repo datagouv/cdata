@@ -288,10 +288,10 @@ function applyChartChanges(chart: ChartDraftForm, changes: ChartChanges) {
   }
 }
 
-export type AssistantResultOutcome = 'applied' | 'not-a-chart' | 'other-resource'
+export type AssistantResultOutcome = 'applied' | 'not-a-chart' | 'other-class' | 'other-resource'
 
-// A result of the other class switches the type, saved or not; the draft left keeps its settings.
-export function applyAssistantResult(drafts: VisualizationDrafts, result: VisualizationToolResult): AssistantResultOutcome {
+// Until the first save, a result of the other class switches the type; the draft left keeps its settings.
+export function applyAssistantResult(drafts: VisualizationDrafts, result: VisualizationToolResult, saved: boolean): AssistantResultOutcome {
   if (result.kind === 'update') {
     if (drafts.class !== 'Chart') return 'not-a-chart'
     applyChartChanges(drafts.chart, result.patch)
@@ -301,6 +301,7 @@ export function applyAssistantResult(drafts: VisualizationDrafts, result: Visual
   const resourceId = isChart(visualization) ? visualization.content.series[0]?.resource_id : visualization.content.resource_id
   // The resource changed while the assistant was answering: the result reads another one.
   if (resourceId !== drafts.resourceId) return 'other-resource'
+  if (saved && visualization.content.class !== drafts.class) return 'other-class'
   if (isChart(visualization)) {
     Object.assign(drafts.chart, chartDraftToForm(visualization))
     drafts.movedSeries = []
