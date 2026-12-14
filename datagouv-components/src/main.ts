@@ -107,6 +107,7 @@ import StatBox from './components/StatBox.vue'
 import Tab from './components/Tabs/Tab.vue'
 import TechnicalValue from './components/TechnicalValue.vue'
 import MetadataEmptyValue from './components/MetadataEmptyValue.vue'
+import LicenseValue from './components/LicenseValue.vue'
 import CodeBlock from './components/CodeBlock.vue'
 import TabGroup from './components/Tabs/TabGroup.vue'
 import TabList from './components/Tabs/TabList.vue'
@@ -470,6 +471,7 @@ export {
   Tab,
   TechnicalValue,
   MetadataEmptyValue,
+  LicenseValue,
   CodeBlock,
   TabGroup,
   TabList,
