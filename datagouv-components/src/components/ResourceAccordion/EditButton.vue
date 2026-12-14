@@ -36,15 +36,15 @@ const { t } = useTranslation()
 const adminUrl = computed(() => {
   const query = `?resource_id=${props.resource.id}`
   if (!isCommunityResource(props.resource)) {
-    return `/admin/datasets/${props.datasetId}/files/${query}`
+    return `/admin/datasets/${props.datasetId}/files${query}`
   }
   if (props.resource.organization) {
-    return `/admin/organizations/${props.resource.organization.id}/community-resources/${query}`
+    return `/admin/organizations/${props.resource.organization.id}/community-resources${query}`
   }
   if (props.resource.owner) {
-    return `/admin/users/${props.resource.owner.id}/community-resources/${query}`
+    return `/admin/users/${props.resource.owner.id}/community-resources${query}`
   }
 
-  return `/admin/site/community-resources/${query}`
+  return `/admin/site/community-resources${query}`
 })
 </script>
