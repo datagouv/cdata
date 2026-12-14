@@ -17,7 +17,7 @@
       </h2>
       <ul class="text-sm space-y-2">
         <li>
-          <NuxtLink to="/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire">
+          <NuxtLink to="/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire-k4m9x2">
             {{ $t('Page « Les élections municipales sur notre territoire » de Grand Poitiers') }}
           </NuxtLink>
           <span class="text-gray-medium"> · P2.5</span>

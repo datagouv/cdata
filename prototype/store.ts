@@ -104,11 +104,6 @@ export function usePrototypeStore() {
     return listPages(org).find(p => p.slug === slug) ?? null
   }
 
-  // RG-13, CL-7 : l’URL d’une page est unique parmi les pages de l’organisation
-  function isPageSlugTaken(orgId: string, slug: string, exceptId?: string) {
-    return state.value.pages.some(p => p.organization.id === orgId && p.slug === slug && p.id !== exceptId)
-  }
-
   // P2.1-2 : une page naît en brouillon (RG-3) ; ses blocs se composent ensuite dans l’éditeur
   function createPage(organization: ProtoOrganizationRef, content: OrgPageContent): OrgPage {
     const now = new Date().toISOString()
@@ -161,5 +156,5 @@ export function usePrototypeStore() {
     state.value = initialState()
   }
 
-  return { state, ready, isMemberOf, setMemberOf, getPageById, pageContent, savePage, listPages, getPublishedPage, isPageSlugTaken, createPage, publishPage, discardPageDraft, unpublishPage, removePage, reset }
+  return { state, ready, isMemberOf, setMemberOf, getPageById, pageContent, savePage, listPages, getPublishedPage, createPage, publishPage, discardPageDraft, unpublishPage, removePage, reset }
 }

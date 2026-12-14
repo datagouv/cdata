@@ -1,5 +1,5 @@
-<!-- PROTOTYPE pages-playlists : paramètres d’une page d’organisation (P2.2, P5, RG-3, RG-4, RG-10, RG-13, CL-7, écart RG-18).
-     Comme pour un article : titre, URL et description ici ; le contenu se modifie sur la page elle-même, comme la présentation d’organisation.
+<!-- PROTOTYPE pages-playlists : paramètres d’une page d’organisation (P2.2, P5, RG-3, RG-4, RG-10, écart RG-13, écart RG-18).
+     Comme pour un article : titre, description et couverture ici (l’adresse est fixée à la création) ; le contenu se modifie sur la page elle-même, comme la présentation d’organisation.
      Les modifications d’une page publiée vont dans son brouillon de version (RG-4). -->
 <template>
   <div class="pb-24">
@@ -97,7 +97,7 @@
           v-model="content"
           :organization
           :errors
-          :slug-locked="!!page.published"
+          :slug-fixed="true"
         />
         <div class="flex justify-end">
           <BrandedButton type="submit">
@@ -163,13 +163,13 @@ function load() {
 }
 watch(() => page.value?.id, load, { immediate: true })
 
-// Enregistrer : un titre et une URL libre suffisent (RG-10, CL-7) ; la description n’est exigée qu’à la publication
+// Enregistrer : un titre suffit (RG-10) ; la description n’est exigée qu’à la publication
 function save() {
   const current = page.value
   if (!current) return
   // Les blocs ne changent pas ici : ceux de la dernière version enregistrée
   const value = { ...content.value, blocs: store.pageContent(current).blocs }
-  errors.value = checkPage(value, { forPublish: false }, { t, isSlugTaken: slug => store.isPageSlugTaken(current.organization.id, slug, current.id) })
+  errors.value = checkPage(value, { forPublish: false }, { t })
   if (Object.keys(errors.value).length) return
   store.savePage(current.id, cleanPage(value))
   toast.success(current.published

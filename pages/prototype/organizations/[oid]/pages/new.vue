@@ -1,4 +1,4 @@
-<!-- PROTOTYPE pages-playlists : création d’une page (P2.1-2, RG-3, RG-13, CL-7).
+<!-- PROTOTYPE pages-playlists : création d’une page (P2.1-2, RG-3, écart RG-13).
      La page naît en brouillon avec son titre et son URL ; ses blocs se composent ensuite sur la page elle-même, comme la présentation d’organisation. -->
 <template>
   <div>
@@ -51,7 +51,7 @@ import { v4 as uuidv4 } from 'uuid'
 import Breadcrumb from '~/components/Breadcrumb/Breadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ProtoPageMetaForm from '~/prototype/components/ProtoPageMetaForm.vue'
-import { checkPage, cleanPage, type PageErrors } from '~/prototype/pageRules'
+import { checkPage, cleanPage, pageSlug, randomSlugSuffix, type PageErrors } from '~/prototype/pageRules'
 import { findProtoOrganization, usePrototypeStore } from '~/prototype/store'
 import type { OrgPageContent } from '~/prototype/types'
 
@@ -65,10 +65,16 @@ const isMember = computed(() => store.isMemberOf(route.params.oid as string))
 const content = ref<OrgPageContent>({ name: '', slug: '', headline: '', image: null, blocs: [] })
 const errors = ref<PageErrors>({})
 
+// L’adresse suit le titre jusqu’à la création, avec un suffixe tiré une fois pour toutes
+const suffix = randomSlugSuffix()
+watch(() => content.value.name, (name) => {
+  content.value.slug = name.trim() ? pageSlug(name, suffix) : ''
+}, { immediate: true })
+
 function create() {
   const org = organization.value
   if (!org) return
-  errors.value = checkPage(content.value, { forPublish: false }, { t, isSlugTaken: slug => store.isPageSlugTaken(org.id, slug) })
+  errors.value = checkPage(content.value, { forPublish: false }, { t })
   if (Object.keys(errors.value).length) return
   // Page pleine, comme les pages éditoriales : le premier bloc titre est le titre de la page.
   // La page naît avec une section qui le porte, reprenant le titre et l’entête saisis.

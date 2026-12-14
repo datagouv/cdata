@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 const CAPTURES = 'docs/prototype/captures'
 const POITIERS = '54da1f52c751df59f7467389'
-const PUBLIC_URL = '/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire'
+const PUBLIC_URL = '/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire-k4m9x2'
 const SETTINGS_URL = `/prototype/organizations/${POITIERS}/pages/proto-page-municipales-poitiers`
 // Image d’exemple pour la couverture, prise dans le dépôt
 const COVER = 'public/nuxt_images/senatoriales.png'
@@ -89,7 +89,7 @@ test('07 modifier le contenu sur la page, sans bloc playlist (P2.3)', async ({ p
   await captureTop(page, '07-edition-sur-la-page')
 })
 
-test('08 création d’une page : titre, URL, description (P2.1-4, RG-10, CL-7)', async ({ page }) => {
+test('08 création d’une page : titre, adresse générée, description (P2.1-4, RG-10, écart RG-13)', async ({ page }) => {
   await becomeMemberOf(page, 'Grand Poitiers Open Data')
   // Entrée « Pages » du menu d’administration de l’organisation
   const pagesLink = page.locator(`a[href="/prototype/organizations/${POITIERS}/pages"]`).first()
@@ -106,24 +106,17 @@ test('08 création d’une page : titre, URL, description (P2.1-4, RG-10, CL-7)'
   await page.getByRole('button', { name: 'Créer la page' }).click()
   await expect(page.getByText('Le titre est obligatoire.')).toBeVisible()
 
-  // L’URL est proposée d’après le titre
-  const slug = page.getByRole('textbox', { name: /^URL/ })
+  // Écart RG-13 : l’adresse n’est pas saisie, elle reprend le titre suivi d’un suffixe aléatoire
+  await expect(page.getByRole('textbox', { name: /^URL/ })).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Titre *', exact: true }).fill('Les élections municipales sur notre territoire')
   await page.keyboard.press('Tab')
-  await expect(slug).toHaveValue('les-elections-municipales-sur-notre-territoire')
-
-  // CL-7 : une URL déjà prise dans l’organisation est refusée
-  await slug.fill('elections-municipales-sur-notre-territoire')
-  await page.keyboard.press('Tab')
-  await page.getByRole('button', { name: 'Créer la page' }).click()
-  await expect(page.getByText(/utilise déjà l’adresse « elections-municipales-sur-notre-territoire »/)).toBeVisible()
+  // Même titre que la page existante : le suffixe évite le conflit (plus de CL-7)
+  await expect(page.getByTestId('page-address')).toContainText(/\/organizations\/grand-poitiers-open-data\/pages\/les-elections-municipales-sur-notre-territoire-[a-z0-9]{6}$/)
   await capture(page, '08-creation-page')
 
   // Création : on arrive sur la page elle-même, en modification, comme une présentation pas encore configurée
-  await slug.fill('elections-municipales-2026')
-  await page.keyboard.press('Tab')
   await page.getByRole('button', { name: 'Créer la page' }).click()
-  await expect(page).toHaveURL(/\/organizations\/grand-poitiers-open-data\/pages\/elections-municipales-2026\?edit=true$/)
+  await expect(page).toHaveURL(/\/organizations\/grand-poitiers-open-data\/pages\/les-elections-municipales-sur-notre-territoire-[a-z0-9]{6}\?edit=true$/)
   // Page pleine : elle naît avec son titre en premier bloc, qui sert de titre de page
   await expect(page.getByTestId('bloc-TitleBloc')).toHaveCount(1)
   await expect(page.getByTestId('bloc-TitleBloc').getByRole('textbox').first()).toHaveText('Les élections municipales sur notre territoire')
@@ -176,7 +169,7 @@ test('09 page publique d’une collectivité (P2.5, P3.1)', async ({ page }) => 
   await page.getByRole('link', { name: 'Les élections municipales sur notre territoire' }).click()
 
   // Page à part entière, en page pleine : ni l’en-tête ni les onglets de l’organisation ; le premier bloc titre est le titre de la page
-  await expect(page).toHaveURL(/\/organizations\/grand-poitiers-open-data\/pages\/elections-municipales-sur-notre-territoire$/)
+  await expect(page).toHaveURL(/\/organizations\/grand-poitiers-open-data\/pages\/elections-municipales-sur-notre-territoire-k4m9x2$/)
   await expect(page.getByRole('heading', { name: 'Les élections municipales sur notre territoire', level: 1 })).toBeVisible()
   await expect(page.getByRole('link', { name: /^Jeux de données/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Grand Poitiers Open Data' }).first()).toBeVisible()
@@ -203,9 +196,10 @@ test('09 bis une page en brouillon n’est pas publique (RG-3)', async ({ page }
   await page.getByRole('textbox', { name: 'Titre *', exact: true }).fill('Bureaux de vote')
   await page.keyboard.press('Tab')
   await page.getByRole('button', { name: 'Créer la page' }).click()
-  await expect(page).toHaveURL(/\/pages\/bureaux-de-vote\?edit=true$/)
+  await expect(page).toHaveURL(/\/pages\/bureaux-de-vote-[a-z0-9]{6}\?edit=true$/)
+  const draftUrl = new URL(page.url()).pathname
   await becomeVisitor(page)
-  await page.goto('/organizations/grand-poitiers-open-data/pages/bureaux-de-vote')
+  await page.goto(draftUrl)
   await expect(page.getByText('Cette page n’existe pas ou n’est pas publiée.')).toBeVisible()
   await page.goto('/organizations/grand-poitiers-open-data/pages')
   await expect(page.getByText('1 page', { exact: true })).toBeVisible()

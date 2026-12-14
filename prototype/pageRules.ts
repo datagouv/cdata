@@ -1,27 +1,29 @@
-// PROTOTYPE pages-playlists : règles des métadonnées d’une page (RG-10, RG-13, CL-7).
+// PROTOTYPE pages-playlists : règles des métadonnées d’une page (RG-10, RG-13).
 import type { TranslationFunction } from '@datagouv/components-next'
 import type { OrgPageContent } from './types'
 import { slugify } from '~/utils/headings'
 
-export type PageErrors = { name?: string, slug?: string, headline?: string }
+export type PageErrors = { name?: string, headline?: string }
 
-type Check = {
-  t: TranslationFunction
-  isSlugTaken: (slug: string) => boolean
+// Écart RG-13, CL-7 : l’adresse n’est pas saisie. Elle reprend le titre, suivi d’un suffixe aléatoire
+// qui la rend unique : plus de conflit entre deux pages du même nom. Fixée à la création, elle ne change plus.
+export function randomSlugSuffix() {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789'
+  return Array.from(crypto.getRandomValues(new Uint8Array(6)), n => alphabet[n % alphabet.length]).join('')
 }
 
-// Enregistrer : un titre et une URL libre suffisent. Publier : titre, URL et description obligatoires (RG-10).
-export function checkPage(content: OrgPageContent, { forPublish }: { forPublish: boolean }, { t, isSlugTaken }: Check): PageErrors {
+export function pageSlug(name: string, suffix: string) {
+  return `${slugify(name) || 'page'}-${suffix}`
+}
+
+// Enregistrer : un titre suffit. Publier : titre et description obligatoires (RG-10).
+export function checkPage(content: OrgPageContent, { forPublish }: { forPublish: boolean }, { t }: { t: TranslationFunction }): PageErrors {
   const errors: PageErrors = {}
   if (!content.name.trim()) errors.name = t('Le titre est obligatoire.')
-  const slug = slugify(content.slug)
-  if (!slug) errors.slug = t('L’URL est obligatoire.')
-  // CL-7, écart : refus avec un message explicite
-  else if (isSlugTaken(slug)) errors.slug = t('Une autre page de votre organisation utilise déjà l’adresse « {slug} ». Choisissez-en une autre.', { slug })
   if (forPublish && !content.headline.trim()) errors.headline = t('La description est obligatoire pour publier la page.')
   return errors
 }
 
 export function cleanPage(content: OrgPageContent): OrgPageContent {
-  return { ...content, name: content.name.trim(), slug: slugify(content.slug), headline: content.headline.trim() }
+  return { ...content, name: content.name.trim(), headline: content.headline.trim() }
 }

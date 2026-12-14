@@ -260,7 +260,7 @@ async function onSave(blocs: Array<PageBloc>) {
   const value = { ...store.pageContent(current), blocs: clone(blocs) }
   if (wantPublished.value) {
     // RG-10 : titre, URL et description obligatoires pour publier ; ils se règlent dans les paramètres
-    const errors = checkPage(value, { forPublish: true }, { t, isSlugTaken: slug => store.isPageSlugTaken(current.organization.id, slug, current.id) })
+    const errors = checkPage(value, { forPublish: true }, { t })
     if (Object.keys(errors).length) {
       publishError.value = t('La page ne peut pas être publiée : {errors} Vos blocs sont conservés ; complétez les paramètres de la page, puis publiez-la.', { errors: Object.values(errors).join(' ') })
       window.scrollTo({ top: 0, behavior: 'smooth' })

@@ -1,4 +1,4 @@
-<!-- PROTOTYPE pages-playlists : titre, URL et description d’une page (P2.2, RG-10, RG-13, CL-7). -->
+<!-- PROTOTYPE pages-playlists : titre, description et couverture d’une page (P2.2, RG-10). L’adresse se lit sans se modifier (écart RG-13). -->
 <template>
   <div class="p-6 bg-white">
     <InputGroup
@@ -9,17 +9,19 @@
       :error-text="errors.name"
       :has-error="!!errors.name"
     />
-    <!-- RG-13 : l’URL est rattachée à l’organisation ; proposée d’après le titre tant qu’elle n’est pas modifiée -->
-    <InputGroup
-      v-model="content.slug"
-      :label="$t('URL')"
-      :required="true"
-      :spellcheck="false"
-      :hint-text="$t('Adresse de la page : {url}', { url: `/organizations/${organization.slug}/pages/${slugify(content.slug) || '…'}` })"
-      :error-text="errors.slug"
-      :has-error="!!errors.slug"
-      @update:model-value="slugTouched = true"
-    />
+    <!-- Écart RG-13 : l’adresse n’est pas modifiable ; le titre et un suffixe aléatoire la composent -->
+    <div
+      class="fr-input-group"
+      data-testid="page-address"
+    >
+      <p class="fr-label">
+        {{ $t('Adresse de la page') }}
+        <span class="fr-hint-text">{{ slugFixed ? $t('Fixée à la création de la page.') : $t('Générée d’après le titre, avec un suffixe qui la rend unique. Elle ne changera plus ensuite.') }}</span>
+      </p>
+      <p class="mt-2 mb-0 text-sm text-gray-plain break-all">
+        /organizations/{{ organization.slug }}/pages/{{ content.slug || '…' }}
+      </p>
+    </div>
     <InputGroup
       v-model="content.headline"
       :label="$t('Description')"
@@ -65,21 +67,15 @@ import { BrandedButton } from '@datagouv/components-next'
 import { RiDeleteBinLine } from '@remixicon/vue'
 import type { PageErrors } from '~/prototype/pageRules'
 import type { OrgPageContent, ProtoOrganizationRef } from '~/prototype/types'
-import { slugify } from '~/utils/headings'
 
-const props = defineProps<{
+defineProps<{
   organization: ProtoOrganizationRef
   errors: PageErrors
-  // Page déjà publiée : l’URL ne suit plus le titre (écart RG-13 : la changer casse l’ancienne)
-  slugLocked?: boolean
+  // Page déjà créée : l’adresse est fixée
+  slugFixed?: boolean
 }>()
 
 const content = defineModel<OrgPageContent>({ required: true })
-
-const slugTouched = ref(props.slugLocked || !!content.value.slug)
-watch(() => content.value.name, (name) => {
-  if (!slugTouched.value) content.value.slug = slugify(name)
-})
 
 // Simulation : l’image est réduite puis gardée dans le navigateur, rien n’est envoyé
 async function setFiles(files: Array<File>) {

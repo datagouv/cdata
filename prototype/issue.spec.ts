@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 const DIR = 'docs/prototype/issue'
 const POITIERS = '54da1f52c751df59f7467389'
-const PUBLIC_URL = '/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire'
+const PUBLIC_URL = '/organizations/grand-poitiers-open-data/pages/elections-municipales-sur-notre-territoire-k4m9x2'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
