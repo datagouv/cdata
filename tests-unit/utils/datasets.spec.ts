@@ -51,11 +51,11 @@ describe('datasetToForm / datasetToApi', () => {
     expect(api.organization).toBeUndefined()
   })
 
-  it('omits the temporal coverage when there is no start date', () => {
+  it('sends `null` to remove the temporal coverage when there is no start date', () => {
     const dataset = { ...baseDataset, temporal_coverage: null } as unknown as DatasetV2WithFullObject
     const form = datasetToForm(dataset)
     expect(form.temporal_coverage).toEqual({ start: null, end: null })
-    expect(datasetToApi(form).temporal_coverage).toBeUndefined()
+    expect(datasetToApi(form).temporal_coverage).toBeNull()
   })
 
   it('sends `null` to remove all contact points, not an empty array', () => {
