@@ -18,8 +18,8 @@ import BannerFrame from './BannerFrame.vue'
 // button make an action: `BannerAction`.
 withDefaults(defineProps<{
   type: BannerTone
-  // Replaces the icon of the tone; `null` shows no icon.
-  icon?: Component | null
+  // Replaces the icon of the tone
+  icon?: Component
   // `outline`: no surface, a border only, under a form field.
   appearance?: 'filled' | 'outline'
 }>(), {

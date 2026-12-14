@@ -41,8 +41,8 @@ withDefaults(defineProps<{
   // Optional so the title can be a slot, for instance to make it the toggle of a
   // disclosure whose panel lives in the banner
   title?: string
-  // Replaces the icon of the tone; `null` shows no icon.
-  icon?: Component | null
+  // Replaces the icon of the tone
+  icon?: Component
   // The action is not available for now: the banner turns grey and disables its buttons.
   disabled?: boolean
   // Puts the button under the text whatever the width, for a banner whose text is long

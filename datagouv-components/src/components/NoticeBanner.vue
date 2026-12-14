@@ -29,8 +29,8 @@ import BannerFrame from './BannerFrame.vue'
 // like the « bandeau d'information importante » of the DSFR. Its action is a link.
 withDefaults(defineProps<{
   type: BannerTone
-  // Replaces the icon of the tone; `null` shows no icon.
-  icon?: Component | null
+  // Replaces the icon of the tone
+  icon?: Component
 }>(), {
   icon: undefined,
 })

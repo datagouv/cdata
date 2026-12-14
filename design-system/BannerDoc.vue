@@ -217,7 +217,7 @@
     <DocSection
       id="icones"
       title="Icônes"
-      description="L’icône est celle du type. Une icône propre seulement quand elle dit ce que le type ne peut pas dire, et sur une bannière neutral ou primary : ailleurs, l’icône du type dit le ton même sans la couleur. Seule exception, l’avion en papier du transfert. icon=null pour un panneau qui n’est pas un message."
+      description="L’icône est celle du type. Une icône propre seulement quand elle dit ce que le type ne peut pas dire, et sur une bannière neutral ou primary : ailleurs, l’icône du type dit le ton même sans la couleur. Seule exception, l’avion en papier du transfert."
       :code="codes.icons"
     >
       <div class="grid gap-3 sm:grid-cols-2 max-w-4xl">
@@ -435,8 +435,7 @@ const codes = {
   </template>
 </BannerAction>`,
   icons: `<SimpleBanner type="pink">…</SimpleBanner>              <!-- cadenas par défaut -->
-<SimpleBanner type="neutral" :icon="RiEyeOffLine">…</SimpleBanner>
-<SimpleBanner type="neutral" :icon="null">…</SimpleBanner>  <!-- pas un message -->`,
+<SimpleBanner type="neutral" :icon="RiEyeOffLine">…</SimpleBanner>`,
   links: `<SimpleBanner type="neutral">
   Ce jeu de données provient d'un portail externe. <a :href="url">Voir la source originale</a>.
 </SimpleBanner>`,

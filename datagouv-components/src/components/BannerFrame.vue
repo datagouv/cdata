@@ -15,7 +15,6 @@
         <!-- Centred on the first line of text, then aligned optically (see `ICON_OFFSETS`) -->
         <component
           :is="resolvedIcon"
-          v-if="resolvedIcon"
           class="size-4 flex-none mt-[calc((1lh-1rem)/2)]"
           :class="iconOffset"
           aria-hidden="true"
@@ -64,8 +63,8 @@ import BannerActions from './BannerActions.vue'
 
 const props = withDefaults(defineProps<{
   type: BannerTone
-  // Replaces the icon of the tone; `null` shows no icon.
-  icon?: Component | null
+  // Replaces the icon of the tone
+  icon?: Component
   // `card` sits in the content; `bar` spans its container, with its content centred.
   shape: 'card' | 'bar'
   // `outline`: no surface, a stronger border, for a quieter message.
@@ -89,7 +88,7 @@ const ICONS: Record<BannerTone, Component> = {
   danger: RiErrorWarningLine,
   pink: RiLockLine,
 }
-const resolvedIcon = computed(() => props.icon === undefined ? ICONS[props.type] : props.icon)
+const resolvedIcon = computed(() => props.icon ?? ICONS[props.type])
 
 // The title names the actions: a button labelled « Configurer » is announced with what it configures
 const titleId = useId()
@@ -102,7 +101,7 @@ const DEFAULT_ICON_OFFSET = 'translate-y-[0.09em]'
 const ICON_OFFSETS = new Map<Component, string>([
   [RiAlertLine, ''],
 ])
-const iconOffset = computed(() => resolvedIcon.value ? ICON_OFFSETS.get(resolvedIcon.value) ?? DEFAULT_ICON_OFFSET : '')
+const iconOffset = computed(() => ICON_OFFSETS.get(resolvedIcon.value) ?? DEFAULT_ICON_OFFSET)
 
 // The colours of the `Badge` tones: the tone colour for the text, its light colour for the
 // surface, and the tone colour at 20 % for the border. Neutral, the most frequent, and pink sit
