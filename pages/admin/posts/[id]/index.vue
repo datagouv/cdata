@@ -71,7 +71,6 @@
 
 <script setup lang="ts">
 import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
-
 import DescribePost from '~/components/Posts/DescribePost.vue'
 import type { Post, PostForm } from '~/types/posts'
 
