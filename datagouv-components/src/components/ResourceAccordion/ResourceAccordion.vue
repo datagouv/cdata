@@ -172,8 +172,7 @@
         >
           <EditButton
             :dataset-id="dataset.id"
-            :resource-id="resource.id"
-            :is-community-resource="isCommunityResource"
+            :resource
             :disabled-reason="editDisabledReason"
             size="xs"
           />
@@ -355,7 +354,7 @@ import { trackEvent } from '../../functions/matomo'
 import CopyButton from '../CopyButton.vue'
 import { useComponentsConfig } from '../../config'
 import { getOwnerName } from '../../functions/owned'
-import { getResourceFormatIcon, getResourceTitleId, getResourceFilesize, isGeopfSynced, isImagePreviewFormat, resolveResourceExternalUrl } from '../../functions/resources'
+import { getResourceFormatIcon, getResourceTitleId, getResourceFilesize, isCommunityResource, isGeopfSynced, isImagePreviewFormat, resolveResourceExternalUrl } from '../../functions/resources'
 import ClientOnly from '../ClientOnly.vue'
 import PreviewError from './PreviewError.vue'
 import PdfSkeleton from './PdfSkeleton.vue'
@@ -375,14 +374,12 @@ import OpenApiViewer from '../OpenApiViewer/OpenApiViewer.vue'
 const props = withDefaults(defineProps<{
   dataset: Dataset | DatasetV2
   expandedOnMount?: boolean
-  isCommunityResource?: boolean
   resource: Resource | CommunityResource
   canEdit?: boolean
   // Overrides the "Copier le lien" target.
   resourceExternalUrl?: (resource: Resource | CommunityResource) => string
 }>(), {
   expandedOnMount: false,
-  isCommunityResource: false,
   canEdit: false,
 })
 
@@ -458,10 +455,7 @@ const switchTab = (index: number) => {
   }
 }
 
-const communityResource = computed<CommunityResource | null>(() => {
-  if (!props.isCommunityResource) return null
-  return props.resource as CommunityResource
-})
+const communityResource = computed(() => isCommunityResource(props.resource) ? props.resource : null)
 const owner = computed(() => communityResource.value ? getOwnerName(communityResource.value) : null)
 
 const lastUpdate = props.resource.last_modified
