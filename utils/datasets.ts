@@ -11,6 +11,9 @@ const RESOURCE_DESCRIPTION_MAX_LENGTH = 100_000
 
 export function useResourceForm(file: MaybeRef<ResourceForm | CommunityResourceForm>) {
   const isRemote = computed(() => toValue(file).filetype === 'remote')
+  // A registered schema hides the URL field without emptying it, and `resourceToApi`
+  // drops the URL: a value left behind there is never sent.
+  const hasSchemaUrl = computed(() => !toValue(file).schema)
   const { t } = useTranslation()
   const config = useRuntimeConfig()
 
@@ -23,7 +26,7 @@ export function useResourceForm(file: MaybeRef<ResourceForm | CommunityResourceF
     owned: [required()],
     url: [ruleIf(isRemote, required())],
     format: [ruleIf(isRemote, required())],
-    schema_url: [url()],
+    schema_url: [ruleIf(hasSchemaUrl, url())],
   }, {
     description: [minLength(DESCRIPTION_MIN_LENGTH, t(`Il est recommandé d'avoir une {property} d'au moins {min} caractères.`, { property: t('description'), min: DESCRIPTION_MIN_LENGTH }))],
     title: [testNotAllowed(config.public.demoServer?.name)],

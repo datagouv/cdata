@@ -44,4 +44,11 @@ describe('useResourceForm', () => {
     expect(await validate()).toBe(false)
     expect(getFirstError(key)).not.toBeNull()
   })
+
+  it('ignores the schema URL left behind once a registered schema is chosen', async () => {
+    const form = makeForm({ schema_url: 'schema-voirie', schema: { name: 'etalab/schema-voirie' } } as Partial<ResourceForm>)
+    const { validate } = useResourceForm(ref(form))
+
+    expect(await validate()).toBe(true)
+  })
 })
