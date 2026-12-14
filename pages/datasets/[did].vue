@@ -108,10 +108,15 @@
           v-if="dataset.access_type === 'restricted'"
           class="container"
         >
-          <BannerAction
+          <!-- Without a way to request access, there is no action to offer: a message -->
+          <component
+            :is="dataset.authorization_request_url ? BannerAction : SimpleBanner"
             type="pink"
-            :title="$t('Ces données ne sont accessibles que sur habilitation')"
+            v-bind="dataset.authorization_request_url ? { title: $t('Ces données ne sont accessibles que sur habilitation') } : {}"
           >
+            <template v-if="!dataset.authorization_request_url">
+              {{ $t('Ces données ne sont accessibles que sur habilitation.') }}{{ ' ' }}
+            </template>
             <template v-if="dataset.access_type_reason">
               {{ dataset.access_type_reason }}{{ ' ' }}
             </template>
@@ -136,7 +141,7 @@
                 {{ $t('Demander un accès') }}
               </BrandedButton>
             </template>
-          </BannerAction>
+          </component>
         </div>
 
         <FullPageTabs
@@ -182,7 +187,7 @@
 </template>
 
 <script setup lang="ts">
-import { ReadMore, type DatasetV2WithFullObject, isOrganizationCertified, LoadingBlock, BrandedButton, AppLink, BannerAction, MarkdownViewer, getDescriptionShort, type Resource, RESOURCE_EXPLORER_PAGE_SIZE, DatasetBadge, getDatasetStatus } from '@datagouv/components-next'
+import { ReadMore, type DatasetV2WithFullObject, isOrganizationCertified, LoadingBlock, BrandedButton, AppLink, BannerAction, SimpleBanner, MarkdownViewer, getDescriptionShort, type Resource, RESOURCE_EXPLORER_PAGE_SIZE, DatasetBadge, getDatasetStatus } from '@datagouv/components-next'
 import { RiFullscreenLine } from '@remixicon/vue'
 import EditButton from '~/components/Buttons/EditButton.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
