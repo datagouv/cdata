@@ -34,8 +34,11 @@ export async function fetchIndicatorValue(config: PluginConfig, { resource_id, c
   return toNumber(aggregatedColumn ? response.data[0]?.[`${aggregatedColumn}__${aggregate}`] : response.meta.total)
 }
 
+// Two decimals for large values, three significant digits for small ones: 0.0042 must not read 0, nor -0.004 read -0.
+const VALUE_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 2, maximumSignificantDigits: 3, roundingPriority: 'morePrecision', signDisplay: 'negative' }
+
 export function indicatorValueParts(value: number, locale: string, unit: string | null, unitPosition: UnitPosition | null): Array<string> {
-  return unitParts(new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value), unit, unitPosition)
+  return unitParts(new Intl.NumberFormat(locale, VALUE_FORMAT).format(value), unit, unitPosition)
 }
 
 /** An indicator without its owner, privacy or extras: what the assistant creates too. */

@@ -93,6 +93,32 @@ describe('indicatorValueParts', () => {
     expect(indicatorValueParts(1234.5, 'fr', 'logements', 'suffix')).toEqual(['1\u202F234,5', 'logements'])
   })
 
+  it('keeps three significant digits of a value below one hundredth, without a -0', () => {
+    expect(indicatorValueParts(0.0042, 'fr', null, null)).toEqual(['0,0042'])
+    expect(indicatorValueParts(-0.004, 'fr', null, null)).toEqual(['-0,004'])
+    expect(indicatorValueParts(-0.0001, 'fr', null, null)).toEqual(['-0,0001'])
+    expect(indicatorValueParts(0.0042, 'en', null, null)).toEqual(['0.0042'])
+    expect(indicatorValueParts(-0.004, 'en', null, null)).toEqual(['-0.004'])
+  })
+
+  it('rounds to two decimals in fr and en', () => {
+    expect(indicatorValueParts(1234.567, 'fr', null, null)).toEqual(['1\u202F234,57'])
+    expect(indicatorValueParts(1234.567, 'en', null, null)).toEqual(['1,234.57'])
+    expect(indicatorValueParts(0.5, 'fr', null, null)).toEqual(['0,5'])
+    expect(indicatorValueParts(0.5, 'en', null, null)).toEqual(['0.5'])
+  })
+
+  it('writes whole numbers without decimals in fr and en', () => {
+    expect(indicatorValueParts(12, 'fr', null, null)).toEqual(['12'])
+    expect(indicatorValueParts(12, 'en', null, null)).toEqual(['12'])
+    expect(indicatorValueParts(1000000, 'fr', null, null)).toEqual(['1\u202F000\u202F000'])
+    expect(indicatorValueParts(1000000, 'en', null, null)).toEqual(['1,000,000'])
+  })
+
+  it('writes a negative zero as 0', () => {
+    expect(indicatorValueParts(-0, 'fr', null, null)).toEqual(['0'])
+  })
+
   it('puts a prefix unit first', () => {
     expect(indicatorValueParts(12.5, 'fr', '≈', 'prefix')).toEqual(['≈', '12,5'])
     expect(indicatorValueParts(1234.5, 'fr', '€', 'prefix')).toEqual(['€', '1\u202F234,5'])
