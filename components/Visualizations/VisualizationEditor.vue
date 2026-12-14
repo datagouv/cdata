@@ -487,13 +487,12 @@ const publishBlockedBy = computed(() => {
 })
 // Cleared on the values, not on the errors: touch() empties a field's errors while it revalidates.
 watch(() => [requiredFields.value.map(field => (form.value as Record<string, unknown>)[field.key]), indicatorNeedsColumn.value, chartLacksColumnY.value], async () => {
-  if (saveBlocked.value && await validate()) saveBlocked.value = false
-})
-
-const VALIDATED_FIELDS = ['title', 'description', 'column', 'series'] as const
-watch(() => [VALIDATED_FIELDS.map(field => (form.value as Record<string, unknown>)[field]), indicatorNeedsColumn.value, chartLacksColumnY.value], () => {
-  for (const field of VALIDATED_FIELDS) {
-    if (isTouched(field)) touch(field)
+  if (saveBlocked.value) {
+    if (await validate()) saveBlocked.value = false
+    return
+  }
+  for (const { key } of requiredFields.value) {
+    if (isTouched(key)) touch(key)
   }
 })
 
