@@ -33,6 +33,15 @@
           <MetadataEmptyValue v-else />
         </DescriptionListDetails>
       </div>
+      <div>
+        <DescriptionListTerm>{{ t('Résolution spatiale') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <template v-if="spatialResolution">
+            {{ spatialResolution }}
+          </template>
+          <MetadataEmptyValue v-else />
+        </DescriptionListDetails>
+      </div>
       <slot />
     </DescriptionList>
   </MetadataSection>
@@ -55,8 +64,14 @@ const props = defineProps<{
 
 const { t } = useTranslation()
 
+// Harvested from DCAT (`dcat:spatialResolutionInMeters`, GeoDCAT-AP), already formatted by udata with its unit: "50.0 m", "1.0 km".
+const spatialResolution = computed(() => {
+  const dcat = props.dataset.extras?.dcat as Record<string, unknown> | undefined
+  return typeof dcat?.spatial_resolution === 'string' ? dcat.spatial_resolution : null
+})
+
 // A category with no filled metadata at all is not shown.
-const hasValue = computed(() => Boolean(props.dataset.spatial?.zones?.length || props.dataset.spatial?.geom || props.dataset.spatial?.granularity))
+const hasValue = computed(() => Boolean(props.dataset.spatial?.zones?.length || props.dataset.spatial?.geom || props.dataset.spatial?.granularity || spatialResolution.value))
 
 const zonesDisplay = computed(() => {
   if (!props.dataset.spatial?.zones?.length) return ''
