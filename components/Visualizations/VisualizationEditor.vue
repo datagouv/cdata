@@ -350,7 +350,7 @@ import { required, ruleIf, useForm } from '~/composables/useForm'
 import { columnYMessage, serieRequiresColumnY } from '~/utils/charts'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
-import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { AssistantResultOutcome, VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationToolResult } from '~/utils/assistant'
 
@@ -474,8 +474,7 @@ const saveBlocked = ref(false)
 const saving = ref(false)
 const showPublish = computed(() => !!drafts.value.resourceId && isAdmin)
 // What the assistant may send meanwhile would replace the preview whose image is uploaded.
-// Until the columns of the resource arrive, the chart still holds those of the previous one.
-const canPublish = computed(() => hasVisualization.value && !mixedSeries.value && !assistantBusy.value && columnsOf(drafts.value.resourceId) !== null)
+const canPublish = computed(() => hasVisualization.value && !mixedSeries.value && !assistantBusy.value && !awaitsNewResourceColumns(drafts.value))
 const missingFieldsWarning = computed(() => saveBlocked.value && hasVisualization.value && missingFields.value.length > 0)
 const publishBlockedBy = computed(() => {
   if (canPublish.value) return undefined

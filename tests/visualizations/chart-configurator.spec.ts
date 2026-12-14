@@ -1188,19 +1188,50 @@ test.describe('when a resource profile cannot be read', () => {
     await expect(status).toHaveText(/colonnes disponibles/)
   })
 
-  test('opening a chart keeps its columns, and cannot publish it until they arrive', async ({ page }) => {
+  test('cannot publish while the profile of the newly chosen resource is pending', async ({ page }) => {
+    await withSecondTabularResource(page)
+    await setupChart(page)
+    const secondResourceId = await otherResourceId(page)
+    const held: Array<() => void> = []
+    await page.route(`**/api/resources/${secondResourceId}/profile/`, async (route) => {
+      await new Promise<void>(resolve => held.push(resolve))
+      await route.fallback()
+    })
+    const publish = page.getByRole('button', { name: 'Publier la visualisation' })
+    await expect(publish).not.toHaveAttribute('aria-disabled')
+
+    await page.getByLabel('Choix de la ressource').selectOption(secondResourceId)
+    await expect.poll(() => held.length).toBeGreaterThan(0)
+    await expect(publish).toHaveAttribute('aria-disabled', 'true')
+    await expect(publish).toHaveAttribute('aria-describedby', (await page.getByTestId('source-status').getAttribute('id'))!)
+
+    // A request reaching the route after this would be held forever.
+    await page.unroute(`**/api/resources/${secondResourceId}/profile/`)
+    held.forEach(release => release())
+    await expect(page.getByTestId('source-status')).toHaveText(/colonnes disponibles/)
+    await expect(publish).not.toHaveAttribute('aria-disabled')
+  })
+
+  test('opening a chart keeps its columns, and publishes them with a fixed title', async ({ page }) => {
     await page.route('**/assistant/chat/**', route => route.abort())
     const chart = await createChart(page.request, { title: 'Profil en panne', xColumn: 'region' })
     try {
       await mockTabular(page)
       await page.route('**/api/resources/*/profile/', route => route.fulfill({ status: 500, body: 'down' }))
+      let saved: { title: string, content: { x_axis: { column_x: string }, series: Array<{ column_y: string }> } } | null = null
+      await page.route(url => url.pathname === `/api/1/visualizations/${chart.id}/`, async (route) => {
+        if (route.request().method() !== 'PATCH') return route.fallback()
+        saved = route.request().postDataJSON()
+        await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
+      })
       await page.goto(`/admin/beta/visualizations/${chart.id}`)
-      const status = page.getByTestId('source-status')
-      await expect(status).toHaveText('Colonnes indisponibles')
-      await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveValue('region')
-      const publish = page.getByRole('button', { name: 'Publier les modifications' })
-      await expect(publish).toHaveAttribute('aria-disabled', 'true')
-      await expect(publish).toHaveAttribute('aria-describedby', (await status.getAttribute('id'))!)
+      await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
+      await page.getByLabel('Titre').fill('Profil en panne, titre corrigé')
+      await page.getByRole('button', { name: 'Publier les modifications' }).click()
+      await expect.poll(() => saved).not.toBeNull()
+      expect(saved!.title).toBe('Profil en panne, titre corrigé')
+      expect(saved!.content.x_axis.column_x).toBe('region')
+      expect(saved!.content.series[0]!.column_y).toBe('valeur')
     }
     finally {
       await deleteVisualization(page.request, chart.id)

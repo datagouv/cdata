@@ -564,6 +564,42 @@ describe('VisualizationEditor', () => {
     expect(api).not.toHaveBeenCalled()
   })
 
+  it('cannot publish while the profile of the resource newly chosen for an indicator is pending', async () => {
+    const opened = indicator({})
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBeUndefined()
+
+    wrapper.getComponent({ name: 'VisualizationSourceBand' }).vm.$emit('update:resourceId', 'r3')
+    await flushPromises()
+
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBe('true')
+    await publish(wrapper)
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['chart', chart([{ resource_id: 'r1' }]), { x_axis: { column_x: 'nom_region' }, series: [{ column_y: 'Nombre de logements' }] }],
+    ['indicator', indicator({ aggregate: 'sum', column: 'Nombre de logements' }), { column: 'Nombre de logements' }],
+  ])('publishes an opened %s whose profile failed, with its stored columns', async (_class, opened, storedColumns) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    profileRequests.r1!.reject(new Error('500'))
+    await flushPromises()
+    drafts[drafts.class === 'Chart' ? 'chart' : 'indicator'].title = 'Titre corrigé'
+    await flushPromises()
+
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBeUndefined()
+    await publish(wrapper)
+
+    const [url, options] = api.mock.calls[0]!
+    expect(url).toBe(`/api/1/visualizations/${opened.id}/`)
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toMatchObject({ title: 'Titre corrigé', content: { class: opened.content.class } })
+    expect(JSON.parse(options.body).content).toMatchObject(storedColumns)
+  })
+
   it('cannot publish a chart whose series differ in type, and points to the banner', async () => {
     const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', type: 'line' }])
     const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)

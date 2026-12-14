@@ -213,6 +213,11 @@ export function fitDraftToColumns(drafts: VisualizationDrafts, columns: Array<Co
   }
 }
 
+// Until the columns of a newly chosen resource arrive, the draft may still hold those of the previous one.
+export function awaitsNewResourceColumns(drafts: VisualizationDrafts): boolean {
+  return drafts.class === 'Chart' ? drafts.movedSeries.length > 0 : drafts.indicatorColumnCheckedOn !== drafts.resourceId
+}
+
 function indicatorCalculation({ aggregate, column }: IndicatorCalculation): IndicatorCalculation {
   return { aggregate, column }
 }
