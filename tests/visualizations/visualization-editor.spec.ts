@@ -3,7 +3,7 @@ import { test, expect } from '../base'
 import type { Chart } from '@datagouv/components-next'
 import { assistantChatStream, createChartOutput, createChartStream, createIndicatorStream, routeAssistantStream } from '../assistantApi'
 import type { AssistantChatBody } from '../assistantApi'
-import { API_BASE_URL, createChart, createIndicator, deleteVisualization, lastReply, mockIndicatorData, mockTabular, RESOURCE_ID, sendAssistantMessage, setupAndSaveChart, setupChart } from './fixtures'
+import { API_BASE_URL, createChart, createIndicator, deleteVisualization, lastReply, mockIndicatorData, mockTabular, RESOURCE_ID, selectResource, sendAssistantMessage, setupAndSaveChart, setupChart, waitForEditPage } from './fixtures'
 
 // Columns of the fixture profile: a type switch drops the columns the resource lacks.
 const INDICATOR_COLUMN = 'Nombre de logements'
@@ -209,7 +209,8 @@ test('saves an indicator created by the assistant, without image', async ({ page
     await page.getByRole('button', { name: 'Publier la visualisation' }).click()
     const response = await responsePromise
     expect(response.status()).toBe(201)
-    createdId = (await response.json()).id
+    const { id } = await response.json() as { id: string }
+    createdId = id
     expect(response.request().postDataJSON()).toMatchObject({
       title: 'Logements au total',
       description: 'Le nombre total de logements.',
@@ -217,10 +218,7 @@ test('saves an indicator created by the assistant, without image', async ({ page
     })
     await expect(page.getByText('Visualisation publiée !')).toBeVisible()
     expect(imageUploads).toEqual([])
-    await expect(page).toHaveURL(`/admin/beta/visualizations/${createdId}`)
-    await page.getByRole('tab', { name: 'Assistant' }).click()
-    await expect(page.getByTestId('assistant-panel').getByText('Combien de logements au total ?')).toBeVisible()
-    await expect(lastReply(page)).toContainText('Indicateur créé.')
+    await waitForEditPage(page, id)
 
     await page.reload()
     await expect(page.getByLabel('Titre')).toHaveValue('Logements au total')
@@ -236,30 +234,43 @@ test('saves an indicator created by the assistant, without image', async ({ page
   }
 })
 
-test('Back from an in-app page lands on the edit URL of a created visualization, which a reload keeps', async ({ page, request }) => {
-  const chart = await setupAndSaveChart(page)
-  try {
-    const editUrl = `/admin/beta/visualizations/${chart.id}`
-    await expect(page).toHaveURL(editUrl)
-    // Gone on a full page load: its presence after Back proves the navigations stayed in the app.
-    await page.evaluate(() => Object.assign(window, { sameDocument: true }))
+function routePath(page: Page) {
+  return page.evaluate(() => (document.querySelector('#__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $route: { path: string } } } } }).__vue_app__.config.globalProperties.$route.path)
+}
 
-    await page.getByRole('banner').getByRole('link', { name: 'Organisations', exact: true }).click()
-    await expect(page).toHaveURL('/organizations')
-    await page.goBack()
+test.describe('after a creation', () => {
+  test.use({ allowedConsoleMessages: ['status of 400'] })
 
-    await expect(page).toHaveURL(editUrl)
-    await expect(page.getByRole('heading', { name: 'Modifier la visualisation' })).toBeVisible()
-    expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true)
+  test('the route is the edit page, the header link opens a new creation form, whose Publier creates another one', async ({ page, request }) => {
+    const chart = await setupAndSaveChart(page)
+    try {
+      expect(await routePath(page)).toBe(`/admin/beta/visualizations/${chart.id}`)
 
-    await page.reload()
-    await expect(page).toHaveURL(editUrl)
-    await expect(page.getByRole('heading', { name: 'Modifier la visualisation' })).toBeVisible()
-    await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
-  }
-  finally {
-    await deleteVisualization(request, chart.id)
-  }
+      await page.getByRole('button', { name: 'Publier sur data.gouv.fr' }).click()
+      await page.getByRole('link', { name: 'Une visualisation' }).click()
+      await expect(page).toHaveURL('/admin/beta/visualization')
+      expect(await routePath(page)).toBe('/admin/beta/visualization')
+      await expect(page.getByRole('heading', { name: 'Créer une visualisation' })).toBeVisible()
+      await page.getByRole('tab', { name: 'Édition manuelle' }).click()
+      await expect(page.getByTestId('form-panel-empty')).toBeVisible()
+
+      // Answered here: the request is read, no second chart is created.
+      const saves: Array<string> = []
+      await page.route(url => url.pathname.startsWith('/api/1/visualizations/'), async (route) => {
+        if (!['POST', 'PATCH'].includes(route.request().method())) return route.fallback()
+        saves.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`)
+        await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
+      })
+      await selectResource(page)
+      await page.getByLabel('Titre').fill('Seconde visualisation')
+      await page.getByLabel('Description').fill('Créée après la première')
+      await page.getByRole('button', { name: 'Publier la visualisation' }).click()
+      await expect.poll(() => saves).toEqual(['POST /api/1/visualizations/'])
+    }
+    finally {
+      await deleteVisualization(request, chart.id)
+    }
+  })
 })
 
 test('the conversation survives a type switch', async ({ page }) => {

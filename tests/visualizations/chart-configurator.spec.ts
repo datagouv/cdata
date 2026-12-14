@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { clickOutside, holdRequests } from '../helpers'
 import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantStream } from '../assistantApi'
-import { API_BASE_URL, chooseResource, createChart, deleteVisualization, lastReply, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
+import { API_BASE_URL, chooseResource, createChart, deleteVisualization, lastReply, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart, waitForEditPage } from './fixtures'
 import data from './data.json' with { type: 'json' }
 import profile from './profile.json' with { type: 'json' }
 
@@ -431,33 +431,36 @@ test('publishing waits for the assistant to answer', async ({ page }) => {
 })
 
 test('the assistant cannot be written to while the visualization is published', async ({ page }) => {
-  await setupChart(page)
-  await page.getByRole('textbox', { name: 'Description' }).fill('Publiée pendant que l’assistant est verrouillé')
-  await expect(page.locator('canvas').first()).toBeVisible()
-  await page.getByRole('tab', { name: 'Assistant' }).click()
-  // A message ready to send: only the lock keeps the button disabled.
-  const composer = page.getByLabel('Votre demande')
-  await composer.fill('Passe en courbe')
-  const send = page.getByRole('button', { name: 'Envoyer' })
-  await expect(send).toBeEnabled()
-  const upload = await holdImageUpload(page)
-
-  const responsePromise = page.waitForResponse(response => new URL(response.url()).pathname === '/api/1/visualizations/' && response.request().method() === 'POST')
-  await page.getByRole('region', { name: 'Visualisation' }).getByRole('button', { name: 'Publier la visualisation' }).click()
-  const chart = await (await responsePromise).json() as Chart
+  const chart = await createChart(page.request, { title: `Graphique publié pendant que l’assistant est verrouillé ${Date.now()}` })
   try {
-    await expect.poll(upload.held).toBe(1)
-    await expect(composer).toBeDisabled()
-    await expect(send).toBeDisabled()
-
-    upload.release()
-    await expect(page.getByText('Visualisation publiée !')).toBeVisible()
-    await expect(composer).toBeEnabled()
-    await expect(composer).toHaveValue('Passe en courbe')
+    await mockTabular(page)
+    await page.goto(`/admin/beta/visualizations/${chart.id}`)
+    await expect(page.locator('canvas').first()).toBeVisible()
+    await page.getByRole('tab', { name: 'Assistant' }).click()
+    // A message ready to send: only the lock keeps the button disabled.
+    const composer = page.getByLabel('Votre demande')
+    await composer.fill('Passe en courbe')
+    const send = page.getByRole('button', { name: 'Envoyer' })
     await expect(send).toBeEnabled()
+    const upload = await holdImageUpload(page)
+
+    try {
+      await page.getByRole('region', { name: 'Visualisation' }).getByRole('button', { name: 'Publier les modifications' }).click()
+      await expect.poll(upload.held).toBe(1)
+      await expect(composer).toBeDisabled()
+      await expect(send).toBeDisabled()
+
+      upload.release()
+      await expect(page.getByText('Visualisation mise à jour !')).toBeVisible()
+      await expect(composer).toBeEnabled()
+      await expect(composer).toHaveValue('Passe en courbe')
+      await expect(send).toBeEnabled()
+    }
+    finally {
+      upload.release()
+    }
   }
   finally {
-    upload.release()
     await deleteVisualization(page.request, chart.id)
   }
 })
@@ -731,6 +734,7 @@ test('y-axis columns should not be empty after selecting resource from loaded ch
   const saveResponse = await saveResponsePromise
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
+  await waitForEditPage(page, chartData.id)
 
   await page.goto(`/admin/beta/visualizations/${chartData.id}`)
   await page.waitForLoadState('networkidle')
@@ -777,6 +781,7 @@ test('x-axis dropdown should show columns from all chart resources after loading
   const saveResponse = await saveResponsePromise
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
+  await waitForEditPage(page, chartData.id)
 
   await page.goto(`/admin/beta/visualizations/${chartData.id}`)
   await page.waitForLoadState('networkidle')

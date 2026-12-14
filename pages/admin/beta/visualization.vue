@@ -13,7 +13,7 @@
     </Breadcrumb>
     <VisualizationEditor
       v-model="drafts"
-      @created="showEditUrl"
+      @created="openEditPage"
     />
   </div>
 </template>
@@ -28,9 +28,7 @@ const { t } = useTranslation()
 
 const drafts = ref(newDrafts({ organization: null, owner: me.value.id }, t))
 
-// Not the router, which would remount the editor and lose the conversation; `current` keeps its next push from writing the creation URL back.
-function showEditUrl(id: string) {
-  const path = `/admin/beta/visualizations/${id}`
-  window.history.replaceState({ ...window.history.state, current: path }, '', path)
+function openEditPage(id: string) {
+  return navigateTo(`/admin/beta/visualizations/${id}`, { replace: true })
 }
 </script>

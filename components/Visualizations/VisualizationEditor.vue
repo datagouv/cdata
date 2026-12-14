@@ -579,11 +579,12 @@ async function publish() {
     return
   }
   savedVisualization.value = saved
-  if (!update) emit('created', saved.id)
 
   if (isChart(saved)) await uploadImage(saved.id)
   published.value = true
   toast.success(update ? t('Visualisation mise à jour !') : t('Visualisation publiée !'))
+  // Last: the page leaves the editor for the edit page, which would drop the image upload.
+  if (!update) emit('created', saved.id)
 }
 
 async function save() {

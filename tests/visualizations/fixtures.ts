@@ -33,14 +33,18 @@ export async function mockIndicatorData(page: Page, row: Record<string, unknown>
   })
 }
 
-/**
- * Opens a new chart, then selects "Admin User" as producer, the fixture dataset and
- * its first resource, waiting for the profile request whatever its answer.
- */
+/** Opens a new chart, then chooses its resource with `selectResource`. */
 export async function chooseResource(page: Page) {
   await page.goto('/admin/beta/visualization')
   await page.waitForLoadState('networkidle')
+  await selectResource(page)
+}
 
+/**
+ * Selects "Admin User" as producer, the fixture dataset and its first resource in the
+ * creation form shown, waiting for the profile request whatever its answer.
+ */
+export async function selectResource(page: Page) {
   // Click the HeadlessUI toggle button covering the input: in the narrow source band,
   // clicking the center of the wrapper can land outside it and never open the listbox.
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -78,6 +82,13 @@ export async function setupChart(page: Page) {
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
   await expect(page.getByLabel('Titre')).toBeVisible()
   expect(await page.getByPlaceholder('Rechercher une colonne à afficher...').inputValue()).toBe('année_publication')
+}
+
+/** Waits for the edit page a creation leads to, its resource choice included: the last request it sends on its own. */
+export async function waitForEditPage(page: Page, id: string) {
+  await expect(page).toHaveURL(`/admin/beta/visualizations/${id}`)
+  await expect(page.getByRole('heading', { name: 'Modifier la visualisation' })).toBeVisible()
+  await expect(page.getByLabel('Choix de la ressource')).not.toHaveValue('')
 }
 
 export type SetupAndSaveChartOptions = {
@@ -121,6 +132,7 @@ export async function setupAndSaveChart(page: Page, options: SetupAndSaveChartOp
   const saveResponse = await saveResponsePromise
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
+  await waitForEditPage(page, chartData.id)
 
   return chartData
 }

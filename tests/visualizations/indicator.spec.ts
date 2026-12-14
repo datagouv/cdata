@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { chooseResource, createIndicator, deleteVisualization, mockIndicatorData, mockTabular, RESOURCE_ID, setupChart } from './fixtures'
+import { chooseResource, createIndicator, deleteVisualization, mockIndicatorData, mockTabular, RESOURCE_ID, setupChart, waitForEditPage } from './fixtures'
 
 test('edits an indicator and keeps its settings', async ({ page, request }) => {
   const indicator = await createIndicator(request, { title: `Indicateur édité ${Date.now()}`, aggregate: 'sum', column: 'Nombre de logements', unit: 'logements' })
@@ -130,7 +130,8 @@ test('creates an indicator without image and reopens it', async ({ page, request
     await page.getByRole('button', { name: 'Publier la visualisation' }).click()
     const response = await responsePromise
     expect(response.status()).toBe(201)
-    createdId = (await response.json()).id
+    const { id } = await response.json() as { id: string }
+    createdId = id
     expect(response.request().postDataJSON()).toMatchObject({
       title,
       private: false,
@@ -148,8 +149,7 @@ test('creates an indicator without image and reopens it', async ({ page, request
     expect(imageUploads).toEqual([])
     await expect(page.getByRole('button', { name: 'Publier les modifications' })).toBeVisible()
     await expect(page.getByRole('radio', { name: 'Graphique' })).toBeEnabled()
-    await expect(page.getByRole('heading', { name: 'Modifier la visualisation' })).toBeVisible()
-    await expect(page).toHaveURL(`/admin/beta/visualizations/${createdId}`)
+    await waitForEditPage(page, id)
 
     await page.reload()
     await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeChecked()
