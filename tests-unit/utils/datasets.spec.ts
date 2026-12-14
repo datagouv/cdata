@@ -78,7 +78,7 @@ describe('datasetToForm / datasetToApi', () => {
   it('keeps missing optional fields empty in the API payload', () => {
     const dataset = { ...baseDataset, license: null, frequency: null } as unknown as DatasetV2WithFullObject
     const api = datasetToApi(datasetToForm(dataset))
-    expect(api.license).toEqual('')
+    expect(api.license).toBeNull()
     expect(api.frequency).toEqual('')
   })
 })

@@ -169,7 +169,7 @@ export type NewDatasetForApi = {
   organization?: string
   owner?: string
   tags: Array<string>
-  license?: string
+  license?: string | null
   contact_points?: Array<string> | null
   temporal_coverage?: { start: string, end: string | null } | null
   frequency?: string

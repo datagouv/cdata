@@ -104,7 +104,7 @@ export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, pri
     description_short: form.description_short,
     acronym: form.acronym,
     tags: form.tags.map(t => t.text),
-    license: form.license?.id || '',
+    license: form.license?.id || null, // `null` removes the license, udata refuses `''`
     ...accessTypeToApi(form),
     contact_points: form.contact_points ? (contactPoints.length ? contactPoints : null) : undefined, // The udata API doesn't delete the last contact point if sending an empty array, we need to send `null` to remove all contact points (see :RemoveAllContactPoints in udata)
     frequency: form.frequency?.id || '',
