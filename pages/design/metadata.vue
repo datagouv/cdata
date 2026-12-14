@@ -252,7 +252,7 @@
         id="api"
         class="[&>div]:bg-white"
         title="Onglet Informations d'une API"
-        description="Informations techniques dans un accordéon fermé par défaut, comme pour une organisation : identifiant en premier, puis dates."
+        description="Informations techniques dans un onglet dédié, comme pour un jeu de données : identifiant en premier, puis dates."
       >
         <DataserviceTechnicalSection
           v-if="dataservice"

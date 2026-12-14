@@ -1,11 +1,11 @@
 import { test, expect } from '../base'
+import { API_BASE, waitForSettled } from '../helpers'
 
 // These tests need the `presentation_blocs` field on organizations (udata PR #3780) to be
 // available on the e2e backend. The default `admin@example.com` user is a sysadmin,
 // so it is an admin of every organization and may configure their presentation.
-const API_BASE = process.env.NUXT_PUBLIC_API_BASE || 'http://dev.local:7000'
 
-// Each step waits for networkidle before leaving a page: the header prefetches the
+// Each step lets the page settle before leaving it: the header prefetches the
 // organization layout and its middleware through NuxtLink, and navigating away aborts
 // those module requests, which Firefox reports as a console error.
 test.describe('Organization presentation tab', () => {
@@ -25,7 +25,7 @@ test.describe('Organization presentation tab', () => {
       await page.goto(`/organizations/${org.slug}/datasets`)
       const presentationTab = page.getByRole('link', { name: 'Présentation' })
       await expect(presentationTab).toBeVisible()
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
 
       await presentationTab.click()
       await expect(page).toHaveURL(new RegExp(`/organizations/${org.slug}/presentation`))
@@ -52,7 +52,7 @@ test.describe('Organization presentation tab', () => {
       await expect(page.getByRole('button', { name: 'Configurer la présentation' })).toBeVisible()
 
       // Without a presentation, the organization root lands on the datasets tab.
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
       await page.goto(`/organizations/${org.slug}/`)
       await expect(page).toHaveURL(new RegExp(`/organizations/${org.slug}/datasets`))
 
@@ -71,11 +71,11 @@ test.describe('Organization presentation tab', () => {
 
       // A draft is not a public landing page: the org root still lands on datasets,
       // for the admin too — they reach the draft through the "Présentation" tab.
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
       await page.goto(`/organizations/${org.slug}/`)
       await expect(page).toHaveURL(new RegExp(`/organizations/${org.slug}/datasets`))
 
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
       await page.goto(`/organizations/${org.slug}/presentation`)
       // The bloc title and the markdown content render as distinct headings.
       await expect(page.getByRole('heading', { name: 'Bienvenue' })).toBeVisible()
@@ -112,7 +112,7 @@ test.describe('Organization presentation tab', () => {
       expect((await stillPublished.json()).presentation_blocs_published_at).not.toBeNull()
 
       // Now that the presentation is published, the org root redirects to it.
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
       await page.goto(`/organizations/${org.slug}/`)
       await expect(page).toHaveURL(new RegExp(`/organizations/${org.slug}/presentation`))
 
@@ -132,7 +132,7 @@ test.describe('Organization presentation tab', () => {
       expect((await draft.json()).presentation_blocs_published_at).toBeNull()
 
       // Back to a draft: the org root lands on datasets again.
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
       await page.goto(`/organizations/${org.slug}/`)
       await expect(page).toHaveURL(new RegExp(`/organizations/${org.slug}/datasets`))
     }
@@ -182,7 +182,7 @@ test.describe('Organization presentation tab', () => {
       await expect(page.getByRole('link', { name: 'Lien externe' })).toHaveAttribute('rel', rel)
       // Links to the site are marked too: telling them apart is not worth it for now
       await expect(page.getByRole('link', { name: 'Lien interne' })).toHaveAttribute('rel', rel)
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
     }
     finally {
       await page.request.delete(`${API_BASE}/api/1/organizations/${org.id}/`)
@@ -204,7 +204,7 @@ test.describe('Organization presentation tab', () => {
       // Fresh organization: the presentation was never published, so the admin
       // is invited to personalize it.
       await page.goto(`/admin/organizations/${org.id}/profile`)
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
       await expect(bannerTitle).toBeVisible()
       await expect(page.getByRole('link', { name: 'Personnaliser la page' })).toHaveAttribute('href', new RegExp(`/organizations/${org.slug}/presentation\\?edit=true$`))
 
@@ -219,7 +219,7 @@ test.describe('Organization presentation tab', () => {
         },
       })
 
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
       await page.goto(`/admin/organizations/${org.id}/profile`)
       await expect(bannerTitle).toBeHidden()
 
@@ -234,7 +234,7 @@ test.describe('Organization presentation tab', () => {
         },
       })
 
-      await page.waitForLoadState('networkidle')
+      await waitForSettled(page)
       await page.goto(`/admin/organizations/${org.id}/profile`)
       await expect(bannerTitle).toBeVisible()
     }

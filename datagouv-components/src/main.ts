@@ -20,7 +20,7 @@ import type { RegisteredSchema, Schema, SchemaDetails, SchemaField, SchemaPath, 
 import type { TopicV2, TopicElement, TopicElementClass, TopicElementRel } from './types/topics'
 import type { CommunityResource, FileResourceFileType, RemoteResourceFileType, ResourceFileType, ResourceGroup, ResourceType, Resource } from './types/resources'
 import type { Site } from './types/site'
-import type { BadgeTone, Weight, WellType } from './types/ui'
+import type { BadgeTone, BannerTone, Weight, WellType } from './types/ui'
 import type { User, UserReference } from './types/users'
 import type { Report, ReportSubject, ReportReason } from './types/reports'
 import type { Chart, ChartForm, ChartForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
@@ -62,7 +62,7 @@ import DiscussionMessageCard from './components/DiscussionMessageCard.vue'
 import DateRangeDetails from './components/DateRangeDetails.vue'
 import FilterChip from './components/FilterChip.vue'
 import FormattedDate from './components/FormattedDate.vue'
-import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection } from './components/DatasetInformation'
+import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, MetadataSection } from './components/DatasetInformation'
 import LeafletMap from './components/LeafletMap.vue'
 import Tag from './components/Tag.vue'
 import DatasetQuality from './components/DatasetQuality.vue'
@@ -102,11 +102,13 @@ import ReuseBadge from './components/ReuseBadge.vue'
 import ReuseCard from './components/ReuseCard.vue'
 import ReuseDetails from './components/ReuseDetails.vue'
 import SchemaCard from './components/SchemaCard.vue'
+import NoticeBanner from './components/NoticeBanner.vue'
 import SimpleBanner from './components/SimpleBanner.vue'
 import StatBox from './components/StatBox.vue'
 import Tab from './components/Tabs/Tab.vue'
 import TechnicalValue from './components/TechnicalValue.vue'
 import MetadataEmptyValue from './components/MetadataEmptyValue.vue'
+import LicenseValue from './components/LicenseValue.vue'
 import CodeBlock from './components/CodeBlock.vue'
 import TabGroup from './components/Tabs/TabGroup.vue'
 import TabList from './components/Tabs/TabList.vue'
@@ -147,6 +149,7 @@ export type Badge = BadgeObject
 export type ContactPoint = ContactPointObject
 
 export { Toaster, toast } from 'vue-sonner'
+export { bannerActionsKey } from './components/bannerContext'
 
 export * from './composables/useActiveDescendant'
 export * from './composables/useDebouncedRef'
@@ -211,6 +214,7 @@ export type {
   Activity,
   ActivityKey,
   BadgeTone,
+  BannerTone,
   Badges,
   CommunityResource,
   ContactPointRole,
@@ -418,6 +422,7 @@ export {
   DatasetSpatialSection,
   DatasetSchemaSection,
   DatasetEmbedSection,
+  MetadataSection,
   DescriptionList,
   DescriptionListTerm,
   DescriptionListDetails,
@@ -463,12 +468,14 @@ export {
   ReuseCard,
   ReuseDetails,
   SchemaCard,
+  NoticeBanner,
   SimpleBanner,
   StatBox,
   OpenApiViewer,
   Tab,
   TechnicalValue,
   MetadataEmptyValue,
+  LicenseValue,
   CodeBlock,
   TabGroup,
   TabList,

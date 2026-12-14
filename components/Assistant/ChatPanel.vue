@@ -70,12 +70,15 @@
       </button>
     </div>
 
+    <!-- The conversation keeps its own scroll at the bottom (scrollMessagesToBottom). The browser's
+         scroll anchoring would also move it: Firefox anchors a scrolled conversation on the text below
+         a block being opened, so the block clicked moves up out of sight as it unfolds. -->
     <div
       v-if="messages.length"
       ref="messagesContainerRef"
       role="log"
       aria-live="polite"
-      class="flex-1 min-h-0 overflow-y-auto space-y-4"
+      class="flex-1 min-h-0 overflow-y-auto space-y-4 [overflow-anchor:none]"
       @scroll="onMessagesScroll"
     >
       <article

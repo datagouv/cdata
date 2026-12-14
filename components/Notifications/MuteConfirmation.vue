@@ -1,44 +1,45 @@
 <template>
+  <!-- Nothing left to stop: a message, which the link at its end closes -->
+  <SimpleBanner
+    v-if="key && nothingToStop"
+    type="neutral"
+  >
+    {{ question }}
+    <button
+      type="button"
+      class="banner-link"
+      @click="dismiss"
+    >
+      {{ t('Fermer') }}
+    </button>
+  </SimpleBanner>
   <BannerAction
-    v-if="key"
-    type="primary"
+    v-else-if="key"
+    type="neutral"
     :title="question"
   >
+    <!-- Disabled while saving: the request is already sent, keeping the settings could not undo it -->
+    <button
+      type="button"
+      class="banner-link"
+      :disabled="saving"
+      @click="dismiss"
+    >
+      {{ t('Garder mes réglages') }}
+    </button>
     <template #button>
       <BrandedButton
-        v-if="nothingToStop"
-        color="tertiary"
-        size="xs"
-        @click="dismiss"
+        :loading="saving"
+        @click="confirm"
       >
-        {{ t('Fermer') }}
+        {{ t('Confirmer') }}
       </BrandedButton>
-      <div
-        v-else
-        class="flex gap-2"
-      >
-        <BrandedButton
-          color="tertiary"
-          size="xs"
-          @click="dismiss"
-        >
-          {{ t('Annuler') }}
-        </BrandedButton>
-        <BrandedButton
-          color="primary"
-          size="xs"
-          :loading="saving"
-          @click="confirm"
-        >
-          {{ t('Confirmer') }}
-        </BrandedButton>
-      </div>
     </template>
   </BannerAction>
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, toast } from '@datagouv/components-next'
+import { BannerAction, BrandedButton, SimpleBanner, toast } from '@datagouv/components-next'
 import type { NotificationResolved, NotificationRuleKey, NotificationScope } from '~/types/notifications'
 
 // The ways out a mail offers land here rather than acting on their own: a mail scanner

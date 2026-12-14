@@ -1,4 +1,4 @@
-import type { APIRequestContext, Browser, Locator, Page } from '@playwright/test'
+import type { APIRequestContext, Browser, Locator, Page, Request } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import type { MemberRole } from '@datagouv/components-next'
 import type { DiscussionSubject } from '../types/discussions'
@@ -171,19 +171,55 @@ export async function dragEditItem(item: Locator, target: Locator, heightFractio
   await item.page().mouse.up()
 }
 
-// matomo.js is injected after the load event, and webfonts are only fetched once used,
-// often after it too: leaving the page while either loads makes Firefox log the aborted
-// download. Use it on a page the test leaves right away.
+type RequestTracker = { inFlight: Set<Request>, started: number }
+const requestTrackers = new WeakMap<Page, RequestTracker>()
+
+// Registered by tests/base.ts as soon as the page exists: waitForSettled() must also wait for
+// the requests already in flight when it is called.
+export function trackRequests(page: Page): void {
+  const tracker: RequestTracker = { inFlight: new Set(), started: 0 }
+  requestTrackers.set(page, tracker)
+  page.on('request', (request) => {
+    // A new document drops the requests of the previous one, which may end without
+    // `requestfinished` nor `requestfailed`.
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) tracker.inFlight.clear()
+    tracker.inFlight.add(request)
+    tracker.started++
+  })
+  page.on('requestfinished', request => tracker.inFlight.delete(request))
+  page.on('requestfailed', request => tracker.inFlight.delete(request))
+}
+
+const SETTLED_QUIET_MS = 500
+const SETTLED_TIMEOUT_MS = 30_000
+
+// Leaving a page aborts what it is still loading, and Firefox logs each aborted module
+// ("Loading failed for the module…", "error loading dynamically imported module").
+// `waitForLoadState('networkidle')` does not prevent it: once the page has gone idle after its
+// load, it resolves at once. Yet the page keeps loading each time it goes idle again: matomo.js,
+// which @nuxt/scripts injects once Nuxt is ready, and the routes that NuxtLink prefetches for
+// every link appearing on screen, also once Nuxt is ready, in an idle callback.
+// Settled means: hydrated, then an idle callback has run, the fonts in use are loaded, and no
+// request has started or remained in flight for SETTLED_QUIET_MS.
+export async function waitForSettled(page: Page): Promise<void> {
+  const tracker = requestTrackers.get(page)
+  if (!tracker) throw new Error('waitForSettled() needs a page from the test of tests/base.ts, which tracks its requests')
+
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  for (;;) {
+    const started = tracker.started
+    await page.evaluate(() => new Promise(resolve => requestIdleCallback(() => resolve(null))))
+    await page.evaluate(() => document.fonts.ready.then(() => null))
+    await expect.poll(() => [...tracker.inFlight].map(request => request.url()), { message: 'requests still in flight', timeout: SETTLED_TIMEOUT_MS }).toEqual([])
+    await page.waitForTimeout(SETTLED_QUIET_MS)
+    if (tracker.started === started && tracker.inFlight.size === 0) return
+  }
+}
+
+// Use it on a page the test leaves right away.
 export async function gotoSettled(page: Page, url: string): Promise<void> {
-  const matomoLoaded = page.waitForResponse('**/matomo.js')
   await page.goto(url)
-  await matomoLoaded
-  await page.evaluate(() => document.fonts.ready)
-  // Visible links are prefetched once the page is idle, which comes right after: Nuxt loads
-  // the layout and middleware of the target route without catching the rejection, so an
-  // aborted prefetch surfaces on Firefox as an uncaught "error loading dynamically imported
-  // module" (e.g. the header links to /admin when logged in).
-  await page.waitForLoadState('networkidle')
+  await waitForSettled(page)
 }
 
 // Opens a dataset page and checks it stays on the new explorer once settled
@@ -372,48 +408,4 @@ export async function deleteOrganizations(request: APIRequestContext, ids: Array
 // (it also happens in a regular browser with a human, so it's really not ideal)
 export const clickOutside = async (page: Page) => {
   await page.mouse.click(1, 1)
-}
-
-const IGNORED_MESSAGES = [
-  // Cookie secure flag doesn't work in dev (HTTP)
-  'non-HTTPS cookie',
-]
-
-export function setupConsoleTracking(page: Page) {
-  const warnings: string[] = []
-  const errors: string[] = []
-
-  page.on('console', (msg) => {
-    const text = msg.text()
-    if (IGNORED_MESSAGES.some(ignored => text.includes(ignored))) return
-
-    const type = msg.type()
-    if (type === 'warning') {
-      warnings.push(text)
-    }
-    if (type === 'error') {
-      errors.push(text)
-    }
-  })
-
-  page.on('pageerror', (error) => {
-    if (IGNORED_MESSAGES.some(ignored => error.message.includes(ignored))) return
-    errors.push(error.message)
-  })
-
-  return {
-    annotateAndCheck() {
-      for (const w of warnings) {
-        test.info().annotations.push({ type: 'warning', description: w })
-      }
-      for (const e of errors) {
-        test.info().annotations.push({ type: 'error', description: e })
-      }
-
-      const all = [...errors, ...warnings]
-      if (all.length > 0) {
-        throw new Error(`Console errors/warnings:\n${all.join('\n')}`)
-      }
-    },
-  }
 }

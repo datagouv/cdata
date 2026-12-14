@@ -65,11 +65,7 @@
           <p class="mb-3">
             {{ t("Idéalement, proposez un lien OpenAPI (Swagger) qui permet aux développeurs d'explorer les endpoints, voir les méthodes disponibles, et tester des requêtes directement depuis la documentation. Dans le cas de services géographiques, vous pouvez renseigner un lien vers le service avec une requête GetCapabilities pour obtenir les métadonnées du service.") }}
           </p>
-          <SimpleBanner type="primary">
-            <span
-              class="fr-icon-info-line mr-2"
-              aria-hidden="true"
-            />
+          <SimpleBanner type="neutral">
             <TranslationT
               keypath="Vous êtes une administration et vous n'avez pas de solution pour héberger ce fichier ? Déposez-le sur {files}, le service de partage de fichiers de La Suite numérique, puis renseignez ici son lien de partage."
             >
@@ -164,23 +160,10 @@
       <div class="p-6 bg-white">
         <SimpleBanner
           v-if="type === 'create'"
-          type="primary"
-          class="mb-4 flex items-center space-x-5"
+          type="neutral"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/dataservice.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ t(`Qu'est-ce qu'une API ?`) }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ t('Une API est un outil informatique qui permet à un site internet ou à un logiciel de communiquer avec un autre ordinateur et échanger de la donnée.') }}
-            </p>
-          </div>
+          {{ t('Une API est un outil informatique qui permet à un site internet ou à un logiciel de communiquer avec un autre ordinateur et échanger de la donnée.') }}
         </SimpleBanner>
 
         <slot name="top" />
@@ -189,7 +172,7 @@
         <fieldset
           v-if="isMeAdmin() && type === 'update'"
           class="fr-fieldset"
-          :disabled="!canEdit"
+          :disabled="!canEdit || busy"
         >
           <legend
             id="featured-legend"
@@ -261,6 +244,7 @@
               v-if="getFirstWarning('title')"
               class="mt-2"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("title") }}
             </SimpleBanner>
@@ -302,6 +286,7 @@
               v-if="getFirstWarning('description')"
               class="mt-2"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("description") }}
             </SimpleBanner>
@@ -351,7 +336,8 @@
             <SimpleBanner
               v-if="descriptionGenerationErrorMessage"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
               {{ descriptionGenerationErrorMessage }}
             </SimpleBanner>
@@ -653,6 +639,8 @@ import type { DataserviceForm } from '~/types/types'
 const props = withDefaults(defineProps<{
   type: 'create' | 'update'
   canEdit?: boolean
+  // Another action of the page is running: the featured switch waits for it
+  busy?: boolean
 }>(), {
   canEdit: true,
 })
