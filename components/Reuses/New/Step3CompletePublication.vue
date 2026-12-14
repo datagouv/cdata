@@ -1,23 +1,10 @@
 <template>
   <div class="fr-p-3w bg-white space-y-6">
-    <SimpleBanner type="primary">
-      <div class="fr-grid-row">
-        <div class="fr-col-auto fr-mr-3v">
-          <img
-            src="/illustrations/success.svg"
-            alt=""
-            loading="lazy"
-          >
-        </div>
-        <div class="fr-col">
-          <p class="fr-m-0 fr-text--bold">
-            {{ $t('Votre réutilisation est créée !') }}
-          </p>
-          <p class="fr-m-0 fr-text--xs">
-            {{ $t('Vous pouvez maintenant le publier ou le sauvegarder en brouillon.') }}
-          </p>
-        </div>
-      </div>
+    <SimpleBanner
+      type="success"
+    >
+      {{ $t('Votre réutilisation a été créée !') }}
+      {{ $t('Vous pouvez maintenant la publier ou la sauvegarder en brouillon.') }}
     </SimpleBanner>
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
       <ReuseCard

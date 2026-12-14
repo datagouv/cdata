@@ -1,23 +1,10 @@
 <template>
   <div class="fr-p-3w bg-white space-y-6">
-    <SimpleBanner type="primary">
-      <div class="fr-grid-row">
-        <div class="fr-col-auto fr-mr-3v">
-          <img
-            src="/illustrations/success.svg"
-            loading="lazy"
-            alt=""
-          >
-        </div>
-        <div class="fr-col">
-          <p class="fr-m-0 fr-text--bold">
-            {{ $t('Votre jeu de données est maintenant créé !') }}
-          </p>
-          <p class="fr-m-0 fr-text--xs">
-            {{ $t('Vous pouvez maintenant le publier ou le sauvegarder en brouillon.') }}
-          </p>
-        </div>
-      </div>
+    <SimpleBanner
+      type="success"
+    >
+      {{ $t('Votre jeu de données a été créé !') }}
+      {{ $t('Vous pouvez maintenant le publier ou le sauvegarder en brouillon.') }}
     </SimpleBanner>
     <DatasetCardLg :dataset="publicDataset" />
     <div class="fr-grid-row justify-between">

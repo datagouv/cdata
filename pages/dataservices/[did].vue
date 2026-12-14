@@ -81,9 +81,9 @@
         </div>
 
         <div class="container space-y-4">
-          <SimpleBanner
+          <div
             v-if="dataservice.machine_documentation_url"
-            type="primary-frame"
+            class="rounded p-3 bg-gray-50 border border-datagouv"
           >
             <button
               type="button"
@@ -107,12 +107,12 @@
               :url="dataservice.machine_documentation_url"
               :title="dataservice.title"
             />
-          </SimpleBanner>
+          </div>
           <div
             v-if="dataservice.machine_documentation_url"
             ref="swaggerBanner"
           >
-            <SimpleBanner type="primary-frame">
+            <div class="rounded p-3 bg-gray-50 border border-datagouv">
               <button
                 type="button"
                 class="min-h-[42px] w-full flex items-center justify-between"
@@ -135,7 +135,7 @@
                 :url="dataservice.machine_documentation_url"
                 data-testid="swagger-viewer"
               />
-            </SimpleBanner>
+            </div>
           </div>
         </div>
 
@@ -160,7 +160,7 @@
 </template>
 
 <script setup lang="ts">
-import { isOrganizationCertified, LoadingBlock, OpenApiViewer, ReadMore, SimpleBanner, type Dataservice, MarkdownViewer, getDescriptionShort, DataserviceBadge, getDataserviceStatus } from '@datagouv/components-next'
+import { isOrganizationCertified, LoadingBlock, OpenApiViewer, ReadMore, type Dataservice, MarkdownViewer, getDescriptionShort, DataserviceBadge, getDataserviceStatus } from '@datagouv/components-next'
 import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import EditButton from '~/components/Buttons/EditButton.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'

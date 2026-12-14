@@ -34,8 +34,6 @@
         {{ t(`Vous recevez seulement ce qui demande une action de votre part : invitations, transferts, moissonneurs à valider.`) }}
         <template #button>
           <BrandedButton
-            color="secondary"
-            size="xs"
             :loading="pausing"
             @click="togglePaused(false)"
           >

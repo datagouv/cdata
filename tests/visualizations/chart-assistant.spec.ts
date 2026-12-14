@@ -74,6 +74,27 @@ test('the assistant creates a chart then updates it without refetching the data'
   expect(dataRequests.slice(dataBeforeUpdate)).toEqual([])
 })
 
+test('opening the reasoning of an answer in a scrolled conversation keeps it where it was clicked', async ({ page }) => {
+  await routeAssistantStream(page, body => assistantChatStream(body, scriptedCreateStream))
+  await setupChart(page)
+  await page.getByRole('tab', { name: 'Assistant' }).click()
+  await sendAssistantMessage(page, 'Logements par région, top 5')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
+  // A second turn makes the conversation taller than its box, scrolled to its end.
+  await sendAssistantMessage(page, 'Ajoute l’unité « doses »')
+  await expect(lastReply(page)).toContainText('Unité ajoutée.')
+  const conversation = page.getByRole('log')
+  expect(await conversation.evaluate(log => log.scrollTop)).toBeGreaterThan(0)
+
+  const reasoning = lastReply(page).getByRole('button', { name: 'Raisonnement' })
+  const before = (await reasoning.boundingBox())!.y
+  await reasoning.click()
+  await expect(reasoning).toHaveAttribute('aria-expanded', 'true')
+  await conversation.evaluate(log => Promise.all(log.getAnimations({ subtree: true }).map(animation => animation.finished)))
+
+  expect((await reasoning.boundingBox())!.y).toBe(before)
+})
+
 test('the assistant shows its progress while it answers, then its reasoning', async ({ page }) => {
   let release!: () => void
   const released = new Promise<void>((resolve) => {
