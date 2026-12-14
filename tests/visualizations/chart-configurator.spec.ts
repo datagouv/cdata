@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { clickOutside, holdRequests } from '../helpers'
 import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantStream } from '../assistantApi'
-import { API_BASE_URL, chooseResource, createChart, deleteVisualization, lastReply, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart, waitForEditPage } from './fixtures'
+import { API_BASE_URL, chooseResource, createChart, deleteVisualization, lastReply, mockIndicatorData, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart, waitForEditPage } from './fixtures'
 import data from './data.json' with { type: 'json' }
 import profile from './profile.json' with { type: 'json' }
 
@@ -1237,6 +1237,33 @@ test.describe('when a resource profile cannot be read', () => {
       expect(saved!.title).toBe('Profil en panne, titre corrigé')
       expect(saved!.content.x_axis.column_x).toBe('region')
       expect(saved!.content.series[0]!.column_y).toBe('valeur')
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+  test('turning an opened chart into an indicator publishes it with a fixed title', async ({ page }) => {
+    await page.route('**/assistant/chat/**', route => route.abort())
+    const chart = await createChart(page.request, { title: 'Profil en panne', xColumn: 'region' })
+    try {
+      await mockTabular(page)
+      await page.route('**/api/resources/*/profile/', route => route.fulfill({ status: 500, body: 'down' }))
+      await mockIndicatorData(page, { valeur__sum: 12 })
+      let saved: { title: string, content: { class: string, aggregate: string, column: string | null } } | null = null
+      await page.route(url => url.pathname === `/api/1/visualizations/${chart.id}/`, async (route) => {
+        if (route.request().method() !== 'PATCH') return route.fallback()
+        saved = route.request().postDataJSON()
+        await route.fulfill({ status: 400, json: { message: 'Not saved by this test' } })
+      })
+      await page.goto(`/admin/beta/visualizations/${chart.id}`)
+      await expect(page.getByTestId('source-status')).toHaveText('Colonnes indisponibles')
+      await page.getByTestId('visualization-type').getByText('Indicateur', { exact: true }).click()
+      await page.getByLabel('Titre').fill('Profil en panne, titre corrigé')
+      const publish = page.getByRole('button', { name: 'Publier les modifications' })
+      await expect(publish).not.toHaveAttribute('aria-disabled')
+      await publish.click()
+      await expect.poll(() => saved).not.toBeNull()
+      expect(saved!).toMatchObject({ title: 'Profil en panne, titre corrigé', content: { class: 'Indicator', aggregate: 'sum', column: 'valeur' } })
     }
     finally {
       await deleteVisualization(page.request, chart.id)

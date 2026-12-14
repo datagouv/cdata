@@ -600,6 +600,26 @@ describe('VisualizationEditor', () => {
     expect(JSON.parse(options.body).content).toMatchObject(storedColumns)
   })
 
+  it('publishes an opened chart whose profile failed once turned into an indicator', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const opened = chart([{ resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    profileRequests.r1!.reject(new Error('500'))
+    await flushPromises()
+    await chooseClass(wrapper, 'Indicator')
+    drafts.indicator.title = 'Titre corrigé'
+    await flushPromises()
+
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBeUndefined()
+    await publish(wrapper)
+
+    const [url, options] = api.mock.calls[0]!
+    expect(url).toBe(`/api/1/visualizations/${opened.id}/`)
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toMatchObject({ title: 'Titre corrigé', content: { class: 'Indicator', resource_id: 'r1', aggregate: 'sum', column: 'Nombre de logements' } })
+  })
+
   it('cannot publish a chart whose series differ in type, and points to the banner', async () => {
     const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', type: 'line' }])
     const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)

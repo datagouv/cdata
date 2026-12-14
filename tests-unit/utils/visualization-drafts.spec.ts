@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chart, ChartDraft, ColumnDefinition, DataSeriesForm, Filter, Indicator, IndicatorDraft, TranslationFunction } from '@datagouv/components-next'
 import { defaultXColumn } from '~/datagouv-components/src/functions/charts'
-import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 
@@ -245,6 +245,38 @@ describe('switchClass', () => {
     expect(draftForApi(drafts).content).toMatchObject({ class: 'Indicator', resource_id: 'r1', aggregate: 'sum', column: 'Nombre de logements', filters: bretagne })
     switchClass(drafts, 'Chart', COLUMNS, t)
     expect(draftForApi(drafts)).toEqual(before)
+  })
+
+  it('does not wait for the columns of an opened chart turned into an indicator, yet checks its column once they arrive', () => {
+    const drafts = draftsFrom(storedChart([{ type: 'histogram', column_y: 'colonne_absente', aggregate_y: 'sum', resource_id: 'r1', filters: null, column_x_name_override: null }]), t)
+    switchClass(drafts, 'Indicator', null, t)
+    expect(awaitsNewResourceColumns(drafts)).toBe(false)
+    expect(drafts.indicator.column).toBe('colonne_absente')
+    fitDraftToColumns(drafts, COLUMNS)
+    expect(drafts.indicator.column).toBeNull()
+  })
+
+  it('does not wait for the columns of an opened indicator turned into a chart', () => {
+    const drafts = draftsFrom(storedIndicator({ aggregate: 'sum', column: 'Nombre de logements' }), t)
+    switchClass(drafts, 'Chart', null, t)
+    expect(awaitsNewResourceColumns(drafts)).toBe(false)
+  })
+
+  it('still waits for the columns of a resource chosen before a switch to Indicator', () => {
+    const drafts = draftsFrom(storedChart([{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: 'r1', filters: null, column_x_name_override: null }]), t)
+    chooseResource(drafts, 'r3')
+    switchClass(drafts, 'Indicator', null, t)
+    expect(awaitsNewResourceColumns(drafts)).toBe(true)
+    fitDraftToColumns(drafts, OTHER_RESOURCE_COLUMNS)
+    expect(awaitsNewResourceColumns(drafts)).toBe(false)
+  })
+
+  it('still waits for the columns of a resource chosen before a switch to Chart', () => {
+    const drafts = draftsFrom(storedChart([{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: 'r1', filters: null, column_x_name_override: null }]), t)
+    switchClass(drafts, 'Indicator', COLUMNS, t)
+    chooseResource(drafts, 'r3')
+    switchClass(drafts, 'Chart', null, t)
+    expect(awaitsNewResourceColumns(drafts)).toBe(true)
   })
 })
 

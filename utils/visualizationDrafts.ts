@@ -16,8 +16,10 @@ export type VisualizationDrafts = Pick<ChartForm, 'owned' | 'private' | 'extras'
   indicator: IndicatorDraftForm
   // The columns of the chosen resource may arrive after a round trip through Indicator: only these series lose those it lacks.
   movedSeries: Array<DataSeriesForm>
-  // Like movedSeries for the indicator: a stored indicator keeps a column its profile lacks, its preview says so; null checks it on the next columns.
+  // Like movedSeries for the indicator: a stored indicator keeps a column its profile lacks, its preview says so.
   indicatorColumnCheckedOn: string | null
+  // A column taken from the chart is checked on the next columns, yet a type switch is no resource change to wait for.
+  indicatorColumnUnchecked: boolean
   // What the first series became on the way to Indicator: unless the user changes it, the way back leaves that series alone.
   indicatorFromChart: IndicatorCalculation | null
 }
@@ -67,6 +69,7 @@ export function newDrafts(owned: OwnedWithId, t: TranslationFunction): Visualiza
     },
     movedSeries: [],
     indicatorColumnCheckedOn: null,
+    indicatorColumnUnchecked: false,
     indicatorFromChart: null,
   }
 }
@@ -205,11 +208,12 @@ export function fitDraftToColumns(drafts: VisualizationDrafts, columns: Array<Co
   if (drafts.class === 'Chart') {
     fitChartToColumns(drafts, columns)
   }
-  else if (drafts.indicatorColumnCheckedOn !== drafts.resourceId) {
+  else if (drafts.indicatorColumnUnchecked || drafts.indicatorColumnCheckedOn !== drafts.resourceId) {
     const untouched = isIndicatorFromChart(drafts)
     drafts.indicator.column = keepIndicatorColumn(drafts.indicator.column, drafts.indicator.aggregate, columns)
     if (untouched) drafts.indicatorFromChart = indicatorCalculation(drafts.indicator)
     drafts.indicatorColumnCheckedOn = drafts.resourceId
+    drafts.indicatorColumnUnchecked = false
   }
 }
 
@@ -263,7 +267,7 @@ export function switchClass(drafts: VisualizationDrafts, to: VisualizationClass,
   if (to === 'Indicator') {
     chartToIndicator(drafts, t)
     drafts.indicatorFromChart = indicatorCalculation(drafts.indicator)
-    drafts.indicatorColumnCheckedOn = null
+    drafts.indicatorColumnUnchecked = true
   }
   else {
     indicatorToChart(drafts, t)
@@ -314,6 +318,7 @@ export function applyAssistantResult(drafts: VisualizationDrafts, result: Visual
   else {
     drafts.indicator = indicatorDraftToForm(visualization)
     drafts.indicatorColumnCheckedOn = drafts.resourceId
+    drafts.indicatorColumnUnchecked = false
   }
   drafts.indicatorFromChart = null
   drafts.class = visualization.content.class
