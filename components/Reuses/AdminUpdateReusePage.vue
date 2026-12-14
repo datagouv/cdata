@@ -188,7 +188,7 @@ function save() {
 
     await $api(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
-      body: JSON.stringify(reuseToApi(reuseForm.value, { private: reuseForm.value.private })),
+      body: JSON.stringify(reuseToApi(reuseForm.value)),
     })
 
     if (reuseForm.value.image && typeof reuseForm.value.image !== 'string') {

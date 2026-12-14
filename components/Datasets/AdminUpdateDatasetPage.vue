@@ -311,7 +311,7 @@ function save() {
 
     await $api(`/api/1/datasets/${dataset.value?.id}/`, {
       method: 'PUT',
-      body: JSON.stringify(datasetToApi(datasetForm.value, { private: datasetForm.value.private })),
+      body: JSON.stringify(datasetToApi(datasetForm.value)),
     })
 
     await refresh()

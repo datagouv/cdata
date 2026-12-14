@@ -193,7 +193,7 @@ function save() {
     }
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { private: dataserviceForm.value.private })),
+      body: JSON.stringify(dataserviceToApi(dataserviceForm.value)),
     })
 
     toast.success(t('Fiche API mise à jour !'))

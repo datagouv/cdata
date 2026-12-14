@@ -42,7 +42,7 @@ test.describe('Dataset lifecycle', () => {
     const dataset = await createDataset(request, `Test lifecycle pending ${Date.now()}`, 'Dataset pour tester le cycle de vie')
     createdDatasets.push(dataset.id)
 
-    // Each action sends the whole form: a save sent during the switch would publish it again
+    // Each action sends the whole form: two at once would overwrite each other
     let release: () => void = () => {}
     const released = new Promise<void>(resolve => release = resolve)
     let puts = 0
@@ -66,6 +66,23 @@ test.describe('Dataset lifecycle', () => {
     release()
     await expect(page.getByText('Jeu de données passé en brouillon !')).toBeVisible()
     expect(puts).toBe(1)
+    const saved = await request.get(`${API_BASE}/api/1/datasets/${dataset.id}/`)
+    expect((await saved.json()).private).toBe(true)
+  })
+
+  test('saving a page loaded before a switch to draft keeps the dataset a draft', async ({ page, request }) => {
+    const dataset = await createDataset(request, `Test lifecycle stale save ${Date.now()}`, 'Dataset pour tester le cycle de vie')
+    createdDatasets.push(dataset.id)
+
+    await page.goto(`/admin/datasets/${dataset.id}/`)
+    await page.waitForLoadState('networkidle')
+
+    // Another tab, or another admin, switches it to draft meanwhile
+    const switched = await request.put(`${API_BASE}/api/1/datasets/${dataset.id}/`, { data: { private: true } })
+    expect(switched.ok()).toBe(true)
+
+    await page.getByRole('button', { name: 'Sauvegarder' }).click()
+    await expect(page.getByText('Jeu de données mis à jour !')).toBeVisible()
     const saved = await request.get(`${API_BASE}/api/1/datasets/${dataset.id}/`)
     expect((await saved.json()).private).toBe(true)
   })
