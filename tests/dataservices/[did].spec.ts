@@ -55,6 +55,18 @@ test('discussions tab is accessible', async ({ page }) => {
   await expect(page).toHaveURL(`/dataservices/${DATASERVICE_SLUG}/discussions`)
 })
 
+test('informations tab shows the technical information', async ({ page }) => {
+  await page.goto(`/dataservices/${DATASERVICE_SLUG}`)
+  // Wait for Vue hydration before clicking NuxtLink (fix flaky test on Firefox)
+  await page.waitForLoadState('networkidle')
+
+  await page.locator(`a[href="/dataservices/${DATASERVICE_SLUG}/informations"]`).click()
+
+  await expect(page).toHaveURL(`/dataservices/${DATASERVICE_SLUG}/informations`)
+  await expect(page.getByRole('heading', { name: 'Informations techniques' })).toBeVisible()
+  await expect(page.getByText('Identifiant', { exact: true })).toBeVisible()
+})
+
 test('reuses tab is accessible', async ({ page }) => {
   await page.goto(`/dataservices/${DATASERVICE_SLUG}`)
   // Wait for Vue hydration before clicking NuxtLink (fix flaky test on Firefox)
