@@ -31,4 +31,11 @@ describe('the edit button of a resource', () => {
     const resource = { id: 'resource-id', organization: null, owner: { id: 'user-id' } } as CommunityResource
     expect(editHref(resource)).toBe('/fr/admin/users/user-id/community-resources/?resource_id=resource-id')
   })
+
+  // Purging an organization or a user nullifies the owner of its community resources:
+  // only the site-wide page lists them.
+  it('opens the community resources of the site when nobody owns it', () => {
+    const resource = { id: 'resource-id', organization: null, owner: null } as unknown as CommunityResource
+    expect(editHref(resource)).toBe('/fr/admin/site/community-resources/?resource_id=resource-id')
+  })
 })
