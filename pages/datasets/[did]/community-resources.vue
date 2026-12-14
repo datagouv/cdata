@@ -36,7 +36,6 @@
           :dataset
           :resource
           :can-edit="resource.permissions.edit"
-          is-community-resource
         />
         <Pagination
           :total-results="resources.total"
