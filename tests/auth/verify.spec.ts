@@ -16,6 +16,7 @@ test('going back after a successful ProConnect reauthentication does not bounce 
   await gotoSettled(page, '/verify?next=/admin/me/profile')
   await page.goto('/verify?flash=proconnect_reauth_success')
   await expect(page).toHaveURL(/\/admin\/me\/profile/)
+  await waitForSettled(page)
 
   await page.goBack()
 
@@ -47,6 +48,7 @@ test.describe('when the two-factor setup requires a fresh session', () => {
     await gotoHydrated(page, '/admin/me/profile')
     await page.getByRole('button', { name: 'Configurer l\'authentification deux facteurs' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
+    await waitForSettled(page)
 
     await page.goBack()
 
@@ -81,6 +83,7 @@ test.describe('when the email change requires a fresh session', () => {
     await gotoHydrated(page, '/admin/me/profile')
     await page.getByRole('button', { name: 'Modifier l\'adresse email' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
+    await waitForSettled(page)
 
     await page.goBack()
 
