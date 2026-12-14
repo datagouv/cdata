@@ -20,7 +20,7 @@ import type { RegisteredSchema, Schema, SchemaDetails, SchemaField, SchemaPath, 
 import type { TopicV2, TopicElement, TopicElementClass, TopicElementRel } from './types/topics'
 import type { CommunityResource, FileResourceFileType, RemoteResourceFileType, ResourceFileType, ResourceGroup, ResourceType, Resource } from './types/resources'
 import type { Site } from './types/site'
-import type { BadgeTone, BannerTone, Weight, WellType } from './types/ui'
+import type { BadgeTone, BannerTone, TitleTag, Weight, WellType } from './types/ui'
 import type { User, UserReference } from './types/users'
 import type { Report, ReportSubject, ReportReason } from './types/reports'
 import type { Chart, ChartForm, ChartForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
@@ -74,11 +74,16 @@ import ExtraAccordion from './components/ExtraAccordion.vue'
 import LabelTag from './components/DatasetLabelTag.vue'
 import LoadingBlock from './components/LoadingBlock.vue'
 import MarkdownViewer from './components/MarkdownViewer.vue'
+import ObjectCard from './components/ObjectCard.vue'
+import ObjectCardMeta from './components/ObjectCardMeta.vue'
+import ObjectCardMetric from './components/ObjectCardMetric.vue'
+import ObjectCardMetrics from './components/ObjectCardMetrics.vue'
+import ObjectCardOwner from './components/ObjectCardOwner.vue'
+import ObjectCardShortDescription from './components/ObjectCardShortDescription.vue'
 import ObjectStatusBadge from './components/ObjectStatusBadge.vue'
 import OrganizationBadge from './components/OrganizationBadge.vue'
 import OrganizationCard from './components/OrganizationCard.vue'
 import OrganizationTypeBadge from './components/OrganizationTypeBadge.vue'
-import ObjectCardOwner from './components/ObjectCardOwner.vue'
 import OrganizationLogo from './components/OrganizationLogo.vue'
 import OrganizationNameWithCertificate from './components/OrganizationNameWithCertificate.vue'
 import OwnerType from './components/OwnerType.vue'
@@ -294,6 +299,7 @@ export type {
   SchemaVersion,
   Site,
   SpatialZone,
+  TitleTag,
   TranslatedBadge,
   TopicV2,
   TopicElement,
@@ -436,6 +442,12 @@ export {
   LoadingBlock,
   Tag,
   MarkdownViewer,
+  ObjectCard,
+  ObjectCardMeta,
+  ObjectCardMetric,
+  ObjectCardMetrics,
+  ObjectCardOwner,
+  ObjectCardShortDescription,
   ObjectStatusBadge,
   OrganizationBadge,
   OrganizationCard,
@@ -456,7 +468,6 @@ export {
   ResourceExplorer,
   ResourceExplorerSidebar,
   ResourceExplorerViewer,
-  ObjectCardOwner,
   ResourceIcon,
   ResourceSelector,
   ReuseBadge,
