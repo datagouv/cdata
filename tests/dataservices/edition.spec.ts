@@ -45,3 +45,39 @@ test('can edit a dataservice and changes are visible on the public page', async 
   await page.waitForLoadState('networkidle')
   await expect(page.getByRole('heading', { level: 1 })).toContainText(newTitle)
 })
+
+test('restoring a dataservice keeps the actions disabled until the page shows it restored', async ({ page, request }) => {
+  const response = await request.post(`${API_BASE}/api/1/dataservices/`, {
+    data: {
+      title: `Test restore dataservice ${Date.now()}`,
+      description: 'API pour tester la restauration',
+    },
+  })
+  const dataservice = await response.json()
+  createdDataservices.push(dataservice.id)
+  await request.delete(`${API_BASE}/api/1/dataservices/${dataservice.id}/`)
+
+  await page.goto(`/admin/dataservices/${dataservice.id}/`)
+  await page.waitForLoadState('networkidle')
+
+  // Hold the reload that follows the restore
+  let release: () => void = () => {}
+  const released = new Promise<void>(resolve => release = resolve)
+  let reloads = 0
+  await page.route(url => url.pathname.replace(/\/$/, '') === `/api/1/dataservices/${dataservice.id}`, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    reloads++
+    await released
+    await route.fallback()
+  })
+
+  const restored = page.waitForResponse(r => r.request().method() === 'PATCH' && r.url().includes(`/api/1/dataservices/${dataservice.id}/`))
+  await page.getByRole('button', { name: 'Restaurer' }).click()
+  await restored
+  await expect.poll(() => reloads).toBe(1)
+  await expect(page.getByRole('button', { name: 'Restaurer' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Sauvegarder' })).toBeDisabled()
+
+  release()
+  await expect(page.getByText(`Restaurer l'API`)).not.toBeVisible()
+})

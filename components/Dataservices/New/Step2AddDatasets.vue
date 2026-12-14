@@ -1,13 +1,10 @@
 <template>
   <div class="fr-p-3w bg-white">
     <SimpleBanner
-      type="primary"
-      class="mb-4 flex items-center space-x-2"
+      type="neutral"
+      class="mb-4"
     >
-      <RiInformationLine class="shrink-0 size-6" />
-      <p class="w-full mb-0">
-        {{ t('Il est important d’associer tous les jeux de données utilisés, car cela permet de comprendre les croisements qui ont été nécessaires et d’améliorer la visibilité de votre réutilisation.') }}
-      </p>
+      {{ t('Associez tous les jeux de données utilisés : cela aide à comprendre les croisements nécessaires et améliore la visibilité de votre API.') }}
     </SimpleBanner>
     <DatasetsSelect v-model="datasets" />
     <div class="fr-grid-row justify-between">
@@ -31,7 +28,6 @@
 <script setup lang="ts">
 import { BrandedButton } from '@datagouv/components-next'
 import { SimpleBanner, type Dataset, type DatasetV2 } from '@datagouv/components-next'
-import { RiInformationLine } from '@remixicon/vue'
 import type { DatasetSuggest } from '~/types/types'
 
 defineProps<{

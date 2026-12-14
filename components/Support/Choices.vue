@@ -58,8 +58,11 @@
           v-if="messageSent"
           class="flex w-56 text-center"
         >
-          <SimpleBanner type="primary">
-            Message envoyé !
+          <SimpleBanner
+            type="success"
+            role="status"
+          >
+            Message envoyé !
           </SimpleBanner>
         </div>
         <BrandedButton
@@ -72,29 +75,21 @@
       </form>
     </template>
     <template v-else-if="'answer' in question">
-      <SimpleBanner
-        type="gray"
-        class="p-8"
-      >
-        <h4 class="font-extrabold mb-3 text-lg">
-          Explication
-        </h4>
+      <!-- The answer is a message, which holds no button: the button it leads to stays the
+           primary action of the page, under the banner -->
+      <SimpleBanner type="neutral">
         <MarkdownViewer
           v-if="answerResponse"
           :content="answerResponse"
           follow-links
         />
-        <div
-          v-if="'button_link' in question"
-          class="mt-2 text-center"
-        >
-          <BrandedButton
-            :href="question.button_link"
-          >
-            {{ question.button_text }}
-          </BrandedButton>
-        </div>
       </SimpleBanner>
+      <BrandedButton
+        v-if="'button_link' in question"
+        :href="question.button_link"
+      >
+        {{ question.button_text }}
+      </BrandedButton>
     </template>
   </div>
 </template>

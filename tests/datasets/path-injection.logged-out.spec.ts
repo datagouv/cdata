@@ -21,23 +21,29 @@ async function plantFakeDataset() {
   return dataset
 }
 
-test('an encoded slash in the dataset id does not load the extras as the dataset', async ({ page }) => {
-  const dataset = await plantFakeDataset()
+test.describe('server-side render', () => {
+  // The router runs the middleware again on the initial route when the app starts in the
+  // browser, and Nuxt logs the 404 it raises once more as an initialization error.
+  test.use({ allowedConsoleMessages: ['NUXT_E1005'] })
 
-  const response = await page.goto(`/datasets/${dataset.id}%2Fextras`)
+  test('an encoded slash in the dataset id does not load the extras as the dataset', async ({ page }) => {
+    const dataset = await plantFakeDataset()
 
-  expect(response?.status()).toBe(404)
-  await expect(page.getByText(FAKE_DATASET_TITLE)).toHaveCount(0)
-})
+    const response = await page.goto(`/datasets/${dataset.id}%2Fextras`)
 
-// The router decodes `%25` into `%`, and udata decodes the `%2F` left into a slash.
-test('a doubly encoded slash in the dataset id does not load the extras as the dataset', async ({ page }) => {
-  const dataset = await plantFakeDataset()
+    expect(response?.status()).toBe(404)
+    await expect(page.getByText(FAKE_DATASET_TITLE)).toHaveCount(0)
+  })
 
-  const response = await page.goto(`/datasets/${dataset.id}%252Fextras`)
+  // The router decodes `%25` into `%`, and udata decodes the `%2F` left into a slash.
+  test('a doubly encoded slash in the dataset id does not load the extras as the dataset', async ({ page }) => {
+    const dataset = await plantFakeDataset()
 
-  expect(response?.status()).toBe(404)
-  await expect(page.getByText(FAKE_DATASET_TITLE)).toHaveCount(0)
+    const response = await page.goto(`/datasets/${dataset.id}%252Fextras`)
+
+    expect(response?.status()).toBe(404)
+    await expect(page.getByText(FAKE_DATASET_TITLE)).toHaveCount(0)
+  })
 })
 
 // A `next` is followed by a client-side navigation once logged in, which the server never
