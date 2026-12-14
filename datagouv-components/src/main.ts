@@ -145,7 +145,7 @@ export type { CopyButtonVariant } from './components/CopyButton.vue'
 export type Badge = BadgeObject
 
 export { Toaster, toast } from 'vue-sonner'
-export { bannerDisabledKey, insideBannerKey } from './components/bannerContext'
+export { bannerActionsKey } from './components/bannerContext'
 
 export * from './composables/useActiveDescendant'
 export * from './composables/useDebouncedRef'

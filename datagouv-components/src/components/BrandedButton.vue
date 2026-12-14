@@ -77,7 +77,7 @@ import {
 import { RiExternalLinkLine, RiLoader4Line } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import AppLink from './AppLink.vue'
-import { bannerDisabledKey, insideBannerKey } from './bannerContext'
+import { bannerActionsKey } from './bannerContext'
 import { useTranslation } from '../composables/useTranslation'
 
 /**
@@ -132,8 +132,8 @@ const { t } = useTranslation()
 
 // In the actions of a `BannerAction`, buttons are compact secondary buttons tinted with the
 // banner's text colour, and a disabled `BannerAction` disables them.
-const insideBanner = inject(insideBannerKey, false)
-const bannerDisabled = inject(bannerDisabledKey, null)
+const bannerActions = inject(bannerActionsKey, null)
+const insideBanner = !!bannerActions
 
 const size = computed<Size>(() => {
   if (props.size) return props.size
@@ -147,7 +147,7 @@ const color = computed<ColorType>(() => {
   return 'primary'
 })
 
-const isDisabled = computed(() => props.disabled || props.loading || !!bannerDisabled?.value)
+const isDisabled = computed(() => props.disabled || props.loading || !!bannerActions?.disabled.value)
 
 const hasLabel = computed(() => hasSlotContent(slots.default))
 

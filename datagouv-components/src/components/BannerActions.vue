@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { provide, toRef } from 'vue'
-import { bannerDisabledKey, insideBannerKey } from './bannerContext'
+import { bannerActionsKey } from './bannerContext'
 
 const props = defineProps<{
   below: boolean
@@ -26,6 +26,5 @@ const props = defineProps<{
 }>()
 
 // Only the actions get the banner context: a button elsewhere in the banner keeps its own style.
-provide(insideBannerKey, true)
-provide(bannerDisabledKey, toRef(props, 'disabled'))
+provide(bannerActionsKey, { disabled: toRef(props, 'disabled') })
 </script>
