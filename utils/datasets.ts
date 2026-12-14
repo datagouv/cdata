@@ -114,11 +114,14 @@ export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, pri
           start: new Date(form.temporal_coverage.start).toISOString(),
           end: form.temporal_coverage.end ? new Date(form.temporal_coverage.end).toISOString() : null,
         }
-      : null, // `null` removes the temporal coverage: the udata API keeps a field left out of an update
+      // `null` removes the coverage. udata refuses one without start: an end date alone is
+      // left out, to keep the stored coverage rather than remove it.
+      : form.temporal_coverage.end ? undefined : null,
     spatial: (form.spatial_granularity || form.spatial_zones)
       ? {
           zones: form.spatial_zones.length ? form.spatial_zones.map(z => z.id) : Array.isArray(form.spatial_zones) ? null : undefined,
-          granularity: form.spatial_granularity ? form.spatial_granularity.id : undefined,
+          // `other` is what udata stores for no granularity, it refuses `null`.
+          granularity: form.spatial_granularity ? form.spatial_granularity.id : 'other',
         }
       : undefined,
   }
