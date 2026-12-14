@@ -33,13 +33,12 @@
           <MetadataEmptyValue v-else />
         </DescriptionListDetails>
       </div>
-      <div>
+      <!-- Hidden when empty, unlike the rows above: only some harvested datasets carry it and a
+           producer cannot fill it in, so a dash would show on almost every dataset and tell nothing. -->
+      <div v-if="spatialResolution">
         <DescriptionListTerm>{{ t('Résolution spatiale') }}</DescriptionListTerm>
         <DescriptionListDetails>
-          <template v-if="spatialResolution">
-            {{ spatialResolution }}
-          </template>
-          <MetadataEmptyValue v-else />
+          {{ spatialResolution }}
         </DescriptionListDetails>
       </div>
       <slot />
