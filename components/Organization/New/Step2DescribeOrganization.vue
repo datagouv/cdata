@@ -62,7 +62,7 @@
             type="success"
             role="status"
           >
-            {{ t('Le SIRET n°{number} correspond à {name} ({type}).', { number: organization.business_number_id ?? '', name: checkOrga.name, type: findOrganizationType(checkOrga.type).label }) }}
+            {{ t('Le SIRET n°{number} correspond à {name} ({type}).', { number: cleanSiret(organization.business_number_id) ?? '', name: checkOrga.name, type: findOrganizationType(checkOrga.type).label }) }}
           </SimpleBanner>
           <SimpleBanner
             v-else-if="checkOrga.exists === false"

@@ -34,6 +34,17 @@ test('a SIRET known to the annuaire names its organization', async ({ page }) =>
     .toBeVisible()
 })
 
+test('a SIRET typed with spaces is named as it was checked', async ({ page }) => {
+  await page.route(ANNUAIRE, route => route.fulfill(found('DIRECTION INTERMINISTERIELLE DU NUMERIQUE')))
+  await gotoHydrated(page, '/admin/organizations/new?step=2')
+
+  await typeSiret(page, '999 999 999 00009')
+
+  await expect(page.getByRole('status')
+    .filter({ hasText: `Le SIRET n°${SIRET} correspond à DIRECTION INTERMINISTERIELLE DU NUMERIQUE (Service public).` }))
+    .toBeVisible()
+})
+
 test('a SIRET unknown to the annuaire says so', async ({ page }) => {
   await page.route(ANNUAIRE, route => route.fulfill({ json: { total_results: 0, results: [] } }))
   await gotoHydrated(page, '/admin/organizations/new?step=2')
