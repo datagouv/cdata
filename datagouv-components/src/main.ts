@@ -1,7 +1,7 @@
 import type { App, Plugin } from 'vue'
 import type { Activity, ActivityKey } from './types/activity.js'
 import type { PaginatedArray } from './types/api.js'
-import type { ContactPoint, ContactPointRole } from './types/contact_point.js'
+import type { ContactPoint as ContactPointObject, ContactPointRole } from './types/contact_point.js'
 import type { Badge as BadgeObject, Badges, TranslatedBadge } from './types/badges'
 import type { DatasetReference, Dataset, DatasetV2, DatasetV2WithFullObject, NewDataset, Quality, Rel } from './types/datasets'
 import type { DataserviceReference, NewDataservice, Dataservice } from './types/dataservices'
@@ -43,6 +43,7 @@ import BannerAction from './components/BannerAction.vue'
 import BrandedButton from './components/BrandedButton.vue'
 import ChartBadge from './components/ChartBadge.vue'
 import ChartCard from './components/ChartCard.vue'
+import ContactPoint from './components/ContactPoint.vue'
 import CopyButton from './components/CopyButton.vue'
 import DataserviceBadge from './components/DataserviceBadge.vue'
 import DataserviceCard from './components/DataserviceCard.vue'
@@ -142,6 +143,8 @@ export type { CopyButtonVariant } from './components/CopyButton.vue'
 
 // Same name as the Badge component on purpose: as a type, `Badge` is the udata badge (spd, hvd, certified…)
 export type Badge = BadgeObject
+// Same for ContactPoint: as a type, `ContactPoint` is the udata contact point (name, email, role…)
+export type ContactPoint = ContactPointObject
 
 export { Toaster, toast } from 'vue-sonner'
 
@@ -210,7 +213,6 @@ export type {
   BadgeTone,
   Badges,
   CommunityResource,
-  ContactPoint,
   ContactPointRole,
   DatasetReference,
   Dataset,
@@ -399,6 +401,7 @@ export {
   BrandedButton,
   ChartBadge,
   ChartCard,
+  ContactPoint,
   CopyButton,
   DataserviceBadge,
   DataserviceCard,
