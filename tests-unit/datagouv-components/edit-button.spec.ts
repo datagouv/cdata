@@ -32,6 +32,12 @@ describe('the edit button of a resource', () => {
     expect(editHref(resource)).toBe('/fr/admin/users/user-id/community-resources/?resource_id=resource-id')
   })
 
+  // udata lets both be set, and the organization prevails.
+  it('opens the community resources of the organization when a user owns it too', () => {
+    const resource = { id: 'resource-id', organization: { id: 'org-id' }, owner: { id: 'user-id' } } as unknown as CommunityResource
+    expect(editHref(resource)).toBe('/fr/admin/organizations/org-id/community-resources/?resource_id=resource-id')
+  })
+
   // Purging an organization or a user nullifies the owner of its community resources:
   // only the site-wide page lists them.
   it('opens the community resources of the site when nobody owns it', () => {
