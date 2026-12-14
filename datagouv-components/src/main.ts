@@ -61,7 +61,7 @@ import DiscussionMessageCard from './components/DiscussionMessageCard.vue'
 import DateRangeDetails from './components/DateRangeDetails.vue'
 import FilterChip from './components/FilterChip.vue'
 import FormattedDate from './components/FormattedDate.vue'
-import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection } from './components/DatasetInformation'
+import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, MetadataSection } from './components/DatasetInformation'
 import LeafletMap from './components/LeafletMap.vue'
 import Tag from './components/Tag.vue'
 import DatasetQuality from './components/DatasetQuality.vue'
@@ -418,6 +418,7 @@ export {
   DatasetSpatialSection,
   DatasetSchemaSection,
   DatasetEmbedSection,
+  MetadataSection,
   DescriptionList,
   DescriptionListTerm,
   DescriptionListDetails,
