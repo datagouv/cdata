@@ -4,23 +4,10 @@
     @submit.prevent="submit"
   >
     <SimpleBanner
-      type="primary"
-      class="mb-4 flex items-center space-x-5"
+      type="neutral"
+      class="mb-4"
     >
-      <img
-        src="/illustrations/schema.svg"
-        loading="lazy"
-        class="size-14 shrink-0"
-        alt=""
-      >
-      <div class="w-full">
-        <p class="font-bold mb-1">
-          {{ $t('Publication structurée') }}
-        </p>
-        <p class="m-0 text-xs/5">
-          {{ $t('Sélectionnez le producteur et le schéma de données que vous souhaitez utiliser pour structurer votre jeu de données.') }}
-        </p>
-      </div>
+      {{ $t('Sélectionnez le producteur et le schéma de données que vous souhaitez utiliser pour structurer votre jeu de données.') }}
     </SimpleBanner>
 
     <RequiredExplanation />
@@ -161,7 +148,7 @@
         </div>
 
         <div v-if="searchQuery && filteredSchemas.length === 0 && !loadingSchemas">
-          <SimpleBanner type="warning">
+          <SimpleBanner type="neutral">
             {{ $t('Aucun schéma ne correspond à votre recherche.') }}
           </SimpleBanner>
         </div>

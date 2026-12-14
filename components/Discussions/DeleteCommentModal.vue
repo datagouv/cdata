@@ -1,6 +1,6 @@
 <template>
   <AdminDeleteModal
-    :title="t('Êtes-vous sûrs de vouloir supprimer ce message ?')"
+    :title="t('Êtes-vous sûr de vouloir supprimer ce message ?')"
     :delete-url="`/api/1/discussions/${thread.id}/comments/${index}/`"
     :delete-button-label="t('Supprimer le commentaire')"
     :deletable-object="comment"
@@ -25,7 +25,7 @@
       :subject
     />
     <div class="mt-4 font-bold">
-      {{ $t('Cette action est irréversible.') }}
+      {{ $t('Cette action est définitive.') }}
     </div>
   </AdminDeleteModal>
 </template>

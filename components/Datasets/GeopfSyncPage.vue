@@ -1,14 +1,13 @@
 <template>
   <div class="bg-white fr-p-3w">
     <template v-if="canEdit">
-      <BannerAction
+      <SimpleBanner
         v-if="dataset.private"
         type="warning"
-        :title="t('Jeu de données en brouillon')"
-        class="fr-mb-3w"
+        class="mb-4"
       >
         {{ t("Un jeu de données en brouillon ne peut pas être envoyé vers cartes.gouv.fr. Publiez-le pour envoyer ses fichiers.") }}
-      </BannerAction>
+      </SimpleBanner>
 
       <GeopfPanel
         :dataset-id="dataset.id"
@@ -172,7 +171,7 @@
 </template>
 
 <script setup lang="ts">
-import { BannerAction, BrandedButton, LoadingBlock, useFormatDate, type DatasetV2 } from '@datagouv/components-next'
+import { BrandedButton, LoadingBlock, SimpleBanner, useFormatDate, type DatasetV2 } from '@datagouv/components-next'
 import GeopfDatastoreSelector from './GeopfDatastoreSelector.vue'
 import GeopfPanel from './GeopfPanel.vue'
 import GeopfPullButton from './GeopfPullButton.vue'

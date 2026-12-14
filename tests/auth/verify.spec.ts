@@ -30,7 +30,7 @@ test.describe('when the two-factor setup requires a fresh session', () => {
     // udata asks for a fresh session until the identity is confirmed.
     await page.route('**/tf-setup?*', route => route.fulfill({ status: 401, json: { response: { reauth_required: true } } }))
     await gotoHydrated(page, '/admin/me/profile')
-    await page.getByRole('button', { name: 'Configurer l\'authentification deux facteurs' }).click()
+    await page.getByRole('button', { name: 'Configurer', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
 
     await page.unroute('**/tf-setup?*')
@@ -44,13 +44,13 @@ test.describe('when the two-factor setup requires a fresh session', () => {
     await page.route('**/tf-setup?*', route => route.fulfill({ status: 401, json: { response: { reauth_required: true } } }))
     await gotoHydrated(page, '/')
     await gotoHydrated(page, '/admin/me/profile')
-    await page.getByRole('button', { name: 'Configurer l\'authentification deux facteurs' }).click()
+    await page.getByRole('button', { name: 'Configurer', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Confirmer votre identité' })).toBeVisible()
 
     await page.goBack()
 
     await expect(page).toHaveURL(/\/admin\/me\/profile$/)
-    await expect(page.getByRole('button', { name: 'Configurer l\'authentification deux facteurs' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Configurer', exact: true })).toBeVisible()
   })
 })
 

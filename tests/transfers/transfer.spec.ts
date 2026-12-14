@@ -28,7 +28,7 @@ async function requestTransfer(page: Page, dataset: { id: string }, organization
 
   await page.getByRole('button', { name: 'Transférer', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText('Cette action est irréversible.')).toBeVisible()
+  await expect(dialog.getByText('Cette action est définitive.')).toBeVisible()
 
   await dialog.getByTestId('producer-select').click()
   await page.getByRole('option', { name: organization.name }).click()

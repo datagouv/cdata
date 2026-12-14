@@ -5,32 +5,25 @@
     data-content-name="external recommendations"
     :data-content-piece="recommendation.id"
     :data-content-target="recommendation.id"
-    class="bg-blue-lightest py-12"
+    class="container mb-8"
   >
-    <div class="container border-l-4 border-new-primary flex flex-col sm:flex-row sm:items-end sm:justify-between gap-12">
-      <div class="text-new-primary">
-        <p class="text-2xl font-bold mb-6">
-          {{ recommendation.title }}
-        </p>
-        <p class="italic text-xl font-spectral mb-0">
-          {{ recommendation.message }}
-        </p>
-      </div>
-      <BrandedButton
-        external
-        :href="recommendation.url"
-        :icon="RiExternalLinkFill"
-        icon-right
-      >
-        {{ recommendation.button }}
-      </BrandedButton>
-    </div>
+    <!-- An invitation to go somewhere else: a primary banner with one action -->
+    <BannerAction
+      type="primary"
+      :title="recommendation.title"
+    >
+      {{ recommendation.message }}
+      <template #button>
+        <BrandedButton :href="recommendation.url">
+          {{ recommendation.button }}
+        </BrandedButton>
+      </template>
+    </BannerAction>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, useTranslation, type DatasetV2WithFullObject } from '@datagouv/components-next'
-import { RiExternalLinkFill } from '@remixicon/vue'
+import { BannerAction, BrandedButton, useTranslation, type DatasetV2WithFullObject } from '@datagouv/components-next'
 import type { ExternalRecommendation } from '~/types/recommendations'
 
 const props = defineProps<{ dataset: DatasetV2WithFullObject }>()

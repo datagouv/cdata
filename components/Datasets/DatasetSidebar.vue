@@ -23,7 +23,7 @@
           <SimpleBanner
             v-if="dataset.owner"
             type="warning"
-            class="mt-3 text-sm"
+            class="mt-3"
           >
             <template v-if="isDeletedUser(dataset.owner)">
               {{ $t("Ce jeu de données a été publié à l'initiative et sous la responsabilité d'un compte aujourd'hui supprimé.") }}
@@ -127,19 +127,15 @@
 
     <div v-if="dataset.access_type === 'open'">
       <DatasetQuality :quality="dataset.quality" />
+      <!-- Under the score it qualifies, not with the provenance: it is read with the score -->
+      <SimpleBanner
+        v-if="isQualityUnreliable"
+        type="neutral"
+        class="mt-2"
+      >
+        {{ $t("La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.") }}
+      </SimpleBanner>
     </div>
-
-    <SimpleBanner
-      v-if="isQualityUnreliable"
-      type="primary-frame"
-      class="text-sm"
-    >
-      {{
-        $t(
-          "La qualité des métadonnées peut être trompeuse car les métadonnées de la source originale peuvent avoir été perdues lors de leur récupération. Nous travaillons actuellement à améliorer la situation.",
-        )
-      }}
-    </SimpleBanner>
 
     <DescriptionList
       v-if="badges.length > 0"
@@ -206,49 +202,32 @@
       :object="dataset"
     />
 
+    <!-- One banner for everything about where the dataset comes from, rather than
+         up to three stacked banners -->
     <SimpleBanner
-      v-if="dataset.harvest && 'remote_url' in dataset.harvest"
-      type="primary-frame"
-      class="text-sm"
+      v-if="(dataset.harvest && 'remote_url' in dataset.harvest) || dataset.extras['transport:url'] || ecologieUrl"
+      type="neutral"
     >
-      {{ $t("Ce jeu de données provient d'un portail externe.") }}
-      <CdataLink
-        :to="dataset.harvest.remote_url as string"
-        rel="ugc nofollow noopener"
-        external
-      >
-        {{ $t("Voir la source originale.") }}
-      </CdataLink>
-    </SimpleBanner>
-    <SimpleBanner
-      v-if="
-        'transport:url' in dataset.extras
-          && dataset.extras['transport:url']
-      "
-      type="primary-frame"
-    >
+      <p v-if="dataset.harvest && 'remote_url' in dataset.harvest">
+        {{ $t("Ce jeu de données provient d'un portail externe.") }}
+        <!-- eslint-disable-next-line vue/singleline-html-element-content-newline, vue/max-attributes-per-line -->
+        <CdataLink :to="dataset.harvest.remote_url as string" rel="ugc nofollow noopener" external>{{ $t("Voir la source originale") }}</CdataLink>.
+      </p>
       <TranslationT
+        v-if="dataset.extras['transport:url']"
         keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : validations, visualisations, etc."
         tag="p"
-        class="!m-0 text-sm"
       >
         <template #link>
           <CdataLink :href="dataset.extras['transport:url']">
-            {{
-              $t("le Point d'Accès National aux données de mobilités")
-            }}
+            {{ $t("le Point d'Accès National aux données de mobilités") }}
           </CdataLink>
         </template>
       </TranslationT>
-    </SimpleBanner>
-    <SimpleBanner
-      v-if="ecologieUrl"
-      type="primary-frame"
-    >
       <TranslationT
+        v-if="ecologieUrl"
         keypath="Consulter ce jeu de données sur {link} pour bénéficier d'informations supplémentaires : métadonnées enrichies, visualisations, etc."
         tag="p"
-        class="!m-0 text-sm"
       >
         <template #link>
           <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
