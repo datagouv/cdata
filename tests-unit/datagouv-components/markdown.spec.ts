@@ -79,6 +79,48 @@ describe('formatMarkdown', () => {
     expect(html).toContain('<table>')
     expect(html).toContain('<td>1</td>')
   })
+
+  // The sanitizer prefixes ids with `user-content-`: links inside the content must follow.
+  it('points links to a heading of the content at its prefixed id', () => {
+    const html = formatMarkdown('## Méthodologie\n\nVoir [la méthode](#méthodologie) et [ailleurs](#absent).')
+    expect(html).toContain('id="user-content-méthodologie"')
+    expect(html).toContain('href="#user-content-méthodologie"')
+    // A link to an id the content does not have is left alone (it may target the page).
+    expect(html).toContain('href="#absent"')
+  })
+
+  it('links footnote calls and notes both ways, with a visible title', () => {
+    const html = formatMarkdown('Texte[^1].\n\n[^1]: La note.')
+    expect(html).toContain('href="#user-content-fn-1"')
+    expect(html).toContain('id="user-content-fn-1"')
+    expect(html).toContain('href="#user-content-fnref-1"')
+    expect(html).toContain('id="user-content-fnref-1"')
+    expect(html).not.toContain('user-content-user-content')
+    expect(html).toMatch(/<h3[^>]*id="user-content-footnote-label"[^>]*>Notes<\/h3>/)
+    expect(html).toContain('aria-label="Revenir à l’appel de note 1"')
+    expect(html).not.toContain('sr-only')
+  })
+
+  it('takes translated footnote labels', () => {
+    const html = formatMarkdown('Text[^1].\n\n[^1]: The note.', {
+      minDepth: 3,
+      noHeadings: false,
+      footnoteLabel: 'Footnotes',
+      footnoteBackLabel: index => `Back to reference ${index + 1}`,
+    })
+    expect(html).toContain('>Footnotes</h3>')
+    expect(html).toContain('aria-label="Back to reference 1"')
+  })
+
+  it('keeps syntax highlighting of code that declares its language, and no other class', () => {
+    const html = formatMarkdown('```python\nimport pandas as pd\n```')
+    expect(html).toContain('class="language-python"')
+    expect(html).toContain('<span class="hljs-keyword">import</span>')
+
+    const injected = formatMarkdown('<span class="fixed inset-0 hljs-x">texte</span>')
+    expect(injected).not.toContain('fixed')
+    expect(injected).not.toContain('inset-0')
+  })
 })
 
 describe('removeMarkdownSync', () => {

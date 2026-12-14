@@ -1024,7 +1024,7 @@ describe('ChatPanel', () => {
         { type: 'text', text: 'Il y a 1 logement.' },
       ] }]
       const wrapper = mountPanel('resource-1')
-      const blocks = wrapper.find('article[data-message-role="assistant"]').findAll('.prose, .reasoning-block, .tools-block')
+      const blocks = wrapper.find('article[data-message-role="assistant"]').findAll('.markdown-content, .reasoning-block, .tools-block')
       expect(blocks.map(block => block.classes().find(name => name.endsWith('-block')) ?? block.text())).toEqual([
         'reasoning-block',
         'tools-block',
@@ -1037,7 +1037,7 @@ describe('ChatPanel', () => {
       chatState.status.value = 'streaming'
       chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Je vais vérifier les données.' }, okQuery()] }]
       const wrapper = mountPanel('resource-1')
-      const blocks = wrapper.find('article[data-message-role="assistant"]').findAll('.prose, [data-testid="assistant-timeline"], .tools-block')
+      const blocks = wrapper.find('article[data-message-role="assistant"]').findAll('.markdown-content, [data-testid="assistant-timeline"], .tools-block')
       expect(blocks.map(block => block.attributes('data-testid') ?? block.classes().find(name => name.endsWith('-block')) ?? block.text())).toEqual([
         'assistant-timeline',
         'tools-block',
@@ -1051,15 +1051,15 @@ describe('ChatPanel', () => {
       chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [plan] }]
       const wrapper = mountPanel('resource-1')
       const reply = () => wrapper.find('article[data-message-role="assistant"]')
-      const order = () => reply().findAll('.prose, [data-testid="assistant-timeline"], .tools-block')
+      const order = () => reply().findAll('.markdown-content, [data-testid="assistant-timeline"], .tools-block')
         .map(block => block.attributes('data-testid') ?? block.classes().find(name => name.endsWith('-block')) ?? block.text())
       expect(order()).toEqual(['assistant-timeline', 'Je vais vérifier les données.'])
-      const textElement = reply().find('.prose').element
+      const textElement = reply().find('.markdown-content').element
 
       chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [plan, { type: 'tool-query_data', toolCallId: 'q1', state: 'input-available', input: {} }] }]
       await nextTick()
       expect(order()).toEqual(['assistant-timeline', 'tools-block', 'Je vais vérifier les données.'])
-      expect(reply().find('.prose').element).toBe(textElement)
+      expect(reply().find('.markdown-content').element).toBe(textElement)
     })
 
     it('shows no reasoning nor tools block for a reply without tools', () => {
@@ -1174,7 +1174,7 @@ describe('ChatPanel', () => {
     chatState.messages.value = [assistantTextMessage('Voici **le** résultat avec un `code`.')]
     const wrapper = mountPanel('resource-1')
 
-    const markdown = wrapper.find('.prose')
+    const markdown = wrapper.find('.markdown-content')
     expect(markdown.exists()).toBe(true)
     expect(markdown.html()).toContain('<strong>le</strong>')
     expect(markdown.html()).toContain('<code>code</code>')
@@ -1199,7 +1199,7 @@ describe('ChatPanel', () => {
     expect(assistantArticle.attributes('data-message-role')).toBe('assistant')
     expect(assistantArticle.classes()).not.toContain('ml-auto')
     expect(assistantArticle.find('div.whitespace-pre-wrap').exists()).toBe(false)
-    expect(assistantArticle.find('.prose').exists()).toBe(true)
+    expect(assistantArticle.find('.markdown-content').exists()).toBe(true)
   })
 
   it('renders user text as plain text, preserving newlines and ignoring markdown syntax', () => {

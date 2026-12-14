@@ -7,7 +7,7 @@ import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import remarkStringify from 'remark-stringify'
 import rehypeRaw from 'rehype-raw'
-import rehypeSanitize from 'rehype-sanitize'
+import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
 import { unified, type Processor, type Transformer } from 'unified'
@@ -15,6 +15,16 @@ import type { Node } from 'unist'
 import { visit } from 'unist-util-visit'
 import remarkGfm from 'remark-gfm'
 import strip from 'strip-markdown'
+
+// GitHub's sanitize schema, plus the class names rehype-highlight puts on spans (`hljs-keyword`,
+// `hljs-string`…), so code keeps its highlighting. Only those classes: they only change a colour.
+const sanitizeSchema: SanitizeSchema = {
+  ...defaultSchema,
+  attributes: {
+    ...defaultSchema.attributes,
+    span: [...(defaultSchema.attributes?.span ?? []), ['className', /^hljs-[\w-]+$/]],
+  },
+}
 
 // Copied from https://github.com/potato4d/rehype-plugin-image-native-lazy-loading/blob/v1.2.0/src/index.ts
 function rehypeLazyLoad(this: Processor): Transformer {
@@ -46,6 +56,31 @@ function rehypeNoImages(this: Processor): Transformer {
   }
 }
 
+// rehype-sanitize prefixes every id with `user-content-` so content cannot clobber the page's
+// globals; links inside the content (footnotes, `[see](#a-heading)`) would then point to nothing.
+// Ids stay as sanitized: only in-page links are pointed at the prefixed id, when it exists.
+function rehypeInPageLinks(this: Processor): Transformer {
+  return function transformer(htmlAST: Node): Node {
+    const ids = new Set<string>()
+    visit(htmlAST as hast.Root, 'element', (el) => {
+      if (typeof el.properties?.id === 'string') ids.add(el.properties.id)
+    })
+    visit(htmlAST as hast.Root, 'element', (el) => {
+      const href = el.properties?.href
+      if (el.tagName !== 'a' || typeof href !== 'string' || !href.startsWith('#')) return
+      let target: string
+      try {
+        target = `user-content-${decodeURIComponent(href.slice(1))}`
+      }
+      catch {
+        return
+      }
+      if (ids.has(target)) el.properties.href = `#${target}`
+    })
+    return htmlAST
+  }
+}
+
 function rehypeNoHeadings(this: Processor): Transformer {
   return function transformer(htmlAST: Node): Node {
     visit(htmlAST, 'element', function visitor(el: hast.Element) {
@@ -72,11 +107,24 @@ function rehypeNoHeadings(this: Processor): Transformer {
   }
 }
 
-export function formatMarkdown(md: string, config: number | { minDepth: number, noHeadings: boolean, followLinks?: boolean, generated?: boolean } = 3) {
+export type FormatMarkdownOptions = {
+  minDepth: number
+  noHeadings: boolean
+  followLinks?: boolean
+  generated?: boolean
+  // Footnotes: the title above them and the label of each link back to the text (index from 0).
+  // In French by default; MarkdownViewer passes the translated ones.
+  footnoteLabel?: string
+  footnoteBackLabel?: (index: number) => string
+}
+
+export function formatMarkdown(md: string, config: number | FormatMarkdownOptions = 3) {
   let minDepth: number
   let noHeadings = false
   let followLinks = false
   let generated = false
+  let footnoteLabel = 'Notes'
+  let footnoteBackLabel = (index: number) => `Revenir à l’appel de note ${index + 1}`
   if (typeof config === 'number') {
     minDepth = config
   }
@@ -85,6 +133,8 @@ export function formatMarkdown(md: string, config: number | { minDepth: number, 
     noHeadings = config.noHeadings
     followLinks = config.followLinks ?? false
     generated = config.generated ?? false
+    footnoteLabel = config.footnoteLabel ?? footnoteLabel
+    footnoteBackLabel = config.footnoteBackLabel ?? footnoteBackLabel
   }
   const result = unified()
     .use(behead, { minDepth: minDepth > 1 ? minDepth : undefined } as Options)
@@ -96,13 +146,21 @@ export function formatMarkdown(md: string, config: number | { minDepth: number, 
     .use(remarkRehype, {
     // Necessary for support HTML embeds (see next plugin)
       allowDangerousHtml: true,
+      // Ids get their prefix from rehype-sanitize only, once (see rehypeInPageLinks).
+      clobberPrefix: '',
+      // Footnotes: a visible title at the level of the content's headings.
+      footnoteLabel,
+      footnoteLabelTagName: `h${Math.min(Math.max(minDepth, 2), 6)}`,
+      footnoteLabelProperties: {},
+      footnoteBackLabel,
     })
     // Support HTML embedded inside markdown
     .use(rehypeRaw)
     // Improve code highlighting
     .use(rehypeHighlight)
     .use(rehypeSlug)
-    .use(rehypeSanitize)
+    .use(rehypeSanitize, sanitizeSchema)
+    .use(rehypeInPageLinks)
     .use(generated ? [rehypeNoImages] : [])
     // Markdown mostly comes from users: links leaving the site must not pass on its search
     // ranking, or they become worth spamming for. `followLinks` is for content written by the team.
@@ -153,6 +211,16 @@ const proseList = 'prose-ul:list-disc'
 const proseCode = 'prose-pre:font-mono prose-pre:bg-neutral-200 prose-pre:text-neutral-600'
 const proseOthers = 'prose-blockquote:border-neutral-800 prose-a:no-underline prose-a:text-gray-plain prose-a:font-[number:inherit] prose-li:p-0 *:prose-li:m-0'
 
+// Classes of the rendered Markdown stylesheet (assets/main.css), by size: `md` (16 px) for the
+// main text of a page, `sm` (14 px) for secondary text. MarkdownViewer uses them; they also
+// style HTML that does not go through it (HTML posts, static pages).
+export const markdownContentClasses = {
+  sm: 'markdown-content',
+  md: 'markdown-content markdown-content-md',
+} as const
+
+// Tailwind Typography classes of the former rendering. MarkdownViewer no longer uses them; they
+// are kept for code that still applies them itself (the Markdown editor, external projects).
 export const markdownClasses = [prose, proseTable, proseHeading, proseList, proseCode, proseOthers].join(' ')
 export const markdownSmClasses = [markdownClasses, proseSm].join(' ')
 export const markdownTableEditorClasses = 'prose-table:bg-neutral-200 prose-tr:data-[is-header=true]:border-b-2 prose-tr:data-[is-header=true]:border-black prose-tr:even:bg-neutral-200 prose-tr:odd:bg-neutral-300'
