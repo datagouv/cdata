@@ -240,12 +240,12 @@ function switchDataservicePrivate() {
 
 function restoreDataservice() {
   return run('restore', async () => {
-    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataset form')
+    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { deleted_at: null })),
     })
-    refresh()
+    await refresh()
     toast.success(t('API restaurée !'))
   })
 }
