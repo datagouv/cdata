@@ -1,5 +1,29 @@
 import type { Resource, WfsMetadata, OgcLayerInfo } from '../types/resources'
 import { isSafeHttpUrl } from './helpers'
+import { getResourceFilesize } from './resources'
+
+export function getOriginalDownloadSize(resource: Resource): number | null {
+  const { extras, filesize } = resource
+  const format = resource.format?.trim().toLowerCase() ?? ''
+  const checkedContentType = extras['check:headers:content-type']
+  const mime = typeof checkedContentType === 'string' ? checkedContentType.trim().toLowerCase() : ''
+  const checkedGzip = mime === 'application/gzip' || mime === 'application/x-gzip'
+
+  if (format !== 'gz' && format !== 'gzip' && !format.endsWith('.gz') && !checkedGzip) {
+    return getResourceFilesize(resource)
+  }
+  if (resource.filetype === 'file') {
+    return filesize !== null && Number.isSafeInteger(filesize) && filesize >= 0 ? filesize : null
+  }
+
+  // Analysis measures the unwrapped payload. Only a complete response for the
+  // gzip file gives Hydra a usable estimate of the original download size.
+  const checkedSize = extras['check:headers:content-length']
+  if (extras['check:status'] === 200 && checkedGzip && typeof checkedSize === 'number' && Number.isSafeInteger(checkedSize) && checkedSize > 0) {
+    return checkedSize
+  }
+  return null
+}
 
 const GENERATED_FORMATS = ['parquet', 'pmtiles', 'geojson']
 

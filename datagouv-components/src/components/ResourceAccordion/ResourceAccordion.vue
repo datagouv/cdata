@@ -355,7 +355,8 @@ import { trackEvent } from '../../functions/matomo'
 import CopyButton from '../CopyButton.vue'
 import { useComponentsConfig } from '../../config'
 import { getOwnerName } from '../../functions/owned'
-import { getResourceFormatIcon, getResourceTitleId, getResourceFilesize, isGeopfSynced, isImagePreviewFormat, resolveResourceExternalUrl } from '../../functions/resources'
+import { getResourceFormatIcon, getResourceTitleId, isGeopfSynced, isImagePreviewFormat, resolveResourceExternalUrl } from '../../functions/resources'
+import { getOriginalDownloadSize } from '../../functions/resourceCapabilities'
 import ClientOnly from '../ClientOnly.vue'
 import PreviewError from './PreviewError.vue'
 import PdfSkeleton from './PdfSkeleton.vue'
@@ -466,7 +467,7 @@ const owner = computed(() => communityResource.value ? getOwnerName(communityRes
 
 const lastUpdate = props.resource.last_modified
 const availabilityChecked = props.resource.extras && 'check:available' in props.resource.extras
-const resourceFilesize = computed(() => getResourceFilesize(props.resource))
+const resourceFilesize = computed(() => getOriginalDownloadSize(props.resource))
 
 const unavailable = availabilityChecked && props.resource.extras['check:available'] === false
 const downloadButtonTitle = unavailable ? t(`Le robot de {certifier} n'a pas pu accéder à ce fichier - Télécharger le fichier en {format}`, { certifier: config.name, format: format.value }) : t(`Télécharger le fichier en {format}`, { format: format.value })

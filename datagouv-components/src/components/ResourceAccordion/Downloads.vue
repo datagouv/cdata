@@ -141,7 +141,8 @@ import { RiInformationLine } from '@remixicon/vue'
 import CopyButton from '../CopyButton.vue'
 import Tooltip from '../Tooltip.vue'
 import { filesize } from '../../functions/helpers'
-import { getParsingFinishedAt, getResourceFilesize } from '../../functions/resources'
+import { getParsingFinishedAt } from '../../functions/resources'
+import { getOriginalDownloadSize } from '../../functions/resourceCapabilities'
 import { trackEvent } from '../../functions/matomo'
 import { useComponentsConfig } from '../../config'
 import FormattedDate from '../FormattedDate.vue'
@@ -164,7 +165,7 @@ const { generatedFormats, wfsFormats, defaultWfsProjection } = useResourceCapabi
   () => props.dataset,
 )
 
-const resourceFilesize = computed(() => getResourceFilesize(props.resource))
+const resourceFilesize = computed(() => getOriginalDownloadSize(props.resource))
 
 const conversionsFinishedAt = computed(() => getParsingFinishedAt(props.resource))
 </script>

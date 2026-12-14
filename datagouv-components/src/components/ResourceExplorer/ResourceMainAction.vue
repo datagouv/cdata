@@ -134,7 +134,7 @@ import BrandedButton from '../BrandedButton.vue'
 import CopyButton from '../CopyButton.vue'
 import ClientOnly from '../ClientOnly.vue'
 import { filesize } from '../../functions/helpers'
-import { getResourceFilesize } from '../../functions/resources'
+import { getOriginalDownloadSize } from '../../functions/resourceCapabilities'
 import { trackEvent } from '../../functions/matomo'
 import { useTranslation } from '../../composables/useTranslation'
 import { useResourceCapabilities } from '../../composables/useResourceCapabilities'
@@ -172,7 +172,7 @@ const groups = computed<DownloadGroup[]>(() => {
       items: [{
         url: props.resource.latest,
         format: props.resource.format,
-        size: getResourceFilesize(props.resource) ?? undefined,
+        size: getOriginalDownloadSize(props.resource) ?? undefined,
       }],
     })
   }
