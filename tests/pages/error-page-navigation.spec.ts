@@ -17,12 +17,12 @@ test.describe('Navigating away from the error page', () => {
   startUrls.forEach((startUrl) => {
     test(`from ${startUrl} reaches the target page`, async ({ page }) => {
       await page.goto(startUrl)
-      await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Page non trouvée' })).toBeVisible()
 
-      await page.getByRole('link', { name: 'Retour à l\'accueil' }).click()
+      await page.getByRole('link', { name: 'Page d’accueil' }).click()
 
       await expect(page).toHaveURL('/')
-      await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeHidden()
+      await expect(page.getByRole('heading', { level: 1, name: 'Page non trouvée' })).toBeHidden()
       // The home page actually rendered (not a blank page).
       await expect(page.locator('h1').first()).toBeVisible()
     })

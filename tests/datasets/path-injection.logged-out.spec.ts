@@ -65,7 +65,7 @@ test.describe('client-side navigation', () => {
     await page.getByLabel('Mot de passe').fill('@1337Password42')
     await page.getByRole('button', { name: 'Se connecter' }).first().click()
 
-    await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page non trouvée' })).toBeVisible()
     await expect(page.getByText(FAKE_DATASET_TITLE)).toHaveCount(0)
     expect(extrasRequests).toEqual([])
   })

@@ -11,7 +11,7 @@ const ORG = 'ademe'
 async function expectCleanNotFound(page: Page, url: string) {
   const response = await page.goto(url)
   expect(response?.status(), url).toBe(404)
-  await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Page non trouvée' })).toBeVisible()
 }
 
 test.describe('Organization listings pagination', () => {

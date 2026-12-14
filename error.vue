@@ -10,182 +10,46 @@
     <NuxtLayout>
       <div
         v-if="error"
-        class="min-h-screen bg-white flex items-center justify-center px-8 md:px-4"
+        class="container flex justify-center py-12 md:py-20"
       >
-        <div class="flex flex-col items-center text-center max-w-2xl w-full gap-6">
-          <div class="w-37 h-35 flex items-center justify-center md:w-25 md:h-24">
-            <img
-              v-if="statusCode === 404"
-              :src="error404Svg"
-              alt="Erreur 404"
-              class="w-full h-full object-contain"
-            >
-            <img
-              v-else-if="statusCode === 403"
-              :src="error403Svg"
-              alt="Erreur 403"
-              class="w-full h-full object-contain"
-            >
-            <img
-              v-else-if="statusCode === 410"
-              :src="error410Svg"
-              alt="Erreur 410"
-              class="w-full h-full object-contain"
-            >
-            <img
-              v-else-if="statusCode >= 500"
-              :src="error500Svg"
-              alt="Erreur serveur"
-              class="w-full h-full object-contain"
-            >
-            <img
-              v-else
-              :src="error500Svg"
-              alt="Erreur"
-              class="w-full h-full object-contain"
-            >
-          </div>
-
-          <h1 class="text-6xl font-extrabold leading-none text-gray-title m-0 md:text-5xl">
-            <template v-if="statusCode">
-              {{ statusCode }}
-            </template>
-            <template v-else>
-              {{ $t('Erreur') }}
-            </template>
-          </h1>
-
-          <h2 class="text-2xl font-extrabold leading-9 text-gray-title m-0 md:text-xl md:leading-8">
-            <template v-if="statusCode === 404">
-              {{ $t('Page non trouvée') }}
-            </template>
-            <template v-else-if="statusCode === 403">
-              {{ $t('Accès interdit') }}
-            </template>
-            <template v-else-if="statusCode === 410">
-              {{ $t('Contenu supprimé') }}
-            </template>
-            <template v-else-if="statusCode >= 500">
-              {{ $t('Erreur interne du serveur') }}
-            </template>
-            <template v-else>
-              {{ $t('Erreur inattendue') }}
-            </template>
-          </h2>
-
-          <p class="text-base font-normal leading-6 text-gray-title m-0 text-center md:text-sm md:leading-5">
-            <template v-if="statusCode === 404">
-              {{ $t("Désolé, nous n'avons pas trouvé la page que vous recherchez. Il se peut que le lien soit incorrect ou que la page ait été déplacée ou supprimée. Si cela vous semble une erreur n'hésitez pas à") }}
-              <NuxtLink
-                to="/support"
-                class="text-datagouv-dark"
-              >
-                {{ $t('nous écrire') }}
-              </NuxtLink>.
-            </template>
-            <template v-else-if="statusCode === 403">
-              {{ $t("Vous n'avez pas la permission d'accéder à cette page. Cela peut être dû à des restrictions de droits ou à une authentification manquante. Si cela vous semble une erreur n'hésitez pas à") }}
-              <NuxtLink
-                to="/support"
-                class="text-datagouv-dark"
-              >
-                {{ $t('nous écrire') }}
-              </NuxtLink>.
-            </template>
-            <template v-else-if="statusCode === 410">
-              {{ $t("Ce contenu a été volontairement retiré. Il n'est plus accessible, car il a été supprimé définitivement par son producteur. Si cela vous semble une erreur n'hésitez pas à") }}
-              <NuxtLink
-                to="/support"
-                class="text-datagouv-dark"
-              >
-                {{ $t('nous écrire') }}
-              </NuxtLink>.
-            </template>
-            <template v-else-if="statusCode >= 500">
-              {{ $t("Une erreur interne est survenue. Veuillez nous excuser pour la gêne occasionnée. Si le problème persiste, merci de nous écrire avec les détails de l'erreur pour que nous puissions y remédier rapidement.") }}
-            </template>
-            <template v-else>
-              {{ $t("Une erreur inattendue s'est produite. Veuillez nous excuser pour la gêne occasionnée. Si le problème persiste, merci de") }}
-              <NuxtLink
-                to="/support"
-                class="text-datagouv-dark"
-              >
-                {{ $t('nous écrire') }}
-              </NuxtLink>
-              {{ $t("avec les détails de l'erreur pour que nous puissions y remédier rapidement.") }}
-              <span
-                v-if="errorMessage"
-                class="fr-mt-2w fr-text--sm fr-text--bold"
-              >{{ errorMessage }}</span>
-            </template>
-          </p>
-
-          <div
-            v-if="statusCode >= 500 && errorMessage"
-            class="fr-mt-4w fr-p-2w"
-          >
-            <p class="fr-text--sm">
-              <span class="fr-text--bold">{{ $t('Code erreur') }} :&nbsp;</span>
-              <span class="font-mono">{{ errorMessage }}</span>
-              <CopyButton
-                :label="$t('Copier le code erreur')"
-                :copied-label="$t('Code erreur copié !')"
-                :text="errorMessage || ''"
-                class="ml-2"
-              />
-              <pre
-                v-if="error.stack"
-                class="text-left"
-              >
-              {{ error.stack }}
-            </pre>
-            </p>
-          </div>
-
-          <div class="mt-0">
-            <BrandedButton
-              v-if="statusCode >= 500"
-              href="/support"
-              color="primary"
-              size="lg"
-            >
-              {{ $t("Nous écrire") }}
-            </BrandedButton>
-            <BrandedButton
-              v-else
-              href="/"
-              color="primary"
-              size="lg"
-            >
-              {{ $t("Retour à l'accueil") }}
-            </BrandedButton>
-          </div>
-        </div>
+        <ErrorPageContent
+          :status-code="statusCode"
+          :event-id="eventId"
+          :message="errorMessage"
+          :stack="error.stack"
+        />
       </div>
     </NuxtLayout>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, CopyButton } from '@datagouv/components-next'
-import error404Svg from '~/public/nuxt_images/errors/404.svg'
-import error403Svg from '~/public/nuxt_images/errors/403.svg'
-import error410Svg from '~/public/nuxt_images/errors/410.svg'
-import error500Svg from '~/public/nuxt_images/errors/500.svg'
+import { lastEventId } from '@sentry/nuxt'
+import ErrorPageContent from '~/components/Errors/ErrorPageContent.vue'
+import { useErrorContent } from '~/components/Errors/useErrorContent'
 
 const error = useError()
 
 const { locale } = useTranslation()
+const me = useMaybeMe()
 
-// Computed properties to avoid repeating error checks
-const statusCode = computed(() => error.value?.statusCode as number)
+const statusCode = computed(() => error.value?.statusCode)
 const errorMessage = computed(() => error.value?.message)
+
+// Only known in the browser, for an error Sentry captured there. Read after mounting so the
+// server render and the hydration agree; a server-side error keeps its message as the code.
+const eventId = ref<string>()
+onMounted(() => {
+  eventId.value = lastEventId()
+})
+
+const content = useErrorContent(statusCode, () => !!me.value)
 
 useHeadSafe({
   htmlAttrs: {
     lang: locale,
   },
 })
-// app.vue is not mounted on error pages, so set the default title here too.
-useSeoMeta({ title: useRuntimeConfig().public.title, robots: 'noindex' })
+// app.vue is not mounted on error pages: the title says what happened, like other pages.
+useSeoMeta({ title: () => content.value.title, robots: 'noindex' })
 </script>

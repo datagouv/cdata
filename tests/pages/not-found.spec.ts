@@ -14,7 +14,7 @@ test.describe('Pages not found', () => {
     test(`${url} returns a clean 404`, async ({ page }) => {
       const response = await page.goto(url)
       expect(response?.status()).toBe(404)
-      await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible()
+      await expect(page.getByText('Erreur 404')).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Page non trouvée' })).toBeVisible()
     })
   })
