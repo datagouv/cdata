@@ -172,8 +172,7 @@
         >
           <EditButton
             :dataset-id="dataset.id"
-            :resource-id="resource.id"
-            :is-community-resource="isCommunityResource"
+            :resource
             :disabled-reason="editDisabledReason"
             size="xs"
           />
