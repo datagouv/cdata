@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildColumnsFromProfile, chartDraftToForm, defaultXColumn, formatYAxisValue, hasMixedSeries, toChartApi, toChartForm } from '~/datagouv-components/src/functions/charts'
+import { buildColumnsFromProfile, chartDraftToForm, defaultXColumn, formatYAxisValue, hasMixedSeries, toChartApi } from '~/datagouv-components/src/functions/charts'
 import type { ChartDraft } from '~/datagouv-components/src/functions/charts'
-import type { Chart, GenericFilter } from '~/datagouv-components/src/types/visualizations'
+import type { Chart, ChartForm, GenericFilter } from '~/datagouv-components/src/types/visualizations'
 import type { TabularProfile } from '~/datagouv-components/src/components/TabularExplorer/types'
 
 const baseChart = {
@@ -24,33 +24,32 @@ function withContent(content: Record<string, unknown>): Chart {
   return { ...baseChart, content: { ...baseChart.content, ...content } } as unknown as Chart
 }
 
-describe('toChartForm / toChartApi', () => {
+/** The form of `chart`, with the producer of `baseChart`. */
+function toForm(chart: Chart): ChartForm {
+  return { ...chartDraftToForm(chart), private: false, owned: { organization: 'org-1', owner: null }, extras: {} }
+}
+
+describe('chartDraftToForm / toChartApi', () => {
   it('gives a chart stored without a Y axis the default Y axis of the form', () => {
     const defaults = { label: '', min: null, max: null, unit: '', unit_position: 'suffix' }
-    expect(toChartForm(withContent({ y_axis: undefined })).y_axis).toEqual(defaults)
-    expect(toChartForm(withContent({ y_axis: null })).y_axis).toEqual(defaults)
+    expect(chartDraftToForm(withContent({ y_axis: undefined })).y_axis).toEqual(defaults)
+    expect(chartDraftToForm(withContent({ y_axis: null })).y_axis).toEqual(defaults)
   })
 
   it('reads a series stored without type or Y column as an untyped series with an empty column', () => {
-    const form = toChartForm(withContent({ series: [{ aggregate_y: null, resource_id: 'r', column_x_name_override: null, filters: null }] }))
+    const form = chartDraftToForm(withContent({ series: [{ aggregate_y: null, resource_id: 'r', column_x_name_override: null, filters: null }] }))
     expect(form.series[0]).toMatchObject({ type: null, column_y: '' })
     expect(form.chart_type).toBeNull()
   })
 
   it('sends the Chart class in the content', () => {
-    const api = toChartApi(toChartForm(baseChart))
+    const api = toChartApi(toForm(baseChart))
     expect(api.content.class).toBe('Chart')
     expect(api).not.toHaveProperty('class')
   })
 
-  it('keeps the class and the content out of the form', () => {
-    const form = toChartForm(baseChart)
-    expect(form).not.toHaveProperty('class')
-    expect(form).not.toHaveProperty('content')
-  })
-
   it('encodes the sort as a combined string and decodes it back', () => {
-    const form = toChartForm(baseChart)
+    const form = toForm(baseChart)
     expect(form.x_axis.sort_combined).toEqual('axis_x-asc')
 
     const api = toChartApi(form)
@@ -60,7 +59,7 @@ describe('toChartForm / toChartApi', () => {
 
   it('round-trips the absence of sort as null', () => {
     const chart = withContent({ x_axis: { ...baseChart.content.x_axis, sort_x_by: null, sort_x_direction: null } })
-    const form = toChartForm(chart)
+    const form = toForm(chart)
     expect(form.x_axis.sort_combined).toEqual('')
 
     const api = toChartApi(form)
@@ -69,18 +68,15 @@ describe('toChartForm / toChartApi', () => {
   })
 
   it('sends an empty or blank unit as null, a unit trimmed', () => {
-    const form = toChartForm(baseChart)
+    const form = toForm(baseChart)
     expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: '' } }).content.y_axis!.unit).toBeNull()
     expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: '  ' } }).content.y_axis!.unit).toBeNull()
     expect(toChartApi({ ...form, y_axis: { ...form.y_axis, unit: ' € ' } }).content.y_axis!.unit).toBe('€')
   })
 
-  it('maps ownership both ways', () => {
-    expect(toChartForm(baseChart).owned).toEqual({ organization: 'org-1', owner: null })
-    expect(toChartApi(toChartForm(baseChart))).toMatchObject({ organization: 'org-1', owner: null })
-
-    const ownedChart = { ...baseChart, organization: null, owner: { id: 'user-1' } } as unknown as Chart
-    expect(toChartForm(ownedChart).owned).toEqual({ owner: 'user-1', organization: null })
+  it('sends the producer of the form', () => {
+    expect(toChartApi(toForm(baseChart))).toMatchObject({ organization: 'org-1', owner: null })
+    expect(toChartApi({ ...toForm(baseChart), owned: { organization: null, owner: 'user-1' } })).toMatchObject({ organization: null, owner: 'user-1' })
   })
 
   it('round-trips grouped filters through the form', () => {
@@ -98,7 +94,7 @@ describe('toChartForm / toChartApi', () => {
       series: [{ type: 'bar', column_y: 'montant', aggregate_y: 'sum', filters }],
     })
 
-    const form = toChartForm(chart)
+    const form = toForm(chart)
     expect(form.filter).toEqual(filters)
 
     const api = toChartApi(form)
@@ -111,7 +107,7 @@ describe('toChartForm / toChartApi', () => {
       series: [{ type: 'bar', column_y: 'region', aggregate_y: 'count', filters: null }],
     })
 
-    const form = toChartForm(chart)
+    const form = toForm(chart)
     expect(form.series[0].aggregate_y).toEqual('count')
     expect(form.series[0].column_y).toEqual('region')
 
@@ -125,7 +121,7 @@ describe('toChartForm / toChartApi', () => {
       series: [{ type: 'bar', column_y: 'montant', aggregate_y: null, filters: null }],
     })
 
-    const form = toChartForm(chart)
+    const form = toForm(chart)
     expect(form.series[0].aggregate_y).toEqual('')
 
     const api = toChartApi(form)
@@ -134,14 +130,14 @@ describe('toChartForm / toChartApi', () => {
 
   it('keeps x_axis.limit through the form round trip', () => {
     const chart = withContent({ x_axis: { ...baseChart.content.x_axis, limit: 12 } })
-    const form = toChartForm(chart)
+    const form = toForm(chart)
     expect(form.x_axis.limit).toEqual(12)
     expect(toChartApi(form).content.x_axis.limit).toEqual(12)
   })
 
   it('sends a null limit when the chart has none', () => {
     const chart = withContent({ x_axis: { column_x: 'annee', type: 'discrete', sort_x_by: null, sort_x_direction: null } })
-    const form = toChartForm(chart)
+    const form = toForm(chart)
     expect(form.x_axis.limit).toBeNull()
     expect(toChartApi(form).content.x_axis.limit).toBeNull()
   })
@@ -151,7 +147,7 @@ describe('toChartForm / toChartApi', () => {
     const chart = withContent({
       series: [{ type: 'bar', column_y: 'montant', aggregate_y: 'sum', filters: filter }],
     })
-    const form = toChartForm(chart)
+    const form = toForm(chart)
     form.filter = null
     expect(toChartApi(form).content.series[0].filters).toBeNull()
   })
@@ -166,7 +162,7 @@ describe('toChartForm / toChartApi', () => {
         { type: 'bar', column_y: 'o', aggregate_y: 'sum', filters: own },
       ],
     })
-    const form = toChartForm(chart)
+    const form = toForm(chart)
     form.chart_type = 'line'
     const api = toChartApi(form)
     expect(api.content.series.map(s => s.type)).toEqual(['line', 'line', 'line'])
@@ -254,25 +250,7 @@ describe('hasMixedSeries', () => {
 
   it('reads the series of a loaded form, which keep their own', () => {
     const chart = withContent({ series: [{ ...serie, column_y: 'm' }, { ...serie, column_y: 'n', type: 'histogram' }] })
-    expect(hasMixedSeries(toChartForm(chart))).toBe(true)
-  })
-})
-
-describe('toChartForm', () => {
-  it('points a loaded count series at the X column', () => {
-    const chart = withContent({
-      x_axis: { ...baseChart.content.x_axis, column_x: 'region' },
-      series: [{ type: 'bar', column_y: 'departement', aggregate_y: 'count', filters: null }],
-    })
-
-    const form = toChartForm(chart)
-    expect(form.series[0]!.column_y).toBe('region')
-    expect(form.series[0]!.aggregate_y).toBe('count')
-  })
-
-  it('adds the privacy, the owner and the extras to the draft', () => {
-    const chart = { ...baseChart, private: true, extras: { keep: 'me' } } as unknown as Chart
-    expect(toChartForm(chart)).toMatchObject({ private: true, owned: { organization: 'org-1', owner: null }, extras: { keep: 'me' } })
+    expect(hasMixedSeries(chartDraftToForm(chart))).toBe(true)
   })
 })
 
