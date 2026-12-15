@@ -40,7 +40,7 @@
     <DocSection
       id="code"
       title="Blocs de code"
-      description="Le bloc de CodeBlock : en-tête avec le langage (« Code » s’il n’est pas précisé) et Copier, en 12 / 20. Avec un langage, le code est coloré avec la palette de data.gouv.fr, peu de couleurs comme dans Geist : texte noir, mots-clés en bleu France, chaînes et types en vert, fonctions en bordeaux, valeurs en bleu info. Sans langage, il reste gris. Au-delà de 20 lignes, le bloc est replié sur ses 15 premières, avec un bouton pour tout afficher. Sans hauteur maximale, pour ne rien cacher dans une description. Un bloc sans langage passe à la ligne : c’est souvent du texte balisé par erreur. Un bloc qui défile prend le focus clavier."
+      description="Le bloc de CodeBlock : en-tête avec le langage (« Code » s’il n’est pas précisé) et Copier, en 12 / 20. Avec un langage, le code est coloré avec la palette de data.gouv.fr, peu de couleurs comme dans Geist : texte noir, mots-clés en bleu France, chaînes et types en vert, fonctions en bordeaux, valeurs en bleu info. Sans langage, il reste gris. Au-delà de 20 lignes, le bloc est replié sur ses 15 premières, avec un bouton pour tout afficher. Un bloc sans langage passe à la ligne : c’est souvent du texte balisé par erreur. Un bloc qui défile prend le focus clavier."
       :code="codes.code"
     >
       <div class="max-w-3xl space-y-10">
@@ -83,6 +83,21 @@
       <div class="max-w-3xl">
         <MarkdownViewer
           :content="imageSample"
+          size="md"
+        />
+      </div>
+    </DocSection>
+
+    <DocSection
+      id="fond-colore"
+      title="Sur fond coloré"
+      description="Sur un fond foncé (sections colorées des articles en blocs), le conteneur redéfinit les trois couleurs du texte : texte, texte secondaire (citations, notes) et survol des liens. Les blocs de code et les tableaux gardent leur cadre blanc et leur texte foncé."
+      :code="codes.dark"
+    >
+      <div class="max-w-3xl bg-new-primary p-8">
+        <MarkdownViewer
+          class="[--markdown-color:var(--color-white)] [--markdown-muted-color:rgb(255_255_255/0.8)] [--markdown-accent-color:var(--color-white)]"
+          :content="textSample + '\n\n' + tableSample"
           size="md"
         />
       </div>
@@ -260,12 +275,10 @@ Le prix médian est calculé sur les ventes de l’année[^1].
 const codes = {
   sizes: `<!-- Texte principal d’une page -->
 <MarkdownViewer :content="dataset.description" size="md" />
-<!-- Texte secondaire (par défaut) -->
-<MarkdownViewer :content="resource.description" />`,
+<!-- Texte secondaire (par défaut), à côté d’un autre texte qui peut avoir les mêmes titres -->
+<MarkdownViewer :content="resource.description" :id-prefix="resource.id" />`,
   text: `<MarkdownViewer :content size="md" />`,
-  code: `<MarkdownViewer :content size="md" />
-<!-- Sans l’en-tête des blocs de code -->
-<MarkdownViewer :content :rich-blocks="false" />`,
+  code: `<MarkdownViewer :content size="md" />`,
   tables: `| Commune | Ventes |
 | --- | ---: |
 | Bordeaux | 6 204 |`,
@@ -275,6 +288,11 @@ Texte avec une note[^1].
 
 [^1]: Contenu de la note.`,
   generated: `<MarkdownViewer :content="message.text" generated />`,
+  dark: `<MarkdownViewer
+  class="[--markdown-color:var(--color-white)] [--markdown-muted-color:rgb(255_255_255/0.8)] [--markdown-accent-color:var(--color-white)]"
+  :content
+  size="md"
+/>`,
 }
 
 const current = ref('complete')

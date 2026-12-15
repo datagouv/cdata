@@ -121,6 +121,7 @@
             :content="text"
             generated
             class="not-last:mb-2"
+            data-testid="assistant-text"
           />
         </template>
       </article>

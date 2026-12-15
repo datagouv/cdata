@@ -79,7 +79,6 @@
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
-    "@tailwindcss/typography": "^0.5.20",
     "@tsconfig/node22": "^22.0.7",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^22.20.7",

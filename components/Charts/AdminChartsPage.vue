@@ -25,7 +25,7 @@
       :data="pageData"
     >
       <div v-if="chartsPage && chartsPage.total > 0">
-        <div class="not-prose grid gap-4">
+        <div class="grid gap-4">
           <ChartCard
             v-for="chart in chartsPage.data"
             :key="chart.id"
