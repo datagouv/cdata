@@ -303,7 +303,7 @@ const remote = ref<Record<string, string>>({})
 watchEffect(async () => {
   const key = current.value
   const sample = samples[key]
-  if (!sample || sample.content || remote.value[key]) return
+  if (!sample || sample.content || Object.hasOwn(remote.value, key)) return
   const url = sample.resourceId
     ? `${config.public.apiBase}/api/1/datasets/${sample.datasetId}/resources/${sample.resourceId}/`
     : sample.datasetId
