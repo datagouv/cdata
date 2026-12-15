@@ -23,6 +23,7 @@ type TransportInit = {
 }
 
 type ChatInit = {
+  onError: (error: Error) => void
   onFinish: (event: { message: { metadata?: unknown }, isAbort?: boolean, isError?: boolean }) => void
 }
 
@@ -263,6 +264,55 @@ describe('useAssistantChat wire contract', () => {
       chat.newConversation()
 
       expect(chat.usage.value).toBe('hidden')
+    })
+  })
+
+  describe('daily limit', () => {
+    const refused = (statusCode: number, body: Record<string, unknown>) => Object.assign(new Error('refused'), { name: 'AI_APICallError', statusCode, responseBody: JSON.stringify(body) })
+    const dailyLimit = (retryAfter: unknown) => refused(429, { message: 'Vous avez atteint la limite… Réessayez dans 21 heures.', retry_after: retryAfter })
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('holds the turns for the retry_after of a 429, then lets them go and drops its message', () => {
+      const chat = useAssistantChat(ref(null), () => null, () => null)
+      expect(chat.dailyLimitReached.value).toBe(false)
+
+      capturedInit().onError(dailyLimit(60))
+      expect(chat.dailyLimitReached.value).toBe(true)
+
+      vi.advanceTimersByTime(59_999)
+      expect(chat.dailyLimitReached.value).toBe(true)
+      expect(chat.clearError).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(chat.dailyLimitReached.value).toBe(false)
+      expect(chat.clearError).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      ['a 429 without retry_after', refused(429, { message: 'Trop de demandes.' })],
+      ['another status with a retry_after', refused(503, { message: 'Indisponible.', retry_after: 60 })],
+    ])('leaves the turns allowed after %s', (_name, error) => {
+      const chat = useAssistantChat(ref(null), () => null, () => null)
+
+      capturedInit().onError(error)
+
+      expect(chat.dailyLimitReached.value).toBe(false)
+    })
+
+    it('keeps the limit and its message through a new conversation', () => {
+      const chat = useAssistantChat(ref(null), () => null, () => null)
+      capturedInit().onError(dailyLimit(60))
+
+      chat.newConversation()
+
+      expect(chat.dailyLimitReached.value).toBe(true)
+      expect(chat.clearError).not.toHaveBeenCalled()
     })
   })
 })

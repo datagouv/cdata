@@ -304,19 +304,36 @@ test.describe('when udata closes the conversation', () => {
 test.describe('when udata refuses a turn over the daily limit', () => {
   test.use({ allowedConsoleMessages: ['the server responded with a status of 429'] })
 
-  test('its message shows, the turn is not kept and the question is back in the focused composer', async ({ page }) => {
-    const message = 'Vous avez atteint la limite d\'utilisation de l\'assistant pour aujourd\'hui. Réessayez dans 5 heures.'
-    await routeAssistantRefusal(page, 429, message)
+  test('its message shows, the turn is not kept, and Envoyer waits for the limit to reset', async ({ page }) => {
+    const message = 'Vous avez atteint la limite d\'utilisation de l\'assistant pour aujourd\'hui. Réessayez dans 21 heures.'
+    await page.clock.install()
+    await routeAssistantRefusal(page, 429, message, { retry_after: 75600 })
+    const chatRequests: Array<string> = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === ASSISTANT_CHAT_PATH) chatRequests.push(request.url())
+    })
     await setupChart(page)
     await page.getByRole('tab', { name: 'Assistant' }).click()
     await page.getByLabel('Votre demande').fill('Logements par région, top 5')
     await page.getByRole('button', { name: 'Envoyer' }).click()
 
     const panel = page.getByTestId('assistant-panel')
+    const send = page.getByRole('button', { name: 'Envoyer' })
     await expect(panel.getByRole('alert')).toContainText(message)
     await expect(page.getByLabel('Votre demande')).toHaveValue('Logements par région, top 5')
     await expect(page.getByLabel('Votre demande')).toBeFocused()
     await expect(panel.locator('article[data-message-role="user"]')).toHaveCount(0)
     await expect(panel.getByRole('button', { name: 'Commencer une nouvelle conversation' })).toHaveCount(0)
+    await expect(send).toBeDisabled()
+    await expect(send).toHaveAccessibleDescription(message)
+    await page.getByLabel('Votre demande').press('Enter')
+    await page.clock.fastForward('20:00:00')
+    await expect(send).toBeDisabled()
+
+    await page.clock.fastForward('01:00:00')
+    await expect(send).toBeEnabled()
+    await expect(panel.getByRole('alert')).toHaveCount(0)
+    // Enter, pressed while the limit held, sent nothing.
+    expect(chatRequests).toHaveLength(1)
   })
 })

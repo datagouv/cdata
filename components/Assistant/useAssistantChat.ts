@@ -1,11 +1,13 @@
 import type { Ref } from 'vue'
 import { computed, ref, watch } from 'vue'
+import { useTimeoutFn } from '@vueuse/core'
 import './zodJitless'
 import { useChat } from '@ai-sdk/vue'
 import { DefaultChatTransport, generateId } from 'ai'
 import { messageUsage } from '~/utils/assistant'
 import type { AssistantTokenUsage, AssistantUsageState, AssistantVisualization } from '~/utils/assistant'
 import { apiAuthOptions } from '~/utils/auth'
+import { errorStatusCode, retryAfterSeconds } from './useAssistantErrorMessage'
 
 export function useAssistantChat(resourceId: Ref<string | null>, visualization: () => AssistantVisualization | null, model: () => string | null) {
   const runtimeConfig = useRuntimeConfig()
@@ -18,6 +20,10 @@ export function useAssistantChat(resourceId: Ref<string | null>, visualization: 
   // null until a first turn has finished.
   const conversationUsage = ref<AssistantTokenUsage | 'unavailable' | null>(null)
   let requestConversationId: string | null = null
+
+  const limitDelay = ref(0)
+  // At the reset its message would lie; sending was blocked meanwhile, so the error is still that 429.
+  const { isPending: dailyLimitReached, start: holdUntilLimitResets } = useTimeoutFn(() => chat.clearError(), limitDelay, { immediate: false })
 
   const chat = useChat({
     // The transport does its own fetch, outside $api: mirror its authentication
@@ -41,6 +47,12 @@ export function useAssistantChat(resourceId: Ref<string | null>, visualization: 
         }
       },
     }),
+    onError(error) {
+      const seconds = errorStatusCode(error) === 429 ? retryAfterSeconds(error) : undefined
+      if (seconds === undefined) return
+      limitDelay.value = seconds * 1000
+      holdUntilLimitResets()
+    },
     onFinish({ message, isAbort, isError }) {
       // stop() in newConversation() settles its request after the reset: that turn is not the new conversation's.
       if (requestConversationId !== conversationId) return
@@ -61,7 +73,8 @@ export function useAssistantChat(resourceId: Ref<string | null>, visualization: 
   function newConversation() {
     chat.stop()
     chat.messages.value = []
-    chat.clearError()
+    // The daily limit is per user, not per conversation: its message stays while it holds.
+    if (!dailyLimitReached.value) chat.clearError()
     conversationId = generateId()
     conversationUsage.value = null
   }
@@ -70,5 +83,5 @@ export function useAssistantChat(resourceId: Ref<string | null>, visualization: 
   // resources would continue the previous conversation with the new resource_id.
   watch(resourceId, newConversation)
 
-  return { ...chat, newConversation, usage }
+  return { ...chat, dailyLimitReached, newConversation, usage }
 }

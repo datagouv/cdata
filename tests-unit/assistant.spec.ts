@@ -14,7 +14,7 @@ import AssistantTimeline from '~/components/Assistant/AssistantTimeline.vue'
 import ReasoningBlock from '~/components/Assistant/ReasoningBlock.vue'
 import ToolsBlock from '~/components/Assistant/ToolsBlock.vue'
 import { isNearChatBottom, messageUsage, toAssistantVisualization, visualizationToolResults } from '~/utils/assistant'
-import { useAssistantErrorMessage } from '~/components/Assistant/useAssistantErrorMessage'
+import { retryAfterSeconds, useAssistantErrorMessage } from '~/components/Assistant/useAssistantErrorMessage'
 import { useMessageDisplay, type ToolTrace as ToolTraceModel } from '~/components/Assistant/useMessageDisplay'
 import { useStarterQuestions } from '~/components/Assistant/useStarterQuestions'
 import type { AssistantVisualization } from '~/utils/assistant'
@@ -49,6 +49,7 @@ const chatState = vi.hoisted(() => ({} as {
   status: import('vue').Ref<string>
   error: import('vue').Ref<unknown>
   usage: import('vue').Ref<'hidden' | 'pending' | 'unavailable' | { inputTokens: number, outputTokens: number }>
+  dailyLimitReached: import('vue').Ref<boolean>
 }))
 // The model getter the panel hands to useAssistantChat: what the next request sends.
 const sentModel = vi.hoisted(() => ({ get: () => null as string | null }))
@@ -63,6 +64,7 @@ vi.mock('~/components/Assistant/useAssistantChat', async () => {
   chatState.status = ref('ready')
   chatState.error = ref(null)
   chatState.usage = ref('hidden')
+  chatState.dailyLimitReached = ref(false)
   return {
     useAssistantChat: (_resourceId: unknown, _visualization: unknown, model: () => string | null) => {
       sentModel.get = model
@@ -627,6 +629,15 @@ describe('useAssistantErrorMessage', () => {
     expect(errorMessage(refused(400, body))).toContain('Une erreur est survenue')
   })
 
+  it('reads udata\'s retry_after when it is a number', () => {
+    expect(retryAfterSeconds(refused(429, '{"message": "…", "retry_after": 75600}'))).toBe(75600)
+    expect(retryAfterSeconds(refused(429, '{"message": "…", "retry_after": "75600"}'))).toBeUndefined()
+    expect(retryAfterSeconds(refused(429, '{"message": "…"}'))).toBeUndefined()
+    expect(retryAfterSeconds(refused(429, 'null'))).toBeUndefined()
+    expect(retryAfterSeconds(refused(429, '<html></html>'))).toBeUndefined()
+    expect(retryAfterSeconds(new Error('Le service d’IA reçoit trop de demandes.'))).toBeUndefined()
+  })
+
   // useChat turns an error event into `new Error(errorText)`.
   it('shows the localized text of an error event of the stream', () => {
     const text = 'Le service d’IA reçoit trop de demandes. Réessayez dans quelques instants.'
@@ -857,6 +868,7 @@ describe('ChatPanel', () => {
     chatState.status.value = 'ready'
     chatState.error.value = null
     chatState.usage.value = 'hidden'
+    chatState.dailyLimitReached.value = false
     modelsState.value.value = []
   })
 
@@ -1019,6 +1031,28 @@ describe('ChatPanel', () => {
     await wrapper.setProps({ locked: false })
     expect(wrapper.find('textarea#assistant-input').attributes('disabled')).toBeUndefined()
     await wrapper.find('form').trigger('submit')
+    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
+  })
+
+  it('cannot send while the daily limit holds, described by its message, and sends again once it resets', async () => {
+    chatState.error.value = Object.assign(new Error('refused'), { statusCode: 429, responseBody: '{"message": "Vous avez atteint la limite. Réessayez dans 21 heures.", "retry_after": 75600}' })
+    chatState.dailyLimitReached.value = true
+    const wrapper = mountPanel('resource-1')
+    await wrapper.find('textarea#assistant-input').setValue('Passe en courbe')
+
+    const send = () => wrapper.find('button[aria-label="Envoyer"]')
+    expect(send().attributes('disabled')).toBeDefined()
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.text()).toBe('Vous avez atteint la limite. Réessayez dans 21 heures.')
+    expect(send().attributes('aria-describedby')).toBe(alert.attributes('id'))
+    await wrapper.find('textarea#assistant-input').trigger('keydown.enter')
+    expect(sendMessageMock).not.toHaveBeenCalled()
+
+    chatState.dailyLimitReached.value = false
+    await nextTick()
+    expect(send().attributes('disabled')).toBeUndefined()
+    expect(send().attributes('aria-describedby')).toBeUndefined()
+    await wrapper.find('textarea#assistant-input').trigger('keydown.enter')
     expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
   })
 

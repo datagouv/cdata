@@ -135,6 +135,7 @@
 
     <p
       v-if="errorMessage"
+      :id="errorId"
       role="alert"
       class="text-sm text-new-error m-0"
     >
@@ -252,8 +253,9 @@
               v-else
               type="submit"
               :aria-label="$t('Envoyer')"
+              :aria-describedby="dailyLimitReached ? errorId : undefined"
               class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-new-primary text-white hover:bg-new-primary-hover disabled:cursor-not-allowed disabled:bg-new-gray-medium-clic"
-              :disabled="composerDisabled || !input.trim()"
+              :disabled="composerDisabled || dailyLimitReached || !input.trim()"
             >
               <RiArrowUpLine
                 class="size-4"
@@ -338,7 +340,7 @@ const { models, reload: reloadModels } = useAssistantModels()
 const chosenModel = ref<string | null>(null)
 // null once udata no longer lists the chosen model: the server then answers with its default one.
 const offeredChoice = computed(() => models.value.some(model => model.id === chosenModel.value) ? chosenModel.value : null)
-const { error, messages, newConversation, sendMessage, status, stop, usage } = useAssistantChat(toRef(props, 'resourceId'), () => props.visualization, () => offeredChoice.value)
+const { dailyLimitReached, error, messages, newConversation, sendMessage, status, stop, usage } = useAssistantChat(toRef(props, 'resourceId'), () => props.visualization, () => offeredChoice.value)
 
 // Bound, not literal: the asset stays a plain public URL instead of being inlined by the build.
 const ASSISTANT_LOGO = '/nuxt_images/assistant/assistant-logo.svg'
@@ -349,6 +351,7 @@ const COUNTER_THRESHOLD = 3600
 
 const input = ref('')
 const counterId = useId()
+const errorId = useId()
 // 0 below the counter threshold, 1 past it, 2 at the limit.
 const lengthLevel = computed(() => input.value.length >= MAX_INPUT_LENGTH ? 2 : input.value.length >= COUNTER_THRESHOLD ? 1 : 0)
 // Changed only when a higher level is reached: editing at the limit would otherwise
@@ -502,7 +505,7 @@ function applySuggestion(suggestion: string) {
 // A double click or a repeated Enter finds the composer already emptied.
 function submit() {
   const text = input.value.trim()
-  if (!text || composerDisabled.value) return
+  if (!text || composerDisabled.value || dailyLimitReached.value) return
   lastSentText = text
   sendMessage({ text })
   input.value = ''
