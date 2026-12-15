@@ -67,17 +67,7 @@
           {{ $t("Licence") }}
         </DescriptionListTerm>
         <DescriptionListDetails>
-          <!-- A license is read, not reused elsewhere: a link to its text, no copy. -->
-          <CdataLink
-            v-if="dataset.license.url"
-            :href="dataset.license.url"
-            class="metadata-link"
-          >
-            {{ dataset.license.title }}
-          </CdataLink>
-          <template v-else>
-            {{ dataset.license.title }}
-          </template>
+          <LicenseValue :license="dataset.license" />
         </DescriptionListDetails>
       </div>
 
@@ -239,10 +229,9 @@
 </template>
 
 <script setup lang="ts">
-import { DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, isDeletedUser, LabelTag, MetadataSidebar, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { ContactPoint, DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, isDeletedUser, LabelTag, LicenseValue, MetadataSidebar, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
-import ContactPoint from '~/components/ContactPoint.vue'
 import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
 import UserIdentity from '~/components/User/UserIdentity.vue'
 

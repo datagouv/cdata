@@ -10,7 +10,7 @@ export const CHART_PAGE_SIZE = 50
  * applied by the viewer on the fetched groups, so it does not change it.
  */
 export function chartRequestSortDirection(chart: Chart | ChartForApi): SortDirection {
-  return chart.x_axis.sort_x_by === 'axis_x' && chart.x_axis.sort_x_direction === 'desc' ? 'desc' : 'asc'
+  return chart.content.x_axis.sort_x_by === 'axis_x' && chart.content.x_axis.sort_x_direction === 'desc' ? 'desc' : 'asc'
 }
 
 /**
@@ -21,9 +21,9 @@ export function chartRequestSortDirection(chart: Chart | ChartForApi): SortDirec
  */
 export function chartDataKey(chart: Chart | ChartForApi): string {
   return JSON.stringify({
-    column_x: chart.x_axis.column_x,
+    column_x: chart.content.x_axis.column_x,
     sort: chartRequestSortDirection(chart),
-    series: chart.series.map(serie => ({
+    series: chart.content.series.map(serie => ({
       resource_id: serie.resource_id,
       column_y: serie.column_y,
       aggregate_y: serie.aggregate_y,

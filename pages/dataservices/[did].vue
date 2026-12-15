@@ -142,9 +142,10 @@
         <FullPageTabs
           class="mt-12"
           :links="[
-            { label: $t('Informations'), href: `/dataservices/${route.params.did}` },
+            { label: $t('Jeux de données'), href: `/dataservices/${route.params.did}`, count: dataservice.datasets.total },
             { label: $t('Réutilisations'), href: `/dataservices/${route.params.did}/reuses`, count: dataservice.metrics.reuses ?? 0 },
             { label: $t('Discussions'), href: `/dataservices/${route.params.did}/discussions`, count: dataservice.metrics.discussions ?? 0 },
+            { label: $t('Informations'), href: `/dataservices/${route.params.did}/informations` },
           ]"
         />
         <div class="bg-white pt-5 pb-8 lg:pb-24">

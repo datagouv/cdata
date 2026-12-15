@@ -252,7 +252,7 @@
         id="api"
         class="[&>div]:bg-white"
         title="Onglet Informations d'une API"
-        description="Informations techniques dans un accordéon fermé par défaut, comme pour une organisation : identifiant en premier, puis dates."
+        description="Informations techniques dans un onglet dédié, comme pour un jeu de données : identifiant en premier, puis dates."
       >
         <DataserviceTechnicalSection
           v-if="dataservice"
@@ -457,9 +457,8 @@
 </template>
 
 <script setup lang="ts">
-import { CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, ExtraAccordion, LoadingBlock, Metadata, MetadataEmptyValue, TechnicalValue, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse, type UserReference } from '@datagouv/components-next'
+import { ContactPoint, CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, ExtraAccordion, LoadingBlock, Metadata, MetadataEmptyValue, TechnicalValue, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse, type UserReference } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
-import ContactPoint from '~/components/ContactPoint.vue'
 import DataserviceSidebar from '~/components/Dataservices/DataserviceSidebar.vue'
 import DataserviceTechnicalSection from '~/components/Dataservices/DataserviceTechnicalSection.vue'
 import DatasetSidebar from '~/components/Datasets/DatasetSidebar.vue'

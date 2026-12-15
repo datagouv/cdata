@@ -138,12 +138,11 @@
 </template>
 
 <script setup lang="ts">
-import { DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, MetadataSidebar, TechnicalValue, type Dataservice } from '@datagouv/components-next'
+import { ContactPoint, DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, MetadataSidebar, TechnicalValue, type Dataservice } from '@datagouv/components-next'
 import { RiArrowDownSLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import CdataLink from '~/components/CdataLink.vue'
-import ContactPoint from '~/components/ContactPoint.vue'
 import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
 import UserIdentity from '~/components/User/UserIdentity.vue'
 
