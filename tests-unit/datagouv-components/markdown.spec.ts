@@ -97,11 +97,12 @@ describe('formatMarkdown', () => {
 
   // The sanitizer prefixes ids with `user-content-`: links inside the content must follow.
   it('points links to a heading of the content at its prefixed id', () => {
-    const html = formatMarkdown('## Méthodologie\n\nVoir [la méthode](#méthodologie) et [ailleurs](#absent).')
-    expect(html).toContain('id="user-content-méthodologie"')
-    expect(html).toContain('href="#user-content-méthodologie"')
+    const content = render('## Méthodologie\n\nVoir [la méthode](#méthodologie) et [ailleurs](#absent).')
+    expect(content.querySelector('h3')!.id).toBe('user-content-méthodologie')
+    const [method, elsewhere] = content.querySelectorAll('p a')
+    expect(method!.getAttribute('href')).toBe('#user-content-méthodologie')
     // A link to an id the content does not have is left alone (it may target the page).
-    expect(html).toContain('href="#absent"')
+    expect(elsewhere!.getAttribute('href')).toBe('#absent')
   })
 
   // A resource description sits on the page of its dataset, which may have the same headings.
