@@ -16,6 +16,7 @@
             size="{{ size }}"
           </p>
           <MarkdownViewer
+            :id-prefix="`dataset-${size}`"
             :content="samples.dataset.content!"
             :size
           />
@@ -31,6 +32,7 @@
     >
       <div class="max-w-3xl">
         <MarkdownViewer
+          id-prefix="text"
           :content="textSample"
           size="md"
         />
@@ -45,10 +47,12 @@
     >
       <div class="max-w-3xl space-y-10">
         <MarkdownViewer
+          id-prefix="highlight"
           :content="highlightSample"
           size="md"
         />
         <MarkdownViewer
+          id-prefix="code"
           :content="samples.codeBlocks.content!"
           size="md"
         />
@@ -64,11 +68,13 @@
       <div class="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
         <MarkdownViewer
           class="min-w-0"
+          id-prefix="table"
           :content="tableSample"
           size="md"
         />
         <MarkdownViewer
           class="min-w-0"
+          id-prefix="wide-table"
           :content="wideTableSample"
         />
       </div>
@@ -82,6 +88,7 @@
     >
       <div class="max-w-3xl">
         <MarkdownViewer
+          id-prefix="images"
           :content="imageSample"
           size="md"
         />
@@ -97,6 +104,7 @@
       <div class="max-w-3xl bg-new-primary p-8">
         <MarkdownViewer
           class="[--markdown-color:var(--color-white)] [--markdown-muted-color:rgb(255_255_255/0.8)] [--markdown-accent-color:var(--color-white)]"
+          id-prefix="dark"
           :content="textSample + '\n\n' + tableSample"
           size="md"
         />
@@ -111,6 +119,7 @@
     >
       <div class="max-w-[380px] border border-gray-default p-4">
         <MarkdownViewer
+          id-prefix="assistant"
           :content="samples.assistant.content!"
           generated
         />
@@ -172,6 +181,7 @@
         </SimpleBanner>
         <MarkdownViewer
           v-else
+          id-prefix="playground"
           :content
           :size="currentSize"
         />
