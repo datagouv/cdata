@@ -1,4 +1,5 @@
 import type hast from 'hast'
+import { toString } from 'hast-util-to-string'
 import behead, { type Options } from 'remark-behead'
 import remarkBreaks from 'remark-breaks'
 import rehypeExternalLinks from 'rehype-external-links'
@@ -48,12 +49,6 @@ function classList(element: hast.Element): Array<string> {
 
 function addClasses(element: hast.Element, classes: string) {
   element.properties.className = [...classList(element), ...classes.split(' ').filter(Boolean)]
-}
-
-function textOf(node: hast.Nodes): string {
-  if (node.type === 'text') return node.value
-  if ('children' in node) return node.children.map(textOf).join('')
-  return ''
 }
 
 function decodeFragment(fragment: string) {
@@ -133,7 +128,7 @@ function rehypeFigures() {
       if (el.tagName !== 'p') return
       const elements = el.children.filter(child => child.type === 'element')
       const img = elements[0]
-      if (elements.length !== 1 || !img || img.tagName !== 'img' || textOf(el).trim()) return
+      if (elements.length !== 1 || !img || img.tagName !== 'img' || toString(el).trim()) return
       const caption = typeof img.properties.title === 'string' ? img.properties.title.trim() : ''
       if (!caption) return
       delete img.properties.title
@@ -180,7 +175,7 @@ function rehypeCodeBlocks(options: { labels: MarkdownLabels }) {
       const language = code?.type === 'element'
         ? classList(code).find(name => name.startsWith('language-'))?.slice('language-'.length)
         : undefined
-      const lines = textOf(el).replace(/\n$/, '').split('\n').length
+      const lines = toString(el).replace(/\n$/, '').split('\n').length
       const collapsible = lines > COLLAPSE_AFTER_LINES
 
       const header: hast.Element = {
@@ -224,7 +219,7 @@ function rehypeHeadingAnchors(options: { labels: MarkdownLabels }) {
       const anchor: hast.Element = {
         type: 'element',
         tagName: 'a',
-        properties: { href: `#${el.properties.id}`, ariaLabel: options.labels.headingLink(textOf(el).trim()), className: markdownClasses.headingAnchor.split(' ') },
+        properties: { href: `#${el.properties.id}`, ariaLabel: options.labels.headingLink(toString(el).trim()), className: markdownClasses.headingAnchor.split(' ') },
         children: [icon(LINK_ICON, 'size-4')],
       }
       parent.children[index] = {

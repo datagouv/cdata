@@ -313,6 +313,9 @@ importers:
       geopf-extensions-openlayers:
         specifier: 1.0.0-beta.16
         version: 1.0.0-beta.16(patch_hash=cc1e3649341a99da080dae1941b9d4a4a4b9148995c5571b41a25048200fffcf)
+      hast-util-to-string:
+        specifier: ^3.0.1
+        version: 3.0.1
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4

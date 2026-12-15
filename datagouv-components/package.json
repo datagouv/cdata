@@ -47,6 +47,7 @@
     "dompurify": "^3.5.0",
     "echarts": "^6.1.0",
     "geopf-extensions-openlayers": "1.0.0-beta.16",
+    "hast-util-to-string": "^3.0.1",
     "leaflet": "^1.9.4",
     "maplibre-gl": "^6.19.0",
     "ofetch": "^1.5.1",
