@@ -258,7 +258,11 @@ const editor = useEditor(root =>
       ctx.set(imageAttr.key, () => ({ class: markdownClasses.img }))
       ctx.set(inlineCodeAttr.key, () => ({ class: markdownClasses.codeInEditor }))
       ctx.set(codeBlockAttr.key, () => ({ pre: { class: `${markdownClasses.pre} ${markdownClasses.preWrap}` }, code: { class: markdownClasses.preCode } }))
-      ctx.update(tableSchema.key, withClasses(`${markdownClasses.table.sm} [&_tr:not(:last-child)>*]:border-b`))
+      // The row and column handles sit outside the table. Scroll the padded wrapper instead.
+      ctx.update(tableSchema.key, withClasses(
+        `${markdownClasses.table.sm} [&_tr:not(:last-child)>*]:border-b`,
+        'pt-4 pl-4 overflow-x-auto animate-banner-table-fade [animation-timeline:scroll(self_inline)] [&>table]:overflow-visible [&>table]:max-w-none [&>table]:animate-none',
+      ))
       ctx.update(tableHeaderSchema.key, withClasses(`${markdownClasses.cell} ${markdownClasses.th} [&>p]:m-0`))
       ctx.update(tableCellSchema.key, withClasses(`${markdownClasses.cell} [&>p]:m-0`))
       ctx.get(listenerCtx).markdownUpdated((_ctx, markdown, _prevMarkdown) => onChange(markdown))
@@ -276,10 +280,16 @@ const editor = useEditor(root =>
 )
 
 // Adds classes to the element a node renders, for the nodes that take no attributes (tables).
-function withClasses(classes: string) {
+function withClasses(classes: string, wrapperClasses?: string) {
   return (prev: (ctx: Ctx) => NodeSchema) => (ctx: Ctx): NodeSchema => {
     const schema = prev(ctx)
-    return { ...schema, toDOM: node => addClasses(schema.toDOM!(node), classes) }
+    return {
+      ...schema,
+      toDOM: (node) => {
+        const element = addClasses(schema.toDOM!(node), classes)
+        return wrapperClasses ? ['div', { class: wrapperClasses }, element] : element
+      },
+    }
   }
 }
 

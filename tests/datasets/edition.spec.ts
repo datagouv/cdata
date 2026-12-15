@@ -34,6 +34,28 @@ test('can edit a dataset and changes are visible on the public page', async ({ p
   await expect(page.getByText(newDescription)).toBeVisible()
 })
 
+test('can add columns and rows from the handles of a Markdown table', async ({ page, request }) => {
+  const dataset = await createDataset(request, `Tableau ${Date.now()}`, [
+    '| Ville | Population | Région |',
+    '| --- | ---: | --- |',
+    '| Paris | 2 000 000 | Île-de-France |',
+    '| Lyon | 500 000 | Auvergne-Rhône-Alpes |',
+  ].join('\n'))
+  createdDatasets.push(dataset.id)
+
+  await gotoHydrated(page, `/admin/datasets/${dataset.id}/`)
+  const table = page.getByTestId('markdown-editor').locator('table')
+  await table.getByText('Paris').click()
+  await table.getByRole('columnheader', { name: 'Population' }).getByRole('button').click()
+  await page.getByTitle('Ajouter une colonne après').click()
+  await expect(table.locator('th')).toHaveCount(4)
+
+  await table.getByText('Lyon').click()
+  await table.locator('td').filter({ hasText: 'Lyon' }).getByRole('button').click()
+  await page.getByTitle('Ajouter une ligne après').click()
+  await expect(table.locator('tr')).toHaveCount(4)
+})
+
 test('the link preview of the description editor keeps safe links and never renders a javascript: link', async ({ page, request }) => {
   // Any editor of the dataset can write its description through the API, so the link
   // reaches the editor of another member without going through the editor UI.
