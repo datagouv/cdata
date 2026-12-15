@@ -1,9 +1,9 @@
 <template>
   <div>
     <BrandIntro
-      breadcrumb="Produits"
-      title="Une infrastructure de la donnée publique, pensée pour durer et servir l’intérêt général"
-      description="Des produits pour faciliter l’accès, organiser la circulation et faciliter les usages des données publiques."
+      :breadcrumb="$t('Produits')"
+      :title="$t('Une infrastructure de la donnée publique, pensée pour durer et servir l’intérêt général')"
+      :description
     />
     <div class="fr-container">
       <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
@@ -17,7 +17,7 @@
           :theme="card.phase"
           :description="card.description"
           :cta-url="`/products/${card.slug}`"
-          :cta-label="`Découvrir ${card.product}`"
+          :cta-label="$t('Découvrir {product}', { product: card.product })"
           :tagline="card.tagline"
           :show-title-logo="true"
           type="brand"
@@ -73,12 +73,14 @@ definePageMeta({
   layout: 'brand',
 })
 
+const { t } = useTranslation()
+const description = t('Des produits pour faciliter l’accès, organiser la circulation et faciliter les usages des données publiques.')
 useSeoMeta({
-  title: 'Les produits de l\'écosystème - data.gouv.fr',
-  description: 'Des produits pour faciliter l\'accès, organiser la circulation et faciliter les usages des données publiques.',
+  title: t('Les produits de l\'écosystème - data.gouv.fr'),
+  description,
 })
 defineOgImage('MainPage.takumi', {
-  title: 'Produits',
+  title: t('Produits'),
   uri: '/products',
 })
 const route = useRoute()

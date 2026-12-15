@@ -10,20 +10,20 @@
         v-if="!gristUrl || error"
         class="fr-alert fr-alert--error"
       >
-        <p>Le catalogue est momentanément indisponible.</p>
+        <p>{{ $t('Le catalogue est momentanément indisponible.') }}</p>
         <BrandedButton
           v-if="gristUrl"
           color="secondary"
           :loading="status === 'pending'"
           @click="refresh()"
         >
-          Réessayer
+          {{ $t('Réessayer') }}
         </BrandedButton>
       </div>
       <template v-else-if="sources?.length">
         <SegmentedControl
           class="mx-auto mb-8 flex-wrap justify-center"
-          aria-label="Filtrer par format"
+          :aria-label="$t('Filtrer par format')"
           :model-value="selected.value"
           :options="filters"
           @update:model-value="type = $event"
@@ -32,7 +32,7 @@
           class="sr-only"
           role="status"
         >
-          {{ selected.sources.length }} {{ selected.sources.length === 1 ? 'source' : 'sources' }}
+          {{ $t('{n} sources | {n} source | {n} sources', { n: selected.sources.length }) }}
         </p>
         <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
           <BrandCard
@@ -89,10 +89,10 @@
         </div>
       </template>
       <p v-else-if="status === 'success'">
-        Aucune source disponible pour le moment.
+        {{ $t('Aucune source disponible pour le moment.') }}
       </p>
       <p v-else>
-        Chargement du catalogue…
+        {{ $t('Chargement du catalogue…') }}
       </p>
     </div>
   </main>
@@ -107,17 +107,18 @@ import BrandIntro from '~/components/Brand/BrandIntro.vue'
 import { buildAiCatalog } from '~/utils/ai-catalog'
 
 definePageMeta({ layout: 'brand' })
-const title = 'Catalogue des outils IA basés sur des données publiques'
-const description = 'Trouvez les outils pour connecter vos assistants et agents IA aux données publiques françaises.'
+const { t } = useTranslation()
+const title = t('Catalogue des outils IA basés sur des données publiques')
+const description = t('Trouvez les outils pour connecter vos assistants et agents IA aux données publiques françaises.')
 useSeoMeta({ title, description })
 useNoindexWhenFiltered()
 defineOgImage('MainPage.takumi', { title, uri: '/outils-ia' })
 
 const formats = {
-  mcp: 'Serveur MCP',
-  skill: 'Skill',
-  cli: 'CLI',
-  rag: 'RAG',
+  mcp: t('Serveur MCP'),
+  skill: t('Skill'),
+  cli: t('CLI'),
+  rag: t('RAG'),
 }
 
 const { aiCatalogGristBaseUrl, aiCatalogGristTable } = useRuntimeConfig().public
@@ -134,7 +135,7 @@ const type = useRouteQuery<string>('type', '', { mode: 'push' })
 const filters = computed(() => {
   const all = sources.value ?? []
   return [
-    { value: '', label: 'Tous', sources: all },
+    { value: '', label: t('Tous'), sources: all },
     ...Object.entries(formats).map(([value, label]) => ({
       value,
       label,
