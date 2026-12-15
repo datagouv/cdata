@@ -10,7 +10,7 @@ import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
-import { unified } from 'unified'
+import { unified, type Processor } from 'unified'
 import { visit } from 'unist-util-visit'
 import remarkGfm from 'remark-gfm'
 import strip from 'strip-markdown'
@@ -76,6 +76,13 @@ function icon(path: string, className: string): hast.Element {
 }
 const LINK_ICON = 'M17.6567 14.8284L16.2425 13.4142L17.6567 12C19.2188 10.4379 19.2188 7.90524 17.6567 6.34314C16.0946 4.78105 13.5619 4.78105 11.9998 6.34314L10.5856 7.75736L9.17139 6.34314L10.5856 4.92893C12.9287 2.58578 16.7277 2.58578 19.0709 4.92893C21.414 7.27208 21.414 11.0711 19.0709 13.4142L17.6567 14.8284ZM14.8282 17.6569L13.414 19.0711C11.0709 21.4142 7.27189 21.4142 4.92875 19.0711C2.5856 16.7279 2.5856 12.9289 4.92875 10.5858L6.34296 9.17157L7.75717 10.5858L6.34296 12C4.78086 13.5621 4.78086 16.0948 6.34296 17.6569C7.90506 19.2189 10.4377 19.2189 11.9998 17.6569L13.414 16.2426L14.8282 17.6569ZM14.8282 7.75736L16.2425 9.17157L9.17139 16.2426L7.75717 14.8284L14.8282 7.75736Z'
 const ARROW_DOWN_ICON = 'M11.9999 13.1714L16.9497 8.22168L18.3639 9.63589L11.9999 15.9999L5.63599 9.63589L7.0502 8.22168L11.9999 13.1714Z'
+
+// Accidental indentation is common in descriptions. Use the same rule in the editor
+// so that saving a description doesn't turn those paragraphs into fenced code.
+export function remarkNoIndentedCode(this: Processor) {
+  const data = this.data()
+  data.micromarkExtensions = [...(data.micromarkExtensions ?? []), { disable: { null: ['codeIndented'] } }]
+}
 
 // Copied from https://github.com/potato4d/rehype-plugin-image-native-lazy-loading/blob/v1.2.0/src/index.ts
 function rehypeLazyLoad() {
@@ -378,6 +385,7 @@ export function formatMarkdown(md: string, config: number | FormatMarkdownOption
     .use(behead, { minDepth: minDepth > 1 ? minDepth : undefined } as Options)
     // Take Markdown as input and turn it into MD syntax tree
     .use(remarkParse, { fragment: true })
+    .use(remarkNoIndentedCode)
     .use(remarkBreaks)
     .use(remarkGfm)
     // Switch from MD syntax tree to HTML syntax tree (remark -> rehype)
@@ -426,6 +434,7 @@ export async function removeMarkdownAsync(text: string) {
   const file = await unified()
     // Take Markdown as input and turn it into MD syntax tree
     .use(remarkParse, { fragment: true })
+    .use(remarkNoIndentedCode)
     .use(remarkGfm)
     .use(strip)
     .use(remarkStringify)
@@ -437,6 +446,7 @@ export function removeMarkdownSync(text: string) {
   const file = unified()
     // Take Markdown as input and turn it into MD syntax tree
     .use(remarkParse, { fragment: true })
+    .use(remarkNoIndentedCode)
     .use(remarkGfm)
     .use(strip)
     .use(remarkStringify)

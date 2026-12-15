@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { formatMarkdown, removeMarkdownSync, type FormatMarkdownOptions } from '~/datagouv-components/src/functions/markdown'
+import { formatMarkdown, removeMarkdownAsync, removeMarkdownSync, type FormatMarkdownOptions } from '~/datagouv-components/src/functions/markdown'
 
 // Targeted property assertions, no full HTML snapshots: snapshots would break
 // on every remark/rehype upgrade without telling us anything.
@@ -179,6 +179,13 @@ describe('formatMarkdown', () => {
     expect(json.hasAttribute('data-collapsed')).toBe(false)
   })
 
+  it('keeps indented text as text, only fenced code is code', () => {
+    const content = render('Texte\n\n    Une ligne indentée par erreur\n    et une autre\n\n```\nGET /api/1/\n```')
+    expect(content.querySelectorAll('pre')).toHaveLength(1)
+    expect(content.querySelector('pre')!.textContent).toContain('GET /api/1/')
+    expect([...content.querySelectorAll('p')].map(p => p.textContent)).toContain('Une ligne indentée par erreur\net une autre')
+  })
+
   it('collapses code blocks longer than 20 lines, with a button to show them all', () => {
     const content = render('```\n' + 'line\n'.repeat(21) + '```')
     const block = content.querySelector('[data-code-block]')!
@@ -229,7 +236,13 @@ describe('formatMarkdown', () => {
   })
 })
 
-describe('removeMarkdownSync', () => {
+describe('removeMarkdown', () => {
+  it('keeps indented paragraphs in plain text excerpts', async () => {
+    const text = '    Une description'
+    expect(removeMarkdownSync(text).trim()).toBe('Une description')
+    expect((await removeMarkdownAsync(text)).trim()).toBe('Une description')
+  })
+
   it('strips the markup and keeps the text', () => {
     expect(removeMarkdownSync('**bold** and [a link](https://example.com)').trim()).toEqual('bold and a link')
   })

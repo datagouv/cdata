@@ -111,6 +111,7 @@
 import { markdownClasses, markdownContainerClasses, type HeadingTag } from '@datagouv/components-next'
 import type { CmdKey } from '@milkdown/core'
 import { Editor, rootCtx, defaultValueCtx, editorViewOptionsCtx } from '@milkdown/core'
+import { configureMarkdown } from './Milkdown/configureMarkdown'
 import type { Ctx } from '@milkdown/ctx'
 import { history, redoCommand, undoCommand } from '@milkdown/plugin-history'
 import { listener, listenerCtx } from '@milkdown/plugin-listener'
@@ -213,6 +214,7 @@ const gfmPlugins = [
 
 const editor = useEditor(root =>
   Editor.make()
+    .config(configureMarkdown)
     .config((ctx) => {
       ctx.set(rootCtx, root)
       configureEditTooltip(ctx)
