@@ -163,7 +163,15 @@
         </div>
       </div>
       <div class="max-w-3xl">
+        <SimpleBanner
+          v-if="loadError"
+          type="danger"
+          role="alert"
+        >
+          Impossible de charger cet exemple.
+        </SimpleBanner>
         <MarkdownViewer
+          v-else
           :content
           :size="currentSize"
         />
@@ -173,7 +181,7 @@
 </template>
 
 <script setup lang="ts">
-import { MarkdownViewer } from '@datagouv/components-next'
+import { MarkdownViewer, SimpleBanner } from '@datagouv/components-next'
 import DocSection from './DocSection.vue'
 import { markdownSamples as samples } from './markdownSamples'
 
@@ -300,8 +308,9 @@ const currentSize = ref<'md' | 'sm'>('md')
 
 const config = useRuntimeConfig()
 const remote = ref<Record<string, string>>({})
-watchEffect(async () => {
-  const key = current.value
+const loadError = ref(false)
+watch(current, async (key, _, onCleanup) => {
+  loadError.value = false
   const sample = samples[key]
   if (!sample || sample.content || Object.hasOwn(remote.value, key)) return
   const url = sample.resourceId
@@ -309,9 +318,16 @@ watchEffect(async () => {
     : sample.datasetId
       ? `${config.public.apiBase}/api/1/datasets/${sample.datasetId}/`
       : `${config.public.apiBase}/api/1/posts/${sample.postSlug}/`
-  const data = await $fetch<{ description?: string, content?: string }>(url)
-  remote.value = { ...remote.value, [key]: data.description ?? data.content ?? '' }
-})
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  try {
+    const data = await $fetch<{ description?: string, content?: string }>(url, { signal: controller.signal })
+    remote.value[key] = data.description ?? data.content ?? ''
+  }
+  catch {
+    if (!controller.signal.aborted) loadError.value = true
+  }
+}, { immediate: true })
 
 const content = computed(() => samples[current.value]?.content ?? remote.value[current.value] ?? '')
 </script>
