@@ -62,9 +62,11 @@
         >
           {{ t('Réessayer') }}
         </BrandedButton>
+        <!-- Reload on login so an expired session is checked again on the server. -->
         <BrandedButton
           v-else
           :href="hrefs[action]"
+          :external="action === 'login'"
           :color="index === 0 ? 'primary' : 'secondary'"
         >
           {{ labels[action] }}
