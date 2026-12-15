@@ -35,6 +35,8 @@ const inheritSize = 'text-[length:inherit] leading-[inherit]'
 const defaultColors = '[--markdown-color:initial] [--markdown-muted-color:initial] [--markdown-accent-color:initial]'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-new-focus'
+const inlineCode = 'font-mono px-[0.4em] py-[0.2em] rounded-md text-gray-title'
+const technicalCode = `${inlineCode} text-[length:var(--text-technical)]`
 
 // The box of CodeBlock (metadata), shared with the code blocks of rendered Markdown so both stay alike.
 export const codeBlockClasses = {
@@ -115,8 +117,9 @@ export const markdownClasses = {
   figcaption: 'mt-2 text-xs leading-5 text-markdown-muted',
 
   // Code in the font and at the size of the metadata's technical values.
-  code: 'font-mono px-[0.4em] py-[0.2em] rounded-md bg-gray-active text-gray-title text-[length:var(--text-technical)]',
-  codeInTable: 'font-mono px-[0.4em] py-[0.2em] rounded-md bg-gray-active text-gray-title text-[length:1em]',
+  code: `${technicalCode} bg-gray-active`,
+  codeInEditor: `${technicalCode} bg-white inset-ring inset-ring-gray-silver`,
+  codeInTable: `${inlineCode} bg-gray-active text-[length:1em]`,
   // Code blocks look like CodeBlock (metadata): white box with a border, text in gray.
   pre: `font-mono mt-0 mb-4 py-2.5 px-3 overflow-x-auto border border-gray-default rounded-xs bg-white text-gray-secondary text-xs leading-5 ${focusRing} focus-visible:-outline-offset-2`,
   // Without a declared language, a block is often text put in a code block by mistake (half of them

@@ -256,7 +256,7 @@ const editor = useEditor(root =>
       ctx.set(blockquoteAttr.key, () => ({ class: markdownClasses.blockquote }))
       ctx.set(hrAttr.key, () => ({ class: markdownClasses.hr }))
       ctx.set(imageAttr.key, () => ({ class: markdownClasses.img }))
-      ctx.set(inlineCodeAttr.key, () => ({ class: markdownClasses.code }))
+      ctx.set(inlineCodeAttr.key, () => ({ class: markdownClasses.codeInEditor }))
       ctx.set(codeBlockAttr.key, () => ({ pre: { class: `${markdownClasses.pre} ${markdownClasses.preWrap}` }, code: { class: markdownClasses.preCode } }))
       ctx.update(tableSchema.key, withClasses(`${markdownClasses.table.sm} [&_tr:not(:last-child)>*]:border-b`))
       ctx.update(tableHeaderSchema.key, withClasses(`${markdownClasses.cell} ${markdownClasses.th} [&>p]:m-0`))
