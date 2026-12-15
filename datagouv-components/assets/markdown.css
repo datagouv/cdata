@@ -81,7 +81,7 @@
   th, td {
     @apply max-w-70 py-1.75 px-2.25 border-gray-default border-r last:border-r-0 align-top text-left;
     &[align=center] { @apply text-center; }
-    &[align=right] { @apply text-right tabular-nums whitespace-nowrap; }
+    &[align=right] { @apply text-right tabular-nums; }
   }
   th { @apply bg-gray-some font-bold; }
   thead tr > *, tbody tr:not(:last-child) > * { @apply border-b; }

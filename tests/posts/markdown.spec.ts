@@ -8,7 +8,12 @@ test('Markdown keeps long headings and tables inside the article on mobile', asy
     headline: 'Exemples de mise en forme',
     content: [
       '# ' + 'abc'.repeat(50),
-      '| Ville | Population |\n| --- | ---: |\n| Paris | 2 000 000 |\n| Lyon | 500 000 |',
+      [
+        '| Ville | Population | Remarques | Objet |',
+        '| --- | ---: | ---: | --- |',
+        '| Paris | 2 000 000 | Le téléchargement est possible depuis le catalogue de données | Coffre |',
+        '| Lyon | 500 000 | | |',
+      ].join('\n'),
       '1. Un\n   1. Sous',
       'Texte[^1]\n\n[^1]: Note.',
     ].join('\n\n'),
@@ -27,6 +32,9 @@ test('Markdown keeps long headings and tables inside the article on mobile', asy
     await expect(population).toHaveCSS('font-variant-numeric', 'tabular-nums')
     await expect(population).toHaveCSS('border-bottom-width', '1px')
     await expect(article.getByRole('cell', { name: '500 000' })).toHaveCSS('border-bottom-width', '0px')
+    const remark = article.getByRole('cell', { name: /Le téléchargement/ })
+    await expect(remark).toHaveCSS('text-align', 'right')
+    expect(await remark.evaluate(cell => cell.scrollWidth - cell.clientWidth)).toBe(0)
 
     // Only nested lists include their parent's number. Footnotes start again at 1.
     const marker = await article.locator('ol > li').evaluateAll(items => items.map(item => getComputedStyle(item, '::marker').content))
