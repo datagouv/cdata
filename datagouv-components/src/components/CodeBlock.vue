@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import CopyButton from './CopyButton.vue'
-import { codeBlockClasses } from '../functions/markdownClasses'
+import { highlightCode } from '../functions/highlightCode'
+import { codeBlockClasses, markdownClasses } from '../functions/markdownClasses'
 
-defineProps<{
+const props = defineProps<{
   code: string
   language: string
   label: string
   copiedLabel: string
 }>()
+
+const highlighted = computed(() => highlightCode(props.code, props.language))
 </script>
 
 <template>
@@ -24,10 +28,15 @@ defineProps<{
         :text="code"
       />
     </div>
+    <!-- eslint-disable vue/no-v-html -->
     <pre
       class="max-h-44 overflow-auto bg-transparent whitespace-pre"
       :class="codeBlockClasses.pre"
       tabindex="0"
-    ><code class="text-inherit [font:inherit]">{{ code }}</code></pre>
+    ><code
+      :class="markdownClasses.preCodeHighlighted"
+      v-html="highlighted"
+    /></pre>
+    <!-- eslint-enable vue/no-v-html -->
   </div>
 </template>
