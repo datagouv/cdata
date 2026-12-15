@@ -180,7 +180,7 @@ function rehypeCodeBlocks(options: { labels: MarkdownLabels }) {
       const language = code?.type === 'element'
         ? classList(code).find(name => name.startsWith('language-'))?.slice('language-'.length)
         : undefined
-      const lines = textOf(code ?? el).replace(/\n$/, '').split('\n').length
+      const lines = textOf(el).replace(/\n$/, '').split('\n').length
       const collapsible = lines > COLLAPSE_AFTER_LINES
 
       const header: hast.Element = {

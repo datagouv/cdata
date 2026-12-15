@@ -93,7 +93,7 @@ function mountCopyButtons() {
   copyBlocks.value = [...contentRef.value?.querySelectorAll<HTMLElement>('[data-copy]') ?? []].map(host => ({
     id: nextId++,
     host,
-    text: host.closest('[data-code-block]')?.querySelector('code')?.textContent?.replace(/\n$/, '') ?? '',
+    text: host.closest('[data-code-block]')?.querySelector('pre')?.textContent?.replace(/\n$/, '') ?? '',
   }))
 }
 
