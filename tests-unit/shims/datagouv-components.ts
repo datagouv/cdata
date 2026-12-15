@@ -10,7 +10,7 @@ export { useTranslation } from '~/datagouv-components/src/composables/useTransla
 export { default as MarkdownViewer } from '~/datagouv-components/src/components/MarkdownViewer.vue'
 export { chartContentToForm } from '~/datagouv-components/src/functions/charts'
 export { isRecord } from '~/datagouv-components/src/functions/tabular'
-export { humanJoin } from '~/datagouv-components/src/functions/helpers'
+export { humanJoin, isSafeHttpUrl } from '~/datagouv-components/src/functions/helpers'
 export { isSingleSegment } from '~/datagouv-components/src/functions/pathSegments'
 export { default as Tag } from '~/datagouv-components/src/components/Tag.vue'
 export { default as Toggletip } from '~/datagouv-components/src/components/Toggletip.vue'

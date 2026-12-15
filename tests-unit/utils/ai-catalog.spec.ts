@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildAiCatalog } from '~/server/utils/ai-catalog'
+import { buildAiCatalog } from '~/utils/ai-catalog'
 
 const source = {
   titre: 'data.gouv.fr',

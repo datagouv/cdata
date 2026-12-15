@@ -7,11 +7,12 @@
     />
     <div class="fr-container">
       <div
-        v-if="error"
+        v-if="!gristUrl || error"
         class="fr-alert fr-alert--error"
       >
         <p>Le catalogue est momentanément indisponible.</p>
         <BrandedButton
+          v-if="gristUrl"
           color="secondary"
           :loading="status === 'pending'"
           @click="refresh()"
@@ -103,6 +104,7 @@ import { RiExternalLinkLine } from '@remixicon/vue'
 import { useRouteQuery } from '@vueuse/router'
 import BrandCard from '~/components/Brand/BrandCard.vue'
 import BrandIntro from '~/components/Brand/BrandIntro.vue'
+import { buildAiCatalog } from '~/utils/ai-catalog'
 
 definePageMeta({ layout: 'brand' })
 const title = 'Catalogue des données publiques pour l’IA'
@@ -118,7 +120,13 @@ const formats = {
   rag: 'RAG',
 }
 
-const { data: sources, status, error, refresh } = await useFetch('/nuxt-api/ai-catalog')
+const gristUrl = useRuntimeConfig().public.aiCatalogGristUrl
+const { data: sources, status, error, refresh } = await useFetch(gristUrl, {
+  immediate: !!gristUrl,
+  transform: buildAiCatalog,
+  timeout: 5000,
+  retry: 0,
+})
 const type = useRouteQuery<string>('type', '', { mode: 'push' })
 const filters = computed(() => {
   const all = sources.value ?? []
