@@ -22,6 +22,11 @@ const STEP_LABELS: Record<string, StepLabels> = {
     done: t => t('Graphique préparé'),
     failed: adjustLabel,
   },
+  'tool-create_indicator': {
+    running: t => t('Je prépare l’indicateur à partir des résultats'),
+    done: t => t('Indicateur préparé'),
+    failed: adjustLabel,
+  },
   'tool-update_chart': {
     running: t => t('J’applique les modifications au graphique'),
     done: t => t('Graphique modifié'),
