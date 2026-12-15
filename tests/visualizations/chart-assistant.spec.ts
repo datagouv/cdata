@@ -306,7 +306,7 @@ test.describe('when udata refuses a turn over the daily limit', () => {
 
   test('its message shows, the turn is not kept and the question is back in the focused composer', async ({ page }) => {
     const message = 'Vous avez atteint la limite d\'utilisation de l\'assistant pour aujourd\'hui. Réessayez dans 5 heures.'
-    await routeAssistantRefusal(page, 429, message, { 'Retry-After': '18000' })
+    await routeAssistantRefusal(page, 429, message)
     await setupChart(page)
     await page.getByRole('tab', { name: 'Assistant' }).click()
     await page.getByLabel('Votre demande').fill('Logements par région, top 5')

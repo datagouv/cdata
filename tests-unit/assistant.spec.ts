@@ -609,11 +609,8 @@ describe('useAssistantErrorMessage', () => {
     expect(errorMessage(refused(400, '{"message": "Modèle de l’assistant inconnu."}'))).toBe('Modèle de l’assistant inconnu.')
     expect(errorMessage(refused(409, '{"message": "Cette conversation utilise un autre modèle. Commencez-en une nouvelle."}')))
       .toBe('Cette conversation utilise un autre modèle. Commencez-en une nouvelle.')
-  })
-
-  it('shows udata\'s message for a 429 over the daily limit', () => {
-    const message = 'Vous avez atteint la limite d\'utilisation de l\'assistant pour aujourd\'hui. Réessayez dans 5 heures.'
-    expect(errorMessage(refused(429, JSON.stringify({ message })))).toBe(message)
+    expect(errorMessage(refused(429, '{"message": "Vous avez atteint la limite d’utilisation de l’assistant pour aujourd’hui. Réessayez dans 5 heures."}')))
+      .toBe('Vous avez atteint la limite d’utilisation de l’assistant pour aujourd’hui. Réessayez dans 5 heures.')
   })
 
   it('keeps its own text where udata answers werkzeug\'s English default', () => {
