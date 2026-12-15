@@ -21,7 +21,7 @@ export type ErrorContent = {
 // Shared by error.vue (content and <title>) and /design/errors, so they cannot drift apart.
 // Texts follow the writing rules of /design/banners: one short sentence that says what happened,
 // the buttons say what to do; no apology, no "Veuillez" or "Merci de".
-export function useErrorContent(statusCode: MaybeRefOrGetter<number | undefined>, loggedIn: MaybeRefOrGetter<boolean>) {
+export function useErrorContent(statusCode: MaybeRefOrGetter<number | undefined>) {
   const { t } = useTranslation()
 
   return computed<ErrorContent>(() => {
@@ -52,21 +52,13 @@ export function useErrorContent(statusCode: MaybeRefOrGetter<number | undefined>
           showCode: false,
         }
       case 403:
-        return toValue(loggedIn)
-          ? {
-              image: error403Svg,
-              title: t('Accès interdit'),
-              description: t('Votre compte n’a pas accès à cette page. Demandez l’accès à un administrateur de l’organisation qui la gère.'),
-              actions: ['home'],
-              showCode: false,
-            }
-          : {
-              image: error403Svg,
-              title: t('Connexion requise'),
-              description: t('Cette page est réservée aux comptes qui y ont accès. Connectez-vous pour l’afficher.'),
-              actions: ['login', 'home'],
-              showCode: false,
-            }
+        return {
+          image: error403Svg,
+          title: t('Accès interdit'),
+          description: t('Votre compte n’a pas accès à cette page. Demandez l’accès à un administrateur de l’organisation qui la gère.'),
+          actions: ['home'],
+          showCode: false,
+        }
       case 429:
         return {
           image: error500Svg,

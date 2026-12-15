@@ -86,17 +86,14 @@ const props = defineProps<{
   // Error message, shown as the code when there is no Sentry event id.
   message?: string
   stack?: string
-  // Forces the logged-in state (/design/errors shows both 403); defaults to the current user.
-  loggedIn?: boolean
 }>()
 
 type LinkAction = Exclude<ErrorAction, 'retry'>
 
 const { t } = useTranslation()
-const me = useMaybeMe()
 const route = useRoute()
 
-const content = useErrorContent(() => props.statusCode, () => props.loggedIn ?? !!me.value)
+const content = useErrorContent(() => props.statusCode)
 
 const errorCode = computed(() => props.eventId || props.message)
 // The text asks for the code only when there is one to copy.

@@ -31,7 +31,6 @@ import { useErrorContent } from '~/components/Errors/useErrorContent'
 const error = useError()
 
 const { locale } = useTranslation()
-const me = useMaybeMe()
 
 const statusCode = computed(() => error.value?.statusCode)
 const errorMessage = computed(() => error.value?.message)
@@ -43,7 +42,7 @@ onMounted(() => {
   eventId.value = lastEventId()
 })
 
-const content = useErrorContent(statusCode, () => !!me.value)
+const content = useErrorContent(statusCode)
 
 useHeadSafe({
   htmlAttrs: {
