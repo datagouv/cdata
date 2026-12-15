@@ -58,7 +58,7 @@ const examples: Array<Example> = [
   { id: '404', title: '404 · Page non trouvée', description: 'Lien incorrect, page déplacée ou supprimée.', statusCode: 404 },
   { id: '410', title: '410 · Contenu supprimé', description: 'Contenu retiré par son producteur. Mêmes actions que la 404.', statusCode: 410 },
   { id: '403', title: '403 · Accès interdit', description: 'Le compte n’a pas les droits : c’est un administrateur de l’organisation qui peut les donner.', statusCode: 403 },
-  { id: '401', title: '401 · Session expirée', description: 'Se reconnecter ramène à la page demandée.', statusCode: 401 },
+  { id: '401', title: '401 · Connexion requise', description: 'Après la connexion, la personne revient à la page demandée. Elle peut aussi revenir à l’accueil.', statusCode: 401 },
   { id: '429', title: '429 · Trop de requêtes', description: 'Limite de requêtes atteinte : attendre, puis réessayer. Pas de code, l’erreur n’est pas de notre côté.', statusCode: 429 },
   { id: '503', title: '503 · Service indisponible', description: 'Maintenance ou surcharge : réessayer plus tard, sans contacter le support.', statusCode: 503 },
   { id: '500', title: '500 · Erreur du serveur', description: 'Toute autre erreur 5xx. Réessayer d’abord, puis écrire au support avec le code.', statusCode: 500, eventId: '8f2a4c1e9b7d4e0fa3c6d5b2e1f09a87' },

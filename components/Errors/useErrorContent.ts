@@ -46,9 +46,9 @@ export function useErrorContent(statusCode: MaybeRefOrGetter<number | undefined>
       case 401:
         return {
           image: error403Svg,
-          title: t('Session expirée'),
-          description: t('Votre session a expiré. Connectez-vous à nouveau pour continuer.'),
-          actions: ['login'],
+          title: t('Connexion requise'),
+          description: t('Connectez-vous pour accéder à cette page.'),
+          actions: ['login', 'home'],
           showCode: false,
         }
       case 403:
