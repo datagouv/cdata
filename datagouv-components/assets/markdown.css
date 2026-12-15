@@ -38,10 +38,15 @@
     > li { counter-increment: markdown-li; }
   }
   li > ol { --ol-content: counters(markdown-li, '.') '.  '; }
-  li::marker { @apply text-[1em] font-normal; }
-  li + li { @apply mt-[0.25em]; }
-  li > p { @apply mb-[0.25em]; }
-  li > :is(ul, ol) { @apply mt-[0.25em] mb-0; }
+  li:not([data-item-type=task])::marker { @apply text-[1em] font-normal; }
+  /* Milkdown wraps items and cells in paragraphs and uses its own list spacing. */
+  &:where(:not(.markdown-editor)) {
+    li + li { @apply mt-[0.25em]; }
+    li > p { @apply mb-[0.25em]; }
+    li > :is(ul, ol) { @apply mt-[0.25em] mb-0; }
+    table a { @apply wrap-anywhere; }
+    table :not(pre) > code { @apply text-[length:1em]; }
+  }
   ul.contains-task-list { @apply mt-0 mb-4 pl-0 list-none; }
   input[type=checkbox] {
     @apply appearance-none shrink-0 size-[1em] m-0 mr-[0.5em] align-[-0.15em] border border-new-gray-light-hover rounded-xs bg-white bg-center bg-size-[75%] bg-no-repeat;
@@ -70,7 +75,6 @@
   }
   table {
     @apply block w-max max-w-full overflow-x-auto border border-gray-default rounded-md border-separate border-spacing-0 bg-white text-gray-title text-sm leading-5;
-    a { @apply wrap-anywhere; }
   }
   table, .markdown-table-scroll { @apply animate-banner-table-fade [animation-timeline:scroll(self_inline)]; }
   &.markdown-sm table { @apply text-xs leading-4.5; }
@@ -83,7 +87,6 @@
   thead tr > *, tbody tr:not(:last-child) > * { @apply border-b; }
 
   :not(pre) > code { @apply font-mono px-[0.4em] py-[0.2em] rounded-md text-gray-title text-[length:var(--text-technical)] bg-gray-active; }
-  table :not(pre) > code { @apply text-[length:1em]; }
   pre { @apply overflow-x-auto bg-white; }
   pre:not(:has(> code[class*="language-"])) { @apply whitespace-pre-wrap wrap-anywhere; }
   pre:has(> code[class*="language-"]) { @apply whitespace-pre; }
@@ -95,10 +98,11 @@
 }
 
 .datagouv-markdown.markdown-editor {
-  li > p, td > p, th > p { @apply m-0; }
+  li:not([data-item-type=task]) > p, td > p, th > p { @apply m-0; }
   :not(pre) > code { @apply bg-white inset-ring inset-ring-gray-silver; }
   .markdown-table-scroll { @apply pt-4 pl-4 overflow-x-auto; }
-  .markdown-table-scroll > table { @apply overflow-visible max-w-none animate-none; }
+  /* Override ProseMirror's full-width, collapsed table even when its CSS loads last. */
+  .markdown-table-scroll > table { @apply w-max max-w-none border-separate overflow-visible animate-none; }
 }
 
 /* Shared by Markdown and the standalone code snippet in metadata. */
