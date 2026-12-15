@@ -218,7 +218,7 @@ Liste entourée de trois accents graves (fiche d’API) :
 - Agences d’urbanisme
 \`\`\`
 
-Lignes indentées de quatre espaces, qui deviennent un bloc de code en Markdown :
+Lignes indentées de quatre espaces, conservées comme du texte ordinaire pour éviter les blocs de code involontaires.
 
     Etape 1 (20 Mai 2026) : Lagny-le-Sec - Laon - Vainqueur : nom du coureur (pays, équipe)
 
