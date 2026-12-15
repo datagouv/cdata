@@ -26,7 +26,7 @@ test('deleted organization shows the 410 error page', async ({ page }) => {
 
   expect(response?.status()).toBe(410)
   await expect(page.getByRole('heading', { level: 1, name: 'Contenu supprimé' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Contenu supprimé' })).toBeVisible()
+  await expect(page.getByText('Erreur 410')).toBeVisible()
 })
 
 test('deleted dataset shows the 410 error page', async ({ page }) => {
@@ -37,5 +37,5 @@ test('deleted dataset shows the 410 error page', async ({ page }) => {
 
   expect(response?.status()).toBe(410)
   await expect(page.getByRole('heading', { level: 1, name: 'Contenu supprimé' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Contenu supprimé' })).toBeVisible()
+  await expect(page.getByText('Erreur 410')).toBeVisible()
 })
