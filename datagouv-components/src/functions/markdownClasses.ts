@@ -36,6 +36,14 @@ const defaultColors = '[--markdown-color:initial] [--markdown-muted-color:initia
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-new-focus'
 
+// The box of CodeBlock (metadata), shared with the code blocks of rendered Markdown so both stay alike.
+export const codeBlockClasses = {
+  box: 'overflow-hidden border border-gray-default rounded-xs bg-white',
+  header: 'flex items-center justify-between gap-2 min-h-8 ps-2.5 pe-0.5 border-b border-gray-default',
+  language: 'overflow-hidden text-ellipsis whitespace-nowrap text-gray-secondary font-mono text-xs/4.5 uppercase',
+  pre: `m-0 px-3 py-2.5 text-gray-secondary font-mono text-xs/5 ${focusRing} focus-visible:-outline-offset-2`,
+}
+
 const link = `bg-none text-markdown decoration-1 underline-offset-3 hover:text-markdown-accent active:text-markdown-accent focus-visible:text-markdown-accent ${focusRing} focus-visible:outline-offset-2`
 
 // GitHub's ratios (2, 1.5, 1.25, 1 em), never below the body: h5 and h6 keep its size, h6 in grey.
@@ -121,11 +129,11 @@ export const markdownClasses = {
 
   // Code block with a header (language, Copy) and, when long, a bar to show it all (see
   // rehypeCodeBlocks). The box is the wrapper; the <pre> inside has no border of its own.
-  codeBlock: `group/code mt-0 mb-4 overflow-hidden border border-gray-default rounded-xs bg-white ${defaultColors}`,
-  codeBlockHeader: 'flex items-center justify-between gap-2 h-8 pl-2.5 pr-0.5 border-b border-gray-default',
-  codeBlockLanguage: 'overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xs leading-4.5 uppercase text-gray-secondary',
+  codeBlock: `group/code mt-0 mb-4 ${codeBlockClasses.box} ${defaultColors}`,
+  codeBlockHeader: codeBlockClasses.header,
+  codeBlockLanguage: codeBlockClasses.language,
   codeBlockCopy: 'flex shrink-0',
-  codeBlockPre: `font-mono m-0 py-2.5 px-3 overflow-x-auto bg-white text-gray-secondary text-xs leading-5 ${focusRing} focus-visible:-outline-offset-2`,
+  codeBlockPre: `${codeBlockClasses.pre} overflow-x-auto bg-white`,
   // Long blocks show their first 15 lines, fading out. Their full text stays in the page, for search
   // and screen readers, and Copy copies it.
   codeBlockPreCollapsible: 'group-data-collapsed/code:max-h-[calc(var(--spacing)*(2.5+5*15))] group-data-collapsed/code:overflow-y-hidden group-data-collapsed/code:[mask-image:linear-gradient(to_bottom,black_calc(100%-var(--spacing)*12),transparent)]',
