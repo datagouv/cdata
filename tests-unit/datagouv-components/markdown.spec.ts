@@ -39,7 +39,7 @@ describe('formatMarkdown', () => {
     expect(content.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull()
     const heading = content.querySelector('div')!
     expect(heading.textContent).toBe('Title')
-    expect(heading.classList).toContain('font-bold')
+    expect(heading.dataset.headingLevel).toBe('h1')
     // No link to a heading that is not one.
     expect(content.querySelector('[data-heading]')).toBeNull()
   })
@@ -83,16 +83,13 @@ describe('formatMarkdown', () => {
     expect(formatMarkdown('[partner](https://example.com)', { minDepth: 3, noHeadings: false, followLinks: true })).not.toContain('rel=')
   })
 
-  it('renders GFM tables, numbers aligned right, no line below the last row', () => {
+  it('preserves GFM column alignment in the header and body', () => {
     const content = render('| a | b |\n| - | -: |\n| 1 | 2 |\n| 3 | 4 |')
     const cells = [...content.querySelectorAll('td')]
     expect(cells.map(cell => cell.textContent)).toEqual(['1', '2', '3', '4'])
-    expect(cells[1].classList).toContain('text-right')
-    expect(cells[1].classList).toContain('tabular-nums')
-    expect(cells[0].classList).toContain('border-b')
-    expect(cells[2].classList).not.toContain('border-b')
-    expect(content.querySelector('table')!.classList).toContain('text-xs')
-    expect(render('| a |\n| - |\n| 1 |', { size: 'md' }).querySelector('table')!.classList).toContain('text-sm')
+    expect(content.querySelector('th:last-child')!.getAttribute('align')).toBe('right')
+    expect(cells[1].getAttribute('align')).toBe('right')
+    expect(cells[3].getAttribute('align')).toBe('right')
   })
 
   // The sanitizer prefixes ids with `user-content-`: links inside the content must follow.
@@ -159,7 +156,6 @@ describe('formatMarkdown', () => {
     expect(content.querySelector('code')!.classList).toContain('language-python')
     const keyword = content.querySelector('.hljs-keyword')!
     expect(keyword.textContent).toBe('import')
-    expect(keyword.classList).toContain('text-new-primary')
 
     const injected = formatMarkdown('<span class="fixed inset-0 hljs-x">texte</span> <p class="hidden">texte</p>')
     expect(injected).not.toContain('fixed')
@@ -172,10 +168,9 @@ describe('formatMarkdown', () => {
     const [json, plain] = [...content.querySelectorAll('[data-code-block]')]
     expect(json.querySelector('[data-copy]')).not.toBeNull()
     expect(json.textContent).toContain('json')
-    expect(json.querySelector('pre')!.classList).toContain('whitespace-pre')
-    // Without a language: named "Code", and the text wraps.
+    expect(json.querySelector('pre > code.language-json')).not.toBeNull()
     expect(plain.textContent).toContain('Code')
-    expect(plain.querySelector('pre')!.classList).toContain('whitespace-pre-wrap')
+    expect(plain.querySelector('pre > code[class*="language-"]')).toBeNull()
     expect(content.querySelector('[data-code-toggle]')).toBeNull()
     expect(json.hasAttribute('data-collapsed')).toBe(false)
   })
@@ -201,11 +196,6 @@ describe('formatMarkdown', () => {
     expect(render('```\n' + 'line\n'.repeat(20) + '```').querySelector('[data-code-toggle]')).toBeNull()
   })
 
-  it('lets long headings shrink next to their anchor', () => {
-    const content = render('# ' + 'abc'.repeat(50))
-    expect(content.querySelector('[data-heading] h3')!.classList).toContain('min-w-0')
-  })
-
   it('puts a link next to each heading, and none on the footnotes title', () => {
     const content = render('## Méthodologie\n\nTexte[^1].\n\n[^1]: La note.')
     const wrapper = content.querySelector('[data-heading]')!
@@ -228,17 +218,6 @@ describe('formatMarkdown', () => {
     expect(figure.querySelector('b')).toBeNull()
     expect(content.querySelectorAll('figure')).toHaveLength(1)
     expect(content.querySelector('p img')!.getAttribute('title')).toBe('Info')
-  })
-
-  // The numbers of a list reach the elements after it: only a list inside an item shows its
-  // parents' numbers, or the footnotes after a list would read "1.1.".
-  it('shows the parents’ numbers only for a list inside an item', () => {
-    const content = render('1. Un\n   1. Sous\n\n[^1]\n\n[^1]: Note.')
-    const [list, nested] = [...content.querySelectorAll('ol')]
-    expect(list.className).toContain('--ol-content:counter(markdown-li)')
-    expect(nested.parentElement!.tagName).toBe('LI')
-    expect(nested.parentElement!.className).toContain('[&>ol]:[--ol-content:counters(markdown-li')
-    expect(content.querySelector('.footnotes ol')!.className).toContain('--ol-content:counter(markdown-li)')
   })
 })
 

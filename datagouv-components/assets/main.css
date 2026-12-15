@@ -1,4 +1,5 @@
 @import 'tailwindcss' important;
+@import './markdown.css';
 
 @config './tailwind.config.js';
 
@@ -182,7 +183,7 @@
   }
 }
 
-/* Text colours of rendered Markdown (markdownClasses): the defaults, unless a container on a dark
+/* Text colours of rendered Markdown: the defaults, unless a container on a dark
    background sets `--markdown-color`, `--markdown-muted-color` and `--markdown-accent-color`. */
 @theme inline {
   --color-markdown: var(--markdown-color, var(--color-gray-title));

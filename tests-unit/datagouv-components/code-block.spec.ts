@@ -3,14 +3,13 @@ import { mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import CodeBlock from '~/datagouv-components/src/components/CodeBlock.vue'
 import CopyButton from '~/datagouv-components/src/components/CopyButton.vue'
-import { markdownClasses } from '~/datagouv-components/src/functions/markdownClasses'
 
 it('highlights HTML as text and copies the original embed code', async () => {
   const code = '<iframe src="/embed?a=1&b=2"></iframe>\n'
   const block = mount(CodeBlock, { props: { code, language: 'HTML', label: 'Copy', copiedLabel: 'Copied' } })
   expect(block.get('code').element.textContent).toBe(code)
   expect(block.find('iframe').exists()).toBe(false)
-  expect(block.get('.hljs-name').classes()).toContain(markdownClasses.highlight['hljs-name'])
+  expect(block.get('.hljs-name').text()).toBe('iframe')
   expect(block.getComponent(CopyButton).props('text')).toBe(code)
 
   await block.setProps({ language: 'unknown', code: 'a < b' })

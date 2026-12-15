@@ -3,7 +3,8 @@
   <div
     ref="contentRef"
     v-bind="$attrs"
-    :class="markdownContainerClasses[size]"
+    class="datagouv-markdown"
+    :class="{ 'markdown-sm': size === 'sm' }"
     @click="toggleCodeBlock"
     v-html="html"
   />
@@ -27,7 +28,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import CopyButton from './CopyButton.vue'
 import { expandReadMoreKey } from './readMoreContext'
-import { formatMarkdown, markdownContainerClasses, type MarkdownSize } from '../functions/markdown'
+import { formatMarkdown, type MarkdownSize } from '../functions/markdown'
 import { useTranslation } from '../composables/useTranslation'
 
 defineOptions({ inheritAttrs: false })
@@ -65,7 +66,6 @@ const html = computed(() => formatMarkdown(props.content, {
   followLinks: props.followLinks,
   generated: props.generated,
   streaming: props.streaming,
-  size: props.size,
   idPrefix: props.idPrefix,
   labels: {
     footnotes: t('Notes'),

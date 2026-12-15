@@ -108,7 +108,6 @@
 </template>
 
 <script setup lang="ts">
-import { markdownClasses, markdownContainerClasses, type HeadingTag } from '@datagouv/components-next'
 import type { CmdKey } from '@milkdown/core'
 import { Editor, rootCtx, defaultValueCtx, editorViewOptionsCtx } from '@milkdown/core'
 import { configureMarkdown } from './Milkdown/configureMarkdown'
@@ -116,21 +115,9 @@ import type { Ctx } from '@milkdown/ctx'
 import { history, redoCommand, undoCommand } from '@milkdown/plugin-history'
 import { listener, listenerCtx } from '@milkdown/plugin-listener'
 import {
-  blockquoteAttr,
-  bulletListAttr,
-  codeBlockAttr,
   commonmark,
   createCodeBlockCommand,
-  headingAttr,
-  hrAttr,
-  imageAttr,
-  inlineCodeAttr,
   insertImageCommand,
-  linkAttr,
-  listItemAttr,
-  orderedListAttr,
-  paragraphAttr,
-  strongAttr,
   toggleEmphasisCommand,
   toggleStrongCommand,
   wrapInBlockquoteCommand,
@@ -142,12 +129,8 @@ import {
   insertTableCommand,
   gfm,
   columnResizingPlugin,
-  tableCellSchema,
-  tableHeaderSchema,
   tableSchema,
 } from '@milkdown/preset-gfm'
-import type { DOMOutputSpec } from '@milkdown/prose/model'
-import type { NodeSchema } from '@milkdown/transformer'
 import { callCommand } from '@milkdown/utils'
 import { RiArrowGoBackLine, RiArrowGoForwardLine, RiBold, RiCodeSSlashLine, RiDoubleQuotesL, RiH1, RiH2, RiH3, RiH4, RiH5, RiH6, RiHtml5Line, RiItalic, RiLink, RiListOrdered, RiListUnordered, RiMarkdownLine, RiTable2 } from '@remixicon/vue'
 import { Milkdown, useEditor } from '@milkdown/vue'
@@ -229,7 +212,7 @@ const editor = useEditor(root =>
             const attrs = typeof prevAttr === 'function' ? prevAttr(state) : (prevAttr ?? {})
             attrs.id = props.id
             attrs['data-testid'] = 'markdown-editor'
-            attrs['class'] = `min-h-24 w-full ${markdownContainerClasses.sm}`
+            attrs['class'] = 'datagouv-markdown markdown-sm markdown-editor min-h-24 w-full'
             if (props.ariaLabelledBy) {
               attrs['aria-labelledby'] = props.ariaLabelledBy
             }
@@ -244,27 +227,14 @@ const editor = useEditor(root =>
         }
       })
 
-      // The same look as the published text (MarkdownViewer, at its secondary size). The editor's DOM
-      // differs a little: list items and table cells hold paragraphs, which lose their margins there.
-      ctx.set(paragraphAttr.key, () => ({ class: markdownClasses.p }))
-      ctx.set(headingAttr.key, node => ({ class: markdownClasses.heading(`h${node.attrs.level}` as HeadingTag) }))
-      ctx.set(strongAttr.key, () => ({ class: markdownClasses.strong }))
-      ctx.set(linkAttr.key, () => ({ class: markdownClasses.a }))
-      ctx.set(bulletListAttr.key, () => ({ class: markdownClasses.ul }))
-      ctx.set(orderedListAttr.key, () => ({ class: markdownClasses.ol }))
-      ctx.set(listItemAttr.key, () => ({ class: `${markdownClasses.li} [&>p]:mb-0` }))
-      ctx.set(blockquoteAttr.key, () => ({ class: markdownClasses.blockquote }))
-      ctx.set(hrAttr.key, () => ({ class: markdownClasses.hr }))
-      ctx.set(imageAttr.key, () => ({ class: markdownClasses.img }))
-      ctx.set(inlineCodeAttr.key, () => ({ class: markdownClasses.codeInEditor }))
-      ctx.set(codeBlockAttr.key, () => ({ pre: { class: `${markdownClasses.pre} ${markdownClasses.preWrap}` }, code: { class: markdownClasses.preCode } }))
-      // The row and column handles sit outside the table. Scroll the padded wrapper instead.
-      ctx.update(tableSchema.key, withClasses(
-        `${markdownClasses.table.sm} [&_tr:not(:last-child)>*]:border-b`,
-        'pt-4 pl-4 overflow-x-auto animate-banner-table-fade [animation-timeline:scroll(self_inline)] [&>table]:overflow-visible [&>table]:max-w-none [&>table]:animate-none',
-      ))
-      ctx.update(tableHeaderSchema.key, withClasses(`${markdownClasses.cell} ${markdownClasses.th} [&>p]:m-0`))
-      ctx.update(tableCellSchema.key, withClasses(`${markdownClasses.cell} [&>p]:m-0`))
+      // Scroll the padded wrapper so the handles outside the table stay reachable.
+      ctx.update(tableSchema.key, prev => (ctx) => {
+        const schema = prev(ctx)
+        return {
+          ...schema,
+          toDOM: node => ['div', { class: 'markdown-table-scroll' }, schema.toDOM!(node)],
+        }
+      })
       ctx.get(listenerCtx).markdownUpdated((_ctx, markdown, _prevMarkdown) => onChange(markdown))
       ctx.get(listenerCtx).mounted((_ctx) => {
         emit('editorMounted')
@@ -278,29 +248,6 @@ const editor = useEditor(root =>
     .use(linkPreviewPlugins)
     .use(listener),
 )
-
-// Adds classes to the element a node renders, for the nodes that take no attributes (tables).
-function withClasses(classes: string, wrapperClasses?: string) {
-  return (prev: (ctx: Ctx) => NodeSchema) => (ctx: Ctx): NodeSchema => {
-    const schema = prev(ctx)
-    return {
-      ...schema,
-      toDOM: (node) => {
-        const element = addClasses(schema.toDOM!(node), classes)
-        return wrapperClasses ? ['div', { class: wrapperClasses }, element] : element
-      },
-    }
-  }
-}
-
-function addClasses(spec: DOMOutputSpec, classes: string): DOMOutputSpec {
-  if (!Array.isArray(spec)) return spec
-  const [tag, attrs, ...children] = spec
-  if (attrs && typeof attrs === 'object' && !Array.isArray(attrs) && !(attrs instanceof Node)) {
-    return [tag, { ...attrs, class: [attrs.class, classes].filter(Boolean).join(' ') }, ...children]
-  }
-  return [tag, { class: classes }, ...(attrs === undefined ? [] : [attrs]), ...children]
-}
 
 function call<T>(command: CmdKey<T>, payload?: T) {
   return editor.get()?.action(callCommand(command, payload))

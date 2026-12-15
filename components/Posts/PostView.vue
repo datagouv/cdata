@@ -141,8 +141,8 @@
             />
             <div
               v-else
-              :class="markdownContainerClasses.md"
-              v-html="anchoredBody?.html ?? htmlBody"
+              class="datagouv-markdown"
+              v-html="anchoredBody?.html ?? post.content"
             />
           </div>
         </div>
@@ -161,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatMarkdown, markdownContainerClasses, MarkdownViewer, BrandedButton, toast, FormattedDate, TranslationT } from '@datagouv/components-next'
+import { formatMarkdown, MarkdownViewer, BrandedButton, toast, FormattedDate, TranslationT } from '@datagouv/components-next'
 import { RiEdit2Line } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import EditButton from '~/components/Buttons/EditButton.vue'
@@ -185,15 +185,13 @@ const absoluteUrlToRelative = useAbsoluteUrlToRelative()
 
 const blocsSection = ref<HTMLElement | null>(null)
 
-const htmlBody = computed(() => props.post.body_type === 'html' ? styleHtml(props.post.content, 'md') : '')
-
 // Only with the side menu: an HTML body is then rendered again with ids on its headings.
 // Markdown goes through the options of the MarkdownViewer below to get the same ids.
 const anchoredBody = computed(() => {
   if (!props.post.sidemenu || props.post.body_type === 'blocs') return null
   return anchorHeadings(props.post.body_type === 'markdown'
     ? formatMarkdown(props.post.content, { minDepth: 2, noHeadings: false })
-    : htmlBody.value)
+    : props.post.content)
 })
 
 // Enter edit mode and scroll to the blocs, which start below the article image:
