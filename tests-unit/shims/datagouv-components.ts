@@ -14,7 +14,7 @@ export { copyFilter, isChart, isIndicator, toOwnedForm, UNIT_SEPARATOR, visualiz
 export { FILTER_CONDITIONS } from '~/datagouv-components/src/types/visualizations'
 export { aggregateNeedsColumn, TABULAR_AGGREGATES } from '~/datagouv-components/src/functions/tabularApi'
 export { buildTypeConfig, isRecord } from '~/datagouv-components/src/functions/tabular'
-export { humanJoin } from '~/datagouv-components/src/functions/helpers'
+export { humanJoin, isSafeHttpUrl } from '~/datagouv-components/src/functions/helpers'
 export { isSingleSegment } from '~/datagouv-components/src/functions/pathSegments'
 export { default as Tag } from '~/datagouv-components/src/components/Tag.vue'
 export { default as Toggletip } from '~/datagouv-components/src/components/Toggletip.vue'
