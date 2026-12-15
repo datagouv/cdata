@@ -154,8 +154,7 @@ const defaultLabels: MarkdownLabels = {
   headingLink: title => `Lien vers la section « ${title} »`,
 }
 
-// A block longer than this is collapsed to its first 15 lines (codeBlockPreCollapsible). A little more
-// than the lines shown, so a block is never collapsed to hide only one or two lines.
+// Show the first 15 lines, but only collapse blocks long enough to make it worthwhile.
 const COLLAPSE_AFTER_LINES = 20
 
 // Code blocks get a header, as in CodeBlock: the language, and an empty `data-copy` slot where
