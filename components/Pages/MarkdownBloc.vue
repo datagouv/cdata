@@ -20,6 +20,7 @@
       class="[&_h2]:text-3xl [&_h2]:leading-9 [&_h3]:text-2xl [&_h3]:leading-8"
       :class="{ '[--markdown-color:var(--color-white)] [--markdown-muted-color:rgb(255_255_255/0.8)] [--markdown-accent-color:var(--color-white)]': sectionColor }"
       :content="bloc.content"
+      :id-prefix="bloc.id"
       :min-heading="2"
       size="md"
       :follow-links="followLinks"
