@@ -1,28 +1,10 @@
 <template>
   <div>
-    <div>
-      <div class="container">
-        <Breadcrumb>
-          <BreadcrumbItem
-            to="/"
-          >
-            {{ $t('Accueil') }}
-          </BreadcrumbItem>
-          <BreadcrumbItem>
-            Produits
-          </BreadcrumbItem>
-        </Breadcrumb>
-        <div class="product-page-intro">
-          <h1 class="!text-4.5xl !font-extrabold !mb-0">
-            Une infrastructure de la donnée publique, pensée pour durer et servir l’intérêt général
-          </h1>
-          <br>
-          <div class="product-page-intro-subtitle">
-            <i>Des produits pour faciliter l’accès, organiser la circulation et faciliter les usages des données publiques.</i>
-          </div>
-        </div>
-      </div>
-    </div>
+    <BrandIntro
+      breadcrumb="Produits"
+      title="Une infrastructure de la donnée publique, pensée pour durer et servir l’intérêt général"
+      description="Des produits pour faciliter l’accès, organiser la circulation et faciliter les usages des données publiques."
+    />
     <div class="fr-container">
       <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
         <BrandCard
@@ -52,8 +34,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import Breadcrumb from '~/components/Breadcrumb/Breadcrumb.vue'
-import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
+import BrandIntro from '~/components/Brand/BrandIntro.vue'
 import BrandCard from '~/components/Brand/BrandCard.vue'
 
 interface Card {
@@ -114,20 +95,3 @@ watch(page, async () => {
   document.children[0].scrollIntoView({ behavior: 'smooth', block: 'start' })
 })
 </script>
-
-<style scoped>
-.product-page-intro{
-    text-align: center;
-    margin-top: 4em;
-    margin-bottom: 4em;
-    margin-left: 10%;
-    margin-right: 10%;
-}
-.product-page-intro-subtitle{
-    margin-left: 15%;
-    margin-right: 15%;
-    font-size: 24px;
-    font-family: 'Spectral';
-    line-height: 30px;
-}
-</style>

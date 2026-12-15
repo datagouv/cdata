@@ -6,7 +6,10 @@
       props.border ? 'border border-gray-default relative overflow-hidden' : '',
     ]"
   >
-    <div :class="props.size === 'large' ? 'sm:w-1/2 w-full flex-shrink-0' : 'w-full'">
+    <div
+      v-if="props.useStaticImage && props.imageSrc"
+      :class="props.size === 'large' ? 'sm:w-1/2 w-full flex-shrink-0' : 'w-full'"
+    >
       <div
         class="inset-0 flex"
         :class="[
@@ -17,14 +20,12 @@
           class="flex-1 flex flex-col w-full"
           :class="props.size === 'large' ? 'justify-start h-full' : ''"
         >
-          <template v-if="props.useStaticImage && props.imageSrc">
-            <img
-              :src="props.imageSrc"
-              :alt="props.imageAlt || ''"
-              :srcset="props.imageSrc + ', ' + props.imageSrc.replace('.png', '@2x.png') + ' 2x'"
-              :class="props.size === 'large' ? 'w-full h-full sm:-mb-16 self-start object-contain object-top' : 'w-full object-contain object-top'"
-            >
-          </template>
+          <img
+            :src="props.imageSrc"
+            :alt="props.imageAlt || ''"
+            :srcset="props.imageSrc + ', ' + props.imageSrc.replace('.png', '@2x.png') + ' 2x'"
+            :class="props.size === 'large' ? 'w-full h-full sm:-mb-16 self-start object-contain object-top' : 'w-full object-contain object-top'"
+          >
         </div>
       </div>
     </div>
@@ -43,13 +44,19 @@
           >
             {{ props.theme }}
           </p>
-          <!-- eslint-disable vue/no-v-text-v-html-on-component -->
-          <component
-            :is="props.size === 'large' ? 'h1' : 'h2'"
-            :class="props.size === 'large' ? 'text-4xl font-bold': 'sr-only'"
+          <h1
+            v-if="props.size === 'large'"
+            class="text-4xl font-bold"
             v-html="props.title"
           />
-          <!-- eslint-enable vue/no-v-text-v-html-on-component -->
+          <h2
+            v-else-if="props.title"
+            :class="props.useStaticImage && props.imageSrc ? 'sr-only' : 'text-xl font-bold mb-2'"
+          >
+            <slot name="title">
+              {{ props.title }}
+            </slot>
+          </h2>
           <p
             v-if="props.description"
             class="text-gray-dark"
@@ -111,6 +118,7 @@
             </a>
           </div>
         </div>
+        <slot name="actions" />
         <div
           v-if="props.ctaUrl"
           class="mt-auto text-right"

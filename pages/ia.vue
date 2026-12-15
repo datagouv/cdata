@@ -1,0 +1,135 @@
+<template>
+  <main>
+    <BrandIntro
+      :breadcrumb="title"
+      :title
+      :description
+    />
+    <div class="fr-container">
+      <div
+        v-if="error"
+        class="fr-alert fr-alert--error"
+      >
+        <p>Le catalogue est momentanément indisponible.</p>
+        <BrandedButton
+          color="secondary"
+          :loading="status === 'pending'"
+          @click="refresh()"
+        >
+          Réessayer
+        </BrandedButton>
+      </div>
+      <template v-else-if="sources?.length">
+        <SegmentedControl
+          class="mx-auto mb-8 flex-wrap justify-center"
+          aria-label="Filtrer par format"
+          :model-value="selected.value"
+          :options="filters"
+          @update:model-value="type = $event"
+        />
+        <p
+          class="sr-only"
+          role="status"
+        >
+          {{ selected.sources.length }} {{ selected.sources.length === 1 ? 'source' : 'sources' }}
+        </p>
+        <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+          <BrandCard
+            v-for="source in selected.sources"
+            :key="source.id"
+            size="medium"
+            border
+            :title="source.title"
+            :description="source.description"
+          >
+            <template
+              v-if="source.url"
+              #title
+            >
+              <a
+                :href="source.url"
+                class="bg-none hover:underline"
+              >
+                {{ source.title }}
+                <RiExternalLinkLine
+                  aria-hidden="true"
+                  class="inline size-4"
+                />
+              </a>
+            </template>
+            <template #actions>
+              <ul class="list-none p-0 m-0">
+                <li
+                  v-for="{ format, url, status: label } in source.integrations"
+                  :key="format"
+                  class="flex flex-wrap items-center justify-between gap-1 py-2 border-t border-gray-default last:pb-0"
+                >
+                  <a
+                    :href="url"
+                    class="inline-flex items-center gap-1 bg-none text-sm text-new-primary underline underline-offset-4"
+                  >
+                    {{ formats[format] }}
+                    <span class="sr-only"> – {{ source.title }}</span>
+                    <RiExternalLinkLine
+                      aria-hidden="true"
+                      class="size-4"
+                    />
+                  </a>
+                  <Badge
+                    v-if="label"
+                    :tone="label === 'Non officiel' ? 'warning' : 'neutral'"
+                  >
+                    {{ label }}
+                  </Badge>
+                </li>
+              </ul>
+            </template>
+          </BrandCard>
+        </div>
+      </template>
+      <p v-else-if="status === 'success'">
+        Aucune source disponible pour le moment.
+      </p>
+      <p v-else>
+        Chargement du catalogue…
+      </p>
+    </div>
+  </main>
+</template>
+
+<script setup lang="ts">
+import { Badge, BrandedButton, SegmentedControl } from '@datagouv/components-next'
+import { RiExternalLinkLine } from '@remixicon/vue'
+import { useRouteQuery } from '@vueuse/router'
+import BrandCard from '~/components/Brand/BrandCard.vue'
+import BrandIntro from '~/components/Brand/BrandIntro.vue'
+
+definePageMeta({ layout: 'brand' })
+const title = 'Catalogue des données publiques pour l’IA'
+const description = 'Trouvez les outils pour connecter vos assistants et agents IA aux données publiques françaises.'
+useSeoMeta({ title, description })
+useNoindexWhenFiltered()
+defineOgImage('MainPage.takumi', { title, uri: '/ia' })
+
+const formats = {
+  mcp: 'Serveur MCP',
+  skill: 'Skill',
+  cli: 'CLI',
+  rag: 'RAG',
+}
+
+const { data: sources, status, error, refresh } = await useFetch('/nuxt-api/ai-catalog')
+const type = useRouteQuery<string>('type', '', { mode: 'push' })
+const filters = computed(() => {
+  const all = sources.value ?? []
+  return [
+    { value: '', label: 'Tous', sources: all },
+    ...Object.entries(formats).map(([value, label]) => ({
+      value,
+      label,
+      sources: all.filter(source => source.integrations.some(item => item.format === value)),
+    })).filter(filter => filter.sources.length),
+  ].map(filter => ({ ...filter, label: `${filter.label} (${filter.sources.length})` }))
+})
+const selected = computed(() => filters.value.find(filter => filter.value === type.value) ?? filters.value[0])
+</script>
