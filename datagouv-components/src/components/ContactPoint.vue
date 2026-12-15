@@ -16,7 +16,9 @@
 </template>
 
 <script setup lang="ts">
-import type { ContactPoint } from '@datagouv/components-next'
+import { computed } from 'vue'
+import { useTranslation } from '../composables/useTranslation'
+import type { ContactPoint } from '../types/contact_point'
 
 const props = defineProps<{
   contact: ContactPoint

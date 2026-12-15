@@ -229,10 +229,9 @@
 </template>
 
 <script setup lang="ts">
-import { DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, isDeletedUser, LabelTag, LicenseValue, MetadataSidebar, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { ContactPoint, DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, isDeletedUser, LabelTag, LicenseValue, MetadataSidebar, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
-import ContactPoint from '~/components/ContactPoint.vue'
 import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
 import UserIdentity from '~/components/User/UserIdentity.vue'
 
