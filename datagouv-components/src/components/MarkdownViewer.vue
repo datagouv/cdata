@@ -25,7 +25,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import { computed, inject, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import CopyButton from './CopyButton.vue'
 import { expandReadMoreKey } from './readMoreContext'
 import { formatMarkdown, type MarkdownSize } from '../functions/markdown'
@@ -123,7 +124,7 @@ function updateScrollFocus() {
   })
 }
 
-let resizeObserver: ResizeObserver | null = null
+useResizeObserver(contentRef, updateScrollFocus)
 
 // v-html replaces the whole content: drop the Copy buttons first, then mount them in the new DOM.
 watch(html, () => {
@@ -137,11 +138,5 @@ watch([html, () => props.streaming], () => {
 onMounted(() => {
   mountCopyButtons()
   updateScrollFocus()
-  if (contentRef.value) {
-    resizeObserver = new ResizeObserver(updateScrollFocus)
-    resizeObserver.observe(contentRef.value)
-  }
 })
-
-onBeforeUnmount(() => resizeObserver?.disconnect())
 </script>
