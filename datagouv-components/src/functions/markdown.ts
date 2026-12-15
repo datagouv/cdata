@@ -369,6 +369,7 @@ export type FormatMarkdownOptions = {
   noHeadings: boolean
   followLinks?: boolean
   generated?: boolean
+  streaming?: boolean
   size?: MarkdownSize
   // Added to the ids of the content (`user-content-<idPrefix>-methodologie`), for a content shown on a
   // page next to another one with the same headings (a resource on its dataset's page).
@@ -410,8 +411,8 @@ export function formatMarkdown(md: string, config: number | FormatMarkdownOption
     .use(generated ? [rehypeNoImages] : [])
     .use(rehypeFigures)
     // The elements below are ours, added after the sanitizer.
-    .use(rehypeCodeBlocks, { labels })
-    .use(noHeadings ? [] : [[rehypeHeadingAnchors, { labels }]])
+    .use(options.streaming ? [] : [[rehypeCodeBlocks, { labels }]])
+    .use(noHeadings || options.streaming ? [] : [[rehypeHeadingAnchors, { labels }]])
     .use(rehypeMarkdownClasses, { size, noHeadings })
     // Markdown mostly comes from users: links leaving the site must not pass on its search
     // ranking, or they become worth spamming for. `followLinks` is for content written by the team.

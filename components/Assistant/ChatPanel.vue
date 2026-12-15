@@ -119,6 +119,7 @@
             v-for="(text, index) in messageDisplay(message).texts"
             :key="index"
             :content="text"
+            :streaming="message === liveMessage"
             generated
             class="not-last:mb-2"
             data-testid="assistant-text"

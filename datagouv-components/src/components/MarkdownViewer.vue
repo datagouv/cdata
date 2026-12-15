@@ -43,6 +43,9 @@ const props = withDefaults(defineProps<{
   // For untrusted generated content (assistant replies): images render as their alt text,
   // and external links open in a new tab without referrer.
   generated?: boolean
+  // v-html replaces the DOM on every chunk. Wait for the final message before
+  // adding controls that could lose focus or reset their expanded state.
+  streaming?: boolean
   // See formatMarkdown: for a content shown next to another one that may have the same headings.
   idPrefix?: string
 }>(), {
@@ -60,6 +63,7 @@ const html = computed(() => formatMarkdown(props.content, {
   noHeadings: props.noHeadings,
   followLinks: props.followLinks,
   generated: props.generated,
+  streaming: props.streaming,
   size: props.size,
   idPrefix: props.idPrefix,
   labels: {
@@ -85,6 +89,7 @@ const copyBlocks = shallowRef<Array<CopyBlock>>([])
 let nextId = 0
 
 function mountCopyButtons() {
+  if (props.streaming) return
   copyBlocks.value = [...contentRef.value?.querySelectorAll<HTMLElement>('[data-copy]') ?? []].map(host => ({
     id: nextId++,
     host,
@@ -107,6 +112,7 @@ function toggleCodeBlock(event: MouseEvent) {
 // with the arrow keys (as CodeBlock does). Only those that scroll: the others would be useless
 // stops. Updated when the width changes.
 function updateScrollFocus() {
+  if (props.streaming) return
   contentRef.value?.querySelectorAll<HTMLElement>('pre, table').forEach((element) => {
     if (element.scrollWidth > element.clientWidth) element.tabIndex = 0
     else element.removeAttribute('tabindex')
@@ -119,7 +125,7 @@ let resizeObserver: ResizeObserver | null = null
 watch(html, () => {
   copyBlocks.value = []
 }, { flush: 'pre' })
-watch(html, () => {
+watch([html, () => props.streaming], () => {
   mountCopyButtons()
   updateScrollFocus()
 }, { flush: 'post' })
