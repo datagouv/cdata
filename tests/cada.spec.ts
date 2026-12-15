@@ -186,7 +186,7 @@ test('going back before the advice is loaded shows the list again, not a 404', a
   // The abandoned advice page used to raise its 404 a few ms after the back
   // navigation. Nothing marks the moment it would have, hence a fixed window.
   await page.waitForTimeout(1000)
-  await expect(page.getByRole('heading', { name: '404' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Page non trouvée' })).toHaveCount(0)
   await expect(page.getByTestId('row-count')).toBeVisible()
   releaseAdvice()
 })
