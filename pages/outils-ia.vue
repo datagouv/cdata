@@ -107,7 +107,7 @@ import BrandIntro from '~/components/Brand/BrandIntro.vue'
 import { buildAiCatalog } from '~/utils/ai-catalog'
 
 definePageMeta({ layout: 'brand' })
-const title = 'Catalogue des données publiques pour l’IA'
+const title = 'Catalogue des outils IA basés sur des données publiques'
 const description = 'Trouvez les outils pour connecter vos assistants et agents IA aux données publiques françaises.'
 useSeoMeta({ title, description })
 useNoindexWhenFiltered()
