@@ -1,6 +1,7 @@
 <template>
   <NuxtLink
     v-bind="attrs"
+    :external
     :to="to"
     :href="href as string"
     @click="$emit('click')"

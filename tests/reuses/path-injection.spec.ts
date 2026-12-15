@@ -35,7 +35,7 @@ test.describe('rejected by the middleware', () => {
     const response = await page.goto('/reuses/%0Apizza-s5:pizza=pizza')
 
     expect(response?.status()).toBe(404)
-    await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page non trouvée' })).toBeVisible()
   })
 })
 
