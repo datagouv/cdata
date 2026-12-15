@@ -1180,6 +1180,22 @@ describe('ChatPanel', () => {
     expect(markdown.find('code').text()).toBe('code')
   })
 
+  it('keeps heading and footnote links within each text of each reply', () => {
+    const text = '## Sources\n\nSource[^1]\n\n[^1]: Insee'
+    const first = assistantTextMessage(text)
+    first.parts.push({ type: 'text', text })
+    chatState.messages.value = [first, assistantTextMessage(text)]
+    const blocks = mountPanel('resource-1').findAll('[data-testid="assistant-text"]')
+
+    expect(blocks).toHaveLength(3)
+    for (const block of blocks) {
+      for (const selector of ['[data-heading] a', '[data-footnote-ref]', '[data-footnote-backref]']) {
+        const { hash } = block.get<HTMLAnchorElement>(selector).element
+        expect(block.element.contains(document.getElementById(hash.slice(1)))).toBe(true)
+      }
+    }
+  })
+
   it('right-aligns user messages and marks both roles with data-message-role', () => {
     chatState.messages.value = [
       { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Montre un graphique' }] },
