@@ -1,3 +1,23 @@
+@utility form-help {
+    @apply max-w-[65ch] text-neutral-700 leading-7;
+
+    & > p, & > ul {
+        @apply my-5 first:mt-0 last:mb-0;
+    }
+
+    & > ul {
+        @apply pl-6.5;
+    }
+
+    & li {
+        @apply my-2 pl-1.5 marker:text-neutral-800;
+    }
+
+    & a {
+        @apply font-medium text-neutral-900 underline;
+    }
+}
+
 .fr-select-group--warning label, .fr-input-group--warning label, .fr-upload-group--warning label {
     color: #B32000;
 }

@@ -40,16 +40,16 @@
           :title="$t('Écrire une bonne description')"
           :state="accordionState('description')"
         >
-          <div class="prose prose-neutral m-0">
-            <p class="m-0">
+          <div class="form-help">
+            <p>
               {{ $t(`La description de votre jeu de données permet aux personnes qui le consultent d’obtenir des informations sur le contenu et la structure des ressources publiées, vous pouvez notamment renseigner :`) }}
             </p>
-            <ul class="fr-mt-3v">
+            <ul>
               <li>{{ $t("La liste des fichiers mis à disposition ;") }}</li>
               <li>{{ $t("La description du format des fichiers ;") }}</li>
               <li>{{ $t("La fréquence de mise à jour.") }}</li>
             </ul>
-            <ul class="fr-mt-3v">
+            <ul>
               <li>{{ $t("Les motivations pour la création du jeu de données ;") }}</li>
               <li>{{ $t("La composition du jeu de données ;") }}</li>
               <li>{{ $t("Le processus de collecte des données ;") }}</li>
@@ -65,17 +65,17 @@
           :title="$t('Ecrire une description courte')"
           :state="accordionState('description_short')"
         >
-          <div class="prose prose-neutral m-0">
-            <p class="m-0">
+          <div class="form-help">
+            <p>
               {{ $t(`La description courte présente votre jeu de données en une ou deux phrases. Elle aide les utilisateurs à comprendre rapidement ce qu'il contient et améliore sa visibilité dans les recherches.`) }}
             </p>
-            <p class="fr-mt-3v font-bold">
+            <p class="font-bold">
               {{ $t("Suggestions automatiques") }}
             </p>
-            <p class="m-0">
+            <p>
               {{ $t(`Une première version peut être générée automatiquement si vous avez déjà rempli le titre et une description d'au moins {min} caractères, puis adaptée selon vos besoins.`, { min: AI_SUGGESTION_MIN_DESCRIPTION_LENGTH }) }}
             </p>
-            <p class="m-0">
+            <p>
               <CdataLink
                 to="https://guides.data.gouv.fr/autres-ressources-utiles/notre-approche-de-lintelligence-artificielle-sur-data.gouv.fr"
                 target="_blank"
@@ -90,17 +90,17 @@
           :title="$t('Mettre des mots-clés')"
           :state="accordionState('tags')"
         >
-          <div class="prose prose-neutral m-0">
-            <p class="m-0">
+          <div class="form-help">
+            <p>
               {{ $t("Les mots-clés décrivent votre jeu de données et facilitent sa découverte. Ils améliorent son référencement dans le moteur de recherche et aident les utilisateurs à retrouver plus facilement les données qui les intéressent.") }}
             </p>
-            <p class="fr-mt-3v font-bold">
+            <p class="font-bold">
               {{ $t("Suggestions automatiques") }}
             </p>
-            <p class="m-0">
+            <p>
               {{ $t("Des mots-clés peuvent vous être proposés automatiquement en fonction du contenu de votre jeu de données. Vous pouvez les accepter, les modifier ou les supprimer.") }}
             </p>
-            <p class="m-0">
+            <p>
               <CdataLink
                 to="https://guides.data.gouv.fr/autres-ressources-utiles/notre-approche-de-lintelligence-artificielle-sur-data.gouv.fr"
                 target="_blank"

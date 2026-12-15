@@ -99,7 +99,7 @@
         />
 
         <ReadMore v-if="dataset">
-          <div class="prose">
+          <div class="max-w-[65ch] text-gray-700 leading-7">
             {{ dataset.description }}
           </div>
         </ReadMore>

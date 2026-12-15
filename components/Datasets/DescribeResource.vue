@@ -186,8 +186,8 @@
 
         <template #accordion>
           <HelpAccordion :title="nameAFile">
-            <div class="prose prose-neutral fr-m-0">
-              <p class="fr-m-0 fr-mb-1w">
+            <div class="form-help">
+              <p>
                 {{ $t("Il est recommandé de choisir un titre qui peut informer tout utilisateur sur le contenu du fichier. Quelques pratiques à éviter :") }}
               </p>
               <ul>
@@ -212,8 +212,8 @@
 
         <template #accordion>
           <HelpAccordion :title="$t('Publier les bons types de fichiers')">
-            <div class="prose prose-neutral fr-m-0">
-              <p class="fr-m-0 fr-mb-1w">
+            <div class="form-help">
+              <p>
                 {{ $t("Vous pouvez choisir parmi les types suivants :") }}
               </p>
               <ul>
@@ -237,8 +237,8 @@
 
         <template #accordion>
           <HelpAccordion :title="$t('Ajouter de la documentation')">
-            <div class="prose prose-neutral fr-m-0">
-              <p class="fr-m-0 fr-mb-1w">
+            <div class="form-help">
+              <p>
                 {{ $t("La description d'un fichier facilite la réutilisation des données. Elle comprend, entre autres :") }}
               </p>
               <ul>
@@ -275,8 +275,8 @@
 
         <template #accordion>
           <HelpAccordion :title="$t('Choisir le bon format')">
-            <div class="prose prose-neutral fr-m-0">
-              <p class="fr-m-0 fr-mb-1w">
+            <div class="form-help">
+              <p>
                 {{ $t("Les formats doivent être :") }}
               </p>
               <ul>
@@ -308,8 +308,8 @@
 
         <template #accordion>
           <HelpAccordion :title="$t('Choisir un type MIME')">
-            <div class="prose prose-neutral fr-m-0">
-              <p class="fr-m-0 fr-mb-1w">
+            <div class="form-help">
+              <p>
                 {{ $t("Indiquez le type MIME correspondant au format de la ressource distante (ex. : application/pdf, text/csv). Utilisez un outil en ligne pour le détecter si besoin.") }}
               </p>
             </div>

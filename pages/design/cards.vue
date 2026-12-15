@@ -18,7 +18,7 @@
     <h2 class="mb-3">
       Dataset
     </h2>
-    <div class="not-prose grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <EmbedsDatasetCard slug="base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret" />
       <EmbedsDatasetCard slug="base-adresse-nationale" />
     </div>
@@ -26,7 +26,7 @@
     <h3 class="mb-3">
       Dataset (organisation non cliquable)
     </h3>
-    <div class="not-prose grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <LoadingBlock
         :status="datasetStatus"
         :data="datasetData"
@@ -45,7 +45,7 @@
     <h2 class="mb-3">
       Dataservice
     </h2>
-    <div class="not-prose grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <EmbedsDataserviceCard slug="api-tabulaire-data-gouv-fr-beta" />
       <EmbedsDataserviceCard slug="api-sirene-open-data" />
     </div>
@@ -53,7 +53,7 @@
     <h2 class="mb-3">
       Reuse (vertical)
     </h2>
-    <div class="my-4 not-prose grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div class="my-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <EmbedsReuseCard
         class="flex-1"
         slug="datafrance-plateforme-de-visualisation-open-data"
@@ -71,7 +71,7 @@
     <h2 class="mb-3">
       Reuse (horizontal)
     </h2>
-    <div class="not-prose grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <LoadingBlock
         v-for="reuse in reusesForHorizontal"
         :key="reuse.id"
@@ -94,7 +94,7 @@
     >
       Chart
     </h2>
-    <div class="not-prose grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <LoadingBlock
         v-for="chart in charts"
         :key="chart.id"
@@ -114,7 +114,7 @@
     <h2 class="mb-3">
       Organization
     </h2>
-    <div class="my-4 not-prose grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div class="my-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <EmbedsOrganizationCard
         class="flex-1"
         slug="sante-publique-france"
@@ -132,7 +132,7 @@
     <h2 class="mb-3">
       Discussion
     </h2>
-    <div class="not-prose grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <LoadingBlock
         v-for="discussion in discussionsForCards"
         :key="discussion.id"
@@ -151,7 +151,7 @@
     <h2 class="mb-3">
       Post
     </h2>
-    <div class="not-prose grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <LoadingBlock
         v-for="post in posts"
         :key="post.id"
@@ -170,7 +170,7 @@
     <h2 class="mb-3">
       Topic
     </h2>
-    <div class="not-prose grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2">
       <LoadingBlock
         v-for="topic in topics"
         :key="topic.id"
