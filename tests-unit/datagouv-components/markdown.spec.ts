@@ -200,6 +200,11 @@ describe('formatMarkdown', () => {
     expect(render('```\n' + 'line\n'.repeat(20) + '```').querySelector('[data-code-toggle]')).toBeNull()
   })
 
+  it('lets long headings shrink next to their anchor', () => {
+    const content = render('# ' + 'abc'.repeat(50))
+    expect(content.querySelector('[data-heading] h3')!.classList).toContain('min-w-0')
+  })
+
   it('puts a link next to each heading, and none on the footnotes title', () => {
     const content = render('## Méthodologie\n\nTexte[^1].\n\n[^1]: La note.')
     const wrapper = content.querySelector('[data-heading]')!

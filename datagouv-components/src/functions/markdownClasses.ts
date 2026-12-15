@@ -84,7 +84,7 @@ export const markdownClasses = {
   noHeading: (tag: HeadingTag) => `mt-6 mb-4 ${headingBase} text-markdown ${['h1', 'h2', 'h3'].includes(tag) ? 'text-[1.25em]' : 'text-[1em]'}`,
   // The link next to a heading (see rehypeHeadingAnchors) sits in a wrapper that takes its margins.
   headingWrapper: 'group/heading flex items-center gap-2 mt-6 mb-4',
-  headingInWrapper: (tag: HeadingTag) => `m-0 ${headingBase} ${headingSizes[tag]}`,
+  headingInWrapper: (tag: HeadingTag) => `m-0 min-w-0 ${headingBase} ${headingSizes[tag]}`,
   headingAnchor: 'inline-flex shrink-0 p-1 rounded-xs opacity-0 group-hover/heading:opacity-100 focus-visible:opacity-100',
 
   strong: 'font-bold text-markdown',
