@@ -120,7 +120,10 @@ const formats = {
   rag: 'RAG',
 }
 
-const gristUrl = useRuntimeConfig().public.aiCatalogGristUrl
+const { aiCatalogGristBaseUrl, aiCatalogGristTable } = useRuntimeConfig().public
+const gristUrl = aiCatalogGristBaseUrl && aiCatalogGristTable
+  ? `${aiCatalogGristBaseUrl}/tables/${aiCatalogGristTable}/records`
+  : ''
 const { data: sources, status, error, refresh } = await useFetch(gristUrl, {
   immediate: !!gristUrl,
   transform: buildAiCatalog,
