@@ -111,7 +111,7 @@ const title = 'Catalogue des données publiques pour l’IA'
 const description = 'Trouvez les outils pour connecter vos assistants et agents IA aux données publiques françaises.'
 useSeoMeta({ title, description })
 useNoindexWhenFiltered()
-defineOgImage('MainPage.takumi', { title, uri: '/ia' })
+defineOgImage('MainPage.takumi', { title, uri: '/outils-ia' })
 
 const formats = {
   mcp: 'Serveur MCP',

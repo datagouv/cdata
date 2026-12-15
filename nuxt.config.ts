@@ -151,7 +151,7 @@ export default defineNuxtConfig({
       // navigateur_appareil), see utils/explorer-feedback.ts.
       explorerFeedbackUrl: '',
 
-      // Grist document and table for /ia (NUXT_PUBLIC_AI_CATALOG_GRIST_BASE_URL / NUXT_PUBLIC_AI_CATALOG_GRIST_TABLE).
+      // Grist document and table for /outils-ia (NUXT_PUBLIC_AI_CATALOG_GRIST_BASE_URL / NUXT_PUBLIC_AI_CATALOG_GRIST_TABLE).
       aiCatalogGristBaseUrl: '',
       aiCatalogGristTable: '',
       // Grist endpoint for the "Suivi des ouvertures" table on /suivi-de-publication/engagements-et-demandes.
