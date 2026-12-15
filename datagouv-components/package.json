@@ -67,7 +67,6 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "strip-markdown": "^6.0.0",
-    "stylefire": "^7.0.3",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
     "vue-content-loader": "^2.0.1",

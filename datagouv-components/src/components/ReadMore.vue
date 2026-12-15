@@ -3,7 +3,7 @@
     <div
       ref="readMoreRef"
       class="overflow-hidden"
-      :style="{ height: readMoreRequired ? containerHeight + 'px' : 'auto' }"
+      :style="{ height: visibleHeight }"
     >
       <div ref="containerRef">
         <slot />
@@ -35,10 +35,10 @@
 
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
-import { ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { animate } from 'popmotion'
-import styler from 'stylefire'
 import BrandedButton from './BrandedButton.vue'
+import { expandReadMoreKey } from './readMoreContext'
 import { useTranslation } from '../composables/useTranslation'
 
 const props = withDefaults(defineProps<{
@@ -57,6 +57,11 @@ const containerRef = useTemplateRef<HTMLElement | null>('containerRef')
 const readMoreRef = useTemplateRef<HTMLElement | null>('readMoreRef')
 const { height } = useElementSize(containerRef)
 const containerHeight = ref(props.wantedHeight)
+const animatedHeight = ref<number | null>(null)
+const visibleHeight = computed(() => {
+  if (animatedHeight.value !== null) return `${animatedHeight.value}px`
+  return readMoreRequired.value && !expanded.value ? `${containerHeight.value}px` : 'auto'
+})
 const getHeight = (elt: Element) => {
   const style = getComputedStyle(elt)
   return parseFloat(style.getPropertyValue('height'))
@@ -84,30 +89,31 @@ const updateReadMoreHeight = (height: number) => {
 watch(() => props.wantedHeight, () => {
   updateReadMoreHeight(height.value)
 })
+let animation: ReturnType<typeof animate> | undefined
+onBeforeUnmount(() => animation?.stop())
+
+provide(expandReadMoreKey, () => {
+  animation?.stop()
+  animatedHeight.value = null
+  expanded.value = true
+})
+
 const toggle = () => {
-  if (!readMoreRef.value) {
-    return
-  }
-  const divStyler = styler(readMoreRef.value)
-  if (expanded.value) {
-    animate({
-      from: { height: readMoreRef.value.scrollHeight },
-      to: { height: getDefaultHeight() },
-      duration: 300,
-      onComplete: () => readMoreRef.value?.scrollIntoView({ behavior: 'smooth' }),
-      onUpdate: divStyler.set,
-    })
-  }
-  else {
-    animate({
-      from: { height: getDefaultHeight() },
-      to: { height: readMoreRef.value.scrollHeight },
-      duration: 300,
-      onUpdate: divStyler.set,
-      onComplete: () => divStyler.set({ height: 'auto' }),
-    })
-  }
+  const element = readMoreRef.value
+  if (!element) return
+  animation?.stop()
+  animatedHeight.value = element.offsetHeight
   expanded.value = !expanded.value
+  animation = animate({
+    from: animatedHeight.value,
+    to: expanded.value ? element.scrollHeight : getDefaultHeight(),
+    duration: 300,
+    onUpdate: (value) => { animatedHeight.value = value },
+    onComplete: () => {
+      animatedHeight.value = null
+      if (!expanded.value) element.scrollIntoView({ behavior: 'smooth' })
+    },
+  })
 }
 watch(height, updateReadMoreHeight)
 </script>

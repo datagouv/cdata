@@ -24,8 +24,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import CopyButton from './CopyButton.vue'
+import { expandReadMoreKey } from './readMoreContext'
 import { formatMarkdown, markdownContainerClasses, type MarkdownSize } from '../functions/markdown'
 import { useTranslation } from '../composables/useTranslation'
 
@@ -97,6 +98,8 @@ function mountCopyButtons() {
   }))
 }
 
+const expandReadMore = inject(expandReadMoreKey, null)
+
 function toggleCodeBlock(event: MouseEvent) {
   const button = (event.target as Element).closest('[data-code-toggle]')
   const block = button?.closest('[data-code-block]')
@@ -106,6 +109,7 @@ function toggleCodeBlock(event: MouseEvent) {
   button.setAttribute('aria-expanded', String(!collapse))
   // Collapsing a long block may leave the reader far below it: bring its end back in view.
   if (collapse) button.scrollIntoView({ block: 'nearest' })
+  else expandReadMore?.()
 }
 
 // A code block or a table that scrolls sideways takes the keyboard focus, so it can be scrolled
