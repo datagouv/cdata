@@ -57,6 +57,7 @@ describe('useTurnTimeline', () => {
 
   it.each([
     ['create_chart', 'Je prépare le graphique à partir des résultats', 'Graphique préparé'],
+    ['create_indicator', 'Je prépare l’indicateur à partir des résultats', 'Indicateur préparé'],
     ['update_chart', 'J’applique les modifications au graphique', 'Graphique modifié'],
     ['other', 'Je poursuis l’analyse', 'Étape terminée'],
   ])('labels %s while it runs and once done', (name, running, done) => {
@@ -144,13 +145,22 @@ const query = (output: unknown, purpose?: unknown) => tool('query_data', 'output
 const chartOf = (type: string, description: string) => ({
   title: 'Logements',
   description,
-  x_axis: { column_x: 'region', type: 'discrete', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
-  y_axis: { label: null, unit: null, unit_position: null, min: null, max: null },
-  series: [{ type, column_y: 'logements', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }],
+  content: {
+    class: 'Chart',
+    x_axis: { column_x: 'region', type: 'discrete', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
+    y_axis: { label: null, unit: null, unit_position: null, min: null, max: null },
+    series: [{ type, column_y: 'logements', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }],
+  },
 })
 const chart = (type: string, description = 'Logements par région') =>
-  tool('create_chart', 'output-available', { status: 'ok', chart: chartOf(type, description), more_groups: false })
-const update = (patch: Record<string, unknown>) => tool('update_chart', 'output-available', { status: 'ok', patch })
+  tool('create_chart', 'output-available', { status: 'ok', visualization: chartOf(type, description), more_groups: false })
+const indicator = (description = 'Nombre total de logements') =>
+  tool('create_indicator', 'output-available', {
+    status: 'ok',
+    visualization: { title: 'Logements', description, content: { class: 'Indicator', resource_id: 'r1', column: 'logements', aggregate: 'sum', filters: null, unit: null, unit_position: 'suffix' } },
+    value: 12,
+  })
+const update = (changes: Record<string, unknown>) => tool('update_chart', 'output-available', { status: 'ok', patch: { ...changes, content: { class: 'Chart' } } })
 const rows = (count: number) => ({ ...OK_QUERY, rows: count, total: count })
 
 describe('useTurnReasoning', () => {
@@ -216,19 +226,38 @@ describe('useTurnReasoning', () => {
     expect(buildReasoning([chart(type)]).at(-1)).toBe(sentence)
   })
 
+  it('names the indicator, taking its description for the intent, with no chart sentence', () => {
+    expect(buildReasoning([indicator()])).toEqual([
+      'J’ai compris votre demande ainsi : Nombre total de logements.',
+      'J’ai choisi un indicateur : la réponse tient en une seule valeur.',
+    ])
+  })
+
+  it('takes the intent and the sentence from the last created visualization', () => {
+    expect(buildReasoning([chart('line', 'Courbe'), indicator('Total')])).toEqual([
+      'J’ai compris votre demande ainsi : Total.',
+      'J’ai choisi un indicateur : la réponse tient en une seule valeur.',
+    ])
+    expect(buildReasoning([indicator('Total'), chart('line', 'Courbe')])).toEqual([
+      'J’ai compris votre demande ainsi : Courbe.',
+      'J’ai choisi un graphique en courbes pour rendre ces résultats plus faciles à comparer.',
+    ])
+  })
+
   it('says once that the chart was updated without recomputing its data', () => {
     const sentence = 'J’ai appliqué les modifications demandées au graphique existant sans recalculer ses données.'
-    expect(buildReasoning([update({ title: 'T', y_axis: { unit: '€' } })])).toEqual([sentence])
+    expect(buildReasoning([tool('update_chart', 'output-available', { status: 'ok', patch: { title: 'T', content: { class: 'Chart', y_axis: { unit: '€' } } } })])).toEqual([sentence])
     expect(buildReasoning([update({ title: 'T' }), update({ description: 'd' })])).toEqual([sentence])
   })
 
   it('says nothing of a created chart that could not be applied, nor takes its description for the intent', () => {
-    const unapplied = tool('create_chart', 'output-available', { status: 'ok', chart: { ...chartOf('line', 'Logements par région'), x_axis: undefined } })
+    const created = chartOf('line', 'Logements par région')
+    const unapplied = tool('create_chart', 'output-available', { status: 'ok', visualization: { ...created, content: { ...created.content, x_axis: undefined } } })
     expect(buildReasoning([unapplied])).toEqual([])
   })
 
-  it('says nothing of an update without a patch', () => {
-    expect(buildReasoning([tool('update_chart', 'output-available', { status: 'ok', patch: null })])).toEqual([])
+  it('says nothing of an update in the former shape', () => {
+    expect(buildReasoning([tool('update_chart', 'output-available', { status: 'ok', visualization: { title: 'T', content: { class: 'Chart' } } })])).toEqual([])
   })
 
   it('leaves out the failed calls', () => {
