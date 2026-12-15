@@ -32,8 +32,8 @@
           />
           <template #accordion>
             <HelpAccordion :title="$t('Importer un fichier')">
-              <div class="prose prose-neutral fr-m-0">
-                <p class="fr-m-0 fr-mb-1w">
+              <div class="form-help">
+                <p>
                   {{ $t("Vous pouvez importer un fichier existant aux formats suivants :") }}
                 </p>
                 <ul>
@@ -75,8 +75,8 @@
           </PaddedContainer>
           <template #accordion>
             <HelpAccordion :title="$t(`Utiliser l'outil tableur`)">
-              <div class="prose prose-neutral fr-m-0">
-                <p class="fr-m-0 fr-mb-1w">
+              <div class="form-help">
+                <p>
                   {{ $t("L'outil tableur vous permet de créer vos données directement en ligne, utiliser les colonnes du schéma sélectionné et valider vos données avant publication") }}
                 </p>
               </div>

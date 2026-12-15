@@ -38,8 +38,8 @@
           :title="t('Choisissez un type')"
           :state="accordionState('type')"
         >
-          <div class="prose prose-neutral fr-m-0">
-            <p class="fr-m-0">
+          <div class="form-help">
+            <p>
               {{ t('Indiquez le type dans lequel ranger la réutilisation (API, application, article de presse, visualisation, etc.).') }}
             </p>
           </div>
@@ -67,17 +67,17 @@
           :title="t('Ajouter des mots-clés')"
           :state="accordionState('tags')"
         >
-          <div class="prose prose-neutral m-0">
-            <p class="m-0">
+          <div class="form-help">
+            <p>
               {{ t("Les mots clés apparaissent sur la page de présentation et apportent un meilleur référencement lors d'une recherche utilisateur.\nÀ partir de chaque mot clé, vous pouvez obtenir la liste des réutilisations pour lesquelles le mot clé a également été assigné.") }}
             </p>
-            <p class="fr-mt-3v font-bold">
+            <p class="font-bold">
               {{ t("Suggestions automatiques") }}
             </p>
-            <p class="m-0">
+            <p>
               {{ t("Des mots-clés peuvent vous être proposés automatiquement en fonction du contenu de votre réutilisation. Vous pouvez les accepter, les modifier ou les supprimer.") }}
             </p>
-            <p class="m-0">
+            <p>
               <CdataLink
                 to="https://guides.data.gouv.fr/autres-ressources-utiles/notre-approche-de-lintelligence-artificielle-sur-data.gouv.fr"
                 target="_blank"

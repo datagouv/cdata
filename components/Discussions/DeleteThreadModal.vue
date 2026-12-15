@@ -25,7 +25,7 @@
       :thread
     />
     <ReadMore
-      class="prose whitespace-pre-line max-w-none text-sm"
+      class="whitespace-pre-line text-sm text-gray-700"
     >
       {{ thread.discussion[0].content }}
     </ReadMore>

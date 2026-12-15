@@ -21,8 +21,8 @@
           :state="accordionState('resources')"
           :opened="true"
         >
-          <div class="prose prose-neutral fr-m-0">
-            <p class="fr-m-0 fr-mb-1w">
+          <div class="form-help">
+            <p>
               {{ $t("Les formats doivent être :") }}
             </p>
             <ul>
@@ -45,8 +45,8 @@
           :title="$t('Ajouter de la documentation')"
           :state="accordionState('hasDocumentation')"
         >
-          <div class="prose prose-neutral fr-m-0">
-            <p class="fr-m-0 fr-mb-1w">
+          <div class="form-help">
+            <p>
               {{ $t("La description d'un fichier facilite la réutilisation des données. Elle comprend, entre autres :") }}
             </p>
             <ul>

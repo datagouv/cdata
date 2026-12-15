@@ -47,6 +47,7 @@
     "dompurify": "^3.5.0",
     "echarts": "^6.1.0",
     "geopf-extensions-openlayers": "1.0.0-beta.16",
+    "hast-util-to-string": "^3.0.1",
     "leaflet": "^1.9.4",
     "maplibre-gl": "^6.19.0",
     "ofetch": "^1.5.1",
@@ -67,7 +68,6 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "strip-markdown": "^6.0.0",
-    "stylefire": "^7.0.3",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
     "vue-content-loader": "^2.0.1",
@@ -79,7 +79,6 @@
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
-    "@tailwindcss/typography": "^0.5.20",
     "@tsconfig/node22": "^22.0.7",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^22.20.7",

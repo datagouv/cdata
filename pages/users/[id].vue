@@ -140,6 +140,7 @@
         <MarkdownViewer
           v-if="user.about"
           class="w-full"
+          size="md"
           :content="user.about"
           :min-heading="2"
         />

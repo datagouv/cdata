@@ -3,6 +3,7 @@
     <MarkdownViewer
       v-if="topic.description"
       class="w-full min-w-0"
+      size="md"
       :content="topic.description"
       :min-heading="3"
     />

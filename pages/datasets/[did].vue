@@ -85,7 +85,7 @@
               </div>
               <ReadMore :wanted-height="sidebarHeight - headerHeight">
                 <MarkdownViewer
-                  size="sm"
+                  size="md"
                   :content="dataset.description"
                   :no-headings="true"
                 />

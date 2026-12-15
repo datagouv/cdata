@@ -10,15 +10,4 @@ export default {
     './utils/**/*.{html,js,vue,ts}',
     './datagouv-components/src/**/*.{html,js,vue,ts}',
   ],
-  theme: {
-    extend: {
-      typography: theme => ({
-        neutral: {
-          css: {
-            '--tw-prose-bullets': theme('colors.neutral[800]'),
-          },
-        },
-      }),
-    },
-  },
 }

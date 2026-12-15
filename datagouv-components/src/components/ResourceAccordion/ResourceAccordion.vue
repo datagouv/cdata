@@ -290,6 +290,7 @@
             >
               <MarkdownViewer
                 :content="resource.description || ''"
+                :id-prefix="resource.id"
                 size="sm"
               />
             </div>

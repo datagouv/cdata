@@ -7,6 +7,7 @@
       <div class="grid md:grid-cols-12 gap-4">
         <MarkdownViewer
           class="order-2 md:order-1 w-full min-w-0 md:col-span-9"
+          size="md"
           :content="reuse.description"
           :min-heading="3"
         />

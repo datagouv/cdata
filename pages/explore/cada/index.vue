@@ -72,15 +72,15 @@
       <h2 class="text-lg font-bold mb-4">
         {{ $t('À propos de la base des avis CADA') }}
       </h2>
-      <div class="prose max-w-none">
-        <p class="text-gray-700 mb-4">
+      <div class="text-gray-700 leading-7 [&_a]:font-medium [&_a]:text-gray-900">
+        <p class="mb-4">
           {{ $t('La Commission d\'accès aux documents administratifs (CADA) est une autorité administrative indépendante chargée de veiller à la liberté d\'accès aux documents administratifs et aux archives publiques ainsi qu\'à la réutilisation des informations publiques. Elle peut être saisie par les personnes qui se sont vues opposer une décision défavorable en matière d\'accès à des documents administratifs. Le recours devant la CADA constitue un préalable obligatoire à tout recours contentieux.') }}
         </p>
 
         <TranslationT
           keypath="Cette exploration permet de consulter les avis et conseils rendus par la CADA depuis les années 1980. Les données proviennent du jeu de données {dataset} publié sur {platform}."
           tag="p"
-          class="text-gray-700 mb-6"
+          class="mt-5 mb-6"
         >
           <template #dataset>
             <CdataLink
@@ -104,13 +104,13 @@
           </template>
         </TranslationT>
 
-        <h2 class="text-lg font-bold mb-4">
+        <h2 class="text-lg font-bold text-gray-900 mt-9 mb-4">
           {{ $t('Cadre légal') }}
         </h2>
         <TranslationT
           keypath="La politique d’open data, dont le cadre légal a été profondément renouvelé par les lois {gratuite} et {republique} désormais codifiées dans le {code}, puise en partie ses fondements dans le droit d’accès aux documents administratifs, institué par {loiCada}. La loi CADA permet aux particuliers de demander des documents à l’ensemble des administrations centrales et locales. Ces dernières ont l’obligation d’y répondre, favorablement ou défavorablement."
           tag="p"
-          class="text-gray-700 mb-4"
+          class="mt-0 mb-4"
         >
           <template #gratuite>
             <CdataLink
@@ -154,10 +154,10 @@
           </template>
         </TranslationT>
 
-        <h2 class="text-lg font-bold mb-4">
+        <h2 class="text-lg font-bold text-gray-900 mt-9 mb-4">
           {{ $t('Liens utiles') }}
         </h2>
-        <ul class="list-disc pl-6 space-y-2 mb-6">
+        <ul class="list-disc pl-6 mt-0 mb-6 marker:text-gray-300 [&>li]:my-2 [&>li]:pl-1.5">
           <li>
             <CdataLink
               href="https://www.cada.fr/saisine"
