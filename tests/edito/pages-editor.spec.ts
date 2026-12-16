@@ -345,20 +345,22 @@ test('shows a chart and a key figure picked among the visualizations', async ({ 
 
     await gotoHydrated(page, '/datasets')
     const sections = page.getByTestId('page-SectionBloc')
+    const blocs = sections.locator('[data-bloc-class="VisualizationBloc"]')
     // A chart under its title, a key figure named under its value, both with their sources
     await expect(sections.getByRole('heading', { name: chart.title, level: 3 })).toBeVisible()
     // A canvas laid out but never drawn stays transparent
-    const canvas = sections.locator('[data-bloc-class="VisualizationBloc"]').first().locator('canvas')
+    const canvas = blocs.first().locator('canvas')
     await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
       const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
       return data.some((value, index) => index % 4 === 3 && value > 0)
     })).toBe(true)
     await expect(sections.getByTestId('indicator-value')).toHaveText(/^1\s234\s567$/)
     await expect(sections.getByText(indicator.title, { exact: true })).toBeVisible()
-    const sources = sections.getByRole('button', { name: 'Sources et description' })
-    await expect(sources).toHaveCount(2)
-    await sources.first().click()
-    await expect(sections.getByRole('link', { name: /Logements sociaux et bailleurs par région/ }).first()).toBeVisible()
+    await expect(blocs).toHaveCount(2)
+    for (const bloc of await blocs.all()) {
+      await bloc.getByRole('button', { name: 'Sources et description' }).click()
+      await expect(bloc.getByRole('link', { name: /Logements sociaux et bailleurs par région/ })).toBeVisible()
+    }
   }
   finally {
     // A page still pointing to the deleted visualizations would load their data unmocked
