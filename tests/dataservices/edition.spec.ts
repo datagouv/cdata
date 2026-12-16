@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { API_BASE, clickOutside } from '../helpers'
+import { API_BASE, clickOutside, gotoHydrated } from '../helpers'
 
 const createdDataservices: Array<string> = []
 
@@ -22,8 +22,8 @@ test('can edit a dataservice and changes are visible on the public page', async 
   const dataservice = await response.json()
   createdDataservices.push(dataservice.id)
 
-  await page.goto(`/admin/dataservices/${dataservice.id}/`)
-  await page.waitForLoadState('networkidle')
+  // A fill before hydration is lost: the form would save the previous title
+  await gotoHydrated(page, `/admin/dataservices/${dataservice.id}/`)
 
   await page.getByLabel('Nom de l\'API').fill(newTitle)
   // Blur the title input first: its "test" warning disappears on blur and the
