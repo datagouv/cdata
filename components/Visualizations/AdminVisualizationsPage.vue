@@ -32,7 +32,7 @@
       :data="pageData"
     >
       <div v-if="visualizationsPage && visualizationsPage.total > 0">
-        <div class="not-prose grid gap-4">
+        <div class="grid gap-4">
           <VisualizationCard
             v-for="visualization in visualizationsPage.data"
             :key="visualization.id"

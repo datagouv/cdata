@@ -3,19 +3,30 @@ import { accessTypeToForm, accessTypeToApi, throwOnNever, DESCRIPTION_MIN_LENGTH
 import type { FetchError } from 'ofetch'
 import { v4 as uuidv4 } from 'uuid'
 
+import { getApiErrorMessage } from '~/utils/api'
 import type { CommunityResourceForm, NewCommunityResourceForApi, NewResourceForApi, DatasetForm, DatasetSuggest, FileInfo, NewDatasetForApi, ResourceForm } from '~/types/types'
+
+const RESOURCE_TITLE_MAX_LENGTH = 350
+const RESOURCE_DESCRIPTION_MAX_LENGTH = 100_000
 
 export function useResourceForm(file: MaybeRef<ResourceForm | CommunityResourceForm>) {
   const isRemote = computed(() => toValue(file).filetype === 'remote')
+  // A registered schema hides the URL field without emptying it, and `resourceToApi`
+  // drops the URL: a value left behind there is never sent.
+  const hasSchemaUrl = computed(() => !toValue(file).schema)
   const { t } = useTranslation()
   const config = useRuntimeConfig()
 
+  // The limits udata applies: refused by the server, the metadata of a new file
+  // would only be known as invalid once the whole file is sent.
   return useForm(file, {
-    title: [required()],
+    title: [required(), maxLength(RESOURCE_TITLE_MAX_LENGTH)],
+    description: [maxLength(RESOURCE_DESCRIPTION_MAX_LENGTH)],
     type: [required()],
     owned: [required()],
     url: [ruleIf(isRemote, required())],
     format: [ruleIf(isRemote, required())],
+    schema_url: [ruleIf(hasSchemaUrl, url())],
   }, {
     description: [minLength(DESCRIPTION_MIN_LENGTH, t(`Il est recommandé d'avoir une {property} d'au moins {min} caractères.`, { property: t('description'), min: DESCRIPTION_MIN_LENGTH }))],
     title: [testNotAllowed(config.public.demoServer?.name)],
@@ -104,7 +115,7 @@ export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, pri
     description_short: form.description_short,
     acronym: form.acronym,
     tags: form.tags.map(t => t.text),
-    license: form.license?.id || '',
+    license: form.license?.id || null, // `null` removes the license, udata refuses `''`
     ...accessTypeToApi(form),
     contact_points: form.contact_points ? (contactPoints.length ? contactPoints : null) : undefined, // The udata API doesn't delete the last contact point if sending an empty array, we need to send `null` to remove all contact points (see :RemoveAllContactPoints in udata)
     frequency: form.frequency?.id || '',
@@ -114,11 +125,14 @@ export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, pri
           start: new Date(form.temporal_coverage.start).toISOString(),
           end: form.temporal_coverage.end ? new Date(form.temporal_coverage.end).toISOString() : null,
         }
-      : undefined,
+      // `null` removes the coverage. udata refuses one without start: an end date alone is
+      // left out, to keep the stored coverage rather than remove it.
+      : form.temporal_coverage.end ? undefined : null,
     spatial: (form.spatial_granularity || form.spatial_zones)
       ? {
           zones: form.spatial_zones.length ? form.spatial_zones.map(z => z.id) : Array.isArray(form.spatial_zones) ? null : undefined,
-          granularity: form.spatial_granularity ? form.spatial_granularity.id : undefined,
+          // `other` is what udata stores for no granularity, it refuses `null`.
+          granularity: form.spatial_granularity ? form.spatial_granularity.id : 'other',
         }
       : undefined,
   }
@@ -259,21 +273,20 @@ export async function sendFile(url: string, resourceForm: ResourceForm | Communi
     throw new Error('`sendFile` was called with a `fileInfo` not belonging to this `resourceForm`')
   }
 
-  // If this file was already sent, do not send again.
-  if (fileInfo.state?.status === 'uploaded') {
-    return fileInfo.state.resource
-  }
+  // The request creating the resource carries its metadata, so that it is saved
+  // whole or not at all. A chunked upload sends them with the request assembling the parts.
+  const metadata = JSON.stringify(resourceToApi(resourceForm))
 
   // We do not check currently if the file is already loading if the user
   // called the function multiple times. But it shouldn't happen?
   fileInfo.state = { status: 'loading', percentage_between_0_and_1: 0 }
 
-  // If it's a local file, first we need to send the file data as multipart/form-data
   const uuid = uuidv4()
   const formData = new FormData()
   formData.set('uuid', uuid)
   formData.set('filename', fileInfo.raw.name)
   formData.set('file', fileInfo.raw)
+  formData.set('metadata', metadata)
 
   const chunkSize = config.public.resourceFileUploadChunk
   try {
@@ -322,11 +335,9 @@ export async function sendFile(url: string, resourceForm: ResourceForm | Communi
   }
   catch (e) {
     const notificationMessage = t('Échec du téléchargement du fichier {title}', { title: resourceForm.title })
-    let formError = notificationMessage
     const fetchError = e as unknown as FetchError
-    if ('data' in fetchError && fetchError.data && 'message' in fetchError.data) {
-      formError = fetchError.data.message
-    }
+    // The server answers refused metadata with their errors by field, without a message
+    const formError = getApiErrorMessage(fetchError.data) || notificationMessage
     fileInfo.state = { status: 'failed', message: formError }
     throw new Error(notificationMessage, { cause: e })
   }
@@ -396,30 +407,21 @@ export async function saveResourceForm<T extends ResourceForm | CommunityResourc
     })
   }
 
-  // There is 4 possibilities:
-  // - Create a new resource with a file
-  // - Create a new resource without a file          <- Not allowed
-  // - Update an existing resource with a file
-  // - Update an existing resource without a file
-  let resource
-
-  if (resourceForm.file) {
-    resource = await sendFile(uploadUrl, resourceForm, resourceForm.file)
-  }
-  else {
-    if (resourceForm.resource) {
-      resource = resourceForm.resource
-    }
-    else {
-      throw new Error('Cannot create a new local resource without file.')
-    }
+  // A new file goes with the metadata, in the upload request.
+  if (resourceForm.file && resourceForm.file.state?.status !== 'uploaded') {
+    return await sendFile(uploadUrl, resourceForm, resourceForm.file) as CommunityOrResource<T>
   }
 
-  const { metadataUrl: newMetadataUrl, metadataMethod: alwaysPut } = getResourcesUrls(dataset, resource, 'dataset' in resourceForm)
+  // Otherwise only the metadata change: on the resource being edited, or on the one an
+  // earlier save of this form already created with its file.
+  const resource = resourceForm.file?.state?.status === 'uploaded' ? resourceForm.file.state.resource : resourceForm.resource
+  if (!resource) {
+    throw new Error('Cannot create a new local resource without file.')
+  }
 
-  // Then we need to update the resource's metadata
-  return await $api<CommunityOrResource<T>>(newMetadataUrl, {
-    method: alwaysPut,
+  const { metadataUrl: resourceUrl } = getResourcesUrls(dataset, resource, 'dataset' in resourceForm)
+  return await $api<CommunityOrResource<T>>(resourceUrl, {
+    method: 'PUT',
     body: JSON.stringify(resourceToApi(resourceForm)),
   })
 }

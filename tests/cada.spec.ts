@@ -84,7 +84,7 @@ test('CADA homepage gives the date of the last analysis above the table', async 
   await page.goto('/explore/cada')
 
   await expect(page.getByRole('button', { name: /Colonnes/ })).toBeVisible({ timeout: 30000 })
-  await expect(page.getByText(/Dernière mise à jour le/)).toBeVisible()
+  await expect(page.getByText(/Aperçu mis à jour le/)).toBeVisible()
 })
 
 test('CADA homepage leaves the Tabular API to the browser', async ({ request }) => {
@@ -186,7 +186,7 @@ test('going back before the advice is loaded shows the list again, not a 404', a
   // The abandoned advice page used to raise its 404 a few ms after the back
   // navigation. Nothing marks the moment it would have, hence a fixed window.
   await page.waitForTimeout(1000)
-  await expect(page.getByRole('heading', { name: '404' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Page non trouvée' })).toHaveCount(0)
   await expect(page.getByTestId('row-count')).toBeVisible()
   releaseAdvice()
 })

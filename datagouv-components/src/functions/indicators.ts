@@ -1,7 +1,7 @@
 import type { PluginConfig } from '../config'
-import type { Indicator, IndicatorContent, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
+import type { Indicator, IndicatorContent, IndicatorDraftForm, IndicatorForApi, IndicatorForm, UnitPosition } from '../types/visualizations'
 import { aggregateNeedsColumn, fetchTabularData } from './tabularApi'
-import { copyFilter, normalizeUnit, toOwnedForm, unitParts } from './visualizations'
+import { copyFilter, normalizeUnit, unitParts } from './visualizations'
 
 type IndicatorQuery = Pick<IndicatorContent, 'resource_id' | 'column' | 'aggregate' | 'filters'>
 
@@ -19,47 +19,43 @@ function toNumber(value: unknown): number | null {
   return typeof number === 'number' && Number.isFinite(number) ? number : null
 }
 
-// A count without column sends no `__count`: api-tabular would build `"".count()`, a database error.
+// A count reads the total of the rows, whatever column it comes with: it sends no `__count`.
 export async function fetchIndicatorValue(config: PluginConfig, { resource_id, column, aggregate, filters }: IndicatorQuery): Promise<number | null> {
+  const aggregatedColumn = aggregateNeedsColumn(aggregate) ? column : null
   // Without a column, the total of a one-row page is a row count, never a sum.
-  if (!column && aggregateNeedsColumn(aggregate)) return null
+  if (!aggregatedColumn && aggregateNeedsColumn(aggregate)) return null
   const response = await fetchTabularData(config, {
     resourceId: resource_id,
     page: 1,
     pageSize: 1,
     filters: filters ?? undefined,
-    aggregation: column ? { column, type: aggregate } : undefined,
+    aggregation: aggregatedColumn ? { column: aggregatedColumn, type: aggregate } : undefined,
   })
-  return toNumber(column ? response.data[0]?.[`${column}__${aggregate}`] : response.meta.total)
+  return toNumber(aggregatedColumn ? response.data[0]?.[`${aggregatedColumn}__${aggregate}`] : response.meta.total)
 }
 
+// Two decimals for large values, three significant digits for small ones: 0.0042 must not read 0, nor -0.004 read -0.
+const VALUE_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 2, maximumSignificantDigits: 3, roundingPriority: 'morePrecision', signDisplay: 'negative' }
+
 export function indicatorValueParts(value: number, locale: string, unit: string | null, unitPosition: UnitPosition | null): Array<string> {
-  return unitParts(new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value), unit, unitPosition)
+  return unitParts(new Intl.NumberFormat(locale, VALUE_FORMAT).format(value), unit, unitPosition)
 }
 
 /** An indicator without its owner, privacy or extras: what the assistant creates too. */
 export type IndicatorDraft = Pick<Indicator, 'title' | 'description' | 'content'>
 
 // Field by field: an indicator from the assistant may carry keys the form does not know.
-export function indicatorDraftToForm({ title, description, content }: IndicatorDraft): Omit<IndicatorForm, 'owned' | 'private' | 'extras'> {
+export function indicatorDraftToForm({ title, description, content }: IndicatorDraft): IndicatorDraftForm {
   return {
     title,
     description,
     resource_id: content.resource_id,
-    column: content.column,
+    // A count counts the rows: a column sent with it, by the assistant for instance, is dropped.
+    column: aggregateNeedsColumn(content.aggregate) ? content.column : null,
     aggregate: content.aggregate,
     filters: copyFilter(content.filters),
     unit: content.unit ?? '',
     unit_position: content.unit_position ?? 'suffix',
-  }
-}
-
-export function toIndicatorForm(indicator: Indicator): IndicatorForm {
-  return {
-    ...indicatorDraftToForm(indicator),
-    private: indicator.private,
-    owned: toOwnedForm(indicator),
-    extras: indicator.extras,
   }
 }
 

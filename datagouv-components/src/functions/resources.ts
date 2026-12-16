@@ -171,7 +171,7 @@ export const detectOgcService = (resource: Resource) => {
   return false
 }
 
-export function isCommunityResource(resource: Resource | CommunityResource): boolean {
+export function isCommunityResource(resource: Resource | CommunityResource): resource is CommunityResource {
   return 'organization' in resource || 'owner' in resource
 }
 

@@ -10,6 +10,7 @@
         :resource-id="drafts.resourceId"
         :column-count="columnCount(selectedProfile)"
         :status-id="sourceStatusId"
+        :locked="saving"
         @update:resource-id="(id: string) => chooseResource(drafts, id)"
         @retry="load([drafts.resourceId])"
       />
@@ -54,33 +55,26 @@
             <SimpleBanner
               v-if="mixedSeries"
               :id="mixedSeriesId"
-              type="warning"
+              type="danger"
               data-testid="chart-mixed-series"
             >
-              <p class="mb-0 text-xs">
-                {{ $t('Les séries de ce graphique n’ont pas toutes le même type ou le même filtre : le formulaire, qui applique un type et un filtre à toutes les séries, ne peut pas le publier sans les écraser.') }}
+              <p>
+                {{ $t('Les séries n\'ont pas toutes le même type ou le même filtre : ce formulaire ne peut pas les publier sans leur donner à toutes le même.') }}
               </p>
             </SimpleBanner>
-            <SimpleBanner
+            <BannerAction
               v-if="missingFieldsWarning"
-              type="warning"
+              type="danger"
               role="alert"
-              class="flex flex-wrap items-center gap-x-3 gap-y-2"
+              :title="missingFields.some(field => field.key === 'title' || field.key === 'description') ? $t('Titre et description obligatoires pour publier') : undefined"
             >
-              <p class="mb-0 flex-1 text-xs">
-                <template v-if="missingFields.some(field => field.key === 'title' || field.key === 'description')">
-                  {{ $t('Le titre et la description sont obligatoires pour publier la visualisation.') }}
-                </template>
-                {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
-              </p>
-              <BrandedButton
-                size="xs"
-                color="secondary"
-                @click="focusFirstMissingField"
-              >
-                {{ $t('Compléter') }}
-              </BrandedButton>
-            </SimpleBanner>
+              {{ $t('À compléter : {fields}.', { fields: humanJoin(missingFields.map(field => field.label)) }) }}
+              <template #button>
+                <BrandedButton @click="focusFirstMissingField">
+                  {{ $t('Compléter') }}
+                </BrandedButton>
+              </template>
+            </BannerAction>
           </div>
           <div class="space-y-4 py-4 px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <div
@@ -137,7 +131,7 @@
             </div>
             <BlankState
               v-else
-              :icon="drafts.class === 'Chart' ? RiBarChartBoxLine : RiNumbersLine"
+              :icon="classIcon"
               :title="$t('Aucune source sélectionnée')"
               :description="$t('Choisissez un jeu de données et une ressource dans le bandeau source pour commencer.')"
             />
@@ -153,13 +147,13 @@
               :id="editorHeadingId"
               class="mb-0 text-xs font-bold"
             >
-              {{ initialVisualization ? $t('Modifier la visualisation') : $t('Créer une visualisation') }}
+              {{ published ? $t('Modifier la visualisation') : $t('Créer une visualisation') }}
             </h2>
             <p
               v-if="assistantEnabled"
               class="mb-0 mt-0.5 text-[11px] leading-4 text-new-gray-medium"
             >
-              {{ initialVisualization ? $t('Assistant de modification de visualisation') : $t('Assistant de création de visualisation') }}
+              {{ published ? $t('Assistant de modification de visualisation') : $t('Assistant de création de visualisation') }}
             </p>
           </div>
           <TabGroup
@@ -212,11 +206,17 @@
               >
                 <!-- Publishing belongs to the header button: Enter in a field submits nothing. -->
                 <form
-                  class="space-y-6 py-6 px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+                  class="py-6 px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
                   novalidate
                   @submit.prevent
                 >
-                  <template v-if="drafts.resourceId">
+                  <!-- Locked while publishing: the request sent and the image captured after it must show the same visualization. -->
+                  <fieldset
+                    v-if="drafts.resourceId"
+                    class="m-0 min-w-0 space-y-6"
+                    :disabled="saving"
+                    data-testid="manual-form-fields"
+                  >
                     <RequiredExplanation />
                     <VisualizationFilters
                       v-if="drafts.class === 'Chart'"
@@ -306,7 +306,6 @@
                       v-if="drafts.class === 'Chart'"
                       ref="chartFields"
                       v-model="drafts.chart"
-                      :profiles="profiles"
                       :columns-of="columnsOf"
                       :show-column-y-errors="!!getFirstError('series')"
                     />
@@ -317,27 +316,14 @@
                       :columns="columnsOf(drafts.resourceId)"
                       :column-error="getFirstError('column') ?? undefined"
                     />
-                  </template>
-                  <div
+                  </fieldset>
+                  <BlankState
                     v-else
-                    class="grid min-h-[420px] place-items-center text-center"
+                    :icon="RiSettings3Line"
+                    :title="$t('Aucune visualisation à configurer')"
+                    :description="$t('Sélectionnez d’abord un jeu de données et une ressource.')"
                     data-testid="form-panel-empty"
-                  >
-                    <div class="max-w-xs">
-                      <span class="mx-auto grid size-12 place-items-center rounded-full bg-gray-lower text-new-gray-medium-clic">
-                        <RiSettings3Line
-                          class="size-5"
-                          aria-hidden="true"
-                        />
-                      </span>
-                      <p class="mb-0 mt-4 text-sm font-semibold text-new-gray-dark">
-                        {{ $t('Aucune visualisation à configurer') }}
-                      </p>
-                      <p class="mb-0 mt-1 text-xs leading-5 text-new-gray-medium">
-                        {{ $t('Sélectionnez d’abord un jeu de données et une ressource.') }}
-                      </p>
-                    </div>
-                  </div>
+                  />
                 </form>
               </TabPanel>
             </TabPanels>
@@ -349,9 +335,9 @@
 </template>
 
 <script setup lang="ts">
-import type { Chart, ChartForm, Indicator, IndicatorForm, Owned, Resource, VisualizationClass } from '@datagouv/components-next'
-import { BlankState, BrandedButton, SimpleBanner, Tab, TabGroup, TabList, TabPanel, TabPanels, aggregateNeedsColumn, hasMixedSeries, humanJoin, isChart, toast, useTranslation } from '@datagouv/components-next'
-import { RiBarChartBoxLine, RiNumbersLine, RiSendPlaneLine, RiSettings3Line, RiSparklingLine } from '@remixicon/vue'
+import type { Chart, ChartDraftForm, Indicator, IndicatorDraftForm, Owned, Resource, VisualizationClass } from '@datagouv/components-next'
+import { BannerAction, BlankState, BrandedButton, SimpleBanner, Tab, TabGroup, TabList, TabPanel, TabPanels, aggregateNeedsColumn, hasMixedSeries, humanJoin, isChart, toast, useTranslation, visualizationTypeOptions } from '@datagouv/components-next'
+import { RiBarChartBoxLine, RiSendPlaneLine, RiSettings3Line, RiSparklingLine } from '@remixicon/vue'
 import type { Component } from 'vue'
 import { computed, defineAsyncComponent, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import ChartFields from './ChartFields.vue'
@@ -364,7 +350,7 @@ import { required, ruleIf, useForm } from '~/composables/useForm'
 import { columnYMessage, serieRequiresColumnY } from '~/utils/charts'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
-import { activeForm, applyAssistantResult, assistantVisualization, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { AssistantResultOutcome, VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationToolResult } from '~/utils/assistant'
 
@@ -373,6 +359,8 @@ const drafts = defineModel<VisualizationDrafts>({ required: true })
 const props = defineProps<{
   initialVisualization?: Chart | Indicator
 }>()
+
+const emit = defineEmits<{ created: [id: string] }>()
 
 // Loaded on demand: it brings the AI SDK and zod, whose eval probe a strict CSP reports.
 const ChatPanel = defineAsyncComponent(() => import('~/components/Assistant/ChatPanel.vue'))
@@ -409,11 +397,12 @@ const selectedProfile = computed(() => drafts.value.resourceId ? profiles.value[
 const columns = computed(() => columnsOf(drafts.value.resourceId) ?? [])
 const form = computed(() => activeForm(drafts.value))
 
+const typeOptions = visualizationTypeOptions(t)
+const classIcon = computed(() => typeOptions.find(option => option.class === drafts.value.class)!.icon)
+
 const visualizationClass = computed<VisualizationClass>({
   get: () => drafts.value.class,
   set: (to) => {
-    // Not a lock: the request being sent and the image to capture belong to the class shown.
-    if (saving.value) return
     forgetPublishAttempt()
     switchClass(drafts.value, to, columnsOf(drafts.value.resourceId), t)
   },
@@ -446,8 +435,8 @@ const sourceText = computed(() => {
   return `${dataset.value.title}${orgName ? ` - ${orgName}` : ''} - datagouv.fr`
 })
 
-function chartDataFields(chart: ChartForm) {
-  return [chart.series, chart.x_axis, chart.y_axis, chart.filter, chart.extras, chart.chart_type]
+function chartDataFields(chart: ChartDraftForm) {
+  return [chart.series, chart.x_axis, chart.y_axis, chart.filter, chart.chart_type]
 }
 
 const preview = ref(draftForApi(drafts.value))
@@ -461,7 +450,7 @@ watch(
 )
 
 const indicatorNeedsColumn = computed(() => drafts.value.class === 'Indicator' && aggregateNeedsColumn(drafts.value.indicator.aggregate))
-const { touch, isTouched, getFirstError, validate, removeErrorsAndWarnings } = useForm<ChartForm | IndicatorForm>(form, {
+const { touch, isTouched, getFirstError, validate, removeErrorsAndWarnings } = useForm<ChartDraftForm | IndicatorDraftForm>(form, {
   title: [required()],
   description: [required()],
   column: [ruleIf(indicatorNeedsColumn, required(t('Choisissez une colonne pour ce calcul.')))],
@@ -485,7 +474,7 @@ const saveBlocked = ref(false)
 const saving = ref(false)
 const showPublish = computed(() => !!drafts.value.resourceId && isAdmin)
 // What the assistant may send meanwhile would replace the preview whose image is uploaded.
-const canPublish = computed(() => hasVisualization.value && !mixedSeries.value && !assistantBusy.value)
+const canPublish = computed(() => hasVisualization.value && !mixedSeries.value && !assistantBusy.value && !awaitsNewResourceColumns(drafts.value))
 const missingFieldsWarning = computed(() => saveBlocked.value && hasVisualization.value && missingFields.value.length > 0)
 const publishBlockedBy = computed(() => {
   if (canPublish.value) return undefined
@@ -497,13 +486,12 @@ const publishBlockedBy = computed(() => {
 })
 // Cleared on the values, not on the errors: touch() empties a field's errors while it revalidates.
 watch(() => [requiredFields.value.map(field => (form.value as Record<string, unknown>)[field.key]), indicatorNeedsColumn.value, chartLacksColumnY.value], async () => {
-  if (saveBlocked.value && await validate()) saveBlocked.value = false
-})
-
-const VALIDATED_FIELDS = ['title', 'description', 'column', 'series'] as const
-watch(() => [VALIDATED_FIELDS.map(field => (form.value as Record<string, unknown>)[field]), indicatorNeedsColumn.value, chartLacksColumnY.value], () => {
-  for (const field of VALIDATED_FIELDS) {
-    if (isTouched(field)) touch(field)
+  if (saveBlocked.value) {
+    if (await validate()) saveBlocked.value = false
+    return
+  }
+  for (const { key } of requiredFields.value) {
+    if (isTouched(key)) touch(key)
   }
 })
 
@@ -530,10 +518,13 @@ watch(() => columnsOf(drafts.value.resourceId), (resourceColumns) => {
 function applyResult(result: VisualizationToolResult) {
   const reasons: Record<Exclude<AssistantResultOutcome, 'applied'>, string> = {
     'not-a-chart': t('Le résultat de l’assistant n’a pas été appliqué : la visualisation affichée n’est pas un graphique.'),
+    'other-class': drafts.value.class === 'Chart'
+      ? t('Le résultat de l’assistant n’a pas été appliqué : il propose un indicateur, alors que la visualisation enregistrée est un graphique.')
+      : t('Le résultat de l’assistant n’a pas été appliqué : il propose un graphique, alors que la visualisation enregistrée est un indicateur.'),
     'other-resource': t('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.'),
   }
   const shown = drafts.value.class
-  const outcome = applyAssistantResult(drafts.value, result)
+  const outcome = applyAssistantResult(drafts.value, result, isSaved.value)
   if (outcome !== 'applied') toast.warning(reasons[outcome])
   else if (drafts.value.class !== shown) forgetPublishAttempt()
 }
@@ -574,39 +565,46 @@ async function uploadImage(id: string) {
   }
 }
 
+async function publish() {
+  const body = JSON.stringify({ ...draftForApi(drafts.value), private: false })
+  const update = savedVisualization.value?.id
+  let saved: Chart | Indicator
+  try {
+    saved = update
+      ? await $api<Chart | Indicator>(`/api/1/visualizations/${update}/`, { method: 'PATCH', body })
+      : await $api<Chart | Indicator>('/api/1/visualizations/', { method: 'POST', body })
+  }
+  catch {
+    // $api already shows the error in a toast.
+    return
+  }
+  savedVisualization.value = saved
+
+  if (isChart(saved)) await uploadImage(saved.id)
+  published.value = true
+  toast.success(update ? t('Visualisation mise à jour !') : t('Visualisation publiée !'))
+  // Last: the page leaves the editor for the edit page, which would drop the image upload.
+  if (!update) emit('created', saved.id)
+}
+
 async function save() {
   // Set before the first await: a second click while validating would pass the guard
   // too, and create a second visualization.
   if (saving.value || !canPublish.value) return
   saving.value = true
+  let valid = false
   try {
-    if (!await validate()) {
-      saveBlocked.value = true
-      await focusFirstMissingField()
-      return
-    }
-    saveBlocked.value = false
-
-    const body = JSON.stringify({ ...draftForApi(drafts.value), private: false })
-    const update = savedVisualization.value?.id
-    let saved: Chart | Indicator
-    try {
-      saved = update
-        ? await $api<Chart | Indicator>(`/api/1/visualizations/${update}/`, { method: 'PATCH', body })
-        : await $api<Chart | Indicator>('/api/1/visualizations/', { method: 'POST', body })
-    }
-    catch {
-      // $api already shows the error in a toast.
-      return
-    }
-    savedVisualization.value = saved
-
-    if (isChart(saved)) await uploadImage(saved.id)
-    published.value = true
-    toast.success(update ? t('Visualisation mise à jour !') : t('Visualisation publiée !'))
+    valid = await validate()
+    saveBlocked.value = !valid
+    if (valid) await publish()
   }
   finally {
     saving.value = false
+  }
+  // After the finally: a field disabled by the saving lock cannot take the focus.
+  if (!valid) {
+    await nextTick()
+    await focusFirstMissingField()
   }
 }
 

@@ -89,13 +89,19 @@
               </ClientOnly>
 
               <!-- PDF is a full-bleed visual preview like the table and the map: it
-                   owns its own reader backdrop, so it sits outside the padded wrapper. -->
-              <PdfPreview
-                v-else-if="previewKind === 'pdf'"
-                :resource="resource"
-                :fill="fullscreen"
-                :can-edit="canEdit"
-              />
+                   owns its own reader backdrop, so it sits outside the padded wrapper.
+                   Client only: pdfjs is browser-only, the `.client` suffix does nothing
+                   outside Nuxt's auto-registered components. -->
+              <ClientOnly v-else-if="previewKind === 'pdf'">
+                <PdfPreview
+                  :resource="resource"
+                  :fill="fullscreen"
+                  :can-edit="canEdit"
+                />
+                <template #fallback>
+                  <PdfSkeleton :fill="fullscreen" />
+                </template>
+              </ClientOnly>
 
               <!-- Text previews stay padded inside the tab panel -->
               <div
@@ -140,6 +146,7 @@
             <div v-if="tab.key === 'description'">
               <MarkdownViewer
                 :content="resource.description || ''"
+                :id-prefix="resource.id"
                 size="sm"
               />
             </div>
@@ -182,6 +189,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ClientOnly from '../ClientOnly.vue'
 import PreviewError from '../ResourceAccordion/PreviewError.vue'
 import PreviewLoader from '../ResourceAccordion/PreviewLoader.vue'
+import PdfSkeleton from '../ResourceAccordion/PdfSkeleton.vue'
 import UrlPreview from '../ResourceAccordion/UrlPreview.vue'
 import MarkdownViewer from '../MarkdownViewer.vue'
 import OpenApiViewer from '../OpenApiViewer/OpenApiViewer.vue'

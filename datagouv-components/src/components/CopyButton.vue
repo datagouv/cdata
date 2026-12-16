@@ -1,100 +1,148 @@
-<template>
-  <button
-    type="button"
-    class="text-sm font-medium mb-0 md:whitespace-nowrap relative p-1 text-gray-medium leading-none text-left"
-    :class="{ 'border bg-white rounded-sm text-gray-title': hideLabel }"
-    @click="copy"
-  >
-    <span
-      v-if="copied"
-      class="flex items-center gap-1"
-      :class="{ 'flex-row-reverse': reverse }"
-      style="color: #3558a2;"
-    >
-      <RiCheckLine
-        class="flex-none size-4 inline"
-        aria-hidden="true"
-      />
-      <span
-        class="copy-label"
-        :class="{ 'sr-only': hideLabel || iconOnly }"
-      >{{ copiedLabel }}</span>
-    </span>
-    <span
-      v-if="!copied"
-      class="flex items-center gap-1"
-      :class="{ 'flex-row-reverse': reverse }"
-    >
-      <component
-        :is="hideLabel ? RiClipboardLine : RiFileCopyLine"
-        class="size-4 flex-none inline"
-        aria-hidden="true"
-      />
-      <span
-        class="copy-link copy-label"
-        :class="{ 'sr-only': hideLabel || iconOnly }"
-      >{{ label }}</span>
-    </span>
-  </button>
-</template>
-
 <script setup lang="ts">
-import { RiCheckLine, RiClipboardLine, RiFileCopyLine } from '@remixicon/vue'
-import { ref } from 'vue'
+import { RiCheckLine, RiFileCopyLine } from '@remixicon/vue'
+import { computed, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { toast } from 'vue-sonner'
 import { useTranslation } from '../composables/useTranslation'
+import Tooltip from './Tooltip.vue'
+
+defineOptions({ inheritAttrs: false })
+
+/**
+ * - `reveal` : icon whose label appears on hover and focus, its space kept (default).
+ * - `label` : icon followed by its label, always visible.
+ * - `icon` : icon alone, its label shown in a tooltip on hover and focus.
+ * - `inline` : the value itself (default slot) is the button, the icon appears on hover and focus.
+ */
+export type CopyButtonVariant = 'reveal' | 'label' | 'icon' | 'inline'
 
 const props = withDefaults(defineProps<{
   text: string
   label: string
   copiedLabel: string
-  hideLabel?: boolean
-  // Like hideLabel but keeps the default icon and has no bordered box — just the
-  // plain copy icon with an sr-only label.
-  iconOnly?: boolean
-  reverse?: boolean
+  variant?: CopyButtonVariant
+  // `sm`: no padding, for an icon placed inside a line of text.
+  size?: 'md' | 'sm'
+  // Only for the `icon` variant: when what the button copies is already said nearby (the term of
+  // a description list), the tooltip would only repeat it.
+  hideTooltip?: boolean
 }>(), {
-  hideLabel: false,
-  iconOnly: false,
-  reverse: false,
+  variant: 'reveal',
+  size: 'md',
 })
 
+const attrs = useAttrs()
 const { t } = useTranslation()
-const copied = ref(false)
 
-const copy = async () => {
+// The caller's classes (margins, `hidden md:inline-flex`, opacity…) lay out the component as a
+// whole, on its root; the other attributes (`aria-*`, `data-*`) describe the button.
+const buttonAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class')))
+
+// `reveal` and `label` keep their label in the button text (hidden visually for `reveal`), and
+// `inline` keeps it next to the value, for screen readers only: the visible text stays in the
+// accessible name. Only `icon` has no text to name it.
+const hasTextLabel = computed(() => props.variant !== 'icon')
+const hasTooltip = computed(() => props.variant === 'icon' && !props.hideTooltip)
+
+const copied = ref(false)
+const COPY_FEEDBACK_DURATION_MS = 2000
+let timeout: ReturnType<typeof setTimeout> | undefined
+
+onBeforeUnmount(() => clearTimeout(timeout))
+
+async function copy() {
   try {
     await navigator.clipboard.writeText(props.text)
     copied.value = true
-    setTimeout(() => copied.value = false, 2000)
+    clearTimeout(timeout)
+    timeout = setTimeout(() => {
+      copied.value = false
+    }, COPY_FEEDBACK_DURATION_MS)
   }
   catch {
+    copied.value = false
     toast.error(t('Impossible de copier dans le presse-papier'))
   }
 }
+
+// `inline`: the value is the button, in the technical font, blue on hover.
+const buttonClasses = computed(() => {
+  if (props.variant === 'inline') {
+    return 'max-w-full min-w-0 min-h-4.5 p-0 border-0 bg-transparent text-gray-title font-mono text-technical font-normal hover:text-new-primary'
+  }
+  return [
+    'border rounded font-marianne text-sm font-medium hover:bg-gray-some hover:text-gray-title',
+    props.size === 'sm' ? 'min-w-4 min-h-4.5 p-0' : 'min-h-8 px-2 py-1.5',
+    'border-transparent bg-transparent',
+    copied.value ? 'text-new-success' : 'text-gray-secondary',
+  ]
+})
+
+// Icon swap between "copy" and "copied".
+const hiddenIconClasses = 'opacity-0 blur-[2px] scale-25'
+// Shown on hover, keyboard focus and after copying: the label of `reveal` (its space is kept so nothing
+// moves) and the icon of `inline`.
+const revealClasses = computed(() => copied.value
+  ? ''
+  : 'opacity-0 group-hover/copy:opacity-100 group-focus-visible/copy:opacity-100 transition-opacity duration-150 ease-in-out motion-reduce:transition-none')
 </script>
 
-  <style scoped>
-  button:hover .copy-icon {
-    color: #3558a2;
-  }
+<template>
+  <span
+    class="copy-button relative flex-none align-middle"
+    :class="[{ 'max-w-full min-w-0': variant === 'inline' }, attrs.class]"
+    :data-copied="copied"
+  >
+    <component
+      :is="hasTooltip ? Tooltip : 'span'"
+      v-bind="hasTooltip ? { as: 'span' } : {}"
+      class="inline-flex max-w-full min-w-0"
+    >
+      <button
+        v-bind="buttonAttrs"
+        type="button"
+        class="group/copy inline-flex items-center justify-center gap-1.5 max-w-full m-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-new-focus [&_svg]:size-4 [&_svg]:flex-none"
+        :class="buttonClasses"
+        :aria-label="hasTextLabel ? undefined : (copied ? copiedLabel : label)"
+        @click="copy"
+      >
+        <span
+          v-if="variant === 'inline'"
+          class="block min-w-0 truncate"
+        ><slot /></span>
+        <span
+          class="relative inline-grid leading-0 *:[grid-area:1/1] *:transition-[opacity,filter,scale] *:duration-150 *:ease-in-out motion-reduce:*:transition-none"
+          :class="variant === 'inline' && revealClasses"
+          aria-hidden="true"
+        >
+          <RiFileCopyLine
+            :class="copied && hiddenIconClasses"
+            focusable="false"
+          />
+          <RiCheckLine
+            :class="!copied && hiddenIconClasses"
+            focusable="false"
+          />
+        </span>
+        <span
+          v-if="hasTextLabel"
+          :class="variant === 'inline' ? 'sr-only' : variant === 'reveal' && revealClasses"
+        >{{ copied ? copiedLabel : label }}</span>
+      </button>
+      <template #tooltip>
+        {{ copied ? copiedLabel : label }}
+      </template>
+    </component>
+    <span
+      class="sr-only"
+      role="status"
+    >{{ copied ? copiedLabel : '' }}</span>
+  </span>
+</template>
 
-  .copy-link {
-    /* Using opacity here to prevent moving object with display:none (for example when clamping a text before the button) */
-    opacity: 0%;
-  }
-  button:hover .copy-link {
-    opacity: 100%;
-  }
-
-  /*
-  We may want to enable this to leave more space for title in small screens… But it also affects
-  buttons in the body of the resources panels and we don't want it…
-  @container (max-width: 600px) {
-    .copy-label {
-      position: absolute;
-      bottom: -1rem;
-      left: 0;
-    }
-  } */
-  </style>
+<style scoped>
+/* Not a utility class: the utilities are `!important`, so the caller's `hidden` or
+   `md:inline-flex` would compete with it, and the last one in the stylesheet would win. */
+.copy-button {
+  display: inline-flex;
+}
+</style>

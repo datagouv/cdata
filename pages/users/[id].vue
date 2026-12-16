@@ -37,7 +37,19 @@
         <DeleteUserModal
           v-if="isAdmin(me)"
           :user
-        />
+        >
+          <template #button="{ attrs, listeners }">
+            <BrandedButton
+              color="danger"
+              size="xs"
+              :icon="RiDeleteBin6Line"
+              v-bind="attrs"
+              v-on="listeners"
+            >
+              {{ $t('Supprimer') }}
+            </BrandedButton>
+          </template>
+        </DeleteUserModal>
       </div>
     </div>
     <PendingReportsBanner
@@ -128,6 +140,7 @@
         <MarkdownViewer
           v-if="user.about"
           class="w-full"
+          size="md"
           :content="user.about"
           :min-heading="2"
         />
@@ -217,7 +230,7 @@
 <script setup lang="ts">
 import { Avatar, BrandedButton, MarkdownViewer, OrganizationCard, Pagination, ReuseCard, Badge } from '@datagouv/components-next'
 import type { DatasetV2, ReuseV2, User } from '@datagouv/components-next'
-import { RiEdit2Line } from '@remixicon/vue'
+import { RiDeleteBin6Line, RiEdit2Line } from '@remixicon/vue'
 import { DatasetCardLg } from '#components'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import EditButton from '~/components/Buttons/EditButton.vue'

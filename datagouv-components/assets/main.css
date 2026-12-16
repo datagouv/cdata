@@ -1,7 +1,13 @@
 @import 'tailwindcss' important;
-@plugin "@tailwindcss/typography";
+@import './markdown.css';
 
 @config './tailwind.config.js';
+
+/* A link among metadata: black, underlined, blue on hover and focus. `bg-none` removes the DSFR
+   underline drawn as a background, which would double the real one. */
+@utility metadata-link {
+  @apply bg-none text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary;
+}
 
 @theme {
   --breakpoint-sm: 576px;
@@ -13,12 +19,15 @@
   --font-marianne:
     'Marianne', Arial, sans-serif;
   --font-mono:
-    'Noto Sans Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
   --font-spectral: 'Spectral';
   --font-gothic: 'URW Gothic';
 
   --text-4\.5xl: 2.75rem;
+  /* Technical values (identifiers, URLs, checksums, MIME types), in Geist Mono: text-technical. */
+  --text-technical: 0.8125rem;
+  --text-technical--line-height: 1.125rem;
 
 
   --color-new-primary: #000091;
@@ -158,9 +167,34 @@
       opacity: 0.5;
     }
   }
+
+  /* While some of a table in a banner is hidden on the right, its right edge fades out to show
+     that it scrolls. Driven by the scroll of the table (`[animation-timeline:scroll(self_inline)]`):
+     without scroll-driven animations, the animation lasts 0s and ends without the fade. */
+  --animate-banner-table-fade: banner-table-fade linear both;
+  @keyframes banner-table-fade {
+    from,
+    99% {
+      mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+    }
+    to {
+      mask-image: none;
+    }
+  }
+}
+
+/* Text colours of rendered Markdown: the defaults, unless a container on a dark
+   background sets `--markdown-color`, `--markdown-muted-color` and `--markdown-accent-color`. */
+@theme inline {
+  --color-markdown: var(--markdown-color, var(--color-gray-title));
+  --color-markdown-muted: var(--markdown-muted-color, var(--color-gray-secondary));
+  --color-markdown-accent: var(--markdown-accent-color, var(--color-new-primary));
 }
 
 @custom-variant aria-current-page (&[aria-current="page"]);
+/* The links of a banner, and the buttons that look like them (`.banner-link`). Buttons rendered
+   as links (`BrandedButton`) keep their own style. */
+@custom-variant banner-link (& :is(a:not(.branded-button), .banner-link));
 
 @utility container {
   margin-inline: auto;
@@ -195,22 +229,6 @@
   }
   .code {
       @apply p-1! font-mono! bg-gray-lower! text-sm! text-gray-medium! rounded!;
-  }
-
-  /* The DSFR numbers the items of a list with `counters(li-counter)`, which also prints the
-     counter of any list earlier in the page: under a breadcrumb of three links, "3.1." instead
-     of "1.". A counter of its own, contained in each text, keeps "1." there and "2.1." in a
-     nested list, overriding the DSFR rules which are outside of any layer. The two spaces after
-     the number are no-break spaces, as in the DSFR. */
-  .prose {
-    contain: style;
-  }
-  .prose ol {
-    counter-reset: prose-li !important;
-    --ol-content: counters(prose-li, ".") ".  ";
-  }
-  .prose ol > li {
-    counter-increment: prose-li !important;
   }
 
   /* Vue Sonner Toast custom colors */

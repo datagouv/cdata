@@ -35,7 +35,6 @@
             <BrandedButton
               :href="`${organization.page}/presentation?edit=true`"
               new-tab
-              :icon="RiEditLine"
             >
               {{ $t('Personnaliser la page') }}
             </BrandedButton>
@@ -51,7 +50,6 @@
 
           <template #button>
             <BrandedButton
-              :icon="RiArrowGoBackLine"
               :loading="isLoading"
               @click="restoreOrganization"
             >
@@ -63,14 +61,14 @@
       <template #default>
         <BannerAction
           v-if="organization.permissions.delete && !organization.deleted"
-          class="mt-12"
+          class="mt-4"
           type="danger"
           :title="$t(`Supprimer l'organisation`)"
         >
-          {{ t("Attention, cette action ne peut pas être annulée.") }}
+          {{ t("Cette action est définitive.") }}
           <template #button>
             <AdminDeleteModal
-              :title="t('Êtes-vous sûrs de vouloir supprimer cette organisation ?')"
+              :title="t('Êtes-vous sûr de vouloir supprimer cette organisation ?')"
               :delete-url="`/api/1/organizations/${organization.id}/`"
               :delete-button-label="t(`Supprimer l'organisation`)"
               :deletable-object="organization"
@@ -81,7 +79,6 @@
               <template #button="{ attrs, listeners }">
                 <BrandedButton
                   :loading="isLoading"
-                  :icon="RiDeleteBin6Line"
                   v-bind="attrs"
                   v-on="listeners"
                 >
@@ -90,7 +87,7 @@
               </template>
               <template #default>
                 <p class="fr-text--bold">
-                  {{ t("Cette action est irréversible.") }}
+                  {{ t("Cette action est définitive.") }}
                 </p>
                 <p>{{ t("Tous les contenus publiés par cette organisation resteront en ligne, aux mêmes URL, mais sous forme anonyme, c'est-à-dire sans être rattachés à un producteur de données.") }}</p>
                 <p>{{ t("Si vous souhaitez aussi supprimer les contenus publiées que vous avez publiés, commencez par supprimer les contenus avant de supprimer votre compte.") }}</p>
@@ -104,7 +101,6 @@
 </template>
 
 <script setup lang="ts">
-import { RiArrowGoBackLine, RiDeleteBin6Line, RiEditLine } from '@remixicon/vue'
 import { AnimatedLoader, BannerAction, BrandedButton, toast } from '@datagouv/components-next'
 import type { Organization, Badge } from '@datagouv/components-next'
 import DescribeOrganizationFrom from '~/components/Organization/New/Step2DescribeOrganization.vue'

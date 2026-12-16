@@ -43,7 +43,7 @@
         />
       </div>
     </div>
-    <ReadMore class="prose whitespace-pre-line max-w-none text-sm">
+    <ReadMore class="whitespace-pre-line text-sm text-gray-700">
       {{ comment.content }}
     </ReadMore>
   </div>

@@ -21,7 +21,7 @@
     >
       Jeux de données
     </h3>
-    <div class="not-prose grid gap-6 items-start lg:grid-cols-2">
+    <div class="grid gap-6 items-start lg:grid-cols-2">
       <div
         v-for="example in exampleDatasets"
         :key="example.data.id"
@@ -43,7 +43,7 @@
     >
       API et qualité des métadonnées
     </h3>
-    <div class="not-prose grid gap-6 items-start lg:grid-cols-2">
+    <div class="grid gap-6 items-start lg:grid-cols-2">
       <div
         v-for="example in exampleDataservices"
         :key="example.data.id"
@@ -62,7 +62,7 @@
     >
       Organisations — cartes verticales
     </h3>
-    <div class="not-prose grid gap-6 items-start lg:grid-cols-2">
+    <div class="grid gap-6 items-start lg:grid-cols-2">
       <div
         v-for="example in exampleOrganizations"
         :key="example.data.id"
@@ -77,7 +77,7 @@
     <h3 class="mt-8 mb-4">
       Organisations — cartes horizontales
     </h3>
-    <div class="not-prose grid gap-6 items-start lg:grid-cols-2">
+    <div class="grid gap-6 items-start lg:grid-cols-2">
       <div
         v-for="example in exampleOrganizations"
         :key="example.data.id"
@@ -99,7 +99,7 @@
     >
       Réutilisations — cartes verticales
     </h3>
-    <div class="not-prose grid gap-6 items-start lg:grid-cols-2 xl:grid-cols-3">
+    <div class="grid gap-6 items-start lg:grid-cols-2 xl:grid-cols-3">
       <div
         v-for="example in exampleReuses"
         :key="example.data.id"
@@ -114,7 +114,7 @@
     <h3 class="mt-8 mb-4">
       Réutilisations — cartes horizontales
     </h3>
-    <div class="not-prose grid gap-6 items-start lg:grid-cols-2">
+    <div class="grid gap-6 items-start lg:grid-cols-2">
       <div
         v-for="example in exampleReuses"
         :key="example.data.id"

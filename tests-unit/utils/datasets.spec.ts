@@ -51,11 +51,21 @@ describe('datasetToForm / datasetToApi', () => {
     expect(api.organization).toBeUndefined()
   })
 
-  it('omits the temporal coverage when there is no start date', () => {
-    const dataset = { ...baseDataset, temporal_coverage: null } as unknown as DatasetV2WithFullObject
-    const form = datasetToForm(dataset)
-    expect(form.temporal_coverage).toEqual({ start: null, end: null })
-    expect(datasetToApi(form).temporal_coverage).toBeUndefined()
+  it('sends `null` to remove the temporal coverage when its dates are cleared', () => {
+    const form = { ...datasetToForm(baseDataset), temporal_coverage: { start: null, end: null } } as DatasetForm
+    expect(datasetToApi(form).temporal_coverage).toBeNull()
+  })
+
+  it('leaves out a temporal coverage that only has an end date, to keep the stored one', () => {
+    // udata refuses a coverage without start, and harvesting stores some of them.
+    const dataset = { ...baseDataset, temporal_coverage: { start: null, end: '2024-12-31T00:00:00+00:00' } } as unknown as DatasetV2WithFullObject
+    expect(datasetToApi(datasetToForm(dataset)).temporal_coverage).toBeUndefined()
+  })
+
+  it('sends the `other` granularity when the granularity is cleared', () => {
+    // `other` is what udata stores for no granularity, and it refuses `null`.
+    const form = { ...datasetToForm(baseDataset), spatial_granularity: null } as DatasetForm
+    expect(datasetToApi(form).spatial).toEqual({ zones: ['country:fr'], granularity: 'other' })
   })
 
   it('sends `null` to remove all contact points, not an empty array', () => {
@@ -68,7 +78,7 @@ describe('datasetToForm / datasetToApi', () => {
   it('keeps missing optional fields empty in the API payload', () => {
     const dataset = { ...baseDataset, license: null, frequency: null } as unknown as DatasetV2WithFullObject
     const api = datasetToApi(datasetToForm(dataset))
-    expect(api.license).toEqual('')
+    expect(api.license).toBeNull()
     expect(api.frequency).toEqual('')
   })
 })

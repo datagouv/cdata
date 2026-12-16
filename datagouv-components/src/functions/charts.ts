@@ -1,10 +1,10 @@
-import type { Chart, ChartForm, ChartForApi, DataSeries, ColumnDefinition, YAxis } from '../types/visualizations'
+import type { Chart, ChartDraftForm, ChartForm, ChartForApi, DataSeries, ColumnDefinition, YAxis } from '../types/visualizations'
 import type { ColumnType, TabularProfile } from '../components/TabularExplorer/types'
 import type { TranslationFunction } from '../composables/useTranslation'
 import { CHART_PAGE_SIZE } from './chartData'
 import { resolveColumnType } from './tabular'
 import { TABULAR_ROW_ID_COLUMN } from './tabularApi'
-import { copyFilter, normalizeUnit, toOwnedForm, UNIT_SEPARATOR, unitParts } from './visualizations'
+import { copyFilter, normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualizations'
 
 // Size of the saved chart image: twice the 224×160 media box of VisualizationCard (ObjectCard
 // media-size="xl"), which the API brings back within 250px. Fixed, so the preview size
@@ -64,16 +64,7 @@ export function chartDraftToForm(draft: ChartDraft) {
     })),
     chart_type: content.series[0]?.type ?? null,
     filter: copyFilter(content.series[0]?.filters ?? null),
-  } satisfies Omit<ChartForm, 'private' | 'owned' | 'extras'>
-}
-
-export function toChartForm(chart: Chart) {
-  return {
-    ...chartDraftToForm(chart),
-    private: chart.private,
-    owned: toOwnedForm(chart),
-    extras: chart.extras,
-  } satisfies ChartForm
+  } satisfies ChartDraftForm
 }
 
 export function toChartApi(chartForm: ChartForm): ChartForApi {

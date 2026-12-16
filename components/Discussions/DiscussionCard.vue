@@ -53,7 +53,7 @@
       >
         <ReadMore
           v-if="index == 0"
-          class="prose whitespace-pre-line max-w-none text-sm"
+          class="whitespace-pre-line text-sm text-gray-700"
         >
           {{ comment.content }}
         </ReadMore>

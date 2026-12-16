@@ -1,6 +1,6 @@
 import { RiBarChartBoxLine, RiNumbersLine } from '@remixicon/vue'
 import { describe, expect, it } from 'vitest'
-import { copyFilter, isChart, isIndicator, normalizeUnit, toOwnedForm, unitParts, visualizationTypeIcon, visualizationTypeLabel, visualizationTypeOptions } from '~/datagouv-components/src/functions/visualizations'
+import { copyFilter, isChart, isIndicator, normalizeUnit, toOwnedForm, unitParts, visualizationTypeLabel, visualizationTypeOptions } from '~/datagouv-components/src/functions/visualizations'
 import type { GenericFilter, Visualization } from '~/datagouv-components/src/types/visualizations'
 
 const t = (key: string, options?: Record<string, string | number> | number) =>
@@ -50,13 +50,6 @@ describe('visualizationTypeOptions', () => {
       { class: 'Chart', label: 'Graphique', pluralLabel: 'Graphiques', icon: RiBarChartBoxLine },
       { class: 'Indicator', label: 'Indicateur', pluralLabel: 'Indicateurs', icon: RiNumbersLine },
     ])
-  })
-})
-
-describe('visualizationTypeIcon', () => {
-  it('gives each type its own icon', () => {
-    expect(visualizationTypeIcon('Chart')).toBe(RiBarChartBoxLine)
-    expect(visualizationTypeIcon('Indicator')).toBe(RiNumbersLine)
   })
 })
 

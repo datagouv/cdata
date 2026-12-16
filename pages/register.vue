@@ -14,6 +14,7 @@
         <SimpleBanner
           v-if="getAllErrorsInErrorFields(errors, '')"
           type="danger"
+          role="alert"
         >
           {{ getAllErrorsInErrorFields(errors, "") }}
         </SimpleBanner>
@@ -123,8 +124,9 @@
         <SimpleBanner
           v-if="success"
           type="success"
+          role="status"
         >
-          {{ $t('Un email vous a été envoyé afin de confirmer votre adresse email.') }}
+          {{ $t('Nous vous avons envoyé un e-mail pour confirmer votre adresse.') }}
         </SimpleBanner>
         <div
           v-else

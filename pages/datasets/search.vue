@@ -51,7 +51,7 @@ const currentType = computed<SearchType>({
   get: () => typeFromPath(route.path),
   set: (newType) => {
     // Drop page: a type switch always starts back at the first page.
-    const { page, ...query } = route.query
+    const { page: _page, ...query } = route.query
     navigateTo({ path: searchPaths[newType], query })
   },
 })

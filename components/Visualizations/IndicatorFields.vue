@@ -25,15 +25,17 @@
         </select>
       </div>
 
-      <div ref="columnField">
+      <div
+        v-if="needsColumn"
+        ref="columnField"
+      >
         <SearchableSelect
           :model-value="columnValue(form.column, columns ?? [])"
           :label="$t('Colonne')"
           :placeholder="$t('Rechercher une colonne...')"
-          :hint-text="needsColumn ? undefined : $t('Facultatif : sans colonne, toutes les lignes sont comptées.')"
           :error-text="columnError"
-          :required="needsColumn"
-          :options="indicatorColumnOptions(form.aggregate, columns ?? [])"
+          :required="true"
+          :options="getSerieColumnYOptions(form.aggregate, columns ?? [])"
           :display-value="(option: ColumnDefinition) => option.name"
           :get-option-id="(option: ColumnDefinition) => option.name"
           :group-by="(option: ColumnDefinition) => columnTypeLabel(typeConfig, option.type)"
@@ -60,18 +62,18 @@
 </template>
 
 <script setup lang="ts">
-import type { ColumnDefinition, IndicatorForm } from '@datagouv/components-next'
+import type { ColumnDefinition, IndicatorDraftForm } from '@datagouv/components-next'
 import { SearchableSelect, aggregateNeedsColumn, buildTypeConfig, useTranslation } from '@datagouv/components-next'
 import { computed, useId, useTemplateRef, watch } from 'vue'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
-import { aggregateOptions } from '~/utils/charts'
+import { aggregateOptions, getSerieColumnYOptions } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
-import { indicatorColumnOptions, keepIndicatorColumn } from '~/utils/indicators'
+import { keepIndicatorColumn } from '~/utils/indicators'
 
-const form = defineModel<IndicatorForm>({ required: true })
+const form = defineModel<IndicatorDraftForm>({ required: true })
 
 const props = defineProps<{
-  // null while the profile is pending or failed: unknown columns keep the stored column, still shown and saved.
+  // null while the profile is pending or failed: unknown columns keep the stored column, still shown.
   columns: Array<ColumnDefinition> | null
   columnError?: string
 }>()
@@ -85,7 +87,7 @@ const needsColumn = computed(() => aggregateNeedsColumn(form.value.aggregate))
 const columnField = useTemplateRef('columnField')
 
 watch(() => form.value.aggregate, (aggregate) => {
-  if (props.columns) form.value.column = keepIndicatorColumn(form.value.column, aggregate, props.columns)
+  form.value.column = keepIndicatorColumn(form.value.column, aggregate, props.columns)
 })
 
 function focusColumn() {

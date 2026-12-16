@@ -11,7 +11,10 @@
         {{ $t('Formulaire de publication') }}
       </BreadcrumbItem>
     </Breadcrumb>
-    <VisualizationEditor v-model="drafts" />
+    <VisualizationEditor
+      v-model="drafts"
+      @created="openEditPage"
+    />
   </div>
 </template>
 
@@ -24,4 +27,8 @@ const me = useMe()
 const { t } = useTranslation()
 
 const drafts = ref(newDrafts({ organization: null, owner: me.value.id }, t))
+
+function openEditPage(id: string) {
+  return navigateTo(`/admin/beta/visualizations/${id}`, { replace: true })
+}
 </script>

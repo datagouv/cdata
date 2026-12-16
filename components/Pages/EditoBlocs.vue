@@ -372,7 +372,7 @@ const sidemenuHeadings = computed<Array<Heading>>(() => workingBlocs.value
   .flatMap(section => readBlocs(section.blocs))
   .flatMap((bloc) => {
     if (bloc.class === 'TitleBloc') return bloc.id === pageTitleId.value ? [] : [{ id: slugify(bloc.title), label: bloc.title, level: 2 }]
-    if (bloc.class === 'MarkdownBloc') return anchorHeadings(formatMarkdown(bloc.content, { minDepth: 2, noHeadings: false })).headings
+    if (bloc.class === 'MarkdownBloc') return anchorHeadings(formatMarkdown(bloc.content, { minDepth: 2, noHeadings: false, idPrefix: bloc.id })).headings
     return []
   }),
 )

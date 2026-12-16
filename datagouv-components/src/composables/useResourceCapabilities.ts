@@ -2,8 +2,7 @@ import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { useComponentsConfig } from '../config'
 import { isOrganizationCertified } from '../functions/organizations'
 import { getGeneratedFormats, getWfsExportFormats } from '../functions/resourceCapabilities'
-import { hasPreviewError } from '../functions/previewErrors'
-import { detectOgcService, getParsingErrorMessage, getParsingErrorStep, isImagePreviewFormat, isPmtilesSourceFormat, isTabularPipelineFormat } from '../functions/resources'
+import { detectOgcService, getParsingErrorMessage, getParsingErrorStep, hasTabularParsingError, isImagePreviewFormat, isPmtilesSourceFormat, isTabularPipelineFormat } from '../functions/resources'
 import type { Dataset, DatasetV2 } from '../types/datasets'
 import type { Resource, WfsMetadata } from '../types/resources'
 import { useHasTabularData } from './useHasTabularData'
@@ -117,9 +116,10 @@ export function useResourceCapabilities(
       options.push(mapTab)
     }
     // Without a map, keep the data tab when it can show something: a real preview,
-    // a diagnosable error explaining why it cannot render, or a tabular-pipeline
-    // format whose table the robot has not parsed yet.
-    else if (previewKind.value !== 'unavailable' || hasPreviewError(r) || isTabularPipelineFormat(r.format)) {
+    // a tabular-pipeline format whose table the robot has not parsed yet, or a
+    // table it failed to parse. A format with no preview (gpkg, zip…) gets no tab,
+    // whatever its analysis error (e.g. hydra's download size cap).
+    else if (previewKind.value !== 'unavailable' || isTabularPipelineFormat(r.format) || hasTabularParsingError(r)) {
       options.push(dataTab)
     }
 

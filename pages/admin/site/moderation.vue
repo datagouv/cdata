@@ -121,8 +121,6 @@
                       v-if="'organization' in subjects[report.id].value! && (subjects[report.id].value as any).organization"
                       :organization="(subjects[report.id].value as any).organization"
                       logo-size-class="size-3.5"
-                      logo-no-border
-                      name-size="xs"
                       name-color="text-gray-plain font-bold"
                     />
                     <AvatarWithName
@@ -318,7 +316,7 @@
                       />
                     </template>
                     <p class="fr-text--bold">
-                      {{ $t("Cette action est irréversible.") }}
+                      {{ $t("Cette action est définitive.") }}
                     </p>
                   </AdminDeleteModal>
                 </div>

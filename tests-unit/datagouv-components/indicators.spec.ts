@@ -6,7 +6,6 @@ import {
   indicatorValueParts,
   isIndicatorComplete,
   toIndicatorApi,
-  toIndicatorForm,
 } from '~/datagouv-components/src/functions/indicators'
 import { TabularApiError, type TabularDataResponse } from '~/datagouv-components/src/functions/tabularApi'
 import type { PluginConfig } from '~/datagouv-components/src/config'
@@ -42,10 +41,10 @@ describe('fetchIndicatorValue', () => {
     expect(url).toBe('https://tabular.example.com/api/resources/r/data/?page=1&page_size=1&region__exact=Bretagne')
   })
 
-  it('counts the values of a column', async () => {
-    ofetchMock.mockResolvedValue(response([{ code__count: 7 }]))
-    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: 'code', aggregate: 'count', filters: null })).toBe(7)
-    expect(String(ofetchMock.mock.calls[0]![0])).toMatch(/&code__count$/)
+  it('counts the rows of a count stored with a column, without aggregation', async () => {
+    ofetchMock.mockResolvedValue(response([{ __id: 1 }], { total: 42 }))
+    expect(await fetchIndicatorValue(config, { resource_id: 'r', column: 'code', aggregate: 'count', filters: null })).toBe(42)
+    expect(String(ofetchMock.mock.calls[0]![0])).toBe('https://tabular.example.com/api/resources/r/data/?page=1&page_size=1')
   })
 
   it('reads a numeric string', async () => {
@@ -92,6 +91,32 @@ describe('indicatorValueParts', () => {
   it('formats in the locale with two decimals at most, then the suffix unit', () => {
     expect(indicatorValueParts(1234567.891, 'fr', '€', 'suffix')).toEqual(['1\u202F234\u202F567,89', '€'])
     expect(indicatorValueParts(1234.5, 'fr', 'logements', 'suffix')).toEqual(['1\u202F234,5', 'logements'])
+  })
+
+  it('keeps three significant digits of a value below one hundredth, without a -0', () => {
+    expect(indicatorValueParts(0.0042, 'fr', null, null)).toEqual(['0,0042'])
+    expect(indicatorValueParts(-0.004, 'fr', null, null)).toEqual(['-0,004'])
+    expect(indicatorValueParts(-0.0001, 'fr', null, null)).toEqual(['-0,0001'])
+    expect(indicatorValueParts(0.0042, 'en', null, null)).toEqual(['0.0042'])
+    expect(indicatorValueParts(-0.004, 'en', null, null)).toEqual(['-0.004'])
+  })
+
+  it('rounds to two decimals in fr and en', () => {
+    expect(indicatorValueParts(1234.567, 'fr', null, null)).toEqual(['1\u202F234,57'])
+    expect(indicatorValueParts(1234.567, 'en', null, null)).toEqual(['1,234.57'])
+    expect(indicatorValueParts(0.5, 'fr', null, null)).toEqual(['0,5'])
+    expect(indicatorValueParts(0.5, 'en', null, null)).toEqual(['0.5'])
+  })
+
+  it('writes whole numbers without decimals in fr and en', () => {
+    expect(indicatorValueParts(12, 'fr', null, null)).toEqual(['12'])
+    expect(indicatorValueParts(12, 'en', null, null)).toEqual(['12'])
+    expect(indicatorValueParts(1000000, 'fr', null, null)).toEqual(['1\u202F000\u202F000'])
+    expect(indicatorValueParts(1000000, 'en', null, null)).toEqual(['1,000,000'])
+  })
+
+  it('writes a negative zero as 0', () => {
+    expect(indicatorValueParts(-0, 'fr', null, null)).toEqual(['0'])
   })
 
   it('puts a prefix unit first', () => {
@@ -148,7 +173,7 @@ function indicatorFixture(overrides: IndicatorOverrides = {}): Indicator {
   } as unknown as Indicator
 }
 
-describe('toIndicatorApi / toIndicatorForm', () => {
+describe('toIndicatorApi', () => {
   const form: IndicatorForm = {
     title: 'T',
     description: 'D',
@@ -176,42 +201,36 @@ describe('toIndicatorApi / toIndicatorForm', () => {
     expect(toIndicatorApi({ ...form, unit_position: 'prefix' }).content.unit_position).toBe('prefix')
   })
 
-  it('round-trips an indicator of an organization', () => {
-    const converted = toIndicatorForm(indicatorFixture())
-    expect(converted.owned).toEqual({ organization: 'o', owner: null })
-    expect(toIndicatorApi(converted)).toMatchObject({
-      organization: 'o',
-      owner: null,
-      content: {
-        class: 'Indicator',
-        resource_id: 'r',
-        column: 'x',
-        aggregate: 'sum',
-        filters: bretagne,
-        unit: '€',
-        unit_position: 'prefix',
-      },
-      extras: { a: 1 },
+  it('round-trips the content of an indicator through its draft form', () => {
+    const draft = indicatorDraftToForm(indicatorFixture())
+    expect(toIndicatorApi({ ...draft, private: false, owned: { organization: 'o', owner: null }, extras: {} }).content).toEqual({
+      class: 'Indicator',
+      resource_id: 'r',
+      column: 'x',
+      aggregate: 'sum',
+      filters: bretagne,
+      unit: '€',
+      unit_position: 'prefix',
     })
-  })
-
-  it('fills a form for an indicator without optional fields', () => {
-    const converted = toIndicatorForm(indicatorFixture({ column: null, unit: null, unit_position: null, filters: null, organization: null, owner: { id: 'u' } } as IndicatorOverrides))
-    expect(converted).toMatchObject({ column: null, unit: '', unit_position: 'suffix', filters: null, owned: { owner: 'u', organization: null } })
-  })
-
-  it('copies the filter, so editing the form leaves the indicator alone', () => {
-    const indicator = indicatorFixture()
-    expect(toIndicatorForm(indicator).filters).not.toBe(indicator.content.filters)
   })
 })
 
 describe('indicatorDraftToForm', () => {
+  it('fills a form for an indicator without optional fields', () => {
+    const form = indicatorDraftToForm(indicatorFixture({ column: null, unit: null, unit_position: null, filters: null }))
+    expect(form).toMatchObject({ column: null, unit: '', unit_position: 'suffix', filters: null })
+  })
+
   it('reads the form fields of an indicator from the assistant, its own copy of the filter and no unknown key', () => {
     const content = { class: 'Indicator', resource_id: 'r', column: 'x', aggregate: 'sum', filters: bretagne, unit: null, unit_position: null, extra: 'ignored' } as IndicatorContent
     const form = indicatorDraftToForm({ title: 'T', description: 'D', content })
     expect(form).toEqual({ title: 'T', description: 'D', resource_id: 'r', column: 'x', aggregate: 'sum', filters: bretagne, unit: '', unit_position: 'suffix' })
     expect(form.filters).not.toBe(bretagne)
+  })
+
+  it('drops the column of a count, which counts the rows', () => {
+    const content = { class: 'Indicator', resource_id: 'r', column: 'x', aggregate: 'count', filters: null, unit: null, unit_position: null } as IndicatorContent
+    expect(indicatorDraftToForm({ title: 'T', description: 'D', content }).column).toBeNull()
   })
 })
 

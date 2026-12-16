@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { chooseResource, createIndicator, deleteVisualization, mockIndicatorData, mockTabular, RESOURCE_ID, setupChart } from './fixtures'
+import { chooseResource, createIndicator, deleteVisualization, mockIndicatorData, mockTabular, RESOURCE_ID, setupChart, waitForEditPage } from './fixtures'
 
 test('edits an indicator and keeps its settings', async ({ page, request }) => {
   const indicator = await createIndicator(request, { title: `Indicateur édité ${Date.now()}`, aggregate: 'sum', column: 'Nombre de logements', unit: 'logements' })
@@ -47,10 +47,10 @@ test('edits an indicator and keeps its settings', async ({ page, request }) => {
 })
 
 test('asks for a column before publishing a sum', async ({ page, request }) => {
-  const indicator = await createIndicator(request, { title: `Indicateur sans colonne ${Date.now()}`, aggregate: 'count', column: 'nom_region' })
+  const indicator = await createIndicator(request, { title: `Indicateur sans colonne ${Date.now()}`, aggregate: 'count', column: null })
   try {
     await mockTabular(page)
-    await mockIndicatorData(page, { nom_region__count: 18 })
+    await mockIndicatorData(page, { __id: 1 }, 18)
     let patched = false
     await page.route(url => url.pathname === `/api/1/visualizations/${indicator.id}/`, async (route) => {
       if (route.request().method() === 'PATCH') patched = true
@@ -61,13 +61,13 @@ test('asks for a column before publishing a sum', async ({ page, request }) => {
 
     await page.getByLabel('Calcul').selectOption({ label: 'Somme' })
     await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('')
-    await expect(page.getByText('Choisissez une colonne pour afficher l’indicateur.')).toBeVisible()
+    await expect(page.getByText('Choisissez une colonne pour afficher l’indicateur.').filter({ visible: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Publier les modifications' }).click()
     await expect(page.getByText('Choisissez une colonne pour ce calcul.')).toBeVisible()
     const warning = page.getByTestId('chart-publish-warnings').getByRole('alert')
     await expect(warning).toContainText('À compléter : Colonne.')
-    await expect(warning).not.toContainText('Le titre et la description sont obligatoires')
+    await expect(warning).not.toContainText('Titre et description obligatoires')
     await expect(page.getByPlaceholder('Rechercher une colonne...')).toBeFocused()
     expect(patched).toBe(false)
   }
@@ -130,7 +130,8 @@ test('creates an indicator without image and reopens it', async ({ page, request
     await page.getByRole('button', { name: 'Publier la visualisation' }).click()
     const response = await responsePromise
     expect(response.status()).toBe(201)
-    createdId = (await response.json()).id
+    const { id } = await response.json() as { id: string }
+    createdId = id
     expect(response.request().postDataJSON()).toMatchObject({
       title,
       private: false,
@@ -148,13 +149,20 @@ test('creates an indicator without image and reopens it', async ({ page, request
     expect(imageUploads).toEqual([])
     await expect(page.getByRole('button', { name: 'Publier les modifications' })).toBeVisible()
     await expect(page.getByRole('radio', { name: 'Graphique' })).toBeEnabled()
+    await waitForEditPage(page, id)
 
-    await page.goto(`/admin/beta/visualizations/${createdId}`)
+    await page.reload()
     await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeChecked()
     await expect(page.getByRole('radio', { name: 'Graphique' })).toBeEnabled()
     await expect(page.getByLabel('Calcul')).toHaveValue('sum')
     await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveValue('Nombre de logements')
     await expect(page.getByLabel('Unité')).toHaveValue('logements')
+
+    const patchPromise = page.waitForResponse(response =>
+      new URL(response.url()).pathname === `/api/1/visualizations/${createdId}/` && response.request().method() === 'PATCH',
+    )
+    await page.getByRole('button', { name: 'Publier les modifications' }).click()
+    expect((await patchPromise).status()).toBe(200)
   }
   finally {
     if (createdId) await deleteVisualization(request, createdId)
@@ -173,6 +181,7 @@ test('counts the rows of the filtered resource', async ({ page }) => {
   await page.getByTestId('visualization-type').getByText('Indicateur', { exact: true }).click()
 
   await page.getByLabel('Calcul').selectOption({ label: 'Compter les lignes' })
+  await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveCount(0)
   const filters = page.locator('fieldset', { hasText: 'Filtres' })
   await page.getByRole('button', { name: 'Ajouter une règle' }).click()
   await filters.getByRole('button').first().click()
@@ -201,7 +210,8 @@ test('keeps the chart source when switching type back and forth', async ({ page 
   await typeChooser.getByText('Indicateur', { exact: true }).click()
   await expect(page.getByLabel('Choix de la ressource')).toHaveCount(1)
   await expect(page.getByLabel('Choix de la ressource')).toHaveValue(RESOURCE_ID)
-  await expect(page.getByPlaceholder('Rechercher une colonne...')).toBeVisible()
+  await expect(page.getByLabel('Calcul')).toHaveValue('count')
+  await expect(page.getByPlaceholder('Rechercher une colonne...')).toHaveCount(0)
   await expect(page.getByPlaceholder('Rechercher une colonne à afficher...')).toHaveCount(0)
   await expect(page.getByTestId('indicator-value')).toHaveText('7')
 

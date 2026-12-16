@@ -25,12 +25,12 @@
       :thread
     />
     <ReadMore
-      class="prose whitespace-pre-line max-w-none text-sm"
+      class="whitespace-pre-line text-sm text-gray-700"
     >
       {{ thread.discussion[0].content }}
     </ReadMore>
     <div class="mt-4 font-bold">
-      {{ $t('Cette action est irréversible. Tous les commentaires de cette discussion seront aussi supprimés.') }}
+      {{ $t('Cette action est définitive. Tous les commentaires de cette discussion seront aussi supprimés.') }}
     </div>
   </AdminDeleteModal>
 </template>

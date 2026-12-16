@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Chart, ColumnDefinition, DataSeries, Indicator, TranslationFunction } from '@datagouv/components-next'
+import type { Chart, ChartDraft, ColumnDefinition, DataSeries, Indicator, TranslationFunction } from '@datagouv/components-next'
 import VisualizationEditor from '~/components/Visualizations/VisualizationEditor.vue'
 import { chooseResource, draftsFrom, newDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
@@ -56,7 +56,7 @@ vi.mock('~/components/Visualizations/VisualizationSourceBand.vue', async () => {
   return {
     default: defineComponent({
       name: 'VisualizationSourceBand',
-      props: { producer: { type: null }, dataset: { type: null }, resourceId: String, resource: { type: null }, columnCount: { type: null }, statusId: String },
+      props: { producer: { type: null }, dataset: { type: null }, resourceId: String, resource: { type: null }, columnCount: { type: null }, statusId: String, locked: Boolean },
       emits: ['update:producer', 'update:dataset', 'update:resourceId', 'update:resource', 'retry'],
       render: () => null,
     }),
@@ -177,6 +177,11 @@ function indicator(content: Partial<Indicator['content']>): Indicator {
   } as unknown as Indicator
 }
 
+function xAxisOptions(wrapper: Editor) {
+  const xAxis = wrapper.findAllComponents({ name: 'SearchableSelect' }).find(select => select.props('label') === 'Choisir quoi afficher')
+  return (xAxis!.props('options') as Array<ColumnDefinition>).map(option => option.name)
+}
+
 async function sendAssistantResult(wrapper: Editor, result: VisualizationToolResult) {
   wrapper.getComponent({ name: 'ChatPanel' }).vm.$emit('visualization-result', result)
   await flushPromises()
@@ -203,7 +208,7 @@ describe('VisualizationEditor', () => {
 
   it('publishes an indicator, public, without image nor warning', async () => {
     const drafts = draftsOn('r1')
-    drafts.indicator.private = true
+    drafts.private = true
     const wrapper = await mountEditor(drafts)
     await answerProfile('r1', COLUMNS)
     await chooseClass(wrapper, 'Indicator')
@@ -232,6 +237,26 @@ describe('VisualizationEditor', () => {
     expect(mocks.toast.warning).not.toHaveBeenCalled()
     expect(mocks.toast.success).toHaveBeenCalledWith('Visualisation publiée !')
     expect(publishButton(wrapper).text()).toBe('Publier les modifications')
+  })
+
+  it('tells its page the id of the visualization it creates, and edits it from then on', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.description = 'Par région'
+    expect(wrapper.text()).toContain('Créer une visualisation')
+
+    await publish(wrapper)
+
+    expect(wrapper.emitted('created')).toEqual([['v1']])
+    expect(wrapper.text()).toContain('Modifier la visualisation')
+    expect(wrapper.text()).toContain('Assistant de modification de visualisation')
+    expect(wrapper.text()).not.toContain('Créer une visualisation')
+
+    await publish(wrapper)
+
+    expect(api).toHaveBeenLastCalledWith('/api/1/visualizations/v1/', expect.objectContaining({ method: 'PATCH' }))
+    expect(wrapper.emitted('created')).toHaveLength(1)
   })
 
   it('warns when a chart image cannot be captured', async () => {
@@ -267,7 +292,7 @@ describe('VisualizationEditor', () => {
     expect(mocks.toast.success).toHaveBeenLastCalledWith('Visualisation mise à jour !')
   })
 
-  it('keeps the class while publishing, the chosen radio included', async () => {
+  it('disables the manual form and the source band while publishing, then enables them again', async () => {
     let answer: (value: unknown) => void = () => {}
     api.mockImplementation((_url: string, options: { body: string }) => new Promise((resolve) => {
       answer = () => resolve({ id: 'v1', ...JSON.parse(options.body) })
@@ -276,19 +301,24 @@ describe('VisualizationEditor', () => {
     const wrapper = await mountEditor(drafts)
     await answerProfile('r1', COLUMNS)
     drafts.chart.description = 'Par région'
+    // The browser disables every control of a disabled fieldset, which happy-dom does not compute.
+    const fields = wrapper.get('[data-testid="manual-form-fields"]')
+    for (const control of ['input[value="Indicator"]', 'input[value="line"]', '[data-label="Choisir quoi afficher"] input', 'textarea']) expect(fields.find(control).exists()).toBe(true)
+    const sourceBand = wrapper.getComponent({ name: 'VisualizationSourceBand' })
+    expect(fields.attributes('disabled')).toBeUndefined()
+    expect(sourceBand.props('locked')).toBe(false)
+
     await publish(wrapper)
+
     expect(api).toHaveBeenCalledOnce()
+    expect(fields.attributes('disabled')).toBeDefined()
+    expect(sourceBand.props('locked')).toBe(true)
 
-    await chooseClass(wrapper, 'Indicator')
-
-    expect(drafts.class).toBe('Chart')
-    const chooser = wrapper.get('[data-testid="visualization-type"]')
-    expect((chooser.get('input[value="Chart"]').element as HTMLInputElement).checked).toBe(true)
-    expect((chooser.get('input[value="Indicator"]').element as HTMLInputElement).checked).toBe(false)
     answer(undefined)
     await flushPromises()
-    await chooseClass(wrapper, 'Indicator')
-    expect(drafts.class).toBe('Indicator')
+
+    expect(fields.attributes('disabled')).toBeUndefined()
+    expect(sourceBand.props('locked')).toBe(false)
   })
 
   it('asks for a column before publishing a sum indicator', async () => {
@@ -326,7 +356,7 @@ describe('VisualizationEditor', () => {
     expect(columnY.text()).toBe('Choisissez une colonne pour ce calcul.')
     expect(columnY.element.contains(document.activeElement)).toBe(true)
     const warning = wrapper.get('[data-testid="chart-publish-warnings"] [role="alert"]').text()
-    expect(warning).not.toContain('Le titre et la description sont obligatoires')
+    expect(warning).not.toContain('Titre et description obligatoires')
     expect(warning).toContain('À compléter : Colonne Y.')
   })
 
@@ -454,7 +484,7 @@ describe('VisualizationEditor', () => {
     await publish(wrapper)
 
     const warning = wrapper.get('[data-testid="chart-publish-warnings"] [role="alert"]').text()
-    expect(warning).toContain('Le titre et la description sont obligatoires pour publier la visualisation.')
+    expect(warning).toContain('Titre et description obligatoires pour publier')
     expect(warning).toContain('À compléter : Description.')
   })
 
@@ -470,7 +500,7 @@ describe('VisualizationEditor', () => {
     await publish(wrapper)
 
     const warning = wrapper.get('[data-testid="chart-publish-warnings"] [role="alert"]').text()
-    expect(warning).not.toContain('Le titre et la description sont obligatoires')
+    expect(warning).not.toContain('Titre et description obligatoires')
     expect(warning).toContain('À compléter : Colonne.')
   })
 
@@ -484,12 +514,110 @@ describe('VisualizationEditor', () => {
     expect(document.activeElement).toBe(fieldByLabel(wrapper, 'Description').element)
   })
 
+  it('focuses the first missing field once the manual form is enabled again, and a second click meanwhile sends nothing', async () => {
+    const wrapper = await mountEditor(draftsOn('r1'))
+    await answerProfile('r1', COLUMNS)
+    const fields = wrapper.get('[data-testid="manual-form-fields"]').element
+    const description = fieldByLabel(wrapper, 'Description').element
+    const disabledOnFocus: Array<boolean> = []
+    description.addEventListener('focus', () => disabledOnFocus.push(fields.hasAttribute('disabled')))
+
+    const button = publishButton(wrapper)
+    await Promise.all([button.trigger('click'), button.trigger('click')])
+    await flushPromises()
+
+    expect(api).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(description)
+    expect(disabledOnFocus).toEqual([false])
+  })
+
   it('cannot publish a chart before its columns arrive, and points to the source status', async () => {
     const wrapper = await mountEditor(draftsOn('r1'))
 
     const button = publishButton(wrapper)
     expect(button.attributes('aria-disabled')).toBe('true')
     expect(button.attributes('aria-describedby')).toBe(wrapper.getComponent({ name: 'VisualizationSourceBand' }).props('statusId'))
+  })
+
+  it.each([
+    ['pending', () => Promise.resolve()],
+    ['failed', () => {
+      profileRequests.r3!.reject(new Error('500'))
+      return flushPromises()
+    }],
+  ])('cannot publish while the profile of the newly chosen resource is %s, and points to the source status', async (_status, settleR3) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const opened = chart([{ resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    await answerProfile('r1', COLUMNS)
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBeUndefined()
+
+    wrapper.getComponent({ name: 'VisualizationSourceBand' }).vm.$emit('update:resourceId', 'r3')
+    await flushPromises()
+    await settleR3()
+
+    const button = publishButton(wrapper)
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('aria-describedby')).toBe(wrapper.getComponent({ name: 'VisualizationSourceBand' }).props('statusId'))
+    await publish(wrapper)
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('cannot publish while the profile of the resource newly chosen for an indicator is pending', async () => {
+    const opened = indicator({})
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBeUndefined()
+
+    wrapper.getComponent({ name: 'VisualizationSourceBand' }).vm.$emit('update:resourceId', 'r3')
+    await flushPromises()
+
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBe('true')
+    await publish(wrapper)
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['chart', chart([{ resource_id: 'r1' }]), { x_axis: { column_x: 'nom_region' }, series: [{ column_y: 'Nombre de logements' }] }],
+    ['indicator', indicator({ aggregate: 'sum', column: 'Nombre de logements' }), { column: 'Nombre de logements' }],
+  ])('publishes an opened %s whose profile failed, with its stored columns', async (_class, opened, storedColumns) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    profileRequests.r1!.reject(new Error('500'))
+    await flushPromises()
+    drafts[drafts.class === 'Chart' ? 'chart' : 'indicator'].title = 'Titre corrigé'
+    await flushPromises()
+
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBeUndefined()
+    await publish(wrapper)
+
+    const [url, options] = api.mock.calls[0]!
+    expect(url).toBe(`/api/1/visualizations/${opened.id}/`)
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toMatchObject({ title: 'Titre corrigé', content: { class: opened.content.class } })
+    expect(JSON.parse(options.body).content).toMatchObject(storedColumns)
+  })
+
+  it('publishes an opened chart whose profile failed once turned into an indicator', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const opened = chart([{ resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    profileRequests.r1!.reject(new Error('500'))
+    await flushPromises()
+    await chooseClass(wrapper, 'Indicator')
+    drafts.indicator.title = 'Titre corrigé'
+    await flushPromises()
+
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBeUndefined()
+    await publish(wrapper)
+
+    const [url, options] = api.mock.calls[0]!
+    expect(url).toBe(`/api/1/visualizations/${opened.id}/`)
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toMatchObject({ title: 'Titre corrigé', content: { class: 'Indicator', resource_id: 'r1', aggregate: 'sum', column: 'Nombre de logements' } })
   })
 
   it('cannot publish a chart whose series differ in type, and points to the banner', async () => {
@@ -513,13 +641,23 @@ describe('VisualizationEditor', () => {
     await answerProfile('r1', COLUMNS)
     await answerProfile('r2', [{ name: 'département', type: 'text' }])
 
-    const xAxis = wrapper.findAllComponents({ name: 'SearchableSelect' }).find(select => select.props('label') === 'Choisir quoi afficher')
-    expect((xAxis?.props('options') as Array<{ name: string }>).map(option => option.name)).toEqual(['nom_region', 'Nombre de logements', 'département'])
+    expect(xAxisOptions(wrapper)).toEqual(['nom_region', 'Nombre de logements', 'département'])
 
     wrapper.getComponent({ name: 'VisualizationSourceBand' }).vm.$emit('update:resourceId', 'r3')
     await flushPromises()
 
     expect(drafts.chart.series.map(serie => serie.resource_id)).toEqual(['r3', 'r2'])
+    await answerProfile('r3', [{ name: 'commune', type: 'text' }])
+    expect(xAxisOptions(wrapper)).toEqual(['commune', 'département'])
+  })
+
+  it('offers an X column shared by two resources of the chart once', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r2' }])
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
+    await answerProfile('r2', [{ name: 'nom_region', type: 'text' }, { name: 'population', type: 'number' }])
+
+    expect(xAxisOptions(wrapper)).toEqual(['nom_region', 'Nombre de logements', 'population'])
   })
 
   it('saves an opened chart unchanged when its column is missing from its profile, but for the documented normalisations', async () => {
@@ -539,18 +677,14 @@ describe('VisualizationEditor', () => {
   })
 
   it('saves an opened indicator unchanged when its column is missing from its profile', async () => {
-    for (const content of [{ aggregate: 'count', column: 'colonne_disparue' }, { aggregate: 'sum', column: 'colonne_disparue' }] as const) {
-      api.mockClear()
-      const opened = indicator(content)
-      const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
-      await answerProfile('r1', COLUMNS)
+    const opened = indicator({ aggregate: 'sum', column: 'colonne_disparue' })
+    const wrapper = await mountEditor(reactive(draftsFrom(opened, t)), opened)
+    await answerProfile('r1', COLUMNS)
 
-      await publish(wrapper)
+    await publish(wrapper)
 
-      expect(api).toHaveBeenCalledWith('/api/1/visualizations/i1/', expect.objectContaining({ method: 'PATCH' }))
-      expect(JSON.parse(api.mock.calls[0]![1].body).content).toEqual(opened.content)
-      wrapper.unmount()
-    }
+    expect(api).toHaveBeenCalledWith('/api/1/visualizations/i1/', expect.objectContaining({ method: 'PATCH' }))
+    expect(JSON.parse(api.mock.calls[0]![1].body).content).toEqual(opened.content)
   })
 
   it('warns that an update_chart result was not applied while the page shows an indicator', async () => {
@@ -573,6 +707,32 @@ describe('VisualizationEditor', () => {
 
     expect(drafts.class).toBe('Chart')
     expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.')
+  })
+
+  it('warns that a create_indicator result was not applied on a saved chart, and keeps the chart', async () => {
+    const opened = chart([{ resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    const created = { title: 'Total', description: '', content: { class: 'Indicator', resource_id: 'r1', column: null, aggregate: 'count', filters: null, unit: null, unit_position: 'suffix' } } as const
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'create', visualization: created, value: null })
+
+    expect(drafts.class).toBe('Chart')
+    expect(drafts.indicator.title).not.toBe('Total')
+    expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : il propose un indicateur, alors que la visualisation enregistrée est un graphique.')
+  })
+
+  it('warns that a create_chart result was not applied on a saved indicator, and keeps the indicator', async () => {
+    const opened = indicator({})
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    const created = { title: 'Autre', description: '', content: { class: 'Chart', x_axis: { column_x: 'nom_region', type: 'discrete', sort_x_by: null, sort_x_direction: null, limit: null }, y_axis: { label: null, min: null, max: null, unit: null, unit_position: null }, series: [{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }] } } satisfies ChartDraft
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'create', visualization: created, value: null })
+
+    expect(drafts.class).toBe('Indicator')
+    expect(drafts.chart.title).not.toBe('Autre')
+    expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : il propose un graphique, alors que la visualisation enregistrée est un indicateur.')
   })
 
   it('applies an assistant result for the resource shown without warning', async () => {

@@ -84,6 +84,7 @@
             :wanted-height="100"
           >
             <MarkdownViewer
+              size="md"
               :content="organization.description"
               :min-heading="3"
             />

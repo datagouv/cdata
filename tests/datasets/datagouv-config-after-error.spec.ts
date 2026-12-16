@@ -15,8 +15,8 @@ import { test, expect } from '../base'
 test('a dataset detail page renders after starting on the error page', async ({ page }) => {
   const response = await page.goto('/datasets/azerty')
   expect(response?.status()).toBe(404)
-  await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Page non trouvée' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Page non trouvée' })).toBeVisible()
+  await expect(page.getByText('Erreur 404')).toBeVisible()
 
   // SPA navigation: error page -> /datasets -> /datasets/search
   await page.getByRole('link', { name: 'Données', exact: true }).click()
