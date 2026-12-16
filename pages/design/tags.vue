@@ -110,6 +110,26 @@
         </div>
       </section>
 
+      <section data-testid="theme-chips">
+        <h2 class="!mb-3">
+          Thématiques
+        </h2>
+        <p class="!my-3 max-w-prose text-sm text-gray-medium">
+          Le vocabulaire est affiché en préfixe grisé. L'URI réelle est affichée via toggletip.
+        </p>
+        <div class="mb-4">
+          <ThemeList :themes="exampleThemes" />
+        </div>
+        <!-- A long label wraps inside the chip, never cut: the scheme stays the muted prefix,
+             the URI stays behind the infobulle. -->
+        <div class="max-w-xs space-y-2">
+          <p class="text-sm font-bold">
+            Libellé long
+          </p>
+          <ThemeList :themes="longTheme" />
+        </div>
+      </section>
+
       <section data-testid="tags-select-example">
         <h2 class="!mb-3">
           TagsSelect
@@ -295,7 +315,7 @@
 </template>
 
 <script setup lang="ts">
-import { AccessTypeBadge, DatasetBadge, LabelTag, ObjectStatusBadge, OrganizationTypeBadge, Tag, Toggletip, type ObjectStatus, type Resource, type TranslatedBadge } from '@datagouv/components-next'
+import { AccessTypeBadge, DatasetBadge, LabelTag, ObjectStatusBadge, OrganizationTypeBadge, Tag, ThemeList, Toggletip, type ObjectStatus, type Resource, type Theme, type TranslatedBadge } from '@datagouv/components-next'
 import { RiCheckboxCircleLine, RiCheckLine, RiInformationLine } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import BadgeShowcase from '~/design-system/Badge.vue'
@@ -353,4 +373,17 @@ const longBadge: TranslatedBadge = {
   kind: 'example',
   label: 'Un label au libellé particulièrement long pour vérifier le retour à la ligne',
 }
+
+// Realistic dcat:theme examples: known concepts (INSPIRE, EU HVD categories) come back from udata
+// enriched with their label and scheme; custom ones carry a label, or only the URI.
+const exampleThemes: Array<Theme> = [
+  { uri: 'http://inspire.ec.europa.eu/theme/lu', label: 'Usage des sols', scheme: { uri: 'http://inspire.ec.europa.eu/theme', label: 'Registre de thème INSPIRE' } },
+  { uri: 'http://data.europa.eu/bna/c_dd313021', label: 'Observation de la terre et environnement', scheme: { uri: 'http://data.europa.eu/bna/asd487ae75', label: 'High-value dataset categories' } },
+  { uri: 'http://example.org/theme/custom', label: 'Transports doux' },
+  // No label: the URI is the chip text, nothing hidden behind an infobulle.
+  { uri: 'http://example.org/theme/monument-historique' },
+]
+// The longest example alone, in a narrow container: the chip wraps its text, unlike keywords
+// which are cut with an ellipsis.
+const longTheme: Array<Theme> = [exampleThemes[1]]
 </script>

@@ -5,6 +5,7 @@ import type { ContactPoint as ContactPointObject, ContactPointRole } from './typ
 import type { Badge as BadgeObject, Badges, TranslatedBadge } from './types/badges'
 import type { DatasetReference, Dataset, DatasetV2, DatasetV2WithFullObject, NewDataset, Quality, Rel } from './types/datasets'
 import type { DataserviceReference, NewDataservice, Dataservice } from './types/dataservices'
+import type { Theme, ThemeScheme } from './types/themes'
 import type { AccessType, AccessAudience, AccessAudienceCondition, AccessAudienceType, WithAccessType, AccessTypeForm } from './types/access_types'
 import type { Frequency, Frequencies } from './types/frequency'
 import type { Granularity, Granularities, SpatialZone } from './types/granularity'
@@ -64,6 +65,7 @@ import FormattedDate from './components/FormattedDate.vue'
 import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, MetadataSection } from './components/DatasetInformation'
 import LeafletMap from './components/LeafletMap.vue'
 import Tag from './components/Tag.vue'
+import ThemeList from './components/ThemeList.vue'
 import DatasetQuality from './components/DatasetQuality.vue'
 import DatasetQualityInline from './components/DatasetQualityInline.vue'
 import QualityItem from './components/QualityItem.vue'
@@ -307,6 +309,8 @@ export type {
   SchemaVersion,
   Site,
   SpatialZone,
+  Theme,
+  ThemeScheme,
   TitleTag,
   TranslatedBadge,
   TopicV2,
@@ -464,6 +468,7 @@ export {
   LeafletMap,
   LoadingBlock,
   Tag,
+  ThemeList,
   MarkdownViewer,
   ObjectCard,
   ObjectCardMeta,

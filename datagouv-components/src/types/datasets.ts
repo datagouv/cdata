@@ -8,6 +8,7 @@ import type { License } from './licenses'
 import type { Frequency } from './frequency'
 import type { Granularity, SpatialZone } from './granularity'
 import type { WithAccessType } from './access_types'
+import type { Theme } from './themes'
 
 // udata leaves out the criteria it cannot evaluate (the file ones without any file, the
 // update one without an expected update) and scores them as failed.
@@ -41,6 +42,7 @@ export type BaseDataset = Owned & WithAccessType & {
   description: string
   description_short: string
   tags: Array<string> | null
+  themes?: Array<Theme>
   license: string
   frequency: string
   temporal_coverage: {

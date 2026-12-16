@@ -3,6 +3,7 @@ import type { Owned, OwnedWithId } from './owned'
 import type { ContactPoint } from './contact_point'
 import type { WithAccessType } from './access_types'
 import type { DatasetReference } from './datasets'
+import type { Theme } from './themes'
 
 export type DataserviceReference = {
   class: 'Dataservice'
@@ -22,6 +23,7 @@ export type BaseDataservice = Owned & WithAccessType & {
   technical_documentation_url: string | null
   business_documentation_url: string | null
   license: string | null
+  themes?: Array<Theme>
   private: boolean
   rate_limiting: string
   rate_limiting_url: string | null
@@ -84,6 +86,7 @@ export type Dataservice = Owned & WithAccessType & {
   self_web_url: DataserviceReference['self_web_url']
   slug: string
   tags: Array<string>
+  themes?: Array<Theme>
   title: string
   quality?: DataserviceQuality
 }

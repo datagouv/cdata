@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 const screenshotOptions = { maxDiffPixelRatio: 0.01 }
 
 // One test per section: a mismatch must not hide the sections after it
-for (const section of ['components-tag-examples', 'tag-variants', 'tags-select-example', 'dataset-label-examples', 'badge-tones', 'card-business-labels', 'access-type-badges', 'schema-badge', 'table-statuses', 'external-link-badge-examples']) {
+for (const section of ['components-tag-examples', 'tag-variants', 'theme-chips', 'tags-select-example', 'dataset-label-examples', 'badge-tones', 'card-business-labels', 'access-type-badges', 'schema-badge', 'table-statuses', 'external-link-badge-examples']) {
   test(`renders the ${section} section`, async ({ page }) => {
     await expect(page.getByTestId(section)).toHaveScreenshot(`${section}.png`, screenshotOptions)
   })
@@ -47,6 +47,31 @@ test('opens and closes a tag toggletip', async ({ page }) => {
   await tag.click()
   await expect(tag).toHaveAttribute('aria-expanded', 'false')
   await expect(content).toBeHidden()
+})
+
+test('reveals a theme URI from an infobulle, openable and closable by pointer and keyboard', async ({ page }) => {
+  const chip = page.getByTestId('theme-chip').first()
+  const uri = page.getByText('http://inspire.ec.europa.eu/theme/lu')
+
+  await chip.click()
+  await expect(chip).toHaveAttribute('aria-expanded', 'true')
+  await expect(uri).toBeVisible()
+  // The panel the button controls is the one holding the URI.
+  const controls = await chip.getAttribute('aria-controls')
+  await expect(page.locator(`[id="${controls}"]`)).toContainText('http://inspire.ec.europa.eu/theme/lu')
+
+  // Escape closes it, the way a keyboard user who tabbed past the chip must.
+  await page.keyboard.press('Escape')
+  await expect(chip).toHaveAttribute('aria-expanded', 'false')
+  await expect(uri).toBeHidden()
+
+  // The pointer can still toggle it open and closed.
+  await chip.click()
+  await expect(chip).toHaveAttribute('aria-expanded', 'true')
+  await expect(uri).toBeVisible()
+  await chip.click()
+  await expect(chip).toHaveAttribute('aria-expanded', 'false')
+  await expect(uri).toBeHidden()
 })
 
 test('shows the business labels used by cards', async ({ page }) => {
