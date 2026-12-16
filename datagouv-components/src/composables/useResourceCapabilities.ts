@@ -2,7 +2,8 @@ import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { useComponentsConfig } from '../config'
 import { isOrganizationCertified } from '../functions/organizations'
 import { getGeneratedFormats, getWfsExportFormats } from '../functions/resourceCapabilities'
-import { detectOgcService, getParsingErrorMessage, getParsingErrorStep, hasTabularParsingError, isImagePreviewFormat, isPmtilesSourceFormat, isTabularPipelineFormat } from '../functions/resources'
+import { getTabularErrorType, type PreviewErrorType } from '../functions/previewErrors'
+import { detectOgcService, getParsingErrorMessage, getParsingErrorStep, isImagePreviewFormat, isPmtilesSourceFormat } from '../functions/resources'
 import type { Dataset, DatasetV2 } from '../types/datasets'
 import type { Resource, WfsMetadata } from '../types/resources'
 import { useHasTabularData } from './useHasTabularData'
@@ -48,6 +49,8 @@ export function useResourceCapabilities(
   const ogcService = computed(() => detectOgcService(toValue(resource)))
   const ogcWms = computed(() => ogcService.value === 'wms')
 
+  const hasMap = computed(() => !!hasPmtiles.value || ogcWms.value)
+
   // The map is built from a pmtiles export; when that export fails we still want
   // to show the Carte tab, but with the reason it could not be generated.
   const hasPmtilesError = computed(() => {
@@ -90,36 +93,37 @@ export function useResourceCapabilities(
   // Whether opening the resource shows its content (a preview or a map), not just
   // its metadata. A link resource is only ever meant to be visited, exploring
   // nothing in product — the eye badge in lists must not claim otherwise.
-  const hasPreview = computed(() => (previewKind.value !== 'unavailable' && previewKind.value !== 'url') || !!hasPmtiles.value || ogcWms.value)
+  const hasPreview = computed(() => (previewKind.value !== 'unavailable' && previewKind.value !== 'url') || hasMap.value)
 
+  // Why there is no API, or null when there is one.
+  const apiErrorType = computed(() => hasTabularData.value ? null : getTabularErrorType(toValue(resource), config.tabularAllowRemote))
+
+  // Why the data tab has nothing to show. Undefined when it has a preview, which
+  // diagnoses its own failures.
+  const previewErrorType = computed<PreviewErrorType | undefined>(() => {
+    if (previewKind.value !== 'unavailable') return undefined
+    // A tabular file should have had a table too: say why it has none.
+    if ((hasMap.value || hasPmtilesError.value) && apiErrorType.value === 'unsupported_format') return 'map_only'
+    return apiErrorType.value ?? undefined
+  })
+
+  // The data and API tabs are always there: with nothing to show, they say why.
   const tabsOptions = computed(() => {
     const r = toValue(resource)
     const options = []
 
     const dataTab = { key: 'data', label: t('Aperçu') }
     const mapTab = { key: 'map', label: t('Carte') }
-    const hasMap = hasPmtiles.value || ogcWms.value
 
-    // The map is the most visual preview: when it is available, show it first,
-    // and keep the data tab only when another preview (table, PDF, JSON…)
-    // exists for the same resource.
-    if (hasMap) {
-      options.push(mapTab)
-      if (previewKind.value !== 'unavailable') {
-        options.push(dataTab)
-      }
+    // The map is the most visual preview: when it is available, show it first. When
+    // it failed, it only comes first if there is no other preview to land on.
+    if (hasMap.value || (hasPmtilesError.value && previewKind.value === 'unavailable')) {
+      options.push(mapTab, dataTab)
     }
     else if (hasPmtilesError.value) {
-      if (previewKind.value !== 'unavailable') {
-        options.push(dataTab)
-      }
-      options.push(mapTab)
+      options.push(dataTab, mapTab)
     }
-    // Without a map, keep the data tab when it can show something: a real preview,
-    // a tabular-pipeline format whose table the robot has not parsed yet, or a
-    // table it failed to parse. A format with no preview (gpkg, zip…) gets no tab,
-    // whatever its analysis error (e.g. hydra's download size cap).
-    else if (previewKind.value !== 'unavailable' || isTabularPipelineFormat(r.format) || hasTabularParsingError(r)) {
+    else {
       options.push(dataTab)
     }
 
@@ -133,15 +137,15 @@ export function useResourceCapabilities(
 
     options.push({ key: 'metadata', label: t('Métadonnées') })
 
-    if (hasTabularData.value) {
-      options.push({ key: 'api', label: t('API') })
-    }
+    options.push({ key: 'api', label: t('API') })
 
     return options
   })
 
   return {
     previewKind,
+    previewErrorType,
+    apiErrorType,
     hasPreview,
     hasTabularData,
     hasPmtiles,

@@ -6,7 +6,7 @@
       alt=""
     >
     <p class="fr-text--bold mb-1">
-      {{ t("Aperçu indisponible.") }}
+      {{ title ?? errorInfo.title ?? t("Aperçu indisponible.") }}
     </p>
     <p class="text-sm text-gray-medium mb-4 text-center max-w-lg">
       {{ errorInfo.message }}
@@ -20,7 +20,7 @@
 
     <!-- User CTA -->
     <div
-      v-if="!showProducerCta && errorInfo.userCta"
+      v-if="!hideCta && !showProducerCta && errorInfo.userCta"
       class="mb-4"
     >
       <BrandedButton
@@ -42,7 +42,7 @@
       <slot name="too-large-action" />
     </div>
     <div
-      v-else-if="errorInfo.producerCta && showProducerCta"
+      v-else-if="!hideCta && errorInfo.producerCta && showProducerCta"
       class="mb-4"
     >
       <BrandedButton
@@ -91,6 +91,10 @@ const props = defineProps<{
   // id, so they get no diagnostics or download button.
   resource?: Resource
   showProducerCta?: boolean
+  // The CTAs are about the preview: the API tab shows the same error without them.
+  hideCta?: boolean
+  // Replaces the default title (e.g. "API indisponible." in the API tab).
+  title?: string
   // Explicit error type: callers use it when they know the cause better than
   // the resource metadata does (a runtime failure in the wrapper, a failed
   // map build…). Without it, the error type (and thus the message and CTAs) is
@@ -125,10 +129,8 @@ const isTooLarge = computed(() => errorInfo.value.type === 'too_large' || errorI
 
 const detailText = computed(() => {
   if (props.detail) return props.detail
-  if (props.errorType) return null
-  return errorInfo.value.type === 'malformed' && props.resource
-    ? `${t('Erreur :')} ${getParsingErrorMessage(props.resource)}`
-    : null
+  const parsingError = errorInfo.value.type === 'malformed' && props.resource ? getParsingErrorMessage(props.resource) : null
+  return parsingError ? `${t('Erreur :')} ${parsingError}` : null
 })
 
 // Today the click only emits Matomo events.

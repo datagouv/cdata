@@ -16,10 +16,19 @@ export type PreviewErrorType
     | 'load_failed'
     | 'map_load'
     | 'map_generation'
+    | 'map_only'
+    | 'unsupported_format'
+    | 'remote'
+    | 'not_analysed'
     | 'none'
+
+// Why a resource has no table, hence neither a tabular preview nor an API.
+export type TabularErrorType = Extract<PreviewErrorType, 'unsupported_format' | 'remote' | 'unavailable' | 'too_large' | 'malformed' | 'unknown' | 'not_analysed'>
 
 type PreviewErrorInfo = {
   type: PreviewErrorType
+  // Replaces the default "Aperçu indisponible."
+  title?: string
   message: string
   userCta?: string
   producerCta?: string
@@ -59,6 +68,35 @@ export function getPreviewErrorType(resource: Resource): PreviewErrorType {
   }
 
   return 'none'
+}
+
+/**
+ * Why a resource has no table. Only meaningful when it has none (see `useHasTabularData`).
+ */
+export function getTabularErrorType(resource: Resource, tabularAllowRemote?: boolean): TabularErrorType {
+  const extras = resource.extras
+
+  // First: whatever else hydra reports on such a file (e.g. its download size
+  // cap), fixing it would not bring a table.
+  if (!isTabularPipelineFormat(resource.format) && !extras['analysis:parsing:parsing_table'] && !hasTabularParsingError(resource)) {
+    return 'unsupported_format'
+  }
+
+  if (!tabularAllowRemote && resource.filetype !== 'file') return 'remote'
+
+  const checkStatus = extras['check:status']
+  if (typeof checkStatus === 'number' && checkStatus >= 400) return 'unavailable'
+
+  const errorType = getPreviewErrorType(resource)
+  switch (errorType) {
+    case 'unavailable':
+    case 'too_large':
+    case 'malformed':
+    case 'unknown':
+      return errorType
+    default:
+      return 'not_analysed'
+  }
 }
 
 /**
@@ -141,6 +179,41 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
       return {
         type: 'map_generation',
         message: t('La carte n\'a pas pu être générée automatiquement pour ce fichier.'),
+        userCta: '',
+        producerCta: '',
+      }
+
+    case 'map_only':
+      return {
+        type: 'map_only',
+        title: t('Aperçu sous forme de carte.'),
+        message: t('L\'aperçu de ce fichier se trouve dans l\'onglet « Carte ».'),
+        userCta: '',
+        producerCta: '',
+      }
+
+    case 'unsupported_format':
+      return {
+        type: 'unsupported_format',
+        message: resource?.format
+          ? t('Le format {format} n\'est pas pris en charge.', { format: resource.format.toUpperCase() })
+          : t('Le format de ce fichier n\'est pas renseigné.'),
+        userCta: '',
+        producerCta: '',
+      }
+
+    case 'remote':
+      return {
+        type: 'remote',
+        message: t('Ce fichier est hébergé sur un site externe. L\'aperçu sous forme de tableau et l\'API sont générés uniquement pour les fichiers hébergés sur la plateforme.'),
+        userCta: '',
+        producerCta: '',
+      }
+
+    case 'not_analysed':
+      return {
+        type: 'not_analysed',
+        message: t('Aucune analyse de ce fichier n\'est disponible pour le moment.'),
         userCta: '',
         producerCta: '',
       }

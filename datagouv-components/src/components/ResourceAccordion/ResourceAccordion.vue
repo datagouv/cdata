@@ -282,6 +282,7 @@
               <PreviewError
                 v-else
                 :resource="resource"
+                :error-type="previewErrorType"
                 :show-producer-cta="canEdit"
               />
             </div>
@@ -318,16 +319,24 @@
             <div
               v-if="tab.key === 'api'"
             >
-              <div class="fr-mb-4w">
-                <p>{{ t("Cette API est générée automatiquement par {platform} à partir du fichier.", { platform: config.name }) }}</p>
-                <p>{{ t("- Si le fichier est modifié, l'API sera mise à jour et sa structure pourra changer.") }}</p>
-                <p>{{ t("- Si le fichier est supprimé, l'API sera également supprimée.") }}</p>
-                <p>{{ t("Pour des usages pérennes, prévoyez que cette API dépend directement du fichier source.") }}</p>
-              </div>
-              <OpenApiViewer
-                v-if="hasTabularData"
-                :url="`${config.tabularApiUrl}/api/resources/${props.resource.id}/swagger/`"
+              <PreviewError
+                v-if="apiErrorType"
+                :resource="resource"
+                :error-type="apiErrorType"
+                :title="t('API indisponible.')"
+                hide-cta
               />
+              <template v-else>
+                <div class="fr-mb-4w">
+                  <p>{{ t("Cette API est générée automatiquement par {platform} à partir du fichier.", { platform: config.name }) }}</p>
+                  <p>{{ t("- Si le fichier est modifié, l'API sera mise à jour et sa structure pourra changer.") }}</p>
+                  <p>{{ t("- Si le fichier est supprimé, l'API sera également supprimée.") }}</p>
+                  <p>{{ t("Pour des usages pérennes, prévoyez que cette API dépend directement du fichier source.") }}</p>
+                </div>
+                <OpenApiViewer
+                  :url="`${config.tabularApiUrl}/api/resources/${props.resource.id}/swagger/`"
+                />
+              </template>
             </div>
           </TabPanel>
         </TabPanels>
@@ -401,6 +410,8 @@ const { t } = useTranslation()
 // specific `downloads` tab is added below, on top of the shared list.
 const {
   previewKind,
+  previewErrorType,
+  apiErrorType,
   hasTabularData,
   hasPmtiles,
   hasPmtilesError,

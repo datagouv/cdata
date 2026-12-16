@@ -242,21 +242,25 @@ describe('useResourceCapabilities tabsOptions', () => {
     expect(result.map(tab => tab.key)).toEqual(['data', 'data-structure', 'description', 'metadata', 'api'])
   })
 
-  test('shows only the Carte tab for a pmtiles-export parsing failure with no other preview', () => {
+  test('shows the Carte tab first for a pmtiles-export parsing failure with no other preview', () => {
     // `analysis:parsing:error` names the pmtiles_export step.
     const result = tabs({ 'analysis:parsing:error': 'pmtiles_export:GeoJSON to PMTiles conversion failed with exit code 110' }, 'geojson')
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
+      { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
+      { key: 'api', label: 'API' },
     ])
   })
 
-  test('shows only the Carte tab for a pmtiles source the analysis could not download', () => {
+  test('shows the Carte tab first for a pmtiles source the analysis could not download', () => {
     // The failure is stored in `analysis:error` instead of `analysis:parsing:error`.
     const result = tabs({ 'analysis:error': 'File too large to download' }, 'geojson')
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
+      { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
+      { key: 'api', label: 'API' },
     ])
   })
 
@@ -267,12 +271,8 @@ describe('useResourceCapabilities tabsOptions', () => {
     expect(result).toEqual([
       { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
+      { key: 'api', label: 'API' },
     ])
-  })
-
-  test('drops the Aperçu tab for a non-tabular format with no preview and no diagnosed error', () => {
-    const result = tabs({}, 'kml')
-    expect(result).toEqual([{ key: 'metadata', label: 'Métadonnées' }])
   })
 
   test('keeps the Aperçu tab for a link resource, which is meant to be visited', () => {
@@ -280,35 +280,31 @@ describe('useResourceCapabilities tabsOptions', () => {
     expect(result).toEqual([
       { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
+      { key: 'api', label: 'API' },
     ])
   })
 
-  test('drops the Aperçu tab for a format with no preview the robot did not download', () => {
-    // A large gpkg must behave like a small one: hydra's download cap is no preview error.
-    expect(tabs({ 'analysis:error': 'File too large to download' }, 'gpkg')).toEqual([{ key: 'metadata', label: 'Métadonnées' }])
-    expect(tabs({}, 'gpkg')).toEqual([{ key: 'metadata', label: 'Métadonnées' }])
-  })
-
-  test('drops the Aperçu tab for a format with no preview whatever its analysis error', () => {
-    expect(tabs({ 'check:available': false }, 'gpkg').map(tab => tab.key)).toEqual(['metadata'])
-    expect(tabs({ 'analysis:error': 'Some step exploded' }, 'zip').map(tab => tab.key)).toEqual(['metadata'])
+  test('keeps the Aperçu and API tabs for a format with no preview', () => {
+    for (const extras of [{}, { 'analysis:error': 'File too large to download' }, { 'check:available': false }]) {
+      expect(tabs(extras, 'gpkg').map(tab => tab.key)).toEqual(['data', 'metadata', 'api'])
+    }
   })
 
   test('keeps the Aperçu tab for a tabular file too large or malformed', () => {
-    expect(tabs({ 'analysis:error': 'File too large to download' }, 'csv').map(tab => tab.key)).toEqual(['data', 'metadata'])
-    expect(tabs({ 'analysis:parsing:error': 'tabular:bad column' }, 'csv').map(tab => tab.key)).toEqual(['data', 'metadata'])
+    expect(tabs({ 'analysis:error': 'File too large to download' }, 'csv').map(tab => tab.key)).toEqual(['data', 'metadata', 'api'])
+    expect(tabs({ 'analysis:parsing:error': 'tabular:bad column' }, 'csv').map(tab => tab.key)).toEqual(['data', 'metadata', 'api'])
   })
 
   test('keeps the Aperçu tab for an unreachable file of a previewable format', () => {
-    expect(tabs({ 'check:available': false }, 'pdf').map(tab => tab.key)).toEqual(['data', 'metadata'])
+    expect(tabs({ 'check:available': false }, 'pdf').map(tab => tab.key)).toEqual(['data', 'metadata', 'api'])
   })
 
   test('keeps the data tab when a diagnosable error explains the missing preview', () => {
     const result = tabs({ 'check:available': false }, 'csv')
-    expect(result.map(tab => tab.key)).toEqual(['data', 'metadata'])
+    expect(result.map(tab => tab.key)).toEqual(['data', 'metadata', 'api'])
   })
 
-  test('shows the Carte tab first, then Données, when a map exists alongside a table', () => {
+  test('shows the Carte tab first, then Aperçu, when a map exists alongside a table', () => {
     const result = tabs(
       { 'analysis:parsing:pmtiles_url': 'https://data.gouv.fr/map.pmtiles', 'analysis:parsing:parsing_table': 'abc' },
       'csv',
@@ -316,11 +312,13 @@ describe('useResourceCapabilities tabsOptions', () => {
     expect(result.map(tab => tab.key)).toEqual(['map', 'data', 'data-structure', 'metadata', 'api'])
   })
 
-  test('shows only the Carte tab for a working pmtiles file with no other preview', () => {
+  test('shows the Carte tab first for a working pmtiles file with no other preview', () => {
     const result = tabs({}, 'pmtiles')
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
+      { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
+      { key: 'api', label: 'API' },
     ])
   })
 
@@ -330,5 +328,54 @@ describe('useResourceCapabilities tabsOptions', () => {
       'csv',
     )
     expect(result.map(tab => tab.key)).toEqual(['data', 'map', 'data-structure', 'metadata', 'api'])
+  })
+})
+
+describe('useResourceCapabilities error types', () => {
+  function errors(extras: Record<string, unknown>, format?: string, filetype?: string, config: Partial<ResolvedPluginConfig> = {}) {
+    return withConfig({ tabularApiUrl: TABULAR_API_URL, ...config }, () => {
+      const { previewErrorType, apiErrorType } = useResourceCapabilities(() => resource(extras, format, filetype), () => dataset)
+      return { preview: previewErrorType.value, api: apiErrorType.value }
+    })
+  }
+
+  test('has no error when there is a table', () => {
+    expect(errors({ 'analysis:parsing:parsing_table': 'abc' }, 'csv')).toEqual({ preview: undefined, api: null })
+  })
+
+  test('blames an unsupported format whatever the analysis error', () => {
+    for (const extras of [{}, { 'analysis:error': 'File too large to download' }, { 'check:available': false }]) {
+      expect(errors(extras, 'gpkg')).toEqual({ preview: 'unsupported_format', api: 'unsupported_format' })
+    }
+  })
+
+  test('explains the missing API of a file with a preview', () => {
+    expect(errors({}, 'pdf')).toEqual({ preview: undefined, api: 'unsupported_format' })
+  })
+
+  test('points to the map when it is the only preview', () => {
+    expect(errors({}, 'pmtiles')).toEqual({ preview: 'map_only', api: 'unsupported_format' })
+  })
+
+  test('explains the missing table of a tabular file rather than pointing to its map', () => {
+    const extras = { 'analysis:parsing:parsing_table': 'abc', 'analysis:parsing:error': 'pmtiles_export:timeout', 'check:status': 404 }
+    expect(errors(extras, 'csv').preview).toBe('unavailable')
+  })
+
+  test.each([
+    ['too_large', { 'analysis:error': 'File too large to download' }],
+    ['malformed', { 'analysis:parsing:error': 'tabular:bad column' }],
+    ['unavailable', { 'check:available': false }],
+    ['unavailable', { 'analysis:parsing:parsing_table': 'abc', 'check:status': 404 }],
+    ['unknown', { 'analysis:error': 'Some step exploded' }],
+    ['not_analysed', {}],
+  ])('is %s for a tabular file with %j', (type, extras) => {
+    expect(errors(extras, 'csv')).toEqual({ preview: type, api: type })
+  })
+
+  test('blames the external hosting only when remote files are not allowed', () => {
+    const extras = { 'analysis:parsing:parsing_table': 'abc' }
+    expect(errors(extras, 'csv', 'remote').api).toBe('remote')
+    expect(errors(extras, 'csv', 'remote', { tabularAllowRemote: true }).api).toBeNull()
   })
 })
