@@ -3,7 +3,7 @@
     <BrandIntro
       :breadcrumb="title"
       :title
-      :description
+      :description="introduction"
     />
     <div class="fr-container">
       <div
@@ -49,6 +49,8 @@
             >
               <a
                 :href="source.url"
+                target="_blank"
+                rel="noopener"
                 class="bg-none hover:underline"
               >
                 {{ source.title }}
@@ -67,6 +69,8 @@
                 >
                   <a
                     :href="url"
+                    target="_blank"
+                    rel="noopener"
                     class="inline-flex items-center gap-1 bg-none text-sm text-new-primary underline underline-offset-4"
                   >
                     {{ formats[format] }}
@@ -110,6 +114,8 @@ definePageMeta({ layout: 'brand' })
 const { t } = useTranslation()
 const title = t('Catalogue des outils IA basés sur des données publiques')
 const description = t('Trouvez les outils pour connecter vos assistants et agents IA aux données publiques françaises.')
+// The introduction is too long for a meta description, which keeps its own summary.
+const introduction = t('Ce catalogue recense les données publiques françaises exploitables par l\'IA : assistants, agents, RAG, fine-tuning, etc. Pour chaque source de référence (data.gouv.fr, Légifrance, service-public.fr, Parlement, CNIL…), le catalogue liste les formats de consommation disponibles : serveur MCP, CLI, skill, collection vectorisée. Chaque format est accompagné de son statut (officiel, tiers, en cours de développement, indisponible), d\'un lien direct vers la ressource et, quand il existe, d\'un tutoriel d\'intégration. Vous voyez directement les données disponibles et comment les brancher.')
 useSeoMeta({ title, description })
 useNoindexWhenFiltered()
 defineOgImage('MainPage.takumi', { title, uri: '/outils-ia' })
