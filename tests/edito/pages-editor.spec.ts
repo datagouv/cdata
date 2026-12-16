@@ -326,6 +326,10 @@ test('shows a chart and a key figure picked among the visualizations', async ({ 
     indicator = await createIndicator(request, { title: `Chiffre de page ${suffix}`, aggregate: 'sum', column: 'Nombre de logements' })
     await mockTabular(page)
     await mockIndicatorData(page, { 'Nombre de logements__sum': 1234567 })
+    // The chart groups its values by year, which the key figure does not
+    await page.route(url => url.pathname.includes('/data/') && url.search.includes('annee__groupby'), route => route.fulfill({
+      json: { data: [{ annee: 2023, valeur__sum: 12 }, { annee: 2024, valeur__sum: 30 }], links: {}, meta: { page: 1, page_size: 2, total: 2 } },
+    }))
 
     await gotoHydrated(page, '/datasets?edit=true')
     await emptyPage(page)
@@ -343,6 +347,12 @@ test('shows a chart and a key figure picked among the visualizations', async ({ 
     const sections = page.getByTestId('page-SectionBloc')
     // A chart under its title, a key figure named under its value, both with their sources
     await expect(sections.getByRole('heading', { name: chart.title, level: 3 })).toBeVisible()
+    // A canvas laid out but never drawn stays transparent
+    const canvas = sections.locator('[data-bloc-class="VisualizationBloc"]').first().locator('canvas')
+    await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
+      const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
+      return data.some((value, index) => index % 4 === 3 && value > 0)
+    })).toBe(true)
     await expect(sections.getByTestId('indicator-value')).toHaveText(/^1\s234\s567$/)
     await expect(sections.getByText(indicator.title, { exact: true })).toBeVisible()
     const sources = sections.getByRole('button', { name: 'Sources et description' })
