@@ -237,8 +237,7 @@ test('the search narrows the table and survives a trip to another tab', async ({
   await expect(page.getByText('contient "zzqqxx-introuvable"')).toBeVisible()
 
   await page.getByRole('tab', { name: 'Métadonnées' }).click()
-  // Exact: "Structure des données" and "Métadonnées" contain it too.
-  await page.getByRole('tab', { name: 'Données', exact: true }).click()
+  await page.getByRole('tab', { name: 'Aperçu' }).click()
 
   await expect(page.getByRole('searchbox', { name: 'Rechercher une valeur' })).toHaveValue('zzqqxx-introuvable')
   await expect(page.getByTestId('data-table').getByText('Aucun résultat trouvé.')).toBeVisible()

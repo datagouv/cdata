@@ -96,7 +96,7 @@ export function useResourceCapabilities(
     const r = toValue(resource)
     const options = []
 
-    const dataTab = { key: 'data', label: hasTabularData.value ? t('Données') : t('Aperçu') }
+    const dataTab = { key: 'data', label: t('Aperçu') }
     const mapTab = { key: 'map', label: t('Carte') }
     const hasMap = hasPmtiles.value || ogcWms.value
 

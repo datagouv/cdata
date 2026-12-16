@@ -218,14 +218,14 @@ function tabs(extras: Record<string, unknown>, format?: string, filetype?: strin
 }
 
 describe('useResourceCapabilities tabsOptions', () => {
-  test('labels the data tab Données and lists Structure des données before Description for a tabular file', () => {
+  test('labels the data tab Aperçu and lists Structure des données before Description for a tabular file', () => {
     const result = tabs(
       { 'analysis:parsing:parsing_table': 'abc' },
       'csv',
       'file',
     )
     expect(result).toEqual([
-      { key: 'data', label: 'Données' },
+      { key: 'data', label: 'Aperçu' },
       { key: 'data-structure', label: 'Structure des données' },
       { key: 'metadata', label: 'Métadonnées' },
       { key: 'api', label: 'API' },
