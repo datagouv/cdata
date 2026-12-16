@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import type { Chart, Indicator } from '@datagouv/components-next'
 import { test, expect } from '../base'
 import * as path from 'path'
 import { deleteEditItem, focusedDragHandle, gotoHydrated } from '../helpers'
@@ -318,9 +319,11 @@ test('can illustrate a section and link pages with cards', async ({ page }) => {
 
 test('shows a chart and a key figure picked among the visualizations', async ({ page, request }) => {
   const suffix = Date.now()
-  const chart = await createChart(request, { title: `Graphique de page ${suffix}` })
-  const indicator = await createIndicator(request, { title: `Chiffre de page ${suffix}`, aggregate: 'sum', column: 'Nombre de logements' })
+  let chart: Chart | undefined
+  let indicator: Indicator | undefined
   try {
+    chart = await createChart(request, { title: `Graphique de page ${suffix}` })
+    indicator = await createIndicator(request, { title: `Chiffre de page ${suffix}`, aggregate: 'sum', column: 'Nombre de logements' })
     await mockTabular(page)
     await mockIndicatorData(page, { 'Nombre de logements__sum': 1234567 })
 
@@ -351,7 +354,7 @@ test('shows a chart and a key figure picked among the visualizations', async ({ 
     // A page still pointing to the deleted visualizations would load their data unmocked
     // in the next test opening it
     await request.patch(`${API_BASE_URL}/api/1/site/`, { data: { datasets_blocs: [] } })
-    await deleteVisualization(request, chart.id)
-    await deleteVisualization(request, indicator.id)
+    if (chart) await deleteVisualization(request, chart.id)
+    if (indicator) await deleteVisualization(request, indicator.id)
   }
 })
