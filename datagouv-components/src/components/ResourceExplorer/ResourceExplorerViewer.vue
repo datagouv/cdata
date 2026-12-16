@@ -32,7 +32,7 @@
           <TabPanel
             v-for="tab in tabsOptions"
             :key="tab.key"
-            :class="[tab.key === 'data' || tab.key === 'map' ? '' : 'p-4', fullscreen ? 'flex min-h-0 flex-1 flex-col' : '']"
+            :class="[['data', 'map', 'data-structure'].includes(tab.key) ? '' : 'p-4', fullscreen ? 'flex min-h-0 flex-1 flex-col' : '']"
           >
             <div
               v-if="tab.key === 'map'"
@@ -152,14 +152,22 @@
             </div>
             <div v-if="tab.key === 'data-structure'">
               <ClientOnly v-if="hasTabularData">
-                <DataStructure :resource="resource" />
+                <!-- Edge to edge, as the Données tab: the toolbar and the table bring their padding. -->
+                <DataStructure
+                  :resource="resource"
+                  flush
+                />
                 <template #fallback>
-                  <PreviewLoader />
+                  <PreviewLoader class="p-4" />
                 </template>
               </ClientOnly>
             </div>
             <div v-if="tab.key === 'metadata'">
-              <Metadata :resource />
+              <Metadata
+                :resource
+                :encoding="tabularProfile?.data.value?.profile?.encoding"
+                :separator="tabularProfile?.data.value?.profile?.separator"
+              />
             </div>
             <div v-if="tab.key === 'api'">
               <div class="fr-mb-4w">
@@ -276,9 +284,8 @@ const {
 // Share the tabular profile fetch between TabularExplorer and DataStructure tabs.
 // Only tabular resources have one: asking for the profile of a PDF or an image is a
 // request to the Tabular API that can only fail.
-if (hasTabularData.value) {
-  await provideTabularProfile(() => props.resource.id)
-}
+// The Métadonnées tab reads how the file is written (encoding, separator) from it too.
+const tabularProfile = hasTabularData.value ? await provideTabularProfile(() => props.resource.id) : null
 
 // Kept here as well as in the table: the viewer outlives the data tab, so the search
 // survives a trip to another tab, and it resets with the resource since switching

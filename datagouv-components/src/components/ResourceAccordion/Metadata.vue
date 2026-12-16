@@ -15,11 +15,21 @@ import { useTranslation } from '../../composables/useTranslation'
 
 const props = defineProps<{
   resource: Resource
+  // How a tabular file is written, as the Tabular API detected it: given by the explorer,
+  // which has the file's profile. Left out when unknown.
+  encoding?: string | null
+  separator?: string | null
 }>()
 
 const resourceFilesize = computed(() => getResourceFilesize(props.resource))
 
 const { t } = useTranslation()
+
+const SEPARATORS: Record<string, string> = { ',': 'virgule', ';': 'point-virgule', '\t': 'tabulation', '|': 'barre verticale' }
+const separatorLabel = computed(() => {
+  if (!props.separator) return null
+  return SEPARATORS[props.separator] ? t(SEPARATORS[props.separator]!) : `« ${props.separator} »`
+})
 </script>
 
 <template>
@@ -127,6 +137,24 @@ const { t } = useTranslation()
             :value="resource.mime"
           />
           <MetadataEmptyValue v-else />
+        </DescriptionListDetails>
+      </div>
+      <div
+        v-if="encoding"
+        class="min-w-0"
+      >
+        <DescriptionListTerm>{{ t('Encodage') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          <TechnicalValue :value="encoding" />
+        </DescriptionListDetails>
+      </div>
+      <div
+        v-if="separatorLabel"
+        class="min-w-0"
+      >
+        <DescriptionListTerm>{{ t('Séparateur') }}</DescriptionListTerm>
+        <DescriptionListDetails>
+          {{ separatorLabel }}
         </DescriptionListDetails>
       </div>
     </DescriptionList>

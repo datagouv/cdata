@@ -1,5 +1,5 @@
 <template>
-  <label class="flex h-8 w-[clamp(160px,22vw,220px)] min-w-0 shrink-0 items-center gap-1 rounded border border-gray-default bg-gray-some px-2">
+  <label class="flex h-8 w-full max-w-[220px] min-w-0 items-center gap-1 rounded border border-gray-default bg-gray-some px-2">
     <RiSearchLine
       class="size-3.5 shrink-0 text-gray-medium"
       aria-hidden="true"
