@@ -12,7 +12,7 @@
     />
     <div
       class="flex"
-      :class="fullscreen ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-[600px] overflow-hidden rounded border border-gray-default'"
+      :class="fullscreen ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-[400px] overflow-hidden rounded border border-gray-default'"
     >
       <div
         class="hidden md:flex"

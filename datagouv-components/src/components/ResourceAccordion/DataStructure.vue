@@ -136,7 +136,7 @@
            how many different values it holds. Its card (values, counts, statistics) opens in
            the row. -->
       <div
-        class="overflow-x-auto"
+        class="scrollbar-visible overflow-x-auto"
         :class="{ 'rounded border border-gray-default': !flush }"
       >
         <table class="w-full border-collapse text-left text-sm/[22px] text-gray-title">

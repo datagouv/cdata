@@ -94,6 +94,11 @@
           to="/design/listbox"
         />
         <AdminSidebarLink
+          :icon="RiFolderOpenLine"
+          :label="$t('Explorateur de ressources')"
+          to="/design/explorer"
+        />
+        <AdminSidebarLink
           :icon="RiMarkdownLine"
           :label="$t('Rendu Markdown')"
           to="/design/markdown"
@@ -112,7 +117,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiErrorWarningLine, RiEyeLine, RiExternalLinkLine, RiFileSearchLine, RiIdCardLine, RiInformationLine, RiLineChartLine, RiListView, RiPriceTag3Line, RiRadioButtonLine, RiSearch2Line, RiSearchEyeLine, RiTranslate, RiUserSearchLine, RiListCheck, RiMarkdownLine } from '@remixicon/vue'
+import { RiErrorWarningLine, RiEyeLine, RiExternalLinkLine, RiFileSearchLine, RiFolderOpenLine, RiIdCardLine, RiInformationLine, RiLineChartLine, RiListView, RiPriceTag3Line, RiRadioButtonLine, RiSearch2Line, RiSearchEyeLine, RiTranslate, RiUserSearchLine, RiListCheck, RiMarkdownLine } from '@remixicon/vue'
 import AdminSidebarLink from '~/components/AdminSidebar/AdminSidebarLink/AdminSidebarLink.vue'
 import LogoOnly from '~/components/LogoOnly.vue'
 import Sidemenu from '~/components/Sidemenu/Sidemenu.global.vue'
