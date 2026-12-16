@@ -102,7 +102,11 @@ export function useResourceCapabilities(
   // diagnoses its own failures.
   const previewErrorType = computed(() => previewKind.value === 'unavailable' ? apiErrorType.value ?? undefined : undefined)
 
-  // There is always an API tab and a preview one (data or map): with nothing to show, they say why.
+  // A link, an OGC service or a documented API is no file to generate an API from:
+  // saying that the API is unavailable would be misleading.
+  const hasApiTab = computed(() => hasTabularData.value || !(isResourceUrl.value || ogcService.value || hasOpenAPIPreview.value))
+
+  // There is always a preview tab (data or map), and an API one for files: with nothing to show, they say why.
   const tabsOptions = computed(() => {
     const r = toValue(resource)
     const options = []
@@ -134,7 +138,9 @@ export function useResourceCapabilities(
 
     options.push({ key: 'metadata', label: t('Métadonnées') })
 
-    options.push({ key: 'api', label: t('API') })
+    if (hasApiTab.value) {
+      options.push({ key: 'api', label: t('API') })
+    }
 
     return options
   })

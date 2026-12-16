@@ -278,8 +278,22 @@ describe('useResourceCapabilities tabsOptions', () => {
     expect(result).toEqual([
       { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
-      { key: 'api', label: 'API' },
     ])
+  })
+
+  test('has no API tab for an OGC service', () => {
+    expect(tabs({}, 'ogc:wms').map(tab => tab.key)).toEqual(['map', 'metadata'])
+    expect(tabs({}, 'wfs').map(tab => tab.key)).toEqual(['data', 'metadata'])
+  })
+
+  test('has no API tab for a documented API, unless the file has a table', () => {
+    const certified = { organization: { badges: [{ kind: 'certified' }, { kind: 'public-service' }] } } as unknown as Dataset
+    const keys = (extras: Record<string, unknown>) => withConfig({ tabularApiUrl: TABULAR_API_URL }, () => {
+      const r = resource({ apidocUrl: 'https://example.com/openapi.json', ...extras }, 'csv')
+      return useResourceCapabilities(() => r, () => certified).tabsOptions.value.map(tab => tab.key)
+    })
+    expect(keys({})).toEqual(['data', 'metadata'])
+    expect(keys({ 'analysis:parsing:parsing_table': 'abc' })).toEqual(['data', 'data-structure', 'metadata', 'api'])
   })
 
   test('keeps the Aperçu and API tabs for a format with no preview', () => {
