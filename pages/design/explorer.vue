@@ -70,7 +70,7 @@
         id="explorateur"
         class="[&>div]:bg-white"
         title="Explorateur"
-        description="Sur un jeu de fichiers CSV analysés, ouvrir l'onglet Structure des données. Avec 40 ressources, la liste défile dans son panneau."
+        description="Sur un jeu de fichiers CSV analysés, ouvrir l'onglet Structure des données. Avec 40 ressources, la liste défile dans son panneau. Le dernier jeu a des fichiers JSON et XML."
       >
         <div
           class="mb-4 flex flex-wrap items-center gap-2"
@@ -156,6 +156,7 @@ const principles = [
   { name: 'Valeur non décomptée', rule: 'Un tiret, lu « Non décomptées » par les lecteurs d\'écran, quand l\'analyse ne compte pas les valeurs (texte libre). Pas de phrase d\'explication dans chaque ligne.' },
   { name: 'Détail d\'une colonne', rule: 'Une ligne ouverte à la fois. Les statistiques sur une ligne (moyenne, écart type, minimum, maximum), puis les valeurs les plus fréquentes ou quelques exemples, toujours au même endroit.' },
   { name: 'Graphique', rule: 'Celui des tableaux de bord de data.gouv.fr : libellé à gauche, barre pleine bleu France à l\'échelle de la plus grande valeur, part à la fin. Les autres valeurs, regroupées, en une ligne de texte.' },
+  { name: 'Aperçus JSON et XML', rule: 'Dans le cadre des blocs de code (CodeBlock) : en-tête avec le langage et Copier, code en Geist Mono 12/20 aux couleurs des blocs de code du Markdown. L\'arbre reste dépliable, sur 600 px de haut au plus.' },
 ]
 
 const practices = [
@@ -171,6 +172,7 @@ const practices = [
 const DATASETS = [
   { slug: 'repertoire-national-des-elus-1', label: '12 ressources, CSV analysés' },
   { slug: 'messages-climat-mensuel', label: '40 ressources' },
+  { slug: 'paris-2024-sites-de-competition', label: 'Fichiers JSON et XML' },
 ]
 
 const route = useRoute()

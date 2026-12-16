@@ -7,15 +7,22 @@
     :load="load"
     :can-edit="canEdit"
   >
-    <JsonViewer
-      :value="data"
-      boxed
-      sort
-      theme="light"
-      :max-depth="3"
-      :expand-depth="2"
-      :indent-width="2"
-    />
+    <CodeBlock
+      class="code-preview"
+      language="json"
+      :code="JSON.stringify(data, null, 2)"
+      :label="t('Copier le JSON')"
+      :copied-label="t('JSON copié !')"
+    >
+      <JsonViewer
+        :value="data"
+        sort
+        theme="light"
+        :max-depth="3"
+        :expand-depth="2"
+        :indent-width="2"
+      />
+    </CodeBlock>
   </PreviewWrapper>
 </template>
 
@@ -23,6 +30,8 @@
 import { defineAsyncComponent } from 'vue'
 import { useComponentsConfig } from '../../config'
 import PreviewWrapper from './PreviewWrapper.vue'
+import CodeBlock from '../CodeBlock.vue'
+import { useTranslation } from '../../composables/useTranslation'
 import type { Resource } from '../../types/resources'
 
 const JsonViewer = defineAsyncComponent(() =>
@@ -38,6 +47,7 @@ const props = defineProps<{
 }>()
 
 const config = useComponentsConfig()
+const { t } = useTranslation()
 
 const load = async () => {
   const response = await fetch(props.resource.url)
@@ -45,3 +55,25 @@ const load = async () => {
   return response.json()
 }
 </script>
+
+<style scoped>
+/* The colours of code blocks in Markdown: keys and values in info blue, strings in the
+   illustration green, brackets in black. The frame and the font come from CodeBlock. */
+.code-preview :deep(.jv-container.jv-light) {
+  background: transparent;
+  color: var(--color-gray-title);
+  font: inherit;
+}
+.code-preview :deep(.jv-container.jv-light .jv-code) { padding: 0; }
+.code-preview :deep(.jv-container.jv-light .jv-key) { color: var(--color-new-info); }
+.code-preview :deep(.jv-container.jv-light .jv-item.jv-string) { color: var(--color-new-green-illustration); }
+.code-preview :deep(.jv-container.jv-light :is(.jv-item.jv-number, .jv-item.jv-boolean, .jv-item.jv-undefined)) { color: var(--color-new-info); }
+.code-preview :deep(.jv-container.jv-light :is(.jv-item.jv-array, .jv-item.jv-object)) { color: var(--color-gray-title); }
+.code-preview :deep(.jv-container.jv-light .jv-ellipsis) {
+  background: var(--color-gray-active);
+  color: var(--color-gray-medium);
+}
+/* Selectors as specific as the library's light theme, which loads after this style.
+   The root gets a second toggle from the library: keep the outer one. */
+.code-preview :deep(.jv-push > .jv-toggle) { display: none; }
+</style>
