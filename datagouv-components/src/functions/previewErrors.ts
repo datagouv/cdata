@@ -16,7 +16,6 @@ export type PreviewErrorType
     | 'load_failed'
     | 'map_load'
     | 'map_generation'
-    | 'map_only'
     | 'unsupported_format'
     | 'remote'
     | 'not_analysed'
@@ -198,15 +197,6 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
         type: 'map_generation',
         title: t('Carte indisponible.'),
         message: t('La carte n\'a pas pu être générée à partir de ce fichier.'),
-        userCta: '',
-        producerCta: '',
-      }
-
-    case 'map_only':
-      return {
-        type: 'map_only',
-        title: t('Aperçu sous forme de carte.'),
-        message: t('L\'aperçu de ce fichier se trouve dans l\'onglet « Carte ».'),
         userCta: '',
         producerCta: '',
       }

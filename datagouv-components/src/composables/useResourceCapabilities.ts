@@ -2,7 +2,7 @@ import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { useComponentsConfig } from '../config'
 import { isOrganizationCertified } from '../functions/organizations'
 import { getGeneratedFormats, getWfsExportFormats } from '../functions/resourceCapabilities'
-import { getTabularErrorType, type PreviewErrorType } from '../functions/previewErrors'
+import { getTabularErrorType } from '../functions/previewErrors'
 import { detectOgcService, getParsingErrorMessage, getParsingErrorStep, isImagePreviewFormat, isPmtilesSourceFormat } from '../functions/resources'
 import type { Dataset, DatasetV2 } from '../types/datasets'
 import type { Resource, WfsMetadata } from '../types/resources'
@@ -100,14 +100,9 @@ export function useResourceCapabilities(
 
   // Why the data tab has nothing to show. Undefined when it has a preview, which
   // diagnoses its own failures.
-  const previewErrorType = computed<PreviewErrorType | undefined>(() => {
-    if (previewKind.value !== 'unavailable') return undefined
-    // A tabular file should have had a table too: say why it has none.
-    if ((hasMap.value || hasPmtilesError.value) && apiErrorType.value === 'unsupported_format') return 'map_only'
-    return apiErrorType.value ?? undefined
-  })
+  const previewErrorType = computed(() => previewKind.value === 'unavailable' ? apiErrorType.value ?? undefined : undefined)
 
-  // The data and API tabs are always there: with nothing to show, they say why.
+  // There is always an API tab and a preview one (data or map): with nothing to show, they say why.
   const tabsOptions = computed(() => {
     const r = toValue(resource)
     const options = []
@@ -118,7 +113,9 @@ export function useResourceCapabilities(
     // The map is the most visual preview: when it is available, show it first. When
     // it failed, it only comes first if there is no other preview to land on.
     if (hasMap.value || (hasPmtilesError.value && previewKind.value === 'unavailable')) {
-      options.push(mapTab, dataTab)
+      options.push(mapTab)
+      // The map is the only preview of a format that cannot have a table.
+      if (previewErrorType.value !== 'unsupported_format') options.push(dataTab)
     }
     else if (hasPmtilesError.value) {
       options.push(dataTab, mapTab)

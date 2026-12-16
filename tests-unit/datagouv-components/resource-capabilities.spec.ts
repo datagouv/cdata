@@ -242,23 +242,21 @@ describe('useResourceCapabilities tabsOptions', () => {
     expect(result.map(tab => tab.key)).toEqual(['data', 'data-structure', 'description', 'metadata', 'api'])
   })
 
-  test('shows the Carte tab first for a pmtiles-export parsing failure with no other preview', () => {
+  test('shows the Carte tab, without Aperçu, for a pmtiles-export parsing failure with no other preview', () => {
     // `analysis:parsing:error` names the pmtiles_export step.
     const result = tabs({ 'analysis:parsing:error': 'pmtiles_export:GeoJSON to PMTiles conversion failed with exit code 110' }, 'geojson')
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
-      { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
       { key: 'api', label: 'API' },
     ])
   })
 
-  test('shows the Carte tab first for a pmtiles source the analysis could not download', () => {
+  test('shows the Carte tab, without Aperçu, for a pmtiles source the analysis could not download', () => {
     // The failure is stored in `analysis:error` instead of `analysis:parsing:error`.
     const result = tabs({ 'analysis:error': 'File too large to download' }, 'geojson')
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
-      { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
       { key: 'api', label: 'API' },
     ])
@@ -312,11 +310,10 @@ describe('useResourceCapabilities tabsOptions', () => {
     expect(result.map(tab => tab.key)).toEqual(['map', 'data', 'data-structure', 'metadata', 'api'])
   })
 
-  test('shows the Carte tab first for a working pmtiles file with no other preview', () => {
+  test('shows the Carte tab, without Aperçu, for a working pmtiles file with no other preview', () => {
     const result = tabs({}, 'pmtiles')
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
-      { key: 'data', label: 'Aperçu' },
       { key: 'metadata', label: 'Métadonnées' },
       { key: 'api', label: 'API' },
     ])
@@ -353,13 +350,10 @@ describe('useResourceCapabilities error types', () => {
     expect(errors({}, 'pdf')).toEqual({ preview: undefined, api: 'unsupported_format' })
   })
 
-  test('points to the map when it is the only preview', () => {
-    expect(errors({}, 'pmtiles')).toEqual({ preview: 'map_only', api: 'unsupported_format' })
-  })
-
-  test('explains the missing table of a tabular file rather than pointing to its map', () => {
+  test('explains the missing table of a tabular file rather than only showing its map', () => {
     const extras = { 'analysis:parsing:parsing_table': 'abc', 'analysis:parsing:error': 'pmtiles_export:timeout', 'check:status': 404 }
     expect(errors(extras, 'csv').preview).toBe('unavailable')
+    expect(tabs(extras, 'csv').map(tab => tab.key)).toEqual(['map', 'data', 'metadata', 'api'])
   })
 
   test.each([
