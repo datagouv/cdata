@@ -93,33 +93,66 @@ describe('getPreviewErrorInfoByType', () => {
   })
 
   it('describes an unknown size instead of blaming the file', () => {
-    expect(getPreviewErrorInfoByType('too_large_unsized').message).toBe('La taille du fichier est inconnue. Il est possible que le fichier soit trop volumineux pour être prévisualisé.')
+    expect(getPreviewErrorInfoByType('too_large_unsized').message).toBe('La taille de ce fichier est inconnue : il est peut-être trop volumineux pour être prévisualisé.')
   })
 
   it('offers the preview-request CTA for tabular files only', () => {
-    expect(getPreviewErrorInfoByType('too_large', resource({}, 'csv')).userCta).toBe('Cette prévisualisation vous serait utile ?')
+    expect(getPreviewErrorInfoByType('too_large', resource({}, 'csv')).userCta).toBe('Demander l\'aperçu de ce fichier')
     expect(getPreviewErrorInfoByType('too_large').userCta).toBe('')
   })
 
   it('has a text and no CTA for a transient load failure', () => {
     const info = getPreviewErrorInfoByType('load_failed')
-    expect(info.message).toBe('L\'aperçu de ce fichier n\'a pas pu être chargé.')
+    expect(info.message).toBe('L\'aperçu de ce fichier n\'a pas pu être chargé. Réessayez dans quelques instants.')
     expect(info.userCta).toBe('')
     expect(info.producerCta).toBe('')
   })
 
   it('keeps the report CTAs for a failed map preview', () => {
     const info = getPreviewErrorInfoByType('map_load')
-    expect(info.message).toBe('L\'aperçu cartographique de ce fichier n\'a pas pu être chargé.')
+    expect(info.message).toBe('La carte n\'a pas pu être chargée.')
     expect(info.userCta).toBe('Signaler un problème avec cet aperçu')
     expect(info.producerCta).toBe('Signaler un problème')
   })
 
   it('has no CTA for a failed map generation', () => {
     const info = getPreviewErrorInfoByType('map_generation')
-    expect(info.message).toBe('La carte n\'a pas pu être générée automatiquement pour ce fichier.')
+    expect(info.message).toBe('La carte n\'a pas pu être générée à partir de ce fichier.')
     expect(info.userCta).toBe('')
     expect(info.producerCta).toBe('')
+  })
+})
+
+describe('unsupported format', () => {
+  function message(format?: string) {
+    return getPreviewErrorInfoByType('unsupported_format', resource({}, format)).message
+  }
+
+  it('names the format', () => {
+    expect(message('gpkg')).toMatch(/^Le format GPKG n'est pas pris en charge\./)
+  })
+
+  it('tells an unknown format', () => {
+    expect(message()).toMatch(/^Le format de ce fichier est inconnu\./)
+  })
+
+  it('does not call an archive unsupported: it may hold a table', () => {
+    for (const format of ['zip', 'shp.zip', 'gz', 'tar.gz']) {
+      expect(message(format)).toContain('si cette archive contient un seul fichier')
+    }
+  })
+})
+
+describe('texts of a tabular file', () => {
+  it('speak of both the preview and the API', () => {
+    for (const type of ['too_large', 'malformed', 'unknown', 'not_analysed'] as const) {
+      expect(getPreviewErrorInfoByType(type, resource({}, 'csv')).message).toContain('L\'aperçu et l\'API')
+    }
+  })
+
+  it('do not leak on the previews that have no API', () => {
+    expect(getPreviewErrorInfoByType('unknown', resource({}, 'json')).message).toBe('Une erreur a empêché l\'affichage de ce fichier.')
+    expect(getPreviewErrorInfoByType('too_large', resource({}, 'pdf'), 'PDF').showTabularDoc).toBe(false)
   })
 })
 

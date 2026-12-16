@@ -12,6 +12,17 @@
       {{ errorInfo.message }}
     </p>
     <p
+      v-if="errorInfo.showTabularDoc"
+      class="text-xs mb-4 text-center"
+    >
+      <AppLink
+        :to="TABULAR_API_DOC_URL"
+        class="link"
+      >
+        {{ t("Voir les formats et tailles supportés") }}
+      </AppLink>
+    </p>
+    <p
       v-if="detailText"
       class="text-xs text-gray-medium mb-4 text-center max-w-lg"
     >
@@ -78,6 +89,7 @@ import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { useTranslation } from '../../composables/useTranslation'
 import microscopeSrc from '../../../assets/illustrations/microscope.svg?url'
+import AppLink from '../AppLink.vue'
 import BrandedButton from '../BrandedButton.vue'
 import type { Resource } from '../../types/resources'
 import { getPreviewErrorInfo, getPreviewErrorInfoByType, type PreviewErrorType } from '../../functions/previewErrors'
@@ -85,6 +97,8 @@ import { getParsingErrorMessage, detectOgcService } from '../../functions/resour
 import { trackEvent } from '../../functions/matomo'
 import { useComponentsConfig } from '../../config'
 import { RiDownloadLine } from '@remixicon/vue'
+
+const TABULAR_API_DOC_URL = 'https://www.data.gouv.fr/dataservices/api-tabulaire-data-gouv-fr-beta'
 
 const props = defineProps<{
   // Optional: some callers (e.g. the tabular explorer) only know the resource
@@ -119,7 +133,7 @@ const ogcService = computed(() => props.resource ? detectOgcService(props.resour
 
 const errorInfo = computed(() => {
   return props.errorType
-    ? getPreviewErrorInfoByType(props.errorType, props.resource, props.fileType)
+    ? getPreviewErrorInfoByType(props.errorType, props.resource, props.fileType, config.name)
     : props.resource
       ? getPreviewErrorInfo(props.resource)
       : getPreviewErrorInfoByType('none')
