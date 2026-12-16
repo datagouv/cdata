@@ -35,9 +35,9 @@
     </ClientOnly>
     <!-- Where the figures come from, at hand without taking the room of the visualization -->
     <AccordionGroup
-      v-if="bloc.visualization.description || bloc.source_dataset"
       class="mt-auto"
       :class="{ 'pointer-events-none select-none': edit }"
+      @open="sourcesOpened = true"
     >
       <Accordion
         :id="`visualization-${bloc.id}-sources`"
@@ -51,10 +51,10 @@
           no-headings
           size="sm"
         />
-        <DatasetCard
-          v-if="bloc.source_dataset"
-          class="mt-4"
-          :dataset="bloc.source_dataset"
+        <!-- Loaded once opened, which most readers never do -->
+        <VisualizationBlocSource
+          v-if="sourcesOpened"
+          :visualization="bloc.visualization"
         />
       </Accordion>
     </AccordionGroup>
@@ -62,7 +62,8 @@
 </template>
 
 <script setup lang="ts">
-import { DatasetCard, getVisualizationStatus, IndicatorViewer, isIndicator, MarkdownViewer, VisualizationBadge } from '@datagouv/components-next'
+import { getVisualizationStatus, IndicatorViewer, isIndicator, MarkdownViewer, VisualizationBadge } from '@datagouv/components-next'
+import VisualizationBlocSource from '~/components/Pages/VisualizationBlocSource.vue'
 import type { VisualizationBloc } from '~/types/pages'
 import { useBlocTitleTag } from '~/utils/blocsLayout'
 
@@ -74,6 +75,8 @@ const bloc = defineModel<VisualizationBloc>({ required: true })
 
 // The charting library is only loaded on the pages showing a chart.
 const VisualizationViewer = defineAsyncComponent(() => import('@datagouv/components-next/chart').then(m => m.VisualizationViewer))
+
+const sourcesOpened = ref(false)
 
 const tag = useBlocTitleTag()
 // The title of the sources, under that of the bloc
