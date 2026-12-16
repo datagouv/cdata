@@ -31,6 +31,16 @@
         </DescriptionListDetails>
       </div>
 
+      <!-- Lateral metadata hide their empty rows (see /design/metadata). -->
+      <div v-if="dataservice.themes?.length">
+        <DescriptionListTerm>
+          {{ $t('Thématiques') }}
+        </DescriptionListTerm>
+        <DescriptionListDetails>
+          <ThemeList :themes="dataservice.themes" />
+        </DescriptionListDetails>
+      </div>
+
       <AccessTypePanel :object="dataservice" />
 
       <div v-if="dataservice.base_api_url">
@@ -138,7 +148,7 @@
 </template>
 
 <script setup lang="ts">
-import { ContactPoint, DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, MetadataSidebar, TechnicalValue, type Dataservice } from '@datagouv/components-next'
+import { ContactPoint, DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, MetadataSidebar, TechnicalValue, ThemeList, type Dataservice } from '@datagouv/components-next'
 import { RiArrowDownSLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'

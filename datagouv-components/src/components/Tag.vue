@@ -25,11 +25,16 @@
     />
     <!-- One line: a tag that does not fit is cut with an ellipsis. The full text stays in the
          accessible name, and in a title when it is cut. overflow-x: clip (not hidden) keeps the
-         descenders, which the trimmed text box would otherwise lose. -->
+         descenders, which the trimmed text box would otherwise lose.
+         Wrapping: the natural text box (no trim) is kept so two lines of text fit in the tag
+         instead of the first line's ascenders and last line's descenders spilling over its
+         rounded border. -->
     <span
       ref="text"
-      class="min-w-0 [text-box:trim-both_cap_alphabetic]"
-      :class="wrap ? '[overflow-wrap:anywhere]' : 'whitespace-nowrap text-ellipsis [overflow-x:clip]'"
+      class="min-w-0"
+      :class="wrap
+        ? '[overflow-wrap:anywhere]'
+        : 'whitespace-nowrap text-ellipsis [text-box:trim-both_cap_alphabetic] [overflow-x:clip]'"
     >
       <!-- Gives the button an accessible name built from its own content: "Supprimer transport" -->
       <span

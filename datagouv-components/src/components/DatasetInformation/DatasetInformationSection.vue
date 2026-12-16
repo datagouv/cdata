@@ -34,6 +34,15 @@
           <MetadataEmptyValue />
         </DescriptionListDetails>
       </div>
+      <div>
+        <DescriptionListTerm>{{ t('Thématiques') }}</DescriptionListTerm>
+        <DescriptionListDetails v-if="dataset.themes?.length">
+          <ThemeList :themes="dataset.themes" />
+        </DescriptionListDetails>
+        <DescriptionListDetails v-else>
+          <MetadataEmptyValue />
+        </DescriptionListDetails>
+      </div>
       <slot />
     </DescriptionList>
   </MetadataSection>
@@ -50,6 +59,7 @@ import DescriptionListDetails from '../DescriptionListDetails.vue'
 import LicenseValue from '../LicenseValue.vue'
 import TechnicalValue from '../TechnicalValue.vue'
 import Tag from '../Tag.vue'
+import ThemeList from '../ThemeList.vue'
 import MetadataSection from './MetadataSection.vue'
 import MetadataEmptyValue from '../MetadataEmptyValue.vue'
 

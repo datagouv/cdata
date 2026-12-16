@@ -109,7 +109,7 @@
         id="jeu-de-donnees"
         class="[&>div]:bg-white"
         title="Onglet Informations d'un jeu de données"
-        description="Sections Informations, Temporalité, Couverture spatiale, Schéma, Intégration et extras, séparées par un filet. L'identifiant vient en premier, suivi de la licence. Données réelles du serveur configuré."
+        description="Sections Informations, Temporalité, Couverture spatiale, Schéma, Intégration et extras, séparées par un filet. L'identifiant vient en premier, suivi de la licence, des mots-clés et des thématiques. Données réelles du serveur configuré."
       >
         <LoadingBlock
           :status="datasetStatus"
@@ -504,7 +504,7 @@ const principles = [
 
 const sidebarOrder = [
   { object: 'Jeu de données', order: 'Producteur (ou Diffuseur), Contacts (ou Attributions), Licence (si l\'accès est ouvert), Dernière mise à jour, panneau d\'accès (si l\'accès n\'est pas ouvert), vues, téléchargements et qualité (si l\'accès est ouvert), avertissement sur la qualité juste sous elle, labels, bouton de demande d\'accès (si l\'accès n\'est pas ouvert), puis les bannières : portail externe, Point d\'Accès National, ecologie.data.gouv.fr.' },
-  { object: 'API', order: 'Producteur, Contact, panneau d\'accès, URL de base, Limite d\'appels, Taux de disponibilité, documentations métier, technique et machine, qualité, bouton de demande d\'accès.' },
+  { object: 'API', order: 'Producteur, Contact, Thématiques, panneau d\'accès, URL de base, Limite d\'appels, Taux de disponibilité, documentations métier, technique et machine, qualité, bouton de demande d\'accès.' },
   { object: 'Réutilisation', order: 'Thématique, Type, Mots-clés (cliquables), Dernière mise à jour, Date de création, statistiques.' },
 ]
 
