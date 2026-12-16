@@ -16,8 +16,9 @@ export const HEADING_LEVEL: InjectionKey<HeadingLevel> = Symbol('heading-level')
 
 // The title of a bloc, under that of the section (`h2`), or of the content of an accordion
 // item (`h4`). From the setup of the bloc, which receives its level.
-const BLOC_TITLE_TAGS: Record<HeadingLevel, string> = { section: 'h3', accordion: 'h5' }
-export function useBlocTitleTag(): string {
+const BLOC_TITLE_TAGS = { section: 'h3', accordion: 'h5' } as const satisfies Record<HeadingLevel, string>
+export type BlocTitleTag = typeof BLOC_TITLE_TAGS[HeadingLevel]
+export function useBlocTitleTag(): BlocTitleTag {
   return BLOC_TITLE_TAGS[inject(HEADING_LEVEL, 'section')]
 }
 

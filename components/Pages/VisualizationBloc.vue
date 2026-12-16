@@ -64,7 +64,7 @@
 import { getVisualizationStatus, IndicatorViewer, isIndicator, MarkdownViewer, VisualizationBadge } from '@datagouv/components-next'
 import VisualizationBlocSource from '~/components/Pages/VisualizationBlocSource.vue'
 import type { VisualizationBloc } from '~/types/pages'
-import { useBlocTitleTag } from '~/utils/blocsLayout'
+import { useBlocTitleTag, type BlocTitleTag } from '~/utils/blocsLayout'
 
 defineProps<{
   edit: boolean
@@ -79,5 +79,5 @@ const sourcesOpened = ref(false)
 
 const tag = useBlocTitleTag()
 // The title of the sources, under that of the bloc
-const SUB_TAGS: Record<string, 'h4' | 'h6'> = { h3: 'h4', h5: 'h6' }
+const SUB_TAGS = { h3: 'h4', h5: 'h6' } as const satisfies Record<BlocTitleTag, string>
 </script>
