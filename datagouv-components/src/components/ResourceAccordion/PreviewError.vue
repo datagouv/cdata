@@ -95,10 +95,9 @@ import type { Resource } from '../../types/resources'
 import { getPreviewErrorInfo, getPreviewErrorInfoByType, type PreviewErrorType } from '../../functions/previewErrors'
 import { getParsingErrorMessage, detectOgcService } from '../../functions/resources'
 import { trackEvent } from '../../functions/matomo'
+import { TABULAR_API_DOC_URL } from '../../functions/tabularApi'
 import { useComponentsConfig } from '../../config'
 import { RiDownloadLine } from '@remixicon/vue'
-
-const TABULAR_API_DOC_URL = 'https://www.data.gouv.fr/dataservices/api-tabulaire-data-gouv-fr-beta'
 
 const props = defineProps<{
   // Optional: some callers (e.g. the tabular explorer) only know the resource

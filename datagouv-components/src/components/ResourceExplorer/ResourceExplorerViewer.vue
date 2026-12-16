@@ -172,12 +172,27 @@
               />
               <template v-else>
                 <div class="fr-mb-4w">
-                  <p>{{ t("Cette API est générée automatiquement par {platform} à partir du fichier.", { platform: config.name }) }}</p>
+                  <TranslationT
+                    tag="p"
+                    keypath="L'{link} de {platform} permet d'interroger ce fichier sans le télécharger. L'API de ce fichier est générée automatiquement :"
+                  >
+                    <template #link>
+                      <AppLink
+                        :to="TABULAR_API_DOC_URL"
+                        class="link"
+                      >
+                        {{ t("API tabulaire") }}
+                      </AppLink>
+                    </template>
+                    <template #platform>
+                      {{ config.name }}
+                    </template>
+                  </TranslationT>
                   <p>{{ t("- Si le fichier est modifié, l'API sera mise à jour et sa structure pourra changer.") }}</p>
                   <p>{{ t("- Si le fichier est supprimé, l'API sera également supprimée.") }}</p>
                   <p>{{ t("Pour des usages pérennes, prévoyez que cette API dépend directement du fichier source.") }}</p>
                   <p v-if="config.tabularApiUrl">
-                    {{ t("L'URL de base de l'API est {url}", { url: config.tabularApiUrl }) }}
+                    {{ t("L'URL de base de l'API tabulaire est {url}.", { url: config.tabularApiUrl }) }}
                   </p>
                 </div>
                 <OpenApiViewer
@@ -196,6 +211,8 @@
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ClientOnly from '../ClientOnly.vue'
+import AppLink from '../AppLink.vue'
+import TranslationT from '../TranslationT.vue'
 import PreviewError from '../ResourceAccordion/PreviewError.vue'
 import PreviewLoader from '../ResourceAccordion/PreviewLoader.vue'
 import PdfSkeleton from '../ResourceAccordion/PdfSkeleton.vue'
@@ -217,6 +234,7 @@ import DataStructure from '../ResourceAccordion/DataStructure.vue'
 import Metadata from '../ResourceAccordion/Metadata.vue'
 import ResourceViewerHeader from './ResourceViewerHeader.vue'
 import { trackEvent } from '../../functions/matomo'
+import { TABULAR_API_DOC_URL } from '../../functions/tabularApi'
 import { useComponentsConfig } from '../../config'
 import { useTranslation } from '../../composables/useTranslation'
 import { useResourceCapabilities } from '../../composables/useResourceCapabilities'

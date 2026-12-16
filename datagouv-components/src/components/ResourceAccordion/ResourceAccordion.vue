@@ -329,7 +329,22 @@
               />
               <template v-else>
                 <div class="fr-mb-4w">
-                  <p>{{ t("Cette API est générée automatiquement par {platform} à partir du fichier.", { platform: config.name }) }}</p>
+                  <TranslationT
+                    tag="p"
+                    keypath="L'{link} de {platform} permet d'interroger ce fichier sans le télécharger. L'API de ce fichier est générée automatiquement :"
+                  >
+                    <template #link>
+                      <AppLink
+                        :to="TABULAR_API_DOC_URL"
+                        class="link"
+                      >
+                        {{ t("API tabulaire") }}
+                      </AppLink>
+                    </template>
+                    <template #platform>
+                      {{ config.name }}
+                    </template>
+                  </TranslationT>
                   <p>{{ t("- Si le fichier est modifié, l'API sera mise à jour et sa structure pourra changer.") }}</p>
                   <p>{{ t("- Si le fichier est supprimé, l'API sera également supprimée.") }}</p>
                   <p>{{ t("Pour des usages pérennes, prévoyez que cette API dépend directement du fichier source.") }}</p>
@@ -362,11 +377,13 @@ import Tab from '../Tabs/Tab.vue'
 import TabPanels from '../Tabs/TabPanels.vue'
 import TabPanel from '../Tabs/TabPanel.vue'
 import { trackEvent } from '../../functions/matomo'
+import { TABULAR_API_DOC_URL } from '../../functions/tabularApi'
 import CopyButton from '../CopyButton.vue'
 import { useComponentsConfig } from '../../config'
 import { getOwnerName } from '../../functions/owned'
 import { getResourceFormatIcon, getResourceTitleId, getResourceFilesize, isCommunityResource, isGeopfSynced, isImagePreviewFormat, resolveResourceExternalUrl } from '../../functions/resources'
 import ClientOnly from '../ClientOnly.vue'
+import AppLink from '../AppLink.vue'
 import PreviewError from './PreviewError.vue'
 import PdfSkeleton from './PdfSkeleton.vue'
 import UrlPreview from './UrlPreview.vue'
