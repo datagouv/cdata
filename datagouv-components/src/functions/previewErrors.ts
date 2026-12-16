@@ -127,7 +127,7 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     case 'cors':
       return {
         type: 'cors',
-        message: t('Ce fichier est hébergé sur un site externe qui n’autorise pas son affichage sur {platform}.', { platform }),
+        message: t('Ce fichier est hébergé sur un site externe qui n’autorise pas son affichage sur {platform}. Vous pouvez contacter le producteur de cette donnée pour le lui signaler.', { platform }),
         userCta: t('Signaler un problème avec cet aperçu'),
         producerCta: t('Signaler un problème'),
       }
@@ -143,7 +143,7 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     case 'unavailable':
       return {
         type: 'unavailable',
-        message: t('Ce fichier n’est pas accessible : son adresse ne répond pas ou renvoie une erreur.'),
+        message: t('Ce fichier n’est pas accessible : son adresse ne répond pas ou renvoie une erreur. Vous pouvez contacter le producteur de cette donnée pour le lui signaler.'),
         userCta: t('Signaler un problème avec cet aperçu'),
         producerCta: t('Signaler un problème'),
       }
