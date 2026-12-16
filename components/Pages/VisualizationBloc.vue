@@ -45,7 +45,6 @@
         :heading="SUB_TAGS[tag]"
       >
         <MarkdownViewer
-          v-if="bloc.visualization.description"
           class="text-gray-plain"
           :content="bloc.visualization.description"
           no-headings
