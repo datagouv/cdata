@@ -379,3 +379,26 @@ describe('useResourceCapabilities error types', () => {
     expect(errors(extras, 'csv', 'remote', { tabularAllowRemote: true }).api).toBeNull()
   })
 })
+
+describe('useResourceCapabilities defaultTabKey', () => {
+  function defaultTab(extras: Record<string, unknown>, format?: string, description?: string) {
+    return withConfig({ tabularApiUrl: TABULAR_API_URL }, () => {
+      const r = resource(extras, format)
+      if (description) r.description = description
+      return useResourceCapabilities(() => r, () => dataset).defaultTabKey.value
+    })
+  }
+
+  test('is the first tab, even when it explains a failure', () => {
+    expect(defaultTab({ 'analysis:parsing:parsing_table': 'abc' }, 'csv')).toBe('data')
+    expect(defaultTab({ 'analysis:parsing:error': 'tabular:bad column' }, 'csv')).toBe('data')
+    expect(defaultTab({}, 'pdf')).toBe('data')
+    expect(defaultTab({}, 'pmtiles')).toBe('map')
+    expect(defaultTab({ 'analysis:error': 'File too large to download' }, 'geojson')).toBe('map')
+  })
+
+  test('skips the Aperçu tab of an unsupported format', () => {
+    expect(defaultTab({}, 'gpkg')).toBe('metadata')
+    expect(defaultTab({}, 'gpkg', 'Un jeu de données')).toBe('description')
+  })
+})

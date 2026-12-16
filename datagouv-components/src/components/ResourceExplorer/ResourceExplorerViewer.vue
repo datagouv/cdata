@@ -282,6 +282,7 @@ const {
   pmtilesError,
   ogcWms,
   tabsOptions,
+  defaultTabKey,
 } = useResourceCapabilities(() => props.resource, () => props.dataset)
 
 // Share the tabular profile fetch between TabularExplorer and DataStructure tabs.
@@ -300,15 +301,15 @@ const search = ref('')
 // mount is enough: switching resource remounts the viewer.
 const defaultTabIndex = computed(() => {
   const index = tabsOptions.value.findIndex(option => option.key === route.query.tab)
-  return index === -1 ? 0 : index
+  return index === -1 ? tabsOptions.value.findIndex(option => option.key === defaultTabKey.value) : index
 })
 
 const switchTab = (index: number) => {
   const option = tabsOptions.value[index]
   if (!option) return
-  // The first tab is the default: drop `tab` rather than writing it in the URL.
+  // Drop `tab` for the default tab rather than writing it in the URL.
   const { tab: _, ...query } = route.query
-  router.replace({ query: index === 0 ? query : { ...query, tab: option.key } })
+  router.replace({ query: option.key === defaultTabKey.value ? query : { ...query, tab: option.key } })
   trackEvent('View resource tab', props.resource.id, option.label)
   if (option.key === 'data') {
     trackEvent('Show preview', props.resource.id)

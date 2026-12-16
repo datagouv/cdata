@@ -18,6 +18,7 @@
          exact size and labels, but nothing to select until the viewer resolves. -->
     <TabGroup
       size="sm"
+      :default-index="tabsOptions.findIndex(tab => tab.key === defaultTabKey)"
       aria-hidden="true"
       class="pointer-events-none"
     >
@@ -89,7 +90,7 @@ const props = defineProps<{
 const { t } = useTranslation()
 // `previewKind` is the viewer's own decision, so the skeleton always picks the
 // shape the resolved viewer will show.
-const { previewKind, tabsOptions } = useResourceCapabilities(
+const { previewKind, tabsOptions, defaultTabKey } = useResourceCapabilities(
   () => props.resource,
   () => props.dataset,
 )

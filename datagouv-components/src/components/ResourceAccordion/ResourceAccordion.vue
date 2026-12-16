@@ -190,6 +190,7 @@
     >
       <TabGroup
         size="sm"
+        :default-index="tabsOptions.findIndex(tab => tab.key === defaultTabKey)"
         @change="switchTab"
       >
         <div class="fr-pl-4v fr-pr-4v fr-pb-4v">
@@ -422,6 +423,7 @@ const {
   ogcWms,
   isResourceUrl,
   tabsOptions: sharedTabsOptions,
+  defaultTabKey,
 } = useResourceCapabilities(() => props.resource, () => props.dataset)
 
 // The fullscreen explorer has a dedicated downloads surface; here the accordion

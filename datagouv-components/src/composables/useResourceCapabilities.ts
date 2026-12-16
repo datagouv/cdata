@@ -142,6 +142,9 @@ export function useResourceCapabilities(
     return options
   })
 
+  // An unsupported format has no preview to expect: do not open on the tab saying so.
+  const defaultTabKey = computed(() => tabsOptions.value.find(tab => tab.key !== 'data' || previewErrorType.value !== 'unsupported_format')?.key)
+
   return {
     previewKind,
     previewErrorType,
@@ -160,5 +163,6 @@ export function useResourceCapabilities(
     defaultWfsProjection,
     isResourceUrl,
     tabsOptions,
+    defaultTabKey,
   }
 }
