@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { test, expect } from '../base'
 import * as path from 'path'
 import { deleteEditItem, focusedDragHandle, gotoHydrated } from '../helpers'
+import { API_BASE_URL, createChart, createIndicator, deleteVisualization, mockIndicatorData, mockTabular } from '../visualizations/fixtures'
 
 // The tests save the edito page of the site's datasets: run in parallel, one would overwrite
 // what another just saved.
@@ -313,4 +314,44 @@ test('can illustrate a section and link pages with cards', async ({ page }) => {
   await expect(otherLink).toHaveAttribute('href', '/')
   // The cards of a row are as tall as each other, whatever they hold
   expect((await otherLink.boundingBox())!.height).toBe((await cardLink.boundingBox())!.height)
+})
+
+test('shows a chart and a key figure picked among the visualizations', async ({ page, request }) => {
+  const suffix = Date.now()
+  const chart = await createChart(request, { title: `Graphique de page ${suffix}` })
+  const indicator = await createIndicator(request, { title: `Chiffre de page ${suffix}`, aggregate: 'sum', column: 'Nombre de logements' })
+  try {
+    await mockTabular(page)
+    await mockIndicatorData(page, { 'Nombre de logements__sum': 1234567 })
+
+    await gotoHydrated(page, '/datasets?edit=true')
+    await emptyPage(page)
+    await addSection(page)
+    await addObjectsInLastSection(page, 'VisualizationBloc', 'Sélectionner des visualisations', [
+      { search: chart.title, title: new RegExp(chart.title) },
+      { search: indicator.title, title: new RegExp(indicator.title) },
+    ])
+    await expect(page.getByTestId('page-SectionBloc').last().getByTestId('bloc-VisualizationBloc')).toHaveCount(2)
+
+    await page.getByRole('button', { name: 'Sauvegarder' }).click()
+    await expect(page.getByText('Page créée').or(page.getByText('Page sauvegardée'))).toBeVisible()
+
+    await gotoHydrated(page, '/datasets')
+    const sections = page.getByTestId('page-SectionBloc')
+    // A chart under its title, a key figure named under its value, both with their sources
+    await expect(sections.getByRole('heading', { name: chart.title, level: 3 })).toBeVisible()
+    await expect(sections.getByTestId('indicator-value')).toHaveText(/^1\s234\s567$/)
+    await expect(sections.getByText(indicator.title, { exact: true })).toBeVisible()
+    const sources = sections.getByRole('button', { name: 'Sources et description' })
+    await expect(sources).toHaveCount(2)
+    await sources.first().click()
+    await expect(sections.getByRole('link', { name: /Logements sociaux et bailleurs par région/ }).first()).toBeVisible()
+  }
+  finally {
+    // A page still pointing to the deleted visualizations would load their data unmocked
+    // in the next test opening it
+    await request.patch(`${API_BASE_URL}/api/1/site/`, { data: { datasets_blocs: [] } })
+    await deleteVisualization(request, chart.id)
+    await deleteVisualization(request, indicator.id)
+  }
 })
