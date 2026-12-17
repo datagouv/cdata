@@ -10,7 +10,7 @@
     <CodeBlock
       class="code-preview"
       language="json"
-      :code="JSON.stringify(data, null, 2)"
+      :code="text"
       :label="t('Copier le JSON')"
       :copied-label="t('JSON copié !')"
     >
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import { useComponentsConfig } from '../../config'
 import PreviewWrapper from './PreviewWrapper.vue'
 import CodeBlock from '../CodeBlock.vue'
@@ -49,10 +49,15 @@ const props = defineProps<{
 const config = useComponentsConfig()
 const { t } = useTranslation()
 
+// What the copy button copies: the file as it is. Serialized back from the parsed value, it
+// would lose the precision of big numbers, the decimals of `1.0` and the file's formatting.
+const text = ref('')
+
 const load = async () => {
   const response = await fetch(props.resource.url)
   if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`)
-  return response.json()
+  text.value = await response.text()
+  return JSON.parse(text.value)
 }
 </script>
 
