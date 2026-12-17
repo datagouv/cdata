@@ -48,19 +48,19 @@ const load = async () => {
 </script>
 
 <style scoped>
-/* The colours of code blocks in Markdown: tag names in burgundy, attribute names in info blue,
-   their values in the illustration green, text in black. The frame and the font come from
-   CodeBlock. */
+/* The colours of code blocks (`--code-*`, from CodeBlock's styles): tag names as names,
+   attribute names as values, their values as strings, text in black. The frame and the font
+   come from CodeBlock. */
 .code-preview {
-  --xml-viewer-element-name-color: var(--color-new-brown-illustration);
-  --xml-viewer-attribute-name-color: var(--color-new-info);
-  --xml-viewer-attribute-value-color: var(--color-new-green-illustration);
-  --xml-viewer-quote-color: var(--color-new-green-illustration);
+  --xml-viewer-element-name-color: var(--code-name);
+  --xml-viewer-attribute-name-color: var(--code-value);
+  --xml-viewer-attribute-value-color: var(--code-string);
+  --xml-viewer-quote-color: var(--code-string);
   --xml-viewer-assignment-color: var(--color-gray-secondary);
   --xml-viewer-bracket-color: var(--color-gray-secondary);
   --xml-viewer-element-content-color: var(--color-gray-title);
   --xml-viewer-cdata-content-color: var(--color-gray-title);
-  --xml-viewer-remark-content-color: var(--color-gray-medium);
+  --xml-viewer-remark-content-color: var(--code-comment);
 }
 .code-preview :deep(.xml-element) {
   font: inherit;

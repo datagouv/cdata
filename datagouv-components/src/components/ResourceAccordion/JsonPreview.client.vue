@@ -62,8 +62,8 @@ const load = async () => {
 </script>
 
 <style scoped>
-/* The colours of code blocks in Markdown: keys and values in info blue, strings in the
-   illustration green, brackets in black. The frame and the font come from CodeBlock.
+/* The colours of code blocks (`--code-*`, from CodeBlock's styles): keys and values as
+   values, strings as strings, brackets in black. The frame and the font come from CodeBlock.
    Selectors as specific as the library's light theme, which loads after this style. */
 .code-preview :deep(.jv-container.jv-light) {
   background: transparent;
@@ -71,9 +71,9 @@ const load = async () => {
   font: inherit;
 }
 .code-preview :deep(.jv-container.jv-light .jv-code) { padding: 0; }
-.code-preview :deep(.jv-container.jv-light .jv-key) { color: var(--color-new-info); }
-.code-preview :deep(.jv-container.jv-light .jv-item.jv-string) { color: var(--color-new-green-illustration); }
-.code-preview :deep(.jv-container.jv-light :is(.jv-item.jv-number, .jv-item.jv-boolean, .jv-item.jv-undefined)) { color: var(--color-new-info); }
+.code-preview :deep(.jv-container.jv-light .jv-key) { color: var(--code-value); }
+.code-preview :deep(.jv-container.jv-light .jv-item.jv-string) { color: var(--code-string); }
+.code-preview :deep(.jv-container.jv-light :is(.jv-item.jv-number, .jv-item.jv-boolean, .jv-item.jv-undefined)) { color: var(--code-value); }
 .code-preview :deep(.jv-container.jv-light :is(.jv-item.jv-array, .jv-item.jv-object)) { color: var(--color-gray-title); }
 .code-preview :deep(.jv-container.jv-light .jv-ellipsis) {
   background: var(--color-gray-active);

@@ -134,13 +134,20 @@
   @apply px-3 py-2.5 text-gray-secondary font-mono text-xs/5;
   > code { @apply font-mono p-0 bg-transparent text-[length:inherit]; }
 }
+/* The colours of code, by role: highlighted code here, and the JSON and XML previews, whose
+   viewers have their own class names. */
 :is(.datagouv-markdown, .code-block) {
-  .hljs-keyword, .hljs-doctag, .hljs-template-tag, .hljs-selector-tag { @apply text-new-primary; }
-  .hljs-string, .hljs-regexp, .hljs-type { @apply text-new-green-illustration; }
-  .hljs-title, .hljs-section, .hljs-built_in, .hljs-name, .hljs-symbol { @apply text-new-brown-illustration; }
+  --code-keyword: var(--color-new-primary);
+  --code-string: var(--color-new-green-illustration);
+  --code-name: var(--color-new-brown-illustration);
+  --code-value: var(--color-new-info);
+  --code-comment: var(--color-gray-medium);
+  .hljs-keyword, .hljs-doctag, .hljs-template-tag, .hljs-selector-tag { color: var(--code-keyword); }
+  .hljs-string, .hljs-regexp, .hljs-type { color: var(--code-string); }
+  .hljs-title, .hljs-section, .hljs-built_in, .hljs-name, .hljs-symbol { color: var(--code-name); }
   .hljs-number, .hljs-literal, .hljs-attr, .hljs-attribute, .hljs-operator, .hljs-variable, .hljs-template-variable,
-  .hljs-selector-id, .hljs-selector-class, .hljs-selector-attr, .hljs-selector-pseudo, .hljs-meta { @apply text-new-info; }
-  .hljs-comment, .hljs-quote { @apply text-gray-medium; }
+  .hljs-selector-id, .hljs-selector-class, .hljs-selector-attr, .hljs-selector-pseudo, .hljs-meta { color: var(--code-value); }
+  .hljs-comment, .hljs-quote { color: var(--code-comment); }
   .hljs-addition { @apply text-new-success; }
   .hljs-deletion { @apply text-new-error; }
   .hljs-emphasis { @apply italic; }
