@@ -123,6 +123,13 @@ describe('getPreviewErrorInfoByType', () => {
   })
 })
 
+describe('blocked by its site (cors)', () => {
+  it('names the site the file is shown on', () => {
+    const message = withConfig({ name: 'meteo.data.gouv.fr' }, () => getPreviewErrorInfoByType('cors').message)
+    expect(message).toContain('son affichage sur meteo.data.gouv.fr.')
+  })
+})
+
 describe('unsupported format', () => {
   function message(format?: string) {
     return getPreviewErrorInfoByType('unsupported_format', resource({}, format)).message

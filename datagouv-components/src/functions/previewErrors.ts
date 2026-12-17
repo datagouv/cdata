@@ -1,6 +1,7 @@
 import { FILE_TOO_LARGE_ERROR, hasTabularParsingError, isTabularArchiveFormat, isTabularPipelineFormat } from './resources'
 import type { Resource } from '../types/resources'
 import { useTranslation } from '../composables/useTranslation'
+import { useComponentsConfig } from '../config'
 
 // Every error type, whether diagnosed from the resource's metadata (`none`,
 // `unavailable`, `too_large`…) or known only at runtime (the wrapper's own
@@ -84,7 +85,7 @@ export function getPreviewErrorType(resource: Resource): PreviewErrorType {
  * their own sentences: they pass an error type (explicit when they know the cause
  * better than the metadata does) and receive message + CTAs.
  */
-export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?: Resource, fileType?: string, platform = 'data.gouv.fr'): PreviewErrorInfo {
+export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?: Resource, fileType?: string): PreviewErrorInfo {
   // Translated at call time so the strings track the detected locale: the keys
   // are the French texts, like everywhere else in the package (e.g.
   // `getResourceLabel`).
@@ -95,7 +96,7 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     case 'cors':
       return {
         type: 'cors',
-        message: t('Ce fichier est hébergé sur un site externe qui n’autorise pas son affichage sur {platform}. Vous pouvez contacter le producteur de cette donnée pour le lui signaler.', { platform }),
+        message: t('Ce fichier est hébergé sur un site externe qui n’autorise pas son affichage sur {platform}. Vous pouvez contacter le producteur de cette donnée pour le lui signaler.', { platform: useComponentsConfig().name }),
         userCta: t('Signaler un problème avec cet aperçu'),
         producerCta: t('Signaler un problème'),
       }

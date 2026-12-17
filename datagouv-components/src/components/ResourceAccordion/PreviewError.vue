@@ -136,7 +136,7 @@ const ogcService = computed(() => props.resource ? detectOgcService(props.resour
 
 const errorInfo = computed(() => {
   return props.errorType
-    ? getPreviewErrorInfoByType(props.errorType, props.resource, props.fileType, config.name)
+    ? getPreviewErrorInfoByType(props.errorType, props.resource, props.fileType)
     : props.resource
       ? getPreviewErrorInfo(props.resource)
       : getPreviewErrorInfoByType('none')
