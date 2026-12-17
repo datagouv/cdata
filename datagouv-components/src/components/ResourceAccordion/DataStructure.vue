@@ -41,27 +41,11 @@
       :class="{ 'border-b border-gray-default p-2': flush }"
     >
       <div class="flex min-w-0 grow basis-40 items-center">
-        <!-- The browser's own cancel cross is hidden: it differs from one browser to the next.
-             The design system's cross takes its place. -->
         <ToolbarSearch
           v-if="flush || columns.length > SEARCH_THRESHOLD"
           v-model="query"
           :label="t('Rechercher une colonne')"
-          @keydown.esc="query = ''"
-        >
-          <button
-            v-if="query"
-            type="button"
-            class="-mr-1 flex size-6 shrink-0 items-center justify-center rounded text-gray-secondary hover:bg-gray-lower hover:text-gray-title focus-visible:outline-2 focus-visible:outline-new-focus"
-            :aria-label="t('Effacer la recherche')"
-            @click="query = ''"
-          >
-            <RiCloseLine
-              class="size-4"
-              aria-hidden="true"
-            />
-          </button>
-        </ToolbarSearch>
+        />
       </div>
       <!-- The counts of the Données tab, in its words and icons: label and figure on the same
            baseline, as there, and without the indent the DSFR gives a dd. -->
@@ -363,7 +347,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RiAlertLine, RiArrowRightSLine, RiCloseLine, RiDatabase2Line, RiInformationLine, RiLayoutColumnLine, RiLayoutRowLine } from '@remixicon/vue'
+import { RiAlertLine, RiArrowRightSLine, RiDatabase2Line, RiInformationLine, RiLayoutColumnLine, RiLayoutRowLine } from '@remixicon/vue'
 import type { Component } from 'vue'
 import type { Resource } from '../../types/resources'
 import { useTranslation } from '../../composables/useTranslation'
