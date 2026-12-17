@@ -431,8 +431,9 @@ const columnNames = computed(() => profile.value?.header ?? Object.keys(profile.
 const { getColumnType, getColumnProfile, getColumnDisplay } = useColumnMetadata(profileData, columnNames, t)
 
 // Parquet and the other formats the API indexes without csv-detective only carry
-// names and types: the statistics columns would be empty, so they are left out.
-const hasStats = computed(() => !!profile.value?.profile)
+// names and types, with no or an empty `profile`: the statistics columns would be empty,
+// so they are left out.
+const hasStats = computed(() => Object.keys(profile.value?.profile ?? {}).length > 0)
 
 const total = computed(() => profile.value?.total_lines ?? 0)
 

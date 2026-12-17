@@ -55,6 +55,11 @@ describe('DataStructure', () => {
     expect(wrapper.get('tbody tr td:nth-of-type(3)').text()).toMatch(/^100\s%$/)
   })
 
+  it('leaves the statistics out of a profile without any', async () => {
+    const wrapper = await mountStructure(profileOf({ ...column('id', { tops: [], nb_distinct: 0, nb_missing_values: 0 }), profile: {} }))
+    expect(wrapper.find('thead').text()).not.toContain('Manquantes')
+  })
+
   it('lists a frequent value of 0 as 0, not as an empty value', async () => {
     // The profile keeps the values of a number column as numbers.
     const tops = [{ value: 0, count: 60 }, { value: 1, count: 40 }] as unknown as TabularColumnProfile['tops']
