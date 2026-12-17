@@ -1,25 +1,16 @@
 <template>
-  <label class="flex h-8 w-full max-w-[220px] min-w-0 items-center gap-1 rounded border border-gray-default bg-gray-some px-2">
-    <RiSearchLine
-      class="size-3.5 shrink-0 text-gray-medium"
-      aria-hidden="true"
-    />
-    <input
-      v-model="text"
-      type="search"
-      class="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-gray-medium [&::-webkit-search-cancel-button]:appearance-none"
-      :aria-label="t('Rechercher une valeur')"
-      :placeholder="t('Rechercher une valeur')"
-    >
-  </label>
+  <ToolbarSearch
+    v-model="text"
+    :label="t('Rechercher une valeur')"
+  />
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { RiSearchLine } from '@remixicon/vue'
 import { useComponentsConfig } from '../../config'
 import { useDebouncedRef } from '../../composables/useDebouncedRef'
 import { useTranslation } from '../../composables/useTranslation'
+import ToolbarSearch from './ToolbarSearch.vue'
 import { useTabularContext } from './useTabularContext'
 
 const { t } = useTranslation()

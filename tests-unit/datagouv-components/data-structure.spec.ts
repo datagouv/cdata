@@ -142,6 +142,23 @@ describe('DataStructure', () => {
     expect(wrapper.findAll('[role="status"] tbody tr').length).toBeGreaterThan(0)
   })
 
+  it('filters the columns by name, and clears the search with Escape', async () => {
+    const names = Array.from({ length: 13 }, (_, index) => `colonne_${index + 1}`)
+    const stats = { tops: [], nb_distinct: 1, nb_missing_values: 0 }
+    const wrapper = await mountStructure(profileOf({
+      header: names,
+      columns: Object.fromEntries(names.map(name => [name, { format: 'string', python_type: 'string' }])),
+      total_lines: ROWS,
+      profile: Object.fromEntries(names.map(name => [name, stats])),
+    }))
+    const search = wrapper.get('input[type="search"]')
+    expect(search.attributes('aria-label')).toBe('Rechercher une colonne')
+    await search.setValue('colonne_1')
+    expect(wrapper.findAll('tbody th').map(name => name.text())).toEqual(['colonne_1Texte', 'colonne_10Texte', 'colonne_11Texte', 'colonne_12Texte', 'colonne_13Texte'])
+    await search.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.findAll('tbody th')).toHaveLength(13)
+  })
+
   it('lists a frequent value of 0 as 0, not as an empty value', async () => {
     // The profile keeps the values of a number column as numbers.
     const tops = [{ value: 0, count: 60 }, { value: 1, count: 40 }] as unknown as TabularColumnProfile['tops']

@@ -41,24 +41,14 @@
       :class="{ 'border-b border-gray-default p-2': flush }"
     >
       <div class="flex min-w-0 grow basis-40 items-center">
-        <label
+        <!-- The browser's own cancel cross is hidden: it differs from one browser to the next.
+             The design system's cross takes its place. -->
+        <ToolbarSearch
           v-if="flush || columns.length > SEARCH_THRESHOLD"
-          class="flex h-8 w-full max-w-[220px] min-w-0 items-center gap-1 rounded border border-gray-default bg-gray-some px-2"
+          v-model="query"
+          :label="t('Rechercher une colonne')"
+          @keydown.esc="query = ''"
         >
-          <RiSearchLine
-            class="size-3.5 shrink-0 text-gray-medium"
-            aria-hidden="true"
-          />
-          <span class="sr-only">{{ t('Rechercher une colonne') }}</span>
-          <!-- The browser's own cancel cross is hidden: it differs from one browser to the next.
-               The design system's cross takes its place. -->
-          <input
-            v-model="query"
-            type="search"
-            class="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-gray-medium [&::-webkit-search-cancel-button]:appearance-none"
-            :placeholder="t('Rechercher une colonne')"
-            @keydown.esc="query = ''"
-          >
           <button
             v-if="query"
             type="button"
@@ -71,7 +61,7 @@
               aria-hidden="true"
             />
           </button>
-        </label>
+        </ToolbarSearch>
       </div>
       <!-- The counts of the Données tab, in its words and icons: label and figure on the same
            baseline, as there, and without the indent the DSFR gives a dd. -->
@@ -373,7 +363,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RiAlertLine, RiArrowRightSLine, RiCloseLine, RiDatabase2Line, RiInformationLine, RiLayoutColumnLine, RiLayoutRowLine, RiSearchLine } from '@remixicon/vue'
+import { RiAlertLine, RiArrowRightSLine, RiCloseLine, RiDatabase2Line, RiInformationLine, RiLayoutColumnLine, RiLayoutRowLine } from '@remixicon/vue'
 import type { Component } from 'vue'
 import type { Resource } from '../../types/resources'
 import { useTranslation } from '../../composables/useTranslation'
@@ -387,6 +377,7 @@ import DescriptionListTerm from '../DescriptionListTerm.vue'
 import MetadataEmptyValue from '../MetadataEmptyValue.vue'
 import DataStructureSkeleton from './DataStructureSkeleton.vue'
 import Badge from '../Badge.vue'
+import ToolbarSearch from '../TabularExplorer/ToolbarSearch.vue'
 
 const props = defineProps<{
   resource: Resource
