@@ -334,7 +334,7 @@
                           <span
                             class="truncate"
                             :title="category.value"
-                          >{{ category.value || t('(vide)') }}</span>
+                          >{{ category.value === '' ? t('(vide)') : category.value }}</span>
                           <span
                             class="h-3.5"
                             aria-hidden="true"
