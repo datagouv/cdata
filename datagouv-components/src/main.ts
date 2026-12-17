@@ -1,7 +1,7 @@
 import type { App, Plugin } from 'vue'
 import type { Activity, ActivityKey } from './types/activity.js'
 import type { PaginatedArray } from './types/api.js'
-import type { ContactPoint, ContactPointRole } from './types/contact_point.js'
+import type { ContactPoint as ContactPointObject, ContactPointRole } from './types/contact_point.js'
 import type { Badge as BadgeObject, Badges, TranslatedBadge } from './types/badges'
 import type { DatasetReference, Dataset, DatasetV2, DatasetV2WithFullObject, NewDataset, Quality, Rel } from './types/datasets'
 import type { DataserviceReference, NewDataservice, Dataservice } from './types/dataservices'
@@ -20,10 +20,10 @@ import type { RegisteredSchema, Schema, SchemaDetails, SchemaField, SchemaPath, 
 import type { TopicV2, TopicElement, TopicElementClass, TopicElementRel } from './types/topics'
 import type { CommunityResource, FileResourceFileType, RemoteResourceFileType, ResourceFileType, ResourceGroup, ResourceType, Resource } from './types/resources'
 import type { Site } from './types/site'
-import type { BadgeTone, Weight, WellType } from './types/ui'
+import type { BadgeTone, BannerTone, TitleTag, Weight, WellType } from './types/ui'
 import type { User, UserReference } from './types/users'
 import type { Report, ReportSubject, ReportReason } from './types/reports'
-import type { Chart, ChartForm, ChartForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
+import type { VisualizationBase, Visualization, VisualizationClass, VisualizationContent, UnsupportedVisualization, UnsupportedContent, VisualizationForApi, Chart, ChartContent, ChartForm, ChartDraftForm, ChartForApi, Indicator, IndicatorContent, IndicatorForm, IndicatorDraftForm, IndicatorForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
 import type { ColumnFilters, ColumnType, TabularRow, TabularUrlAlias } from './components/TabularExplorer/types'
 import type { GlobalSearchConfig, SearchType, SearchTypeConfig, SortOption, HiddenFilter, BuiltInFilterKey, DatasetSearchConfig, DatasetSearchFilters, DataserviceSearchConfig, DataserviceSearchFilters, ReuseSearchConfig, ReuseSearchFilters, OrganizationSearchConfig, OrganizationSearchFilters, TopicSearchConfig, TopicSearchFilters } from './types/search'
 import { getDefaultDatasetConfig, getDefaultDataserviceConfig, getDefaultReuseConfig, getDefaultOrganizationConfig, getDefaultTopicConfig, getDefaultGlobalSearchConfig, defaultDatasetSortOptions, defaultDataserviceSortOptions, defaultReuseSortOptions, defaultOrganizationSortOptions } from './types/search'
@@ -40,9 +40,9 @@ import Avatar from './components/Avatar.vue'
 import AvatarWithName from './components/AvatarWithName.vue'
 import Badge from './components/Badge.vue'
 import BannerAction from './components/BannerAction.vue'
+import BlankState from './components/BlankState.vue'
 import BrandedButton from './components/BrandedButton.vue'
-import ChartBadge from './components/ChartBadge.vue'
-import ChartCard from './components/ChartCard.vue'
+import ContactPoint from './components/ContactPoint.vue'
 import CopyButton from './components/CopyButton.vue'
 import DataserviceBadge from './components/DataserviceBadge.vue'
 import DataserviceCard from './components/DataserviceCard.vue'
@@ -54,15 +54,15 @@ import DatasetCard from './components/DatasetCard.vue'
 import DataStructure from './components/ResourceAccordion/DataStructure.vue'
 import Downloads from './components/ResourceAccordion/Downloads.vue'
 import Metadata from './components/ResourceAccordion/Metadata.vue'
+import DescriptionList from './components/DescriptionList.vue'
 import DescriptionListTerm from './components/DescriptionListTerm.vue'
 import DescriptionListDetails from './components/DescriptionListDetails.vue'
 import DiscussionMessageCard from './components/DiscussionMessageCard.vue'
 import DateRangeDetails from './components/DateRangeDetails.vue'
 import FilterChip from './components/FilterChip.vue'
 import FormattedDate from './components/FormattedDate.vue'
-import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection } from './components/DatasetInformation'
+import { DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, MetadataSection } from './components/DatasetInformation'
 import LeafletMap from './components/LeafletMap.vue'
-import LicenseBadge from './components/LicenseBadge.vue'
 import Tag from './components/Tag.vue'
 import DatasetQuality from './components/DatasetQuality.vue'
 import DatasetQualityInline from './components/DatasetQualityInline.vue'
@@ -74,11 +74,16 @@ import ExtraAccordion from './components/ExtraAccordion.vue'
 import LabelTag from './components/DatasetLabelTag.vue'
 import LoadingBlock from './components/LoadingBlock.vue'
 import MarkdownViewer from './components/MarkdownViewer.vue'
+import ObjectCard from './components/ObjectCard.vue'
+import ObjectCardMeta from './components/ObjectCardMeta.vue'
+import ObjectCardMetric from './components/ObjectCardMetric.vue'
+import ObjectCardMetrics from './components/ObjectCardMetrics.vue'
+import ObjectCardOwner from './components/ObjectCardOwner.vue'
+import ObjectCardShortDescription from './components/ObjectCardShortDescription.vue'
 import ObjectStatusBadge from './components/ObjectStatusBadge.vue'
 import OrganizationBadge from './components/OrganizationBadge.vue'
 import OrganizationCard from './components/OrganizationCard.vue'
 import OrganizationTypeBadge from './components/OrganizationTypeBadge.vue'
-import ObjectCardOwner from './components/ObjectCardOwner.vue'
 import OrganizationLogo from './components/OrganizationLogo.vue'
 import OrganizationNameWithCertificate from './components/OrganizationNameWithCertificate.vue'
 import OwnerType from './components/OwnerType.vue'
@@ -101,17 +106,27 @@ import ReuseBadge from './components/ReuseBadge.vue'
 import ReuseCard from './components/ReuseCard.vue'
 import ReuseDetails from './components/ReuseDetails.vue'
 import SchemaCard from './components/SchemaCard.vue'
+import NoticeBanner from './components/NoticeBanner.vue'
 import SimpleBanner from './components/SimpleBanner.vue'
 import StatBox from './components/StatBox.vue'
 import Tab from './components/Tabs/Tab.vue'
+import TechnicalValue from './components/TechnicalValue.vue'
+import MetadataEmptyValue from './components/MetadataEmptyValue.vue'
+import LicenseValue from './components/LicenseValue.vue'
+import CodeBlock from './components/CodeBlock.vue'
 import TabGroup from './components/Tabs/TabGroup.vue'
 import TabList from './components/Tabs/TabList.vue'
 import TabPanel from './components/Tabs/TabPanel.vue'
 import TabPanels from './components/Tabs/TabPanels.vue'
 import Tooltip from './components/Tooltip.vue'
 import Toggletip from './components/Toggletip.vue'
+import HelpToggletip from './components/HelpToggletip.vue'
+import MetadataTitle from './components/MetadataTitle.vue'
+import MetadataSidebar from './components/MetadataSidebar.vue'
 import TopicCard from './components/TopicCard.vue'
 import TranslationT from './components/TranslationT.vue'
+import VisualizationBadge from './components/VisualizationBadge.vue'
+import VisualizationCard from './components/VisualizationCard.vue'
 import SegmentedControl from './components/SegmentedControl.vue'
 import GlobalSearch from './components/Search/GlobalSearch.vue'
 import SearchInput from './components/Search/SearchInput.vue'
@@ -119,6 +134,7 @@ import SearchableSelect from './components/Form/SearchableSelect.vue'
 import SelectGroup from './components/Form/SelectGroup.vue'
 import Listbox from './components/Form/Listbox.vue'
 import InfiniteLoader from './components/InfiniteLoader.vue'
+import IndicatorViewer from './components/Visualization/IndicatorViewer.vue'
 import TabularActiveFilters from './components/TabularExplorer/TabularActiveFilters.vue'
 import TabularExplorer from './components/TabularExplorer/TabularExplorer.vue'
 import TabularMobileFilters from './components/TabularExplorer/TabularMobileFilters.vue'
@@ -129,13 +145,18 @@ import type { UseFetchFunction } from './functions/api.types'
 import { configKey, useComponentsConfig, type PluginConfig } from './config.js'
 import { ofetch } from 'ofetch'
 import { useTranslation } from './composables/useTranslation'
+import { setDisplayedLanguages } from './composables/displayedLanguages'
 
 export type { SegmentedControlOption } from './components/SegmentedControl.vue'
+export type { CopyButtonVariant } from './components/CopyButton.vue'
 
 // Same name as the Badge component on purpose: as a type, `Badge` is the udata badge (spd, hvd, certified…)
 export type Badge = BadgeObject
+// Same for ContactPoint: as a type, `ContactPoint` is the udata contact point (name, email, role…)
+export type ContactPoint = ContactPointObject
 
 export { Toaster, toast } from 'vue-sonner'
+export { bannerActionsKey } from './components/bannerContext'
 
 export * from './composables/useActiveDescendant'
 export * from './composables/useDebouncedRef'
@@ -160,6 +181,7 @@ export * from './functions/never'
 export * from './functions/objectStatus'
 export * from './functions/organizations'
 export * from './functions/owned'
+export * from './functions/pathSegments'
 export * from './functions/previewErrors'
 export * from './functions/resources'
 export * from './functions/reuses'
@@ -168,7 +190,10 @@ export * from './functions/tabular'
 export * from './functions/users'
 export * from './functions/tabularApi'
 export * from './functions/charts'
+export * from './functions/indicators'
+export * from './functions/visualizations'
 export { CHART_PAGE_SIZE } from './functions/chartData'
+export { FILTER_CONDITIONS } from './types/visualizations'
 export * from './types/access_types'
 
 export type {
@@ -199,9 +224,9 @@ export type {
   Activity,
   ActivityKey,
   BadgeTone,
+  BannerTone,
   Badges,
   CommunityResource,
-  ContactPoint,
   ContactPointRole,
   DatasetReference,
   Dataset,
@@ -282,6 +307,7 @@ export type {
   SchemaVersion,
   Site,
   SpatialZone,
+  TitleTag,
   TranslatedBadge,
   TopicV2,
   TopicElement,
@@ -292,9 +318,23 @@ export type {
   ValidataError,
   Weight,
   WellType,
+  VisualizationBase,
+  Visualization,
+  VisualizationClass,
+  VisualizationContent,
+  UnsupportedVisualization,
+  UnsupportedContent,
+  VisualizationForApi,
   Chart,
+  ChartContent,
   ChartForm,
+  ChartDraftForm,
   ChartForApi,
+  Indicator,
+  IndicatorContent,
+  IndicatorForm,
+  IndicatorDraftForm,
+  IndicatorForApi,
   CombinedSort,
   ColumnDefinition,
   ColumnFilters,
@@ -333,39 +373,45 @@ export {
   useSearchFilter,
 }
 
+async function installConfig(app: App, options: PluginConfig) {
+  // Default `$fetch` to an ofetch instance carrying the datagouv API specifics + the consumer's
+  // auth hooks, so everything downstream (the default `useFetch`, imperative helpers) can rely on
+  // a single configured fetch. A consumer that provides its own `$fetch` keeps full control.
+  if (!options.$fetch) {
+    options.$fetch = ofetch.create({
+      baseURL: options.apiBase,
+      onRequest(context) {
+        if (options.onRequest) {
+          if (Array.isArray(options.onRequest)) options.onRequest.forEach(hook => hook(context))
+          else options.onRequest(context)
+        }
+        context.options.headers.set('Content-Type', 'application/json')
+        context.options.headers.set('Accept', 'application/json')
+        if (options.devApiKey) context.options.headers.set('X-API-KEY', options.devApiKey)
+        const { locale } = useTranslation()
+        if (locale) {
+          context.options.params ??= {}
+          context.options.params['lang'] = locale
+        }
+      },
+      onRequestError: options.onRequestError,
+      onResponse: options.onResponse,
+      onResponseError: options.onResponseError,
+    })
+  }
+  app.provide(configKey, options)
+  if (!options.textClamp) {
+    const textClamp = await import('vue3-text-clamp')
+    options.textClamp = textClamp.default
+  }
+}
+
 // Vue Plugin
 const datagouv: Plugin<PluginConfig> = {
-  async install(app: App, options) {
-    // Default `$fetch` to an ofetch instance carrying the datagouv API specifics + the consumer's
-    // auth hooks, so everything downstream (the default `useFetch`, imperative helpers) can rely on
-    // a single configured fetch. A consumer that provides its own `$fetch` keeps full control.
-    if (!options.$fetch) {
-      options.$fetch = ofetch.create({
-        baseURL: options.apiBase,
-        onRequest(context) {
-          if (options.onRequest) {
-            if (Array.isArray(options.onRequest)) options.onRequest.forEach(hook => hook(context))
-            else options.onRequest(context)
-          }
-          context.options.headers.set('Content-Type', 'application/json')
-          context.options.headers.set('Accept', 'application/json')
-          if (options.devApiKey) context.options.headers.set('X-API-KEY', options.devApiKey)
-          const { locale } = useTranslation()
-          if (locale) {
-            context.options.params ??= {}
-            context.options.params['lang'] = locale
-          }
-        },
-        onRequestError: options.onRequestError,
-        onResponse: options.onResponse,
-        onResponseError: options.onResponseError,
-      })
-    }
-    app.provide(configKey, options)
-    if (!options.textClamp) {
-      const textClamp = await import('vue3-text-clamp')
-      options.textClamp = textClamp.default
-    }
+  // Not `async`: an invalid `languages` must throw from `app.use` itself, not become a rejected promise nobody awaits.
+  install(app: App, options) {
+    setDisplayedLanguages(options.languages)
+    return installConfig(app, options)
   },
 }
 
@@ -381,9 +427,9 @@ export {
   AvatarWithName,
   Badge,
   BannerAction,
+  BlankState,
   BrandedButton,
-  ChartBadge,
-  ChartCard,
+  ContactPoint,
   CopyButton,
   DataserviceBadge,
   DataserviceCard,
@@ -400,6 +446,8 @@ export {
   DatasetSpatialSection,
   DatasetSchemaSection,
   DatasetEmbedSection,
+  MetadataSection,
+  DescriptionList,
   DescriptionListTerm,
   DescriptionListDetails,
   DiscussionMessageCard,
@@ -414,10 +462,15 @@ export {
   ExtraAccordion,
   LabelTag,
   LeafletMap,
-  LicenseBadge,
   LoadingBlock,
   Tag,
   MarkdownViewer,
+  ObjectCard,
+  ObjectCardMeta,
+  ObjectCardMetric,
+  ObjectCardMetrics,
+  ObjectCardOwner,
+  ObjectCardShortDescription,
   ObjectStatusBadge,
   OrganizationBadge,
   OrganizationCard,
@@ -438,26 +491,35 @@ export {
   ResourceExplorer,
   ResourceExplorerSidebar,
   ResourceExplorerViewer,
-  ObjectCardOwner,
   ResourceIcon,
   ResourceSelector,
   ReuseBadge,
   ReuseCard,
   ReuseDetails,
   SchemaCard,
+  NoticeBanner,
   SimpleBanner,
   StatBox,
   OpenApiViewer,
   Tab,
+  TechnicalValue,
+  MetadataEmptyValue,
+  LicenseValue,
+  CodeBlock,
   TabGroup,
   TabList,
   TabPanel,
   TabPanels,
   Tooltip,
   Toggletip,
+  HelpToggletip,
+  MetadataSidebar,
+  MetadataTitle,
   TopicCard,
   TranslationT,
   UserActivityList,
+  VisualizationBadge,
+  VisualizationCard,
   GlobalSearch,
   SegmentedControl,
   SearchInput,
@@ -465,6 +527,7 @@ export {
   SelectGroup,
   Listbox,
   InfiniteLoader,
+  IndicatorViewer,
   TabularActiveFilters,
   TabularExplorer,
   TabularMobileFilters,

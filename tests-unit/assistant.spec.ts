@@ -1,15 +1,21 @@
 // @vitest-environment happy-dom
-import { flushPromises, mount } from '@vue/test-utils'
+import { config, flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTranslation } from '@datagouv/components-next'
-import type { ChartForApi, ColumnDefinition } from '@datagouv/components-next'
+import { RiCheckLine, RiErrorWarningLine } from '@remixicon/vue'
+import type { ChartForApi, ColumnDefinition, IndicatorForApi } from '@datagouv/components-next'
 import ChatPanel from '~/components/Assistant/ChatPanel.vue'
+import ModelSelector from '~/components/Assistant/ModelSelector.vue'
+import TokenUsage from '~/components/Assistant/TokenUsage.vue'
 import AssistantSpinner from '~/components/Assistant/AssistantSpinner.vue'
 import ToolTrace from '~/components/Assistant/ToolTrace.vue'
-import { chartToolResults, isNearChatBottom, toAssistantVisualization } from '~/utils/assistant'
+import AssistantTimeline from '~/components/Assistant/AssistantTimeline.vue'
+import ReasoningBlock from '~/components/Assistant/ReasoningBlock.vue'
+import ToolsBlock from '~/components/Assistant/ToolsBlock.vue'
+import { isNearChatBottom, messageUsage, toAssistantVisualization, visualizationToolResults } from '~/utils/assistant'
 import { useAssistantErrorMessage } from '~/components/Assistant/useAssistantErrorMessage'
-import { useChatDisplayItems, type ToolTrace as ToolTraceModel } from '~/components/Assistant/useChatDisplayItems'
+import { useMessageDisplay, type ToolTrace as ToolTraceModel } from '~/components/Assistant/useMessageDisplay'
 import { useStarterQuestions } from '~/components/Assistant/useStarterQuestions'
 import type { AssistantVisualization } from '~/utils/assistant'
 
@@ -18,21 +24,22 @@ const { locale } = useTranslation()
 const sendMessageMock = vi.hoisted(() => vi.fn())
 const stopMock = vi.hoisted(() => vi.fn())
 const newConversationMock = vi.hoisted(() => vi.fn())
+const reloadModelsMock = vi.hoisted(() => vi.fn())
 
 // The real builder, spied on to check which messages are rebuilt on each chunk.
 const buildSpy = vi.hoisted(() => vi.fn())
-vi.mock('~/components/Assistant/useChatDisplayItems', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('~/components/Assistant/useChatDisplayItems')>()
+vi.mock('~/components/Assistant/useMessageDisplay', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('~/components/Assistant/useMessageDisplay')>()
   return {
     ...actual,
-    useChatDisplayItems: () => {
-      buildSpy.mockImplementation(actual.useChatDisplayItems())
+    useMessageDisplay: () => {
+      buildSpy.mockImplementation(actual.useMessageDisplay())
       return buildSpy
     },
   }
 })
 
-const buildChatDisplayItems = useChatDisplayItems()
+const buildMessageDisplay = useMessageDisplay()
 const starterQuestions = (columns: Array<ColumnDefinition>) => useStarterQuestions(columns).value
 
 // State shared with the mocked useAssistantChat. The mock factory (which runs
@@ -41,6 +48,12 @@ const chatState = vi.hoisted(() => ({} as {
   messages: import('vue').Ref<Array<{ id: string, role: string, parts: Array<Record<string, unknown>> }>>
   status: import('vue').Ref<string>
   error: import('vue').Ref<unknown>
+  usage: import('vue').Ref<'hidden' | 'pending' | 'unavailable' | { inputTokens: number, outputTokens: number }>
+}))
+// The model getter the panel hands to useAssistantChat: what the next request sends.
+const sentModel = vi.hoisted(() => ({ get: () => null as string | null }))
+const modelsState = vi.hoisted(() => ({} as {
+  value: import('vue').ShallowRef<Array<{ id: string, label: string }>>
 }))
 
 vi.mock('~/components/Assistant/useAssistantChat', async () => {
@@ -49,10 +62,39 @@ vi.mock('~/components/Assistant/useAssistantChat', async () => {
   chatState.messages = shallowRef([])
   chatState.status = ref('ready')
   chatState.error = ref(null)
+  chatState.usage = ref('hidden')
   return {
-    useAssistantChat: () => ({ ...chatState, sendMessage: sendMessageMock, stop: stopMock, newConversation: newConversationMock }),
+    useAssistantChat: (_resourceId: unknown, _visualization: unknown, model: () => string | null) => {
+      sentModel.get = model
+      return { ...chatState, sendMessage: sendMessageMock, stop: stopMock, newConversation: newConversationMock }
+    },
   }
 })
+
+vi.mock('~/components/Assistant/useAssistantModels', async () => {
+  const { shallowRef } = await import('vue')
+  modelsState.value = shallowRef([])
+  return { useAssistantModels: () => ({ models: modelsState.value, reload: reloadModelsMock }) }
+})
+
+// The real Toggletip teleports its panel to #tooltips and needs the Nuxt injections.
+const ToggletipStub = {
+  props: ['buttonProps'],
+  template: '<div><button v-bind="buttonProps"><slot /></button><slot name="toggletip" :close="() => {}" /></div>',
+}
+
+// The real modal is a Headless UI Dialog wired to Nuxt: the stub keeps its v-model and its footer's close.
+const ModalWithButtonStub = {
+  props: ['modelValue', 'title'],
+  emits: ['update:modelValue'],
+  template: '<div v-if="modelValue" role="dialog" :aria-label="title"><slot /><slot name="footer" :close="() => $emit(\'update:modelValue\', false)" /></div>',
+}
+
+// File-wide rather than per mount: the TokenUsage tests mount the real component too, not only the panels.
+config.global.stubs = { Toggletip: ToggletipStub, ModalWithButton: ModalWithButtonStub }
+
+const GPT = { id: 'gpt-oss-120b', label: 'GPT-OSS-120B' }
+const MISTRAL = { id: 'mistral-medium-3-5', label: 'Mistral Medium 3.5' }
 
 function assistantTextMessage(text: string) {
   return {
@@ -66,89 +108,160 @@ type PanelResource = { title: string, format: string | null }
 
 const GUIDE_URL = 'https://guides.example/assistant-mistakes'
 
+// Unmounted after each test: a panel left mounted keeps watching the shared chat state.
+const mountedPanels: Array<ReturnType<typeof mount>> = []
+
 function mountPanel(
   resourceId: string | null,
   visualization: AssistantVisualization | null = null,
   { columns = [], resource = resourceId ? { title: 'Table parquet A', format: 'parquet' } : null }: { columns?: Array<ColumnDefinition>, resource?: PanelResource | null } = {},
 ) {
   vi.stubGlobal('useRuntimeConfig', () => ({ public: { guidesAssistantMistakes: GUIDE_URL } }))
-  return mount(ChatPanel, {
+  const wrapper = mount(ChatPanel, {
     props: { resourceId, visualization, columns, resource },
     attachTo: document.body,
     global: {
       mocks: { $t: (key: string) => key },
     },
   })
+  mountedPanels.push(wrapper)
+  return wrapper
 }
 
-const CHART = {
-  title: 'Population',
-  description: '',
+const CHART_CONTENT = {
+  class: 'Chart',
   x_axis: { column_x: 'annee', type: 'discrete', sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: null },
   y_axis: { label: null, unit: null, unit_position: null, min: null, max: null },
   series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', column_x_name_override: null, filters: null }],
 }
 
+/** `visualization` of a `create_chart` output, as udata sends it. */
+const CHART_DRAFT = { title: 'Population', description: '', content: CHART_CONTENT }
+
+/** `visualization` of a `create_indicator` output, as udata sends it. */
+const INDICATOR_DRAFT = {
+  title: 'Logements au total',
+  description: 'Somme des logements',
+  content: { class: 'Indicator', resource_id: 'r1', column: 'logements', aggregate: 'sum', filters: null, unit: null, unit_position: 'suffix' },
+}
+
 function traceOf(part: Record<string, unknown>) {
-  const [item] = buildChatDisplayItems([part])
-  return item?.kind === 'trace' ? item.trace : null
+  return buildMessageDisplay([part]).traces[0] ?? null
 }
 
 describe('toAssistantVisualization', () => {
   const filter = { _cls: 'Filter', column: 'reg', condition: 'exact', value: '11' } as const
+  const owned = { private: true, extras: { secret: 1 }, owner: 'u1', organization: null }
   const chart = {
-    ...CHART,
-    private: true,
-    extras: { secret: 1 },
-    owner: 'u1',
-    organization: null,
-    series: [{ ...CHART.series[0], filters: filter }],
+    ...CHART_DRAFT,
+    ...owned,
+    content: { ...CHART_CONTENT, series: [{ ...CHART_CONTENT.series[0], filters: filter }] },
   } as unknown as ChartForApi
 
-  it('keeps only what the assistant needs', () => {
+  it('keeps only what the assistant needs of a chart', () => {
     expect(toAssistantVisualization(chart, true)).toEqual({
       exists: true,
       title: 'Population',
       description: '',
-      x_axis: CHART.x_axis,
-      y_axis: CHART.y_axis,
-      series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', filters: filter }],
+      content: {
+        class: 'Chart',
+        x_axis: CHART_CONTENT.x_axis,
+        y_axis: CHART_CONTENT.y_axis,
+        series: [{ type: 'line', column_y: 'pop', aggregate_y: 'sum', resource_id: 'r1', filters: filter }],
+      },
     })
   })
 
-  it('tells a new chart from a saved one', () => {
+  it('tells a new visualization from a saved one', () => {
     expect(toAssistantVisualization(chart, false)).toMatchObject({ exists: false })
+  })
+
+  it('sends an indicator in the shape of the API, without its owner, privacy or extras', () => {
+    const indicator = { ...INDICATOR_DRAFT, ...owned, content: { ...INDICATOR_DRAFT.content, filters: filter, unit: 'logements' } } as unknown as IndicatorForApi
+    expect(toAssistantVisualization(indicator, true)).toEqual({
+      exists: true,
+      title: 'Logements au total',
+      description: 'Somme des logements',
+      content: { class: 'Indicator', resource_id: 'r1', column: 'logements', aggregate: 'sum', filters: filter, unit: 'logements', unit_position: 'suffix' },
+    })
   })
 })
 
-describe('chartToolResults', () => {
+function toolMessage(type: string, output: unknown, toolCallId = 'c1') {
+  return { role: 'assistant', parts: [{ type, toolCallId, state: 'output-available', input: {}, output }] }
+}
+
+describe('visualizationToolResults', () => {
   it('extracts create and update results in order', () => {
-    const results = chartToolResults([
+    const results = visualizationToolResults([
       { id: 'u', role: 'user', parts: [{ type: 'text', text: 'hi' }] },
       {
         id: 'a',
         role: 'assistant',
         parts: [
-          { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', chart: CHART, more_groups: true } },
+          { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', visualization: CHART_DRAFT, more_groups: true } },
           { type: 'tool-query_data', toolCallId: 'q1', state: 'output-available', input: {}, output: { status: 'ok', table: '', rows: 0, total: 0, more_groups: false } },
-          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau' } } },
+          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau', content: { class: 'Chart' } } } },
         ],
       },
     ])
 
     expect(results).toEqual([
-      { toolCallId: 'c1', kind: 'create', chart: CHART },
-      { toolCallId: 'c2', kind: 'update', patch: { title: 'Nouveau' } },
+      { toolCallId: 'c1', kind: 'create', visualization: CHART_DRAFT, value: null },
+      { toolCallId: 'c2', kind: 'update', patch: { title: 'Nouveau', content: { class: 'Chart' } } },
     ])
   })
 
+  it('reads a created indicator with the value udata read', () => {
+    expect(visualizationToolResults([toolMessage('tool-create_indicator', { status: 'ok', visualization: INDICATOR_DRAFT, value: 1234 })])).toEqual([
+      { toolCallId: 'c1', kind: 'create', visualization: INDICATOR_DRAFT, value: 1234 },
+    ])
+  })
+
+  it.each([null, undefined, '12', Number.NaN])('reads a created indicator without a usable value (%j)', (value) => {
+    expect(visualizationToolResults([toolMessage('tool-create_indicator', { status: 'ok', visualization: INDICATOR_DRAFT, value })])).toEqual([
+      { toolCallId: 'c1', kind: 'create', visualization: INDICATOR_DRAFT, value: null },
+    ])
+  })
+
+  it('reads a created visualization by its class, not by the tool name', () => {
+    expect(visualizationToolResults([toolMessage('tool-create_chart', { status: 'ok', visualization: INDICATOR_DRAFT })])).toEqual([
+      { toolCallId: 'c1', kind: 'create', visualization: INDICATOR_DRAFT, value: null },
+    ])
+  })
+
+  // Both carry the class Chart: only the tool tells the whole chart from its changes.
+  it('tells an update from a creation by the tool name', () => {
+    const changes = { content: { class: 'Chart', type: 'histogram', y_axis: { unit: '€' } } }
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: changes })])).toEqual([
+      { toolCallId: 'c1', kind: 'update', patch: changes },
+    ])
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: CHART_DRAFT })])).toEqual([
+      { toolCallId: 'c1', kind: 'update', patch: CHART_DRAFT },
+    ])
+  })
+
+  it('keeps only the title, description and content of a created visualization', () => {
+    expect(visualizationToolResults([toolMessage('tool-create_chart', { status: 'ok', visualization: { ...CHART_DRAFT, owner: 'u1', private: true } })])).toEqual([
+      { toolCallId: 'c1', kind: 'create', visualization: CHART_DRAFT, value: null },
+    ])
+  })
+
+  it('ignores the former output shapes', () => {
+    expect(visualizationToolResults([
+      toolMessage('tool-create_chart', { status: 'ok', chart: { ...CHART_DRAFT, ...CHART_CONTENT }, more_groups: false }, 'a'),
+      toolMessage('tool-create_chart', { status: 'ok', visualization: { ...CHART_DRAFT, ...CHART_CONTENT, content: undefined } }, 'b'),
+      toolMessage('tool-update_chart', { status: 'ok', visualization: { title: 'T', content: { class: 'Chart' } } }, 'd'),
+    ])).toEqual([])
+  })
+
   it('skips error results and incomplete calls', () => {
-    expect(chartToolResults([
+    expect(visualizationToolResults([
       {
         role: 'assistant',
         parts: [
           { type: 'tool-create_chart', toolCallId: 'e', state: 'output-available', output: { status: 'error', errors: ['x'] } },
-          { type: 'tool-create_chart', toolCallId: 'i', state: 'input-available', input: {} },
+          { type: 'tool-create_indicator', toolCallId: 'i', state: 'input-available', input: {} },
           { type: 'tool-update_chart', toolCallId: 's', state: 'input-streaming' },
           { type: 'tool-update_chart', toolCallId: 'o', state: 'output-error', errorText: 'boom' },
         ],
@@ -156,45 +269,103 @@ describe('chartToolResults', () => {
     ])).toEqual([])
   })
 
-  it('skips malformed outputs and messages', () => {
-    expect(chartToolResults([
+  it('skips malformed outputs, other tools and messages', () => {
+    expect(visualizationToolResults([
       null,
       'text',
       { role: 'assistant' },
       { role: 'assistant', parts: [
         { type: 'tool-create_chart', toolCallId: 'a', state: 'output-available', output: { status: 'ok' } },
-        { type: 'tool-create_chart', toolCallId: 'b', state: 'output-available', output: { status: 'ok', chart: { series: 'nope' } } },
+        { type: 'tool-create_chart', toolCallId: 'b', state: 'output-available', output: { status: 'ok', visualization: { ...CHART_DRAFT, content: { class: 'Chart', series: 'nope' } } } },
         { type: 'tool-create_chart', toolCallId: 'c', state: 'output-available', output: 'texte' },
-        { type: 'tool-update_chart', toolCallId: 'd', state: 'output-available', output: { status: 'ok', patch: null } },
-        { type: 'tool-update_chart', toolCallId: 'e', state: 'output-available', output: { status: 'ok', patch: [] } },
-        { type: 'tool-create_chart', state: 'output-available', output: { status: 'ok', chart: CHART } },
+        { type: 'tool-query_data', toolCallId: 'd', state: 'output-available', output: { status: 'ok', visualization: CHART_DRAFT } },
+        { type: 'tool-create_chart', state: 'output-available', output: { status: 'ok', visualization: CHART_DRAFT } },
       ] },
     ])).toEqual([])
   })
 
+  it.each([
+    ['an unknown class', { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, class: 'Map' } }],
+    ['no class', { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, class: undefined } }],
+    ['an unknown aggregate', { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, aggregate: 'median' } }],
+    ['no resource', { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, resource_id: null } }],
+    ['no title', { ...INDICATOR_DRAFT, title: undefined }],
+    ['a description that is not a string', { ...INDICATOR_DRAFT, description: 3 }],
+  ])('skips a created indicator with %s', (_case, visualization) => {
+    expect(visualizationToolResults([toolMessage('tool-create_indicator', { status: 'ok', visualization })])).toEqual([])
+  })
+
   // The chart is turned into form fields right away: a missing axis must not throw there.
   it.each([
-    ['no x axis', { ...CHART, x_axis: undefined }],
-    ['an x axis array', { ...CHART, x_axis: [] }],
-    ['no y axis', { ...CHART, y_axis: null }],
-    ['a y axis array', { ...CHART, y_axis: [] }],
-    ['a series that is not an object', { ...CHART, series: [null] }],
-    ['a series array entry', { ...CHART, series: [[]] }],
-    ['a chart array', [CHART]],
-  ])('skips a created chart with %s', (_case, chart) => {
-    expect(chartToolResults([
-      { role: 'assistant', parts: [{ type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', output: { status: 'ok', chart } }] },
-    ])).toEqual([])
+    ['no x axis', { ...CHART_CONTENT, x_axis: undefined }],
+    ['an x axis array', { ...CHART_CONTENT, x_axis: [] }],
+    ['a y axis array', { ...CHART_CONTENT, y_axis: [] }],
+    ['a series that is not an object', { ...CHART_CONTENT, series: [null] }],
+    ['a series array entry', { ...CHART_CONTENT, series: [[]] }],
+    ['a content array', [CHART_CONTENT]],
+  ])('skips a created chart with %s', (_case, content) => {
+    expect(visualizationToolResults([toolMessage('tool-create_chart', { status: 'ok', visualization: { ...CHART_DRAFT, content } })])).toEqual([])
+  })
+
+  it('reads a created chart without a Y axis', () => {
+    const visualization = { ...CHART_DRAFT, content: { ...CHART_CONTENT, y_axis: null } }
+    expect(visualizationToolResults([toolMessage('tool-create_chart', { status: 'ok', visualization })])).toHaveLength(1)
+  })
+
+  // The changes are applied field by field: a Y axis that is not an object would throw there.
+  it.each([
+    ['no content', { title: 'T' }],
+    ['an indicator content', { title: 'T', content: { class: 'Indicator' } }],
+    ['a y axis that is not an object', { content: { class: 'Chart', y_axis: 'x' } }],
+    ['a title that is not a string', { title: 3, content: { class: 'Chart' } }],
+  ])('skips chart changes with %s', (_case, changes) => {
+    expect(visualizationToolResults([toolMessage('tool-update_chart', { status: 'ok', patch: changes })])).toEqual([])
   })
 })
 
-describe('useChatDisplayItems', () => {
-  it('groups consecutive reasoning parts and keeps text', () => {
-    expect(buildChatDisplayItems([
-      { type: 'reasoning', text: 'a' },
-      { type: 'reasoning', text: 'b' },
+describe('useMessageDisplay', () => {
+  it('keeps every non-blank text in its order, those before the tools included, and drops the raw reasoning', () => {
+    const display = buildMessageDisplay([
+      { type: 'reasoning', text: 'The user wants a chart' },
       { type: 'text', text: 'Bonjour' },
-    ])).toEqual([{ kind: 'thinking', text: 'ab' }, { kind: 'text', text: 'Bonjour' }])
+      { type: 'tool-query_data', state: 'output-available', input: {}, output: { status: 'ok', table: 'n\n1', rows: 1, total: 1, more_groups: false } },
+      { type: 'text', text: ' ' },
+      { type: 'text', text: 'Voici' },
+    ])
+    expect(display.texts).toEqual(['Bonjour', 'Voici'])
+    expect(JSON.stringify(display)).not.toContain('The user wants')
+  })
+
+  it('gives the trace and the reasoning the same row count: the rows the query matches', () => {
+    const display = buildMessageDisplay([{ type: 'tool-query_data', state: 'output-available', input: {}, output: { status: 'ok', table: 'n\n1', rows: 50, total: 1234, more_groups: false } }])
+    const count = (1234).toLocaleString(locale)
+    expect(display.traces[0]!.summary).toBe(`${count} lignes`)
+    expect(display.reasoning).toEqual([`J’ai interrogé les données nécessaires à la réponse. Le résultat retenu contient ${count} lignes.`])
+  })
+
+  it('tells whether a tool call is still running', () => {
+    expect(buildMessageDisplay([{ type: 'tool-query_data', state: 'input-streaming' }]).toolsRunning).toBe(true)
+    expect(buildMessageDisplay([{ type: 'tool-query_data', state: 'input-available', input: {} }]).toolsRunning).toBe(true)
+    expect(buildMessageDisplay([{ type: 'tool-query_data', state: 'output-error', input: {}, errorText: 'boom' }]).toolsRunning).toBe(false)
+    expect(buildMessageDisplay([{ type: 'tool-query_data', state: 'output-available', input: {}, output: { status: 'ok', table: 'n\n1', rows: 1, total: 1, more_groups: false } }]).toolsRunning).toBe(false)
+  })
+
+  it('flags a tool refusal as an error, without an error text', () => {
+    expect(traceOf({ type: 'tool-query_data', state: 'output-available', input: {}, output: { status: 'error', errors: ['Unknown column: x.'] } }))
+      .toMatchObject({ error: true, errorText: null, summary: 'Requête non exécutée', output: 'Unknown column: x.' })
+  })
+
+  it('hides a failed call once the same tool succeeds, but not while its retry runs', () => {
+    const refused = { type: 'tool-query_data', state: 'output-available', input: {}, output: { status: 'error', errors: ['Unknown column: x.'] } }
+    const ok = { type: 'tool-query_data', state: 'output-available', input: {}, output: { status: 'ok', table: 'n\n1', rows: 1, total: 1, more_groups: false } }
+    expect(buildMessageDisplay([refused, ok]).traces).toHaveLength(1)
+
+    const retrying = buildMessageDisplay([{ type: 'tool-query_data', state: 'output-error', input: {}, errorText: 'boom' }, { type: 'tool-query_data', state: 'input-streaming' }]).traces
+    expect(retrying).toHaveLength(2)
+    expect(retrying[0]!.error).toBe(true)
+
+    const otherTool = buildMessageDisplay([{ type: 'tool-query_data', state: 'output-error', input: {}, errorText: 'boom' }, { type: 'tool-create_chart', state: 'output-available', input: {}, output: { status: 'ok', visualization: CHART_DRAFT, more_groups: false } }]).traces
+    expect(otherTool).toHaveLength(2)
   })
 
   it('carries the query_data table on the trace and truncates it', () => {
@@ -231,8 +402,8 @@ describe('summarizes chart tool traces', () => {
   it.each([
     ['one row', { status: 'ok', table: 'a\n1', rows: 1, total: 1, more_groups: false }, '1 ligne'],
     ['several rows', { status: 'ok', table: 'a\n1\n2\n3', rows: 3, total: 3, more_groups: false }, '3 lignes'],
-    // Formatted in the locale: happy-dom's navigator is en-US.
-    ['a truncated table', { status: 'ok', table: 'a\n1\n2', rows: 2, total: 2187, more_groups: false }, '2,187 lignes'],
+    // Formatted in the displayed locale (fr: narrow no-break space), not in happy-dom's en-US navigator language.
+    ['a truncated table', { status: 'ok', table: 'a\n1\n2', rows: 2, total: 2187, more_groups: false }, '2\u202f187 lignes'],
     ['an aggregate with more groups', { status: 'ok', table: 'a | b\n1 | 2', rows: 50, total: null, more_groups: true }, '50 lignes, plus de 50 valeurs'],
     ['an empty result', { status: 'ok', table: '', rows: 0, total: 0, more_groups: false }, 'Aucune ligne'],
     ['an error', { status: 'error', errors: ['Unknown column: x.'] }, 'Requête non exécutée'],
@@ -250,25 +421,58 @@ describe('summarizes chart tool traces', () => {
   })
 
   it('create_chart', () => {
-    expect(summaryOf({ type: 'tool-create_chart', output: { status: 'ok', chart: CHART } })).toBe('Graphique créé')
+    expect(summaryOf({ type: 'tool-create_chart', output: { status: 'ok', visualization: CHART_DRAFT, more_groups: false } })).toBe('Graphique créé')
     expect(summaryOf({ type: 'tool-create_chart', output: { status: 'error', errors: ['Colonne inconnue : x', 'Autre'] } })).toBe('Colonne inconnue : x ; Autre')
     expect(summaryOf({ type: 'tool-create_chart', state: 'input-available' })).toBe('Je construis le graphique')
   })
 
+  it('create_indicator', () => {
+    expect(traceOf({ type: 'tool-create_indicator', state: 'input-available', input: {} })).toMatchObject({ label: 'Création de l’indicateur', summary: 'Je construis l’indicateur' })
+    expect(summaryOf({ type: 'tool-create_indicator', output: { status: 'error', errors: ['Colonne inconnue : x', 'Autre'] } })).toBe('Colonne inconnue : x ; Autre')
+  })
+
+  const formatted = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)
+
+  it.each([
+    [1234567, `Indicateur créé : ${formatted(1234567)}`],
+    [12.5, `Indicateur créé : ${formatted(12.5)}`],
+    [12.3456, `Indicateur créé : ${formatted(12.3456)}`],
+    [null, 'Indicateur créé'],
+    ['12', 'Indicateur créé'],
+  ])('create_indicator with the value %j', (value, summary) => {
+    expect(summaryOf({ type: 'tool-create_indicator', toolCallId: 'i1', output: { status: 'ok', visualization: INDICATOR_DRAFT, value } })).toBe(summary)
+  })
+
+  it('create_indicator shows the value with its unit, as the indicator viewer does', () => {
+    for (const [unitPosition, summary] of [['suffix', `Indicateur créé : ${formatted(1234.5)}\u00A0logements`], ['prefix', `Indicateur créé : logements\u00A0${formatted(1234.5)}`]]) {
+      const visualization = { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, unit: 'logements', unit_position: unitPosition } }
+      expect(summaryOf({ type: 'tool-create_indicator', toolCallId: 'i1', output: { status: 'ok', visualization, value: 1234.5 } })).toBe(summary)
+    }
+  })
+
+  it('create_indicator claims no value for an indicator the parser refused', () => {
+    const malformed = { ...INDICATOR_DRAFT, content: { ...INDICATOR_DRAFT.content, aggregate: 'median' } }
+    expect(summaryOf({ type: 'tool-create_indicator', toolCallId: 'i1', output: { status: 'ok', visualization: malformed, value: 12 } })).toBe('Indicateur créé')
+  })
+
   // The French keys, as no catalog is loaded in tests.
   it.each([
-    [{ title: 'T' }, 'Titre modifié'],
-    [{ title: 'T', y_axis: { unit: '€' } }, 'Titre et unité modifiés'],
-    [{ title: 'T', description: 'd', y_axis: { unit: '€' } }, 'Titre, description et unité modifiés'],
-    [{ type: 'histogram', y_axis: { label: 'L', min: 0, max: 5 } }, 'Type, libellé de l’axe Y et bornes modifiés'],
-    [{ y_axis: { min: 0 } }, 'Bornes modifiées'],
-    [{ description: 'd' }, 'Description modifiée'],
-    [{ y_axis: { unit: '€' } }, 'Unité modifiée'],
-    [{ y_axis: { unit_position: 'prefix' } }, 'Position de l’unité modifiée'],
-    [{ description: 'd', y_axis: { max: 1 } }, 'Description et bornes modifiées'],
-    [{ description: 'd', y_axis: { unit: '€' } }, 'Description et unité modifiées'],
-  ])('update_chart %j', (patch, summary) => {
-    expect(traceOf({ type: 'tool-update_chart', state: 'output-available', output: { status: 'ok', patch } })?.summary).toBe(summary)
+    [{ title: 'T', content: { class: 'Chart' } }, 'Titre modifié'],
+    [{ title: 'T', content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Titre et unité modifiés'],
+    [{ title: 'T', description: 'd', content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Titre, description et unité modifiés'],
+    [{ content: { class: 'Chart', type: 'histogram', y_axis: { label: 'L', min: 0, max: 5 } } }, 'Type, libellé de l’axe Y et bornes modifiés'],
+    [{ content: { class: 'Chart', y_axis: { min: 0 } } }, 'Bornes modifiées'],
+    [{ description: 'd', content: { class: 'Chart' } }, 'Description modifiée'],
+    [{ content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Unité modifiée'],
+    [{ content: { class: 'Chart', y_axis: { unit_position: 'prefix' } } }, 'Position de l’unité modifiée'],
+    [{ description: 'd', content: { class: 'Chart', y_axis: { max: 1 } } }, 'Description et bornes modifiées'],
+    [{ description: 'd', content: { class: 'Chart', y_axis: { unit: '€' } } }, 'Description et unité modifiées'],
+  ])('update_chart %j', (changes, summary) => {
+    expect(traceOf({ type: 'tool-update_chart', toolCallId: 'u1', state: 'output-available', output: { status: 'ok', patch: changes } })?.summary).toBe(summary)
+  })
+
+  it('update_chart falls back to the static summary for changes it cannot read', () => {
+    expect(summaryOf({ type: 'tool-update_chart', toolCallId: 'u1', output: { status: 'ok', patch: { title: 'T' } } })).toBe('Je modifie le graphique')
   })
 
   it('update_chart reports errors', () => {
@@ -392,11 +596,33 @@ describe('useAssistantErrorMessage', () => {
   const errorMessage = useAssistantErrorMessage()
   it('maps status codes and falls back', () => {
     expect(errorMessage(Object.assign(new Error('x'), { statusCode: 401 }))).toContain('Veuillez vous reconnecter')
-    expect(errorMessage(Object.assign(new Error('x'), { statusCode: 409 }))).toBe('Cette conversation ne peut plus être lue.')
+    expect(errorMessage(Object.assign(new Error('x'), { statusCode: 409 }))).toBe('Cette conversation ne peut pas continuer.')
     expect(errorMessage(Object.assign(new Error('x'), { statusCode: 413 }))).toBe('Votre message est trop long.')
     expect(errorMessage(Object.assign(new Error('x'), { statusCode: 429 }))).toContain('Trop de demandes, réessayez dans un instant.')
     expect(errorMessage(Object.assign(new Error('x'), { statusCode: 503 }))).toContain('Assistant indisponible')
     expect(errorMessage(new TypeError('fetch failed'))).toContain('Une erreur est survenue')
+  })
+
+  const refused = (statusCode: number, responseBody: string) => Object.assign(new Error(responseBody), { name: 'AI_APICallError', statusCode, responseBody })
+
+  it('shows udata\'s localized message for a 4xx that has one', () => {
+    expect(errorMessage(refused(400, '{"message": "Modèle de l’assistant inconnu."}'))).toBe('Modèle de l’assistant inconnu.')
+    expect(errorMessage(refused(409, '{"message": "Cette conversation utilise un autre modèle. Commencez-en une nouvelle."}')))
+      .toBe('Cette conversation utilise un autre modèle. Commencez-en une nouvelle.')
+  })
+
+  it('keeps its own text where udata answers werkzeug\'s English default', () => {
+    expect(errorMessage(refused(401, '{"message": "The server could not verify that you are authorized."}'))).toContain('Veuillez vous reconnecter')
+    expect(errorMessage(refused(413, '{"message": "The data value transmitted exceeds the capacity limit."}'))).toBe('Votre message est trop long.')
+  })
+
+  it.each([
+    ['an HTML page', '<html><body>Bad Request</body></html>'],
+    ['JSON without a message', '{"status": 409}'],
+    ['an empty body', ''],
+  ])('falls back to its own text for a 4xx body that is %s', (_name, body) => {
+    expect(errorMessage(refused(409, body))).toBe('Cette conversation ne peut pas continuer.')
+    expect(errorMessage(refused(400, body))).toContain('Une erreur est survenue')
   })
 
   // useChat turns an error event into `new Error(errorText)`.
@@ -506,6 +732,10 @@ describe('ToolTrace', () => {
     expect(blocks[0]!.text()).toBe('col1 | col2\nval1 | val2')
   })
 
+  it('draws the trace as a bordered card, unlike the reasoning and tools blocks', () => {
+    expect(mountTrace().find('section').classes()).toContain('border')
+  })
+
   it('renders no output block when the trace output is null', async () => {
     const wrapper = mountTrace()
     await wrapper.find('button').trigger('click')
@@ -514,14 +744,122 @@ describe('ToolTrace', () => {
   })
 })
 
+const TIMELINE = {
+  title: 'Analyse des résultats',
+  steps: [
+    { label: 'Calcul effectué sur les données', status: 'complete' as const },
+    { label: 'J’interprète les résultats obtenus', status: 'active' as const },
+  ],
+}
+
+describe('AssistantTimeline', () => {
+  it('announces only the active step in a status region', () => {
+    const wrapper = mount(AssistantTimeline, { props: { timeline: TIMELINE } })
+    expect(wrapper.attributes('role')).toBe('status')
+    expect(wrapper.find('.sr-only').text()).toBe('J’interprète les résultats obtenus')
+    const visual = wrapper.find('[aria-hidden="true"]')
+    expect(visual.text()).toContain('Analyse des résultats')
+    expect(visual.text()).toContain('Calcul effectué sur les données')
+  })
+
+  it('animates the active step only, its label repeated for the shimmer', () => {
+    const shimmers = mount(AssistantTimeline, { props: { timeline: TIMELINE } }).findAll('.assistant-shimmer')
+    expect(shimmers).toHaveLength(1)
+    expect(shimmers[0]!.attributes('data-text')).toBe('J’interprète les résultats obtenus')
+  })
+
+  it('announces the last of several active steps', () => {
+    const timeline = {
+      title: 'Analyse en cours',
+      steps: [
+        { label: 'Je calcule la réponse à partir des données', status: 'active' as const },
+        { label: 'Je prépare le graphique à partir des résultats', status: 'active' as const },
+      ],
+    }
+    const wrapper = mount(AssistantTimeline, { props: { timeline } })
+    expect(wrapper.find('.sr-only').text()).toBe('Je prépare le graphique à partir des résultats')
+    expect(wrapper.findAll('.assistant-shimmer')).toHaveLength(2)
+  })
+
+  it('marks a failed step with the warning icon, not the check, and announces the active step only', () => {
+    const timeline = {
+      title: 'Analyse en cours',
+      steps: [
+        { label: 'Calcul effectué sur les données', status: 'complete' as const },
+        { label: 'Un calcul doit être corrigé avant de poursuivre', status: 'failed' as const },
+        { label: 'Je calcule la réponse à partir des données', status: 'active' as const },
+      ],
+    }
+    const wrapper = mount(AssistantTimeline, { props: { timeline } })
+    const items = wrapper.findAll('li')
+    expect(items[0]!.findComponent(RiCheckLine).exists()).toBe(true)
+    expect(items[1]!.findComponent(RiCheckLine).exists()).toBe(false)
+    expect(items[1]!.findComponent(RiErrorWarningLine).exists()).toBe(true)
+    expect(items[1]!.text()).toBe('Un calcul doit être corrigé avant de poursuivre')
+    expect(items[1]!.find('.assistant-shimmer').exists()).toBe(false)
+    expect(wrapper.find('.sr-only').text()).toBe('Je calcule la réponse à partir des données')
+  })
+
+  it('announces nothing when no step is active', () => {
+    const timeline = { title: 'Analyse des résultats', steps: [{ label: 'Calcul effectué sur les données', status: 'complete' as const }] }
+    expect(mount(AssistantTimeline, { props: { timeline } }).find('.sr-only').text()).toBe('')
+  })
+})
+
+describe('ReasoningBlock', () => {
+  const mountBlock = (sentences: string[]) => mount(ReasoningBlock, { props: { sentences }, global: { mocks: { $t: (key: string) => key } } })
+
+  const cells = (wrapper: ReturnType<typeof mountBlock>) => wrapper.findAll('li').map(li => li.findAll('span').map(span => span.text()))
+
+  it('lists the sentences, collapsed, under « Raisonnement »', async () => {
+    const wrapper = mountBlock(['Première.', 'Seconde.'])
+    await nextTick()
+    const button = wrapper.find('button')
+    expect(button.text()).toBe('Raisonnement')
+    expect(button.attributes('aria-label')).toBeUndefined()
+    expect(button.attributes('aria-expanded')).toBe('false')
+    expect(panelOf(wrapper).attributes('inert')).toBeDefined()
+    expect(cells(wrapper).map(row => row.at(-1))).toEqual(['Première.', 'Seconde.'])
+  })
+
+  it('numbers each sentence when there are several, hidden from screen readers', () => {
+    const wrapper = mountBlock(['Première.', 'Seconde.'])
+    expect(cells(wrapper)).toEqual([['1.', 'Première.'], ['2.', 'Seconde.']])
+    expect(wrapper.findAll('li').map(li => li.find('span').attributes('aria-hidden'))).toEqual(['true', 'true'])
+  })
+
+  it('writes no number for a single sentence', () => {
+    expect(cells(mountBlock(['Seule.']))).toEqual([['Seule.']])
+  })
+})
+
+describe('ToolsBlock', () => {
+  const trace: ToolTraceModel = { label: 'Interrogation des données', summary: '1 ligne', error: false, errorText: null, output: null }
+
+  it('groups the traces, collapsed, under their count', async () => {
+    const wrapper = mount(ToolsBlock, { props: { traces: [trace, trace], running: false } })
+    await nextTick()
+    expect(wrapper.find('button').text()).toBe('Outils utilisés · 2')
+    expect(wrapper.find('button').attributes('aria-expanded')).toBe('false')
+    expect(wrapper.findAll('.tool-trace')).toHaveLength(2)
+  })
+
+  it('titles the tools as running while one of them runs', () => {
+    expect(mount(ToolsBlock, { props: { traces: [trace], running: true } }).find('button').text()).toBe('Outils en cours · 1')
+  })
+})
+
 describe('ChatPanel', () => {
   beforeEach(() => {
     chatState.messages.value = []
     chatState.status.value = 'ready'
     chatState.error.value = null
+    chatState.usage.value = 'hidden'
+    modelsState.value.value = []
   })
 
   afterEach(() => {
+    mountedPanels.splice(0).forEach(wrapper => wrapper.unmount())
     vi.clearAllMocks()
   })
 
@@ -603,7 +941,7 @@ describe('ChatPanel', () => {
   })
 
   it('mentions the current visualization when one is sent', () => {
-    const visualization = toAssistantVisualization(CHART as unknown as ChartForApi, false)
+    const visualization = toAssistantVisualization(CHART_DRAFT as unknown as ChartForApi, false)
     const wrapper = mountPanel('resource-1', visualization)
 
     expect(wrapper.find('[aria-label="Contexte utilisé par l’assistant"]').text()).toContain('Visualisation en cours')
@@ -665,6 +1003,23 @@ describe('ChatPanel', () => {
     expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Bonjour' })
   })
 
+  it('cannot send while locked by its host, and sends again once unlocked', async () => {
+    const wrapper = mountPanel('resource-1')
+    await wrapper.find('textarea#assistant-input').setValue('Passe en courbe')
+
+    await wrapper.setProps({ locked: true })
+    expect(wrapper.find('textarea#assistant-input').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('button[aria-label="Envoyer"]').attributes('disabled')).toBeDefined()
+    // What the form does on Enter, which the disabled textarea no longer lets through.
+    await wrapper.find('form').trigger('submit')
+    expect(sendMessageMock).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ locked: false })
+    expect(wrapper.find('textarea#assistant-input').attributes('disabled')).toBeUndefined()
+    await wrapper.find('form').trigger('submit')
+    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
+  })
+
   it('caps the composer at 4000 characters', () => {
     const wrapper = mountPanel('resource-1')
 
@@ -709,8 +1064,10 @@ describe('ChatPanel', () => {
 
     expect(textarea.attributes('aria-describedby')).toBeUndefined()
     await textarea.setValue('a'.repeat(3601))
-    expect(textarea.attributes('aria-describedby')).toBe('assistant-input-counter')
-    expect(wrapper.find('#assistant-input-counter').text()).toContain('caractères')
+    const counter = wrapper.find('[data-testid="assistant-input-counter"]')
+    expect(counter.attributes('id')).toBeTruthy()
+    expect(textarea.attributes('aria-describedby')).toBe(counter.attributes('id'))
+    expect(counter.text()).toContain('caractères')
     expect(notice()).toBe(`Votre demande approche de la limite de ${max} caractères.`)
 
     await textarea.setValue('a'.repeat(4000))
@@ -723,47 +1080,129 @@ describe('ChatPanel', () => {
     expect(notice()).toBe('')
   })
 
-  describe('thinking indicator', () => {
+  describe('timeline', () => {
     const question = { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Question' }] }
+    const okQuery = (input: Record<string, unknown> = {}) => ({ type: 'tool-query_data', toolCallId: 'q1', state: 'output-available', input, output: { status: 'ok', table: 'n\n1', rows: 1, total: 1, more_groups: false } })
+    const timelines = (wrapper: ReturnType<typeof mountPanel>) => wrapper.findAll('[data-testid="assistant-timeline"]')
 
-    it('appears once the message is sent, before the reply starts', () => {
+    it('appears once the message is sent, planning the answer', () => {
       chatState.status.value = 'submitted'
       chatState.messages.value = [question]
       const wrapper = mountPanel('resource-1')
-
-      const thinking = wrapper.find('[data-testid="assistant-thinking"]')
-      expect(thinking.exists()).toBe(true)
-      expect(thinking.find('.sr-only').text()).toBe('L’assistant réfléchit…')
-      expect(wrapper.find('[data-testid="assistant-responding"]').exists()).toBe(false)
+      expect(timelines(wrapper)).toHaveLength(1)
+      expect(timelines(wrapper)[0]!.find('.sr-only').text()).toBe('Planification de la réponse…')
     })
 
-    it('stays while the streamed reply has nothing to show yet', () => {
+    it('moves into the streamed reply, still planning while it has nothing to show', () => {
       chatState.status.value = 'streaming'
       chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [{ type: 'step-start' }] }]
       const wrapper = mountPanel('resource-1')
-
-      expect(wrapper.find('[data-testid="assistant-thinking"]').exists()).toBe(true)
+      expect(timelines(wrapper)).toHaveLength(1)
+      expect(wrapper.find('article[data-message-role="assistant"] [data-testid="assistant-timeline"]').text()).toContain('Planification de la réponse…')
     })
 
-    it('gives way to a discreet progress line from the first reply content', async () => {
-      chatState.status.value = 'submitted'
-      chatState.messages.value = [question]
-      const wrapper = mountPanel('resource-1')
-
+    it('follows a running tool, its trace in a running tools block', () => {
       chatState.status.value = 'streaming'
-      chatState.messages.value = [question, assistantTextMessage('Voici')]
-      await nextTick()
-
-      expect(wrapper.find('[data-testid="assistant-thinking"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="assistant-responding"]').attributes('aria-hidden')).toBe('true')
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [{ type: 'tool-query_data', toolCallId: 'q1', state: 'input-available', input: {} }] }]
+      const wrapper = mountPanel('resource-1')
+      expect(timelines(wrapper)[0]!.text()).toContain('Analyse en cours')
+      expect(timelines(wrapper)[0]!.text()).toContain('Je calcule la réponse à partir des données')
+      expect(wrapper.find('.tools-block button').text()).toBe('Outils en cours · 1')
+      expect(wrapper.find('.reasoning-block').exists()).toBe(false)
     })
 
-    it('disappears once the reply is complete', () => {
-      chatState.messages.value = [question, assistantTextMessage('Voici')]
+    it('titles the tools as used once they are done, while the turn goes on', () => {
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [okQuery()] }]
       const wrapper = mountPanel('resource-1')
+      expect(timelines(wrapper)).toHaveLength(1)
+      expect(wrapper.find('.tools-block button').text()).toBe('Outils utilisés · 1')
+    })
 
-      expect(wrapper.find('[data-testid="assistant-thinking"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="assistant-responding"]').exists()).toBe(false)
+    it('interprets the results, then writes the answer', async () => {
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [okQuery()] }]
+      const wrapper = mountPanel('resource-1')
+      expect(timelines(wrapper)[0]!.find('.sr-only').text()).toBe('J’interprète les résultats obtenus')
+
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [okQuery(), { type: 'text', text: 'Voici' }] }]
+      await nextTick()
+      expect(timelines(wrapper)[0]!.find('.sr-only').text()).toBe('Je rédige la réponse')
+      expect(wrapper.text()).toContain('Voici')
+    })
+
+    it('gives way to the reasoning and the used tools once the turn ends', () => {
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [okQuery({ purpose: 'Compter les logements par région' }), { type: 'text', text: 'Voici' }] }]
+      const wrapper = mountPanel('resource-1')
+      expect(timelines(wrapper)).toHaveLength(0)
+      expect(wrapper.find('.reasoning-block').text()).toContain('J’ai compris votre demande ainsi : Compter les logements par région.')
+      expect(wrapper.find('.tools-block button').text()).toBe('Outils utilisés · 1')
+    })
+
+    it('shows the reasoning and tools blocks first, then every text of the message in its order', () => {
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
+        { type: 'text', text: 'Je vais vérifier les données.' },
+        okQuery({ purpose: 'Compter les logements' }),
+        { type: 'text', text: 'Il y a 1 logement.' },
+      ] }]
+      const wrapper = mountPanel('resource-1')
+      const blocks = wrapper.find('article[data-message-role="assistant"]').findAll('[data-testid="assistant-text"], .reasoning-block, .tools-block')
+      expect(blocks.map(block => block.classes().find(name => name.endsWith('-block')) ?? block.text())).toEqual([
+        'reasoning-block',
+        'tools-block',
+        'Je vais vérifier les données.',
+        'Il y a 1 logement.',
+      ])
+    })
+
+    it('shows a text written before the tools below the live timeline', () => {
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Je vais vérifier les données.' }, okQuery()] }]
+      const wrapper = mountPanel('resource-1')
+      const blocks = wrapper.find('article[data-message-role="assistant"]').findAll('[data-testid="assistant-text"], [data-testid="assistant-timeline"], .tools-block')
+      expect(blocks.map(block => (block.attributes('data-testid') === 'assistant-timeline' ? 'assistant-timeline' : undefined) ?? block.classes().find(name => name.endsWith('-block')) ?? block.text())).toEqual([
+        'assistant-timeline',
+        'tools-block',
+        'Je vais vérifier les données.',
+      ])
+    })
+
+    it('keeps a text written before any tool below the timeline, and its element, when a tool call arrives', async () => {
+      chatState.status.value = 'streaming'
+      const plan = { type: 'text', text: 'Je vais vérifier les données.' }
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [plan] }]
+      const wrapper = mountPanel('resource-1')
+      const reply = () => wrapper.find('article[data-message-role="assistant"]')
+      const order = () => reply().findAll('[data-testid="assistant-text"], [data-testid="assistant-timeline"], .tools-block')
+        .map(block => (block.attributes('data-testid') === 'assistant-timeline' ? 'assistant-timeline' : undefined) ?? block.classes().find(name => name.endsWith('-block')) ?? block.text())
+      expect(order()).toEqual(['assistant-timeline', 'Je vais vérifier les données.'])
+      const textElement = reply().find('[data-testid="assistant-text"]').element
+
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [plan, { type: 'tool-query_data', toolCallId: 'q1', state: 'input-available', input: {} }] }]
+      await nextTick()
+      expect(order()).toEqual(['assistant-timeline', 'tools-block', 'Je vais vérifier les données.'])
+      expect(reply().find('[data-testid="assistant-text"]').element).toBe(textElement)
+    })
+
+    it('shows no reasoning nor tools block for a reply without tools', () => {
+      chatState.messages.value = [question, assistantTextMessage('Bonjour')]
+      const wrapper = mountPanel('resource-1')
+      expect(wrapper.find('.reasoning-block').exists()).toBe(false)
+      expect(wrapper.find('.tools-block').exists()).toBe(false)
+      expect(timelines(wrapper)).toHaveLength(0)
+    })
+
+    it('renders no turn-blocks container for a reply without tools', () => {
+      chatState.messages.value = [question, assistantTextMessage('Bonjour')]
+      const wrapper = mountPanel('resource-1')
+      expect(wrapper.find('[data-testid="assistant-turn-blocks"]').exists()).toBe(false)
+      expect(wrapper.find('article[data-message-role="assistant"]').text()).toContain('Bonjour')
+    })
+
+    it('renders the turn-blocks container while the turn has a live timeline', () => {
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [{ type: 'step-start' }] }]
+      expect(mountPanel('resource-1').find('article[data-message-role="assistant"] [data-testid="assistant-turn-blocks"]').exists()).toBe(true)
     })
   })
 
@@ -857,10 +1296,26 @@ describe('ChatPanel', () => {
     chatState.messages.value = [assistantTextMessage('Voici **le** résultat avec un `code`.')]
     const wrapper = mountPanel('resource-1')
 
-    const markdown = wrapper.find('.prose')
+    const markdown = wrapper.find('[data-testid="assistant-text"]')
     expect(markdown.exists()).toBe(true)
-    expect(markdown.html()).toContain('<strong>le</strong>')
-    expect(markdown.html()).toContain('<code>code</code>')
+    expect(markdown.find('strong').text()).toBe('le')
+    expect(markdown.find('code').text()).toBe('code')
+  })
+
+  it('keeps heading and footnote links within each text of each reply', () => {
+    const text = '## Sources\n\nSource[^1]\n\n[^1]: Insee'
+    const first = assistantTextMessage(text)
+    first.parts.push({ type: 'text', text })
+    chatState.messages.value = [first, assistantTextMessage(text)]
+    const blocks = mountPanel('resource-1').findAll('[data-testid="assistant-text"]')
+
+    expect(blocks).toHaveLength(3)
+    for (const block of blocks) {
+      for (const selector of ['[data-heading] a', '[data-footnote-ref]', '[data-footnote-backref]']) {
+        const { hash } = block.get<HTMLAnchorElement>(selector).element
+        expect(block.element.contains(document.getElementById(hash.slice(1)))).toBe(true)
+      }
+    }
   })
 
   it('right-aligns user messages and marks both roles with data-message-role', () => {
@@ -882,7 +1337,7 @@ describe('ChatPanel', () => {
     expect(assistantArticle.attributes('data-message-role')).toBe('assistant')
     expect(assistantArticle.classes()).not.toContain('ml-auto')
     expect(assistantArticle.find('div.whitespace-pre-wrap').exists()).toBe(false)
-    expect(assistantArticle.find('.prose').exists()).toBe(true)
+    expect(assistantArticle.find('[data-testid="assistant-text"]').exists()).toBe(true)
   })
 
   it('renders user text as plain text, preserving newlines and ignoring markdown syntax', () => {
@@ -896,41 +1351,19 @@ describe('ChatPanel', () => {
     expect(bubble.find('strong').exists()).toBe(false)
   })
 
-  it('renders consecutive reasoning parts as a single block named by its visible text', () => {
+  it('never shows the raw reasoning', () => {
     chatState.messages.value = [{
       id: 'a1',
       role: 'assistant',
       parts: [
-        { type: 'reasoning', text: 'Je réfléchis ', state: 'streaming' },
-        { type: 'reasoning', text: 'à la requête.', state: 'done' },
+        { type: 'reasoning', text: 'The user wants a chart.', state: 'done' },
         { type: 'text', text: 'Voici le résultat.' },
       ],
     }]
     const wrapper = mountPanel('resource-1')
 
-    const blocks = wrapper.findAll('.thinking-block')
-    expect(blocks).toHaveLength(1)
-    expect(blocks[0].text()).toContain('Je réfléchis à la requête.')
-    // No aria-label: the accessible name is the visible « Raisonnement ».
-    expect(blocks[0].find('button').attributes('aria-label')).toBeUndefined()
-  })
-
-  it('separates reasoning blocks interrupted by other parts', () => {
-    chatState.messages.value = [{
-      id: 'a1',
-      role: 'assistant',
-      parts: [
-        { type: 'reasoning', text: 'D’abord.', state: 'done' },
-        { type: 'tool-query_data', state: 'output-available', input: {}, output: { status: 'ok', table: 'n\n1', rows: 1, total: 1, more_groups: false } },
-        { type: 'reasoning', text: 'Ensuite.', state: 'done' },
-      ],
-    }]
-    const wrapper = mountPanel('resource-1')
-
-    const blocks = wrapper.findAll('.thinking-block')
-    expect(blocks).toHaveLength(2)
-    expect(blocks[0].text()).toContain('D’abord.')
-    expect(blocks[1].text()).toContain('Ensuite.')
+    expect(wrapper.text()).not.toContain('The user wants')
+    expect(wrapper.find('.reasoning-block').exists()).toBe(false)
   })
 
   it('renders query_data traces with a row summary, not raw JSON', () => {
@@ -982,7 +1415,7 @@ describe('ChatPanel', () => {
     expect(text).toContain('Je poursuis l’analyse')
   })
 
-  it('renders one card per tool call, in arrival order, without merging calls to the same tool', () => {
+  it('renders one card per displayed tool call, in arrival order, without merging calls to the same tool', () => {
     chatState.messages.value = [{
       id: 'a1',
       role: 'assistant',
@@ -995,12 +1428,14 @@ describe('ChatPanel', () => {
     }]
     const wrapper = mountPanel('resource-1')
 
+    // The failure the same tool then recovered from is hidden.
     const traces = wrapper.findAll('.tool-trace')
-    expect(traces).toHaveLength(4)
-    expect(traces[0].text()).toContain('boom')
-    expect(traces[1].find('pre').text()).toContain('1')
-    expect(traces[2].text()).toContain('Création du graphique')
-    expect(traces[3].find('pre').text()).toContain('2')
+    expect(traces).toHaveLength(3)
+    expect(traces[0]!.find('pre').text()).toContain('1')
+    expect(traces[1]!.text()).toContain('Création du graphique')
+    expect(traces[2]!.find('pre').text()).toContain('2')
+    expect(wrapper.text()).not.toContain('boom')
+    expect(wrapper.find('.tools-block button').text()).toBe('Outils utilisés · 3')
   })
 
   it('renders failed tool traces in red with the error message', () => {
@@ -1017,6 +1452,24 @@ describe('ChatPanel', () => {
     expect(trace.text()).toContain('relation « data » inexistante')
     const summary = wrapper.findAll('span').find(span => span.text() === 'relation « data » inexistante')
     expect(summary!.classes()).toContain('text-new-error')
+  })
+
+  it('renders an unrecovered tool refusal in red with a warning icon', () => {
+    chatState.messages.value = [{
+      id: 'a1',
+      role: 'assistant',
+      parts: [
+        { type: 'tool-query_data', state: 'output-available', input: {}, output: { status: 'error', errors: ['Unknown column: x.'] } },
+      ],
+    }]
+    const wrapper = mountPanel('resource-1')
+
+    const trace = wrapper.find('.tool-trace')
+    const summary = trace.findAll('span').find(span => span.text() === 'Requête non exécutée')
+    expect(summary!.classes()).toContain('text-new-error')
+    expect(trace.find('svg.text-new-error').exists()).toBe(true)
+    expect(trace.find('p.text-new-error').exists()).toBe(false)
+    expect(trace.find('pre').text()).toBe('Unknown column: x.')
   })
 
   it('displays the mapped French error message', async () => {
@@ -1067,7 +1520,7 @@ describe('ChatPanel', () => {
     await flushPromises()
 
     const alert = wrapper.find('[role="alert"]')
-    expect(alert.text()).toContain('Cette conversation ne peut plus être lue.')
+    expect(alert.text()).toContain('Cette conversation ne peut pas continuer.')
     const restart = alert.find('button')
     expect(restart.text()).toBe('Commencer une nouvelle conversation')
     await restart.trigger('click')
@@ -1197,25 +1650,24 @@ describe('ChatPanel', () => {
     expect(wrapper.find('textarea#assistant-input').attributes('disabled')).toBeDefined()
   })
 
-  describe('chart-result', () => {
-    const chart = { ...CHART }
+  describe('visualization-result', () => {
     const createPart = (state: string, id = 'call-1') => ({
       type: 'tool-create_chart',
       toolCallId: id,
       state,
       input: {},
-      ...(state === 'output-available' ? { output: { status: 'ok', chart, more_groups: false } } : {}),
+      ...(state === 'output-available' ? { output: { status: 'ok', visualization: CHART_DRAFT, more_groups: false } } : {}),
     })
 
-    it('emits chart-result when the tool output arrives', async () => {
+    it('emits visualization-result when the tool output arrives', async () => {
       chatState.messages.value = [{ id: 'a1', role: 'assistant', parts: [createPart('input-available')] }]
       const wrapper = mountPanel('resource-1')
-      expect(wrapper.emitted('chart-result')).toBeUndefined()
+      expect(wrapper.emitted('visualization-result')).toBeUndefined()
 
       chatState.messages.value = [{ id: 'a1', role: 'assistant', parts: [createPart('output-available')] }]
       await nextTick()
-      expect(wrapper.emitted('chart-result')).toHaveLength(1)
-      expect(wrapper.emitted('chart-result')![0]![0]).toMatchObject({ toolCallId: 'call-1', kind: 'create' })
+      expect(wrapper.emitted('visualization-result')).toHaveLength(1)
+      expect(wrapper.emitted('visualization-result')![0]![0]).toMatchObject({ toolCallId: 'call-1', kind: 'create' })
     })
 
     it('does not emit again for a message that did not change', async () => {
@@ -1226,7 +1678,7 @@ describe('ChatPanel', () => {
       chatState.messages.value = [answered, { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Et ensuite ?' }] }]
       await nextTick()
 
-      expect(wrapper.emitted('chart-result')).toHaveLength(1)
+      expect(wrapper.emitted('visualization-result')).toHaveLength(1)
     })
 
     it('emits a tool call once while its message keeps streaming', async () => {
@@ -1237,7 +1689,7 @@ describe('ChatPanel', () => {
       chatState.messages.value = [chunk('Voici le graphique')]
       await nextTick()
 
-      expect(wrapper.emitted('chart-result')).toHaveLength(1)
+      expect(wrapper.emitted('visualization-result')).toHaveLength(1)
     })
 
     it('emits a distinct result for each new tool call', async () => {
@@ -1249,12 +1701,340 @@ describe('ChatPanel', () => {
         role: 'assistant',
         parts: [
           createPart('output-available', 'c1'),
-          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau' } } },
+          { type: 'tool-update_chart', toolCallId: 'c2', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau', content: { class: 'Chart' } } } },
         ],
       }]
       await nextTick()
 
-      expect(wrapper.emitted('chart-result')!.at(-1)![0]).toMatchObject({ toolCallId: 'c2', kind: 'update' })
+      expect(wrapper.emitted('visualization-result')!.at(-1)![0]).toMatchObject({ toolCallId: 'c2', kind: 'update' })
     })
+  })
+
+  describe('model selector and token usage', () => {
+    const TWO_MODELS = [GPT, MISTRAL]
+    const pill = (wrapper: ReturnType<typeof mountPanel>) => wrapper.find<HTMLButtonElement>('[data-testid="assistant-model-selector"] button')
+    const dialog = (wrapper: ReturnType<typeof mountPanel>) => wrapper.find('[role="dialog"]')
+    const usageButton = (wrapper: ReturnType<typeof mountPanel>) => wrapper.find<HTMLButtonElement>('[data-testid="assistant-token-usage"] button')
+
+    async function pick(wrapper: ReturnType<typeof mountPanel>, label: string) {
+      await pill(wrapper).trigger('click')
+      const option = wrapper.findAll('[role="option"]').find(candidate => candidate.text().includes(label))!
+      await option.trigger('click')
+    }
+
+    function dialogButton(wrapper: ReturnType<typeof mountPanel>, label: string) {
+      return dialog(wrapper).findAll('button').find(button => button.text() === label)!
+    }
+
+    it('hides the model selector with fewer than two models', () => {
+      modelsState.value.value = []
+      expect(mountPanel('resource-1').find('[data-testid="assistant-model-selector"]').exists()).toBe(false)
+
+      modelsState.value.value = [GPT]
+      expect(mountPanel('resource-1').find('[data-testid="assistant-model-selector"]').exists()).toBe(false)
+    })
+
+    it('shows the default model and sends none until another is picked', async () => {
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+      expect(pill(wrapper).text()).toContain('GPT-OSS-120B')
+      expect(sentModel.get()).toBeNull()
+
+      await pick(wrapper, 'Mistral Medium 3.5')
+
+      expect(pill(wrapper).text()).toContain('Mistral Medium 3.5')
+      expect(sentModel.get()).toBe('mistral-medium-3-5')
+    })
+
+    it('changes the model of an empty conversation without asking, in a new conversation', async () => {
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+
+      await pick(wrapper, 'Mistral Medium 3.5')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(newConversationMock).toHaveBeenCalledOnce()
+      expect(sentModel.get()).toBe('mistral-medium-3-5')
+    })
+
+    it('does nothing when the current model is picked again', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+
+      await pick(wrapper, 'GPT-OSS-120B')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(newConversationMock).not.toHaveBeenCalled()
+    })
+
+    it('asks in a modal before a model change drops the conversation, then changes it', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+
+      await pick(wrapper, 'Mistral Medium 3.5')
+
+      expect(dialog(wrapper).text()).toContain('nouvelle conversation')
+      expect(newConversationMock).not.toHaveBeenCalled()
+      expect(sentModel.get()).toBeNull()
+
+      await dialogButton(wrapper, 'Changer de modèle').trigger('click')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(newConversationMock).toHaveBeenCalledOnce()
+      expect(sentModel.get()).toBe('mistral-medium-3-5')
+      expect(pill(wrapper).text()).toContain('Mistral Medium 3.5')
+    })
+
+    it('keeps the conversation and the model when the change is cancelled', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+
+      await pick(wrapper, 'Mistral Medium 3.5')
+      await dialogButton(wrapper, 'Annuler').trigger('click')
+
+      expect(dialog(wrapper).exists()).toBe(false)
+      expect(newConversationMock).not.toHaveBeenCalled()
+      expect(sentModel.get()).toBeNull()
+      expect(pill(wrapper).text()).toContain('GPT-OSS-120B')
+    })
+
+    it('disables the model selector while responding', async () => {
+      modelsState.value.value = TWO_MODELS
+      chatState.status.value = 'streaming'
+      const wrapper = mountPanel('resource-1')
+
+      expect(pill(wrapper).attributes('disabled')).toBeDefined()
+      await pill(wrapper).trigger('click')
+      expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
+    })
+
+    it('shows the token usage only once a question has finished, unavailable when it gave no count', () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      expect(usageButton(mountPanel('resource-1')).exists()).toBe(false)
+
+      chatState.usage.value = 'unavailable'
+      expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe('Tokens indisponibles')
+
+      chatState.usage.value = { inputTokens: 1200, outputTokens: 300 }
+      expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par la dernière question`)
+    })
+
+    it('keeps the token usage enabled while responding', () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      chatState.usage.value = 'pending'
+      chatState.status.value = 'streaming'
+
+      expect(usageButton(mountPanel('resource-1')).attributes('disabled')).toBeUndefined()
+    })
+
+    it('lays out the character counter, then the token usage, then the model', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      chatState.usage.value = 'unavailable'
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea').setValue('a'.repeat(3600))
+
+      const footer = wrapper.find('footer').element
+      const order = ['[data-testid="assistant-input-counter"]', '[data-testid="assistant-token-usage"]', '[data-testid="assistant-model-selector"]']
+        .map(selector => Array.from(footer.querySelectorAll('*')).indexOf(footer.querySelector(selector)!))
+      expect(order.every(index => index !== -1)).toBe(true)
+      expect(order).toEqual([...order].sort((a, b) => a - b))
+    })
+
+    it.each([400, 409])('reloads the models after a %i', async (statusCode) => {
+      modelsState.value.value = TWO_MODELS
+      mountPanel('resource-1')
+
+      chatState.error.value = Object.assign(new Error('x'), { statusCode })
+      await flushPromises()
+
+      expect(reloadModelsMock).toHaveBeenCalledOnce()
+    })
+
+    it('goes back to the default model once the chosen one is no longer offered', async () => {
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+      await pick(wrapper, 'Mistral Medium 3.5')
+      reloadModelsMock.mockImplementationOnce(async () => {
+        modelsState.value.value = [GPT]
+      })
+
+      chatState.error.value = Object.assign(new Error('{"message": "Modèle inconnu."}'), { statusCode: 400 })
+      await flushPromises()
+
+      expect(sentModel.get()).toBeNull()
+      expect(wrapper.find('[data-testid="assistant-model-selector"]').exists()).toBe(false)
+    })
+
+    it('keeps the chosen model after a 400 when udata still offers it', async () => {
+      modelsState.value.value = TWO_MODELS
+      const wrapper = mountPanel('resource-1')
+      await pick(wrapper, 'Mistral Medium 3.5')
+      reloadModelsMock.mockResolvedValueOnce(undefined)
+
+      chatState.error.value = Object.assign(new Error('{"message": "Contexte de visualisation invalide."}'), { statusCode: 400 })
+      await flushPromises()
+
+      expect(sentModel.get()).toBe('mistral-medium-3-5')
+    })
+
+    it('reloads nothing after another error', async () => {
+      modelsState.value.value = TWO_MODELS
+      mountPanel('resource-1')
+
+      chatState.error.value = Object.assign(new Error('x'), { statusCode: 500 })
+      await flushPromises()
+      chatState.error.value = new Error('fetch failed')
+      await flushPromises()
+
+      expect(reloadModelsMock).not.toHaveBeenCalled()
+    })
+
+    // clearError() turns 'error' into 'ready' without a request in between.
+    it('leaves the focus on the selector when a model is picked after an error', async () => {
+      modelsState.value.value = TWO_MODELS
+      chatState.status.value = 'error'
+      chatState.error.value = Object.assign(new Error('fetch failed'), {})
+      newConversationMock.mockImplementationOnce(() => {
+        chatState.error.value = null
+        chatState.status.value = 'ready'
+      })
+      const wrapper = mountPanel('resource-1')
+      await flushPromises()
+
+      pill(wrapper).element.focus()
+      await pick(wrapper, 'Mistral Medium 3.5')
+      await flushPromises()
+      await nextTick()
+
+      expect(newConversationMock).toHaveBeenCalledOnce()
+      expect(document.activeElement).toBe(pill(wrapper).element)
+    })
+
+    // Moving the focus would close the token usage panel the user opened.
+    it('leaves the focus on the token usage opened while the answer streams', async () => {
+      chatState.messages.value = [assistantTextMessage('Bonjour')]
+      chatState.usage.value = { inputTokens: 1, outputTokens: 2 }
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea').setValue('Et ensuite ?')
+      await wrapper.find('button[aria-label="Envoyer"]').trigger('click')
+      chatState.status.value = 'streaming'
+      chatState.usage.value = 'pending'
+      await nextTick()
+
+      usageButton(wrapper).element.focus()
+      chatState.status.value = 'ready'
+      await flushPromises()
+      await nextTick()
+
+      expect(document.activeElement).toBe(usageButton(wrapper).element)
+    })
+  })
+})
+
+describe('messageUsage', () => {
+  it('reads the usage of udata\'s message metadata', () => {
+    const usage = { inputTokens: 1, outputTokens: 2 }
+
+    expect(messageUsage({ pydantic_ai: { timestamp: '2026-11-27T09:00:00Z' }, usage })).toEqual(usage)
+  })
+
+  it.each([
+    ['no metadata', undefined],
+    ['metadata without usage', { pydantic_ai: {} }],
+    ['a null usage', { usage: null }],
+    ['a string count', { usage: { inputTokens: '1', outputTokens: 2 } }],
+    ['a negative count', { usage: { inputTokens: -1, outputTokens: 2 } }],
+    ['a fractional count', { usage: { inputTokens: 1.5, outputTokens: 2 } }],
+    ['a missing count', { usage: { inputTokens: 1 } }],
+  ])('is null for %s', (_name, metadata) => {
+    expect(messageUsage(metadata)).toBeNull()
+  })
+})
+
+describe('TokenUsage', () => {
+  const mountUsage = (usage: 'pending' | 'unavailable' | { inputTokens: number, outputTokens: number }) => mount(TokenUsage, {
+    props: { usage },
+  })
+
+  it('details the input, output and total tokens of the last question', () => {
+    const wrapper = mountUsage({ inputTokens: 1200, outputTokens: 300 })
+
+    const text = wrapper.text()
+    expect(text).toContain('Tokens utilisés par la dernière question')
+    expect(text).toContain('Entrée')
+    expect(text).toContain((1200).toLocaleString(locale))
+    expect(text).toContain('Réponse')
+    expect(text).toContain((300).toLocaleString(locale))
+    expect(text).toContain('Total')
+    expect(text).toContain((1500).toLocaleString(locale))
+    expect(wrapper.find('button').attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par la dernière question`)
+  })
+
+  it('says the count comes with the end of the answer while one is being written', () => {
+    const wrapper = mountUsage('pending')
+
+    expect(wrapper.text()).toBe('Nombre de tokens disponible à la fin de la réponse')
+    expect(wrapper.find('button').attributes('aria-label')).toBe('Nombre de tokens disponible à la fin de la réponse')
+  })
+
+  it('says when the count is unavailable', () => {
+    const wrapper = mountUsage('unavailable')
+
+    expect(wrapper.text()).toBe('Nombre de tokens utilisés indisponible')
+    expect(wrapper.find('button').attributes('aria-label')).toBe('Tokens indisponibles')
+  })
+})
+
+describe('ModelSelector', () => {
+  const mounted: Array<ReturnType<typeof mount>> = []
+  const mountSelector = (props: { modelValue?: string | null, disabled?: boolean } = {}) => {
+    const wrapper = mount(ModelSelector, {
+      props: { models: [GPT, MISTRAL], modelValue: GPT.id, disabled: false, ...props },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    return wrapper
+  }
+
+  afterEach(() => {
+    mounted.splice(0).forEach(wrapper => wrapper.unmount())
+  })
+
+  it('shows the active model and lists the others', async () => {
+    const wrapper = mountSelector()
+
+    await nextTick()
+    const button = wrapper.find('button')
+    // The accessible name is the label plus the active model, both read through aria-labelledby.
+    const name = button.attributes('aria-labelledby')!.split(' ').map(id => document.getElementById(id)!.textContent!.trim()).join(' ')
+    expect(name).toBe('Modèle de l’assistant GPT-OSS-120B')
+    await button.trigger('click')
+
+    const options = wrapper.findAll('[role="option"]')
+    expect(options).toHaveLength(2)
+    expect(options.find(option => option.text().includes('GPT-OSS-120B'))!.attributes('aria-selected')).toBe('true')
+    expect(options.find(option => option.text().includes('Mistral Medium 3.5'))!.attributes('aria-selected')).toBe('false')
+  })
+
+  it('emits the picked model', async () => {
+    const wrapper = mountSelector()
+
+    await wrapper.find('button').trigger('click')
+    await wrapper.findAll('[role="option"]').find(option => option.text().includes('Mistral Medium 3.5'))!.trigger('click')
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['mistral-medium-3-5']])
+  })
+
+  it('is disabled while the assistant answers', async () => {
+    const wrapper = mountSelector({ disabled: true })
+
+    const button = wrapper.find('button')
+    expect(button.attributes('disabled')).toBeDefined()
+    await button.trigger('click')
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
   })
 })

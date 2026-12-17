@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { API_BASE, createDataset, createOrganization, deleteDatasets, deleteOrganizations } from '../helpers'
@@ -10,7 +11,10 @@ test.afterEach(async ({ request }) => {
   await deleteOrganizations(request, createdOrganizations)
 })
 
-async function createDatasetAndOrganization(request: APIRequestContext, uniqueId: number) {
+// Not `Date.now()`: tests starting in the same millisecond in two workers would create two
+// organizations of the same name, both listed in the admin's producer select.
+async function createDatasetAndOrganization(request: APIRequestContext) {
+  const uniqueId = randomUUID().slice(0, 8)
   const dataset = await createDataset(request, `Test transfer dataset ${uniqueId}`, 'Dataset pour tester le transfert')
   createdDatasets.push(dataset.id)
 
@@ -19,7 +23,7 @@ async function createDatasetAndOrganization(request: APIRequestContext, uniqueId
   const organization = await createOrganization(request, `Org transfert ${uniqueId}`)
   createdOrganizations.push(organization.id)
 
-  return { dataset, organization }
+  return { uniqueId, dataset, organization }
 }
 
 async function requestTransfer(page: Page, dataset: { id: string }, organization: { name: string }) {
@@ -28,7 +32,7 @@ async function requestTransfer(page: Page, dataset: { id: string }, organization
 
   await page.getByRole('button', { name: 'Transférer', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText('Cette action est irréversible.')).toBeVisible()
+  await expect(dialog.getByText('Cette action est définitive.')).toBeVisible()
 
   await dialog.getByTestId('producer-select').click()
   await page.getByRole('option', { name: organization.name }).click()
@@ -40,8 +44,7 @@ async function requestTransfer(page: Page, dataset: { id: string }, organization
 
 test.describe('Dataset ownership transfer', () => {
   test('can request a transfer to an organization and accept it', async ({ page, request }) => {
-    const uniqueId = Date.now()
-    const { dataset, organization } = await createDatasetAndOrganization(request, uniqueId)
+    const { uniqueId, dataset, organization } = await createDatasetAndOrganization(request)
 
     await requestTransfer(page, dataset, organization)
 
@@ -66,8 +69,7 @@ test.describe('Dataset ownership transfer', () => {
   })
 
   test('can refuse a transfer request', async ({ page, request }) => {
-    const uniqueId = Date.now()
-    const { dataset, organization } = await createDatasetAndOrganization(request, uniqueId)
+    const { dataset, organization } = await createDatasetAndOrganization(request)
 
     await requestTransfer(page, dataset, organization)
 
@@ -87,8 +89,7 @@ test.describe('Dataset ownership transfer', () => {
   })
 
   test('shows a transfer request with no known requester on behalf of the current owner', async ({ page, request }) => {
-    const uniqueId = Date.now()
-    const { dataset, organization } = await createDatasetAndOrganization(request, uniqueId)
+    const { uniqueId, dataset, organization } = await createDatasetAndOrganization(request)
 
     await requestTransfer(page, dataset, organization)
 

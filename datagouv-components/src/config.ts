@@ -18,7 +18,6 @@ export type PluginConfig = {
   pmtilesViewerBaseUrl?: string | null // Base URL of a pmtiles viewer (ex: https://pmtiles.io/#url=)
   metricsApiUrl?: string
   schemaValidataUrl?: string
-  schemaDocumentationUrl?: string
   schemasSiteUrl?: string
   schemasSiteName?: string
   tabularApiUrl?: string
@@ -53,6 +52,7 @@ export type PluginConfig = {
   searchDebounce?: number
   forumUrl?: string
   supportUrl?: string
+  languages?: string[] // Languages the interface can display, as primary language subtags (e.g. ['fr', 'en']); the first is the fallback
 }
 
 export const configKey = Symbol() as InjectionKey<PluginConfig>

@@ -7,7 +7,6 @@ export default defineNuxtPlugin({
     const config = useRuntimeConfig()
     const cookie = useRequestHeader('cookie')
     const route = useRoute()
-    const { t, locale } = useTranslation()
     const freshAfterWrite = useCookie<boolean>(config.public.freshAfterWriteCookieName, {
       maxAge: config.public.freshAfterWriteSeconds,
       sameSite: 'lax',
@@ -19,7 +18,7 @@ export default defineNuxtPlugin({
     const makeApi = (apiOptions: { sendJson: boolean, showErrorPage: boolean }) => {
       return $fetch.create({
         baseURL: config.public.apiBase,
-        onRequest({ options }) {
+        async onRequest({ options }) {
           if (apiOptions.sendJson) {
             options.headers.set('Content-Type', 'application/json')
           }
@@ -34,12 +33,9 @@ export default defineNuxtPlugin({
           if (cookie) {
             options.headers.set('Cookie', cookie)
           }
-          if (locale) {
-            if (!options.query) {
-              options.query = {}
-            }
-            options.query['lang'] = locale
-          }
+          const { locale } = await nuxtApp.runWithContext(() => useTranslation())
+          options.query ??= {}
+          options.query['lang'] = locale
         },
         onResponse({ response, options }) {
           // Only content writes go through `/api/`: the security views (login, logout,
@@ -50,6 +46,7 @@ export default defineNuxtPlugin({
           }
         },
         async onResponseError({ request, response, options }) {
+          const { t } = await nuxtApp.runWithContext(() => useTranslation())
           if (response.status === 404) {
             if (apiOptions.showErrorPage) {
               await nuxtApp.runWithContext(() => showError({ statusCode: 404, statusMessage: 'Page Not Found' }))

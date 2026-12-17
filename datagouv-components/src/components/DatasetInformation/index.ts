@@ -3,3 +3,4 @@ export { default as DatasetTemporalitySection } from './DatasetTemporalitySectio
 export { default as DatasetSpatialSection } from './DatasetSpatialSection.vue'
 export { default as DatasetSchemaSection } from './DatasetSchemaSection.vue'
 export { default as DatasetEmbedSection } from './DatasetEmbedSection.vue'
+export { default as MetadataSection } from './MetadataSection.vue'

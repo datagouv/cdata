@@ -283,6 +283,26 @@ describe('useResourceCapabilities tabsOptions', () => {
     ])
   })
 
+  test('drops the Aperçu tab for a format with no preview the robot did not download', () => {
+    // A large gpkg must behave like a small one: hydra's download cap is no preview error.
+    expect(tabs({ 'analysis:error': 'File too large to download' }, 'gpkg')).toEqual([{ key: 'metadata', label: 'Métadonnées' }])
+    expect(tabs({}, 'gpkg')).toEqual([{ key: 'metadata', label: 'Métadonnées' }])
+  })
+
+  test('drops the Aperçu tab for a format with no preview whatever its analysis error', () => {
+    expect(tabs({ 'check:available': false }, 'gpkg').map(tab => tab.key)).toEqual(['metadata'])
+    expect(tabs({ 'analysis:error': 'Some step exploded' }, 'zip').map(tab => tab.key)).toEqual(['metadata'])
+  })
+
+  test('keeps the Aperçu tab for a tabular file too large or malformed', () => {
+    expect(tabs({ 'analysis:error': 'File too large to download' }, 'csv').map(tab => tab.key)).toEqual(['data', 'metadata'])
+    expect(tabs({ 'analysis:parsing:error': 'tabular:bad column' }, 'csv').map(tab => tab.key)).toEqual(['data', 'metadata'])
+  })
+
+  test('keeps the Aperçu tab for an unreachable file of a previewable format', () => {
+    expect(tabs({ 'check:available': false }, 'pdf').map(tab => tab.key)).toEqual(['data', 'metadata'])
+  })
+
   test('keeps the data tab when a diagnosable error explains the missing preview', () => {
     const result = tabs({ 'check:available': false }, 'csv')
     expect(result.map(tab => tab.key)).toEqual(['data', 'metadata'])

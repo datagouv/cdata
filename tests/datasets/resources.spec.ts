@@ -90,7 +90,9 @@ test.describe('Public resources display', () => {
     await page.getByTestId('expand-button').first().click()
     await page.getByRole('button', { name: 'Copier le lien' }).click()
 
-    await expect(page.getByText('Lien copié !')).toBeVisible()
+    // The confirmation is shown on the button and announced to screen readers
+    await expect(page.getByRole('button', { name: 'Lien copié !' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Lien copié !' })).toHaveCount(1)
 
     // The copied link is the deep-link to this specific resource (clipboard
     // reading is only available on chromium)
@@ -107,13 +109,13 @@ test.describe('Public resources display', () => {
     await gotoLegacyExplorer(page, `/datasets/${dataset.id}/?resource_id=${resources[1].id}`)
     await page.waitForLoadState('networkidle')
 
-    await expect(page.getByText('Vous consultez une resource spécifique.')).toBeVisible()
+    await expect(page.getByText('Vous consultez une seule ressource')).toBeVisible()
     await expect(page.getByText(resources[1].title)).toBeVisible()
     await expect(page.getByText(resources[0].title)).not.toBeVisible()
 
     // Back to the full list
-    await page.getByRole('link', { name: 'Voir toutes les resources' }).click()
-    await expect(page.getByText('Vous consultez une resource spécifique.')).not.toBeVisible()
+    await page.getByRole('link', { name: 'Voir toutes les ressources' }).click()
+    await expect(page.getByText('Vous consultez une seule ressource')).not.toBeVisible()
     await expect(page.getByText(resources[0].title)).toBeVisible()
   })
 
@@ -128,10 +130,27 @@ test.describe('Public resources display', () => {
     await gotoLegacyExplorer(page, `/datasets/${dataset.id}/?resource_id=00000000-0000-0000-0000-000000000000`)
 
     await expect(page.getByText('Ce fichier est introuvable.')).toBeVisible()
-    await expect(page.getByText('Vous consultez une resource spécifique.')).not.toBeVisible()
+    await expect(page.getByText('Vous consultez une seule ressource')).not.toBeVisible()
     await expect(page.getByText(resources[0].title)).toBeVisible()
     await expect(page).not.toHaveURL(/resource_id=/)
     expect(pageErrors).toEqual([])
+  })
+
+  test('the stable URL of the metadata loads the file, not a page of the site', async ({ page, request }) => {
+    const { dataset, resources } = await createDatasetWithRemoteResources(request, `Test public resources ${Date.now()}`, resourceTitles(1))
+    createdDatasets.push(dataset.id)
+    // The stable URL lives on the API host, which the site's links shorten to a path of its own
+    await page.route(resources[0].latest, route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'file' }))
+
+    await gotoLegacyExplorer(page, `/datasets/${dataset.id}/`)
+    await page.waitForLoadState('networkidle')
+    await page.getByTestId('expand-button').first().click()
+    await page.getByRole('tab', { name: 'Métadonnées' }).click()
+
+    const fileRequest = page.waitForRequest(resources[0].latest)
+    await page.getByRole('link', { name: resources[0].latest }).click()
+    await fileRequest
+    await expect(page).toHaveURL(resources[0].latest)
   })
 
   test('remote resource has a correct download link', async ({ page, request }) => {

@@ -4,24 +4,12 @@
       <!-- A dataset that cannot get a DOI offers no request at all rather than sending the support a demand refused in advance. -->
       <div v-if="doi || !doiBlockedReason(dataset)">
         <DescriptionListTerm>{{ $t('DOI') }}</DescriptionListTerm>
-        <DescriptionListDetails
-          v-if="doi"
-          class="flex items-center gap-2"
-        >
-          <a
+        <DescriptionListDetails v-if="doi">
+          <TechnicalValue
+            :value="doi"
             :href="`https://doi.org/${doi}`"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="link"
-          >
-            {{ doi }}
-          </a>
-          <CopyButton
-            class="!-mt-0.5"
-            :label="$t('Copier le DOI')"
-            :copied-label="$t('DOI copié !')"
-            :text="doi"
-            :hide-label="true"
+            :copy-text="`https://doi.org/${doi}`"
+            :description="$t('le lien du DOI')"
           />
         </DescriptionListDetails>
         <DescriptionListDetails
@@ -45,15 +33,16 @@
     <DatasetEmbedSection :dataset="dataset" />
     <div>
       <ExtraAccordion
-        v-if="dataset.extras && Object.keys(dataset.extras).length"
-        class="pt-6"
+        class="border-b border-gray-default py-4"
         :button-text="$t('Voir les extras')"
-        :title-text="$t('Extras')"
+        :title-text="$t('Extras du jeu de données')"
         :extra="dataset.extras"
         title-level="h3"
       />
+      <!-- The accordion hides itself without extras; this `v-if` types `dataset.harvest` for the button. -->
       <ExtraAccordion
         v-if="dataset.harvest"
+        class="border-b border-gray-default py-4"
         :button-text="$t('Voir les extras du moissonnage')"
         :title-text="$t('Moissonnage')"
         :extra="dataset.harvest"
@@ -76,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, CopyButton, DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, DescriptionListDetails, DescriptionListTerm, ExtraAccordion, LeafletMap, type DatasetV2WithFullObject } from '@datagouv/components-next'
+import { BrandedButton, DatasetInformationSection, DatasetTemporalitySection, DatasetSpatialSection, DatasetSchemaSection, DatasetEmbedSection, DescriptionListDetails, DescriptionListTerm, ExtraAccordion, TechnicalValue, LeafletMap, type DatasetV2WithFullObject } from '@datagouv/components-next'
 import { RiServerLine } from '@remixicon/vue'
 import DoiRequestModal from '~/components/Datasets/DoiRequestModal.vue'
 

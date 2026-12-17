@@ -15,10 +15,12 @@
     v-else
     class="max-w-4xl"
   >
+    <!-- The headings of a page bloc are those of the page, larger than in a description. -->
     <MarkdownViewer
-      class="prose-h2:text-3xl prose-h3:text-2xl"
-      :class="sectionColor ? 'text-white prose-invert prose-h2:text-white prose-h3:text-white prose-a:text-white! prose-strong:text-white!' : 'prose-h2:text-gray-title prose-h3:text-gray-title'"
+      class="[&_h2]:text-3xl [&_h2]:leading-9 [&_h3]:text-2xl [&_h3]:leading-8"
+      :class="{ '[--markdown-color:var(--color-white)] [--markdown-muted-color:rgb(255_255_255/0.8)] [--markdown-accent-color:var(--color-white)]': sectionColor }"
       :content="bloc.content"
+      :id-prefix="bloc.id"
       :min-heading="2"
       size="md"
       :follow-links="followLinks"
@@ -38,8 +40,8 @@ defineProps<{
 
 const bloc = defineModel<MarkdownBloc>({ required: true })
 
-// On a colored section, the text is white. The links and the bold text too: important, as the
-// viewer gives them a gray of its own, on the same element.
+// On a colored section, the text is white, the secondary text (quotes, notes) a little less. The
+// code blocks and tables keep their white box and dark text.
 const sectionColor = inject(SECTION_COLOR, ref(null))
 
 const followLinks = inject(FOLLOW_LINKS, false)

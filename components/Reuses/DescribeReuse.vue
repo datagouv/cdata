@@ -38,8 +38,8 @@
           :title="t('Choisissez un type')"
           :state="accordionState('type')"
         >
-          <div class="prose prose-neutral fr-m-0">
-            <p class="fr-m-0">
+          <div class="form-help">
+            <p>
               {{ t('Indiquez le type dans lequel ranger la réutilisation (API, application, article de presse, visualisation, etc.).') }}
             </p>
           </div>
@@ -67,17 +67,17 @@
           :title="t('Ajouter des mots-clés')"
           :state="accordionState('tags')"
         >
-          <div class="prose prose-neutral m-0">
-            <p class="m-0">
+          <div class="form-help">
+            <p>
               {{ t("Les mots clés apparaissent sur la page de présentation et apportent un meilleur référencement lors d'une recherche utilisateur.\nÀ partir de chaque mot clé, vous pouvez obtenir la liste des réutilisations pour lesquelles le mot clé a également été assigné.") }}
             </p>
-            <p class="fr-mt-3v font-bold">
+            <p class="font-bold">
               {{ t("Suggestions automatiques") }}
             </p>
-            <p class="m-0">
+            <p>
               {{ t("Des mots-clés peuvent vous être proposés automatiquement en fonction du contenu de votre réutilisation. Vous pouvez les accepter, les modifier ou les supprimer.") }}
             </p>
-            <p class="m-0">
+            <p>
               <CdataLink
                 to="https://guides.data.gouv.fr/autres-ressources-utiles/notre-approche-de-lintelligence-artificielle-sur-data.gouv.fr"
                 target="_blank"
@@ -111,23 +111,10 @@
       <div class="fr-p-3w bg-white">
         <SimpleBanner
           v-if="type === 'create'"
-          type="primary"
-          class="mb-4 flex items-center space-x-5"
+          type="neutral"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/reuse.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ t(`Qu'est-ce qu'une réutilisation ?`) }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ t("Une réutilisation est un exemple d'utilisation de données publiques.") }} {{ t('Publier une réutilisation peut vous permettre de gagner en visibilité et de démarrer un dialogue avec le producteur du jeu de données.') }}
-            </p>
-          </div>
+          {{ t("Une réutilisation est un exemple d'utilisation de données publiques.") }} {{ t('Publier une réutilisation peut vous permettre de gagner en visibilité et de démarrer un dialogue avec le producteur du jeu de données.') }}
         </SimpleBanner>
 
         <slot name="top" />
@@ -136,7 +123,7 @@
         <fieldset
           v-if="isMeAdmin() && type === 'update'"
           class="fr-fieldset"
-          :disabled="!canEdit"
+          :disabled="!canEdit || busy"
         >
           <legend
             id="featured-legend"
@@ -208,6 +195,7 @@
             <SimpleBanner
               v-if="getFirstWarning('title')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("title") }}
             </SimpleBanner>
@@ -250,6 +238,7 @@
             <SimpleBanner
               v-if="getFirstWarning('type')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("type") }}
             </SimpleBanner>
@@ -275,6 +264,7 @@
             <SimpleBanner
               v-if="getFirstWarning('topic')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("topic") }}
             </SimpleBanner>
@@ -299,6 +289,7 @@
             <SimpleBanner
               v-if="getFirstWarning('description')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("description") }}
             </SimpleBanner>
@@ -357,13 +348,15 @@
             <SimpleBanner
               v-if="tagsGenerationError"
               type="danger"
-              class="mb-3"
+              role="alert"
+              class="mb-4"
             >
-              {{ $t("Une erreur est survenue lors de la génération des mots-clés. Veuillez réessayer ou signaler le problème.") }}
+              {{ $t("La génération des mots-clés a échoué. Réessayez ou signalez le problème.") }}
             </SimpleBanner>
             <SimpleBanner
               v-if="getFirstWarning('tags')"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("tags") }}
             </SimpleBanner>
@@ -402,6 +395,7 @@
               v-if="getFirstWarning('image')"
               class="mt-2"
               type="warning"
+              appearance="outline"
             >
               {{ getFirstWarning("image") }}
             </SimpleBanner>
@@ -433,6 +427,8 @@ const reuseForm = defineModel<ReuseForm>({ required: true })
 const props = withDefaults(defineProps<{
   type: 'create' | 'update'
   canEdit?: boolean
+  // Another action of the page is running: the featured switch waits for it
+  busy?: boolean
 }>(), {
   canEdit: true,
 })

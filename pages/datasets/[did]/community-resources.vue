@@ -23,7 +23,7 @@
               :icon="RiAddLine"
               :href="`/admin/community-resources/new?dataset_id=${dataset.id}`"
             >
-              {{ t("Partagez vos ressources") }}
+              {{ t("Partager vos ressources") }}
             </BrandedButton>
           </div>
         </div>
@@ -36,7 +36,6 @@
           :dataset
           :resource
           :can-edit="resource.permissions.edit"
-          is-community-resource
         />
         <Pagination
           :total-results="resources.total"
@@ -64,7 +63,7 @@
         color="primary"
         :href="`/admin/community-resources/new?dataset_id=${dataset.id}`"
       >
-        {{ $t('Partagez vos ressources') }}
+        {{ $t('Partager vos ressources') }}
       </BrandedButton>
       <BrandedButton
         color="secondary"

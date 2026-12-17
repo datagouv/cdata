@@ -102,18 +102,15 @@
         rows="10"
         @change="$emit('change', ($event.target as HTMLTextAreaElement).value)"
       />
-      <Milkdown
-        v-else
-        :class="[markdownSmClasses, markdownTableEditorClasses]"
-      />
+      <Milkdown v-else />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { markdownSmClasses, markdownTableEditorClasses } from '@datagouv/components-next'
 import type { CmdKey } from '@milkdown/core'
 import { Editor, rootCtx, defaultValueCtx, editorViewOptionsCtx } from '@milkdown/core'
+import { configureMarkdown } from './Milkdown/configureMarkdown'
 import type { Ctx } from '@milkdown/ctx'
 import { history, redoCommand, undoCommand } from '@milkdown/plugin-history'
 import { listener, listenerCtx } from '@milkdown/plugin-listener'
@@ -121,8 +118,6 @@ import {
   commonmark,
   createCodeBlockCommand,
   insertImageCommand,
-  linkAttr,
-  paragraphAttr,
   toggleEmphasisCommand,
   toggleStrongCommand,
   wrapInBlockquoteCommand,
@@ -134,6 +129,7 @@ import {
   insertTableCommand,
   gfm,
   columnResizingPlugin,
+  tableSchema,
 } from '@milkdown/preset-gfm'
 import { callCommand } from '@milkdown/utils'
 import { RiArrowGoBackLine, RiArrowGoForwardLine, RiBold, RiCodeSSlashLine, RiDoubleQuotesL, RiH1, RiH2, RiH3, RiH4, RiH5, RiH6, RiHtml5Line, RiItalic, RiLink, RiListOrdered, RiListUnordered, RiMarkdownLine, RiTable2 } from '@remixicon/vue'
@@ -201,6 +197,7 @@ const gfmPlugins = [
 
 const editor = useEditor(root =>
   Editor.make()
+    .config(configureMarkdown)
     .config((ctx) => {
       ctx.set(rootCtx, root)
       configureEditTooltip(ctx)
@@ -215,7 +212,7 @@ const editor = useEditor(root =>
             const attrs = typeof prevAttr === 'function' ? prevAttr(state) : (prevAttr ?? {})
             attrs.id = props.id
             attrs['data-testid'] = 'markdown-editor'
-            attrs['class'] = 'min-h-24 w-full'
+            attrs['class'] = 'datagouv-markdown markdown-sm markdown-editor min-h-24 w-full'
             if (props.ariaLabelledBy) {
               attrs['aria-labelledby'] = props.ariaLabelledBy
             }
@@ -230,8 +227,14 @@ const editor = useEditor(root =>
         }
       })
 
-      ctx.set(paragraphAttr.key, () => ({ class: 'text-sm' }))
-      ctx.set(linkAttr.key, () => ({ class: 'link' }))
+      // Scroll the padded wrapper so the handles outside the table stay reachable.
+      ctx.update(tableSchema.key, prev => (ctx) => {
+        const schema = prev(ctx)
+        return {
+          ...schema,
+          toDOM: node => ['div', { class: 'markdown-table-scroll' }, schema.toDOM!(node)],
+        }
+      })
       ctx.get(listenerCtx).markdownUpdated((_ctx, markdown, _prevMarkdown) => onChange(markdown))
       ctx.get(listenerCtx).mounted((_ctx) => {
         emit('editorMounted')

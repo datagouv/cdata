@@ -13,7 +13,15 @@ export type TabularDataResponse = Omit<TabularRowsResponse, 'data' | 'meta'> & {
   meta: Omit<TabularRowsResponse['meta'], 'total'> & { total?: number }
 }
 
-export type TabularAggregateType = 'avg' | 'sum' | 'count' | 'min' | 'max'
+export const TABULAR_AGGREGATES = ['count', 'sum', 'avg', 'min', 'max'] as const
+
+export type TabularAggregateType = typeof TABULAR_AGGREGATES[number]
+
+export function aggregateNeedsColumn(aggregate: TabularAggregateType): boolean {
+  return aggregate !== 'count'
+}
+
+export const TABULAR_ROW_ID_COLUMN = '__id'
 
 export type FetchTabularDataOptions = {
   resourceId: string
@@ -42,8 +50,10 @@ export async function fetchTabularData(config: PluginConfig, options: FetchTabul
   if (options.sort) {
     url += `&${encodeTabularParam(options.sort.column)}__sort=${options.sort.direction}`
   }
-  if (options.groupBy && options.aggregation?.type) {
-    url += `&${encodeTabularParam(options.groupBy)}__groupby&${encodeTabularParam(options.aggregation.column)}__${options.aggregation.type}`
+  if (options.aggregation) {
+    // `groupBy` alone adds nothing: a raw series passes it without an aggregate.
+    if (options.groupBy) url += `&${encodeTabularParam(options.groupBy)}__groupby`
+    url += `&${encodeTabularParam(options.aggregation.column)}__${options.aggregation.type}`
   }
   if (options.filters) {
     const filterQuery = buildFilterQuery(options.filters)
@@ -103,6 +113,10 @@ export function decodeTabularError(error: unknown): TabularApiError {
     ? statusCode !== 410
     : reason.kind === 'unknown' && (statusCode === 429 || statusCode >= 500)
   return new TabularApiError(statusCode, reason, retryable)
+}
+
+export function canRetryTabularError(error: unknown): boolean {
+  return !(error instanceof TabularApiError) || error.retryable
 }
 
 function decodeReason(status: number, body: unknown): TabularErrorReason {

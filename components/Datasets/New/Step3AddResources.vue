@@ -21,8 +21,8 @@
           :state="accordionState('resources')"
           :opened="true"
         >
-          <div class="prose prose-neutral fr-m-0">
-            <p class="fr-m-0 fr-mb-1w">
+          <div class="form-help">
+            <p>
               {{ $t("Les formats doivent être :") }}
             </p>
             <ul>
@@ -33,8 +33,9 @@
           </div>
           <SimpleBanner
             v-if="getFirstWarning('resources')"
-            class="font-bold mt-2"
+            class="mt-2"
             type="warning"
+            appearance="outline"
           >
             {{ getFirstWarning("resources") }}
           </SimpleBanner>
@@ -44,8 +45,8 @@
           :title="$t('Ajouter de la documentation')"
           :state="accordionState('hasDocumentation')"
         >
-          <div class="prose prose-neutral fr-m-0">
-            <p class="fr-m-0 fr-mb-1w">
+          <div class="form-help">
+            <p>
               {{ $t("La description d'un fichier facilite la réutilisation des données. Elle comprend, entre autres :") }}
             </p>
             <ul>
@@ -59,8 +60,9 @@
           </div>
           <SimpleBanner
             v-if="getFirstWarning('hasDocumentation')"
-            class="font-bold mt-2"
+            class="mt-2"
             type="warning"
+            appearance="outline"
           >
             {{ getFirstWarning('hasDocumentation') }}
           </SimpleBanner>
@@ -70,23 +72,10 @@
     <div class="w-full lg:w-7/12">
       <PaddedContainer>
         <SimpleBanner
-          type="primary"
-          class="mb-4 flex items-center space-x-5"
+          type="neutral"
+          class="mb-4"
         >
-          <img
-            src="/illustrations/edit.svg"
-            loading="lazy"
-            class="size-14 shrink-0"
-            alt=""
-          >
-          <div class="w-full">
-            <p class="font-bold mb-1">
-              {{ $t('Qu\'est-ce qu\'un fichier ?') }}
-            </p>
-            <p class="m-0 text-xs/5">
-              {{ $t('Un jeu de données peut contenir plusieurs types de fichiers (mises à jour, historique, documentation, code source, API, lien, etc.)') }}
-            </p>
-          </div>
+          {{ $t('Un jeu de données peut contenir plusieurs types de fichiers (mises à jour, historique, documentation, code source, API, lien, etc.)') }}
         </SimpleBanner>
 
         <fieldset
@@ -137,26 +126,10 @@
             </template>
           </LinkedToAccordion>
         </fieldset>
-        <Alert
-          v-if="errors.length"
-          type="error"
-          class="fr-mt-n2w fr-mb-2w"
-        >
-          <template #title>
-            {{ $t("Une erreur est survenue | Des erreurs sont survenues", errors.length) }}
-          </template>
-          <ul v-if="errors.length > 1">
-            <li
-              v-for="error in errors"
-              :key="error"
-            >
-              {{ error }}
-            </li>
-          </ul>
-          <p v-else>
-            {{ errors[0] }}
-          </p>
-        </Alert>
+        <FormErrorsBanner
+          :errors
+          class="mb-4"
+        />
         <div class="fr-grid-row justify-between">
           <BrandedButton
             color="secondary"

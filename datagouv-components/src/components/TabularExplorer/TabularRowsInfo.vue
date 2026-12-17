@@ -17,7 +17,7 @@
     <span
       data-testid="row-count"
       class="font-mono tabular-nums"
-    >{{ (tableData?.meta.total ?? 0).toLocaleString() }} / {{ totalLines.toLocaleString() }}</span>
+    >{{ (tableData?.meta.total ?? 0).toLocaleString(locale) }} / {{ totalLines.toLocaleString(locale) }}</span>
   </span>
 </template>
 
@@ -26,6 +26,6 @@ import { RiLayoutRowLine, RiLoader5Line } from '@remixicon/vue'
 import { useTranslation } from '../../composables/useTranslation'
 import { useTabularContext } from './useTabularContext'
 
-const { t } = useTranslation()
+const { t, locale } = useTranslation()
 const { tableData, totalLines, isRefreshing } = useTabularContext()
 </script>

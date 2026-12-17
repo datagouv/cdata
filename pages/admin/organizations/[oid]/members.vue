@@ -260,7 +260,6 @@
                   :icon="RiEyeLine"
                   size="xs"
                   icon-only
-                  keep-margins-even-without-borders
                   :title="$t('Voir la page publique')"
                 />
                 <ModalWithButton
@@ -275,7 +274,6 @@
                       :icon="RiPencilLine"
                       icon-only
                       size="xs"
-                      keep-margins-even-without-borders
                       :title="t('Modifier')"
                       v-bind="attrs"
                       v-on="listeners"
@@ -344,11 +342,10 @@
                         type="danger"
                         :title="$t(`Retirer le membre de l'organisation`)"
                       >
-                        {{ t("Attention, cette action ne peut pas être annulée.") }}
+                        {{ t("Cette action est définitive.") }}
                         <template #button>
                           <BrandedButton
                             :loading
-                            :icon="RiLogoutBoxRLine"
                             @click="removeMemberFromOrganization(member, close)"
                           >
                             {{ t('Retirer le membre') }}
@@ -370,7 +367,7 @@
 <script setup lang="ts">
 import { Avatar, BannerAction, BrandedButton, FormattedDate, LoadingBlock, SearchableSelect, useGetUserAvatar, type Member, type MemberRole, type Organization } from '@datagouv/components-next'
 import { computed, ref } from 'vue'
-import { RiEyeLine, RiLogoutBoxRLine, RiPencilLine, RiUserAddLine } from '@remixicon/vue'
+import { RiEyeLine, RiPencilLine, RiUserAddLine } from '@remixicon/vue'
 import type { Assignment, PendingMembershipRequest, UserSuggest } from '~/types/types'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'

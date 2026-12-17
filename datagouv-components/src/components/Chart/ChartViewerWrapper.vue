@@ -61,7 +61,7 @@
             class="size-4 shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <span>{{ truncationWarning(displayedChart.x_axis.column_x, displayedChart.x_axis.sort_x_by, t) }}</span>
+          <span>{{ truncationWarning(displayedChart.content.x_axis.column_x, displayedChart.content.x_axis.sort_x_by, t) }}</span>
         </p>
       </div>
     </div>
@@ -82,15 +82,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, reactive, ref, shallowRef } from 'vue'
 import { RiAlertLine, RiErrorWarningLine, RiRefreshLine } from '@remixicon/vue'
 import BrandedButton from '../BrandedButton.vue'
 import ChartLoader from './ChartLoader.vue'
 import ChartViewer from './ChartViewer.vue'
 import LoadingBlock from '../../components/LoadingBlock.vue'
 import { useComponentsConfig } from '../../config'
-import { fetchTabularData, TabularApiError, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions } from '../../functions/tabularApi'
+import { canRetryTabularError, fetchTabularData, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions } from '../../functions/tabularApi'
 import type { Chart, ChartForApi, ColumnDefinition, ColumnsDefinition } from '../../types/visualizations'
+import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { until, watchDebounced } from '@vueuse/shared'
 import { buildColumnsFromProfile } from '../../functions/charts'
@@ -106,34 +107,16 @@ const chartViewerRef = ref<InstanceType<typeof ChartViewer> | null>(null)
 const config = useComponentsConfig()
 const getProfile = useGetProfile()
 
-const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
+const status = ref<LoadStatus>('idle')
 const error = ref<Error | null>(null)
 const errorMessage = computed(() => tabularErrorMessage(error.value, t))
-// Retrying a query tabular-api refused would only get the same refusal.
-const canRetry = computed(() => !(error.value instanceof TabularApiError) || error.value.retryable)
+const canRetry = computed(() => canRetryTabularError(error.value))
 
-// The full loader only covers the first load: reloads are short (debounced
-// form edits), so hiding the chart each time would flicker. A reload slower
-// than RELOAD_VEIL_DELAY dims the current chart instead.
-const RELOAD_VEIL_DELAY = 300
-const hasRendered = ref(false)
-const veiled = ref(false)
-let veilTimer: ReturnType<typeof setTimeout> | undefined
+const { hasRendered, veiled } = useReloadVeil(status)
 const blockStatus = computed(() => {
   if (status.value === 'error') return 'error'
   return hasRendered.value ? 'success' : 'pending'
 })
-watch(status, (value) => {
-  clearTimeout(veilTimer)
-  veiled.value = false
-  if (value === 'success') hasRendered.value = true
-  if (value === 'pending' && hasRendered.value) {
-    veilTimer = setTimeout(() => {
-      veiled.value = true
-    }, RELOAD_VEIL_DELAY)
-  }
-})
-onBeforeUnmount(() => clearTimeout(veilTimer))
 
 const moreGroups = ref(false)
 const someSeriesFailed = ref(false)
@@ -174,7 +157,7 @@ defineExpose({ capture })
 // which are right; a Y order ranks only that extract, so it still warns.
 const truncated = computed(() => {
   if (blockStatus.value !== 'success') return false
-  const { limit, sort_x_by } = displayedChart.value.x_axis
+  const { limit, sort_x_by } = displayedChart.value.content.x_axis
   if (sort_x_by !== 'axis_y' && limit != null && limit <= CHART_PAGE_SIZE) return false
   return moreGroups.value
 })
@@ -206,7 +189,7 @@ function profileColumns(id: string): Promise<Array<ColumnDefinition>> {
 }
 
 async function loadColumns(chart: Chart | ChartForApi): Promise<ColumnsDefinition> {
-  const ids = [...new Set(chart.series.map(serie => serie.resource_id).filter(Boolean))]
+  const ids = [...new Set(chart.content.series.map(serie => serie.resource_id).filter(Boolean))]
   const settled = await Promise.allSettled(ids.map(async id => [id, await profileColumns(id)] as const))
   return Object.fromEntries(settled.filter(r => r.status === 'fulfilled').map(r => r.value))
 }
@@ -224,7 +207,7 @@ async function fetchSeriesData() {
     // The viewer looks the columns of a series up by its resource: they come with the
     // data, or the previous chart would be drawn with the new resources' columns.
     const columnsPromise = loadColumns(requestedChart)
-    if (props.chart.series.length === 0 || !props.chart.x_axis.column_x) {
+    if (props.chart.content.series.length === 0 || !props.chart.content.x_axis.column_x) {
       const columns = await columnsPromise
       if (isStale()) return
       loadedChart.value = requestedChart
@@ -236,24 +219,23 @@ async function fetchSeriesData() {
     }
 
     const sortDirection = chartRequestSortDirection(props.chart)
-    const fetchPromises = props.chart.series
-      .map((serie, index) => ({ serie, index }))
-      .filter(({ serie }) => {
-        const xColumn = serie.column_x_name_override ?? props.chart.x_axis.column_x
-        return xColumn && serie.resource_id && serie.column_y
+    const fetchPromises = props.chart.content.series
+      .flatMap((serie, index) => {
+        const xColumn = serie.column_x_name_override ?? props.chart.content.x_axis.column_x
+        const columnY = serie.column_y
+        return xColumn && serie.resource_id && columnY ? [{ serie, index, xColumn, columnY }] : []
       })
-      .map(async ({ serie, index }) => {
-        const xColumn = serie.column_x_name_override ?? props.chart.x_axis.column_x
+      .map(async ({ serie, index, xColumn, columnY }) => {
         const options: FetchTabularDataOptions = {
-          columns: serie.aggregate_y ? undefined : [xColumn, serie.column_y],
+          columns: serie.aggregate_y ? undefined : [xColumn, columnY],
           resourceId: serie.resource_id,
           page: 1,
           pageSize: CHART_PAGE_SIZE,
           sort: { column: xColumn, direction: sortDirection },
           groupBy: xColumn,
-          aggregation: serie.column_y && serie.aggregate_y
+          aggregation: serie.aggregate_y
             ? {
-                column: serie.column_y,
+                column: columnY,
                 type: serie.aggregate_y,
               }
             : undefined,

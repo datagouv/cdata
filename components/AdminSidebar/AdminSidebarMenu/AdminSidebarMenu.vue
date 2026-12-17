@@ -165,8 +165,8 @@
             />
             <AdminSidebarLink
               :icon="RiPieChartLine"
-              :label="$t('Graphiques')"
-              to="/admin/site/charts"
+              :label="$t('Visualisations')"
+              to="/admin/site/visualizations"
             />
             <AdminSidebarLink
               :icon="RiBuilding2Line"

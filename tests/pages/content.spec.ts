@@ -29,7 +29,7 @@ test.describe('Pages content', () => {
 
     const response = await page.goto(`/pages/${news.slug}`)
     expect(response?.status()).toBe(404)
-    await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page non trouvée' })).toBeVisible()
   })
 
   test.describe('when the posts API fails', () => {
@@ -44,7 +44,7 @@ test.describe('Pages content', () => {
       await page.waitForURL(`**${nextPage}`)
 
       await expect(page.getByText('Une erreur est survenue lors du chargement.')).toBeVisible()
-      await expect(page.getByRole('heading', { name: '404' })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Page non trouvée' })).toHaveCount(0)
     })
   })
 
@@ -69,7 +69,7 @@ test.describe('Pages content', () => {
     // The abandoned page used to raise its 404 a few ms after the back
     // navigation. Nothing marks the moment it would have, hence a fixed window.
     await page.waitForTimeout(1000)
-    await expect(page.getByRole('heading', { name: '404' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Page non trouvée' })).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1, name: post.name })).toBeVisible()
     releaseNextPage()
   })

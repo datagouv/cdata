@@ -141,7 +141,7 @@
             />
             <div
               v-else
-              :class="markdownClasses"
+              class="datagouv-markdown"
               v-html="anchoredBody?.html ?? post.content"
             />
           </div>
@@ -161,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatMarkdown, markdownClasses, MarkdownViewer, BrandedButton, toast, FormattedDate, TranslationT } from '@datagouv/components-next'
+import { formatMarkdown, MarkdownViewer, BrandedButton, toast, FormattedDate, TranslationT } from '@datagouv/components-next'
 import { RiEdit2Line } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import EditButton from '~/components/Buttons/EditButton.vue'

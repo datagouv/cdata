@@ -2,10 +2,7 @@ import type { Report, ReportSubject } from '@datagouv/components-next'
 import { getSwitchToPrivateMethodAndUrl } from '~/utils/reports'
 
 export async function dismissReport(report: Report) {
-  await useNuxtApp().$api(`/api/1/reports/${report.id}/`, {
-    method: 'PATCH',
-    body: { dismissed_at: new Date() },
-  })
+  await useNuxtApp().$api(`/api/1/reports/${report.id}/dismiss/`, { method: 'POST' })
 }
 
 export async function switchSubjectToPrivate(subject: ReportSubject) {

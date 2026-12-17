@@ -100,6 +100,8 @@ test.describe('organization banner', () => {
     }).toPass({ timeout: 8000, intervals: [300] })
     await page.mouse.up()
     await page.getByRole('button', { name: 'Enregistrer' }).click()
+    // The reposition mode closes once the position is saved: reloading earlier reads the old one.
+    await expect(page.getByText('Glisser pour repositionner')).toBeHidden()
 
     await page.reload()
     const position = await banner.evaluate(el => parseFloat(getComputedStyle(el).backgroundPositionY))

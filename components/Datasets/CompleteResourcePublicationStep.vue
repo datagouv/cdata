@@ -1,23 +1,10 @@
 <template>
   <div class="fr-p-3w bg-white space-y-6">
-    <SimpleBanner type="primary">
-      <div class="fr-grid-row">
-        <div class="fr-col-auto fr-mr-3v">
-          <img
-            src="/illustrations/success.svg"
-            alt=""
-            loading="lazy"
-          >
-        </div>
-        <div class="fr-col">
-          <p class="fr-m-0 fr-text--bold">
-            {{ $t("Votre ressource communautaire a été créée !") }}
-          </p>
-          <p class="fr-m-0 fr-text--xs">
-            {{ $t("Voir sur la page publique.") }}
-          </p>
-        </div>
-      </div>
+    <SimpleBanner
+      type="success"
+    >
+      {{ $t("Votre ressource communautaire a été créée !") }}
+      {{ $t("Voir sur la page publique.") }}
     </SimpleBanner>
 
     <FileCard

@@ -1,0 +1,148 @@
+/* The DSFR styles elements outside cascade layers. Scope these rules to the content and
+   leave them unlayered too, so Tailwind utilities can still override them on editorial pages. */
+.datagouv-markdown {
+  @apply text-markdown text-base leading-6 wrap-break-word [contain:style];
+
+  &.markdown-sm { @apply text-sm leading-5.5; }
+  p, li, blockquote { @apply text-[length:inherit] leading-[inherit]; }
+  p, ul, ol, blockquote, hr, figure, pre, table, [data-code-block] { @apply mt-0 mb-4; }
+  strong { @apply font-bold text-markdown; }
+  a {
+    @apply bg-none text-markdown underline decoration-1 underline-offset-3 focus-visible:outline-2 focus-visible:outline-new-focus focus-visible:outline-offset-2;
+    &:is(:hover, :active, :focus-visible) { @apply text-markdown-accent; }
+  }
+  blockquote { @apply mx-0 px-[1em] border-l-[0.25em] border-gray-default text-markdown-muted; }
+  hr { @apply h-0 p-0 border-0 border-t border-gray-default bg-none; }
+  sup { @apply leading-[0]; }
+
+  h1, h2, h3, h4, h5, h6, [data-heading-level] { @apply mt-6 mb-4 font-bold leading-[1.25] text-markdown; }
+  h1 { @apply text-[2em]; }
+  h2 { @apply text-[1.5em]; }
+  h3, [data-heading-level=h1], [data-heading-level=h2], [data-heading-level=h3] { @apply text-[1.25em]; }
+  h4, h5, h6 { @apply text-[1em]; }
+  h6 { @apply text-markdown-muted; }
+  [data-heading] {
+    @apply flex items-center gap-2 mt-6 mb-4;
+    > :first-child { @apply m-0 min-w-0; }
+    > a { @apply inline-flex shrink-0 p-1 rounded-xs opacity-0 focus-visible:opacity-100; }
+    &:hover > a { @apply opacity-100; }
+  }
+
+  ul, ol { @apply pl-[2em]; }
+  ul { @apply list-disc; }
+  ol {
+    @apply list-decimal;
+    /* Isolate the DSFR counter from breadcrumbs and from lists preceding footnotes. */
+    counter-reset: markdown-li;
+    --ol-content: counter(markdown-li) '.  ';
+    > li { counter-increment: markdown-li; }
+  }
+  li > ol { --ol-content: counters(markdown-li, '.') '.  '; }
+  li:not([data-item-type=task])::marker { @apply text-[1em] font-normal; }
+  /* Milkdown wraps items and cells in paragraphs and uses its own list spacing. */
+  &:where(:not(.markdown-editor)) {
+    li + li { @apply mt-[0.25em]; }
+    li > p { @apply mb-[0.25em]; }
+    li > :is(ul, ol) { @apply mt-[0.25em] mb-0; }
+    table a { @apply wrap-anywhere; }
+    table :not(pre) > code { @apply text-[length:1em]; }
+  }
+  ul.contains-task-list { @apply mt-0 mb-4 pl-0 list-none; }
+  input[type=checkbox] {
+    @apply appearance-none shrink-0 size-[1em] m-0 mr-[0.5em] align-[-0.15em] border border-new-gray-light-hover rounded-xs bg-white bg-center bg-size-[75%] bg-no-repeat;
+    &:checked {
+      @apply border-new-primary bg-new-primary;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M10 15.17l9.19-9.19 1.42 1.41L10 18 3.64 11.64l1.41-1.41z'/%3E%3C/svg%3E");
+    }
+  }
+
+  img { @apply inline max-w-full h-auto align-middle; }
+  figure { @apply mx-0; }
+  figure > img { @apply block m-0; }
+  figcaption { @apply mt-2 text-xs leading-5 text-markdown-muted; }
+
+  [data-footnotes] {
+    @apply mt-6 pt-4 border-t border-gray-default text-markdown-muted text-[0.875em];
+    > :first-child { @apply mt-0 mb-2 text-markdown text-sm leading-5 font-medium uppercase; }
+    > ol, li > p { @apply m-0; }
+    [data-footnote-backref] { @apply no-underline; }
+  }
+
+  table, [data-code-block] {
+    --markdown-color: initial;
+    --markdown-muted-color: initial;
+    --markdown-accent-color: initial;
+  }
+  table {
+    @apply block w-max max-w-full overflow-x-auto border border-gray-default rounded-md border-separate border-spacing-0 bg-white text-gray-title text-sm leading-5;
+  }
+  table, .markdown-table-scroll { @apply animate-banner-table-fade [animation-timeline:scroll(self_inline)]; }
+  &.markdown-sm table { @apply text-xs leading-4.5; }
+  th, td {
+    @apply max-w-70 py-1.75 px-2.25 border-gray-default border-r last:border-r-0 align-top text-left;
+    &[align=center] { @apply text-center; }
+    &[align=right] { @apply text-right tabular-nums; }
+  }
+  th { @apply bg-gray-some font-bold; }
+  thead tr > *, tbody tr:not(:last-child) > * { @apply border-b; }
+
+  :not(pre) > code { @apply font-mono px-[0.4em] py-[0.2em] rounded-md text-gray-title text-[length:var(--text-technical)] bg-gray-active; }
+  pre { @apply overflow-x-auto bg-white; }
+  pre:not(:has(> code[class*="language-"])) { @apply whitespace-pre-wrap wrap-anywhere; }
+  pre:has(> code[class*="language-"]) { @apply whitespace-pre; }
+  pre > code[class*="language-"] { @apply text-gray-title; }
+  pre:not([data-code-block] > pre) { @apply border border-gray-default rounded-xs; }
+
+  > :first-child { @apply mt-0; }
+  > :last-child, blockquote > :last-child { @apply mb-0; }
+}
+
+.datagouv-markdown.markdown-editor {
+  li:not([data-item-type=task]) > p, td > p, th > p { @apply m-0; }
+  :not(pre) > code { @apply bg-white inset-ring inset-ring-gray-silver; }
+  .markdown-table-scroll { @apply pt-4 pl-4 overflow-x-auto; }
+  /* Override ProseMirror's full-width, collapsed table even when its CSS loads last. */
+  .markdown-table-scroll > table { @apply w-max max-w-none border-separate overflow-visible animate-none; }
+}
+
+/* Shared by Markdown and the standalone code snippet in metadata. */
+.code-block {
+  @apply overflow-hidden border border-gray-default rounded-xs bg-white;
+  .code-header {
+    @apply flex items-center justify-between gap-2 min-h-8 ps-2.5 pe-0.5 border-b border-gray-default;
+    > span:first-child { @apply overflow-hidden text-ellipsis whitespace-nowrap text-gray-secondary font-mono text-xs/4.5 uppercase; }
+    [data-copy] { @apply flex shrink-0; }
+  }
+  > pre { @apply m-0; }
+  [data-code-toggle] {
+    @apply flex items-center justify-center gap-1 w-full py-1.5 px-3 border-t border-gray-default bg-white text-gray-secondary text-xs leading-5 hover:bg-gray-some hover:text-gray-title;
+    svg { @apply rotate-0; }
+    &[aria-expanded=true] svg { @apply rotate-180; }
+    &[aria-expanded=true] span:first-of-type, &[aria-expanded=false] span:last-of-type { @apply hidden; }
+  }
+  &[data-collapsed] > pre {
+    /* Top padding and 15 lines, fading out over the last few lines. */
+    max-height: calc(var(--spacing) * (2.5 + 5 * 15));
+    @apply overflow-y-hidden;
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--spacing) * 12), transparent);
+  }
+}
+.datagouv-markdown table, :is(.datagouv-markdown, .code-block) :is(pre, [data-code-toggle]) {
+  @apply focus-visible:outline-2 focus-visible:outline-new-focus focus-visible:-outline-offset-2;
+}
+:is(.datagouv-markdown, .code-block) pre {
+  @apply px-3 py-2.5 text-gray-secondary font-mono text-xs/5;
+  > code { @apply font-mono p-0 bg-transparent text-[length:inherit]; }
+}
+:is(.datagouv-markdown, .code-block) {
+  .hljs-keyword, .hljs-doctag, .hljs-template-tag, .hljs-selector-tag { @apply text-new-primary; }
+  .hljs-string, .hljs-regexp, .hljs-type { @apply text-new-green-illustration; }
+  .hljs-title, .hljs-section, .hljs-built_in, .hljs-name, .hljs-symbol { @apply text-new-brown-illustration; }
+  .hljs-number, .hljs-literal, .hljs-attr, .hljs-attribute, .hljs-operator, .hljs-variable, .hljs-template-variable,
+  .hljs-selector-id, .hljs-selector-class, .hljs-selector-attr, .hljs-selector-pseudo, .hljs-meta { @apply text-new-info; }
+  .hljs-comment, .hljs-quote { @apply text-gray-medium; }
+  .hljs-addition { @apply text-new-success; }
+  .hljs-deletion { @apply text-new-error; }
+  .hljs-emphasis { @apply italic; }
+  .hljs-strong { @apply font-bold; }
+}
