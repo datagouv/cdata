@@ -111,6 +111,25 @@ describe('DataStructure', () => {
     expect(card.text()).toContain('Valeurs distinctes80')
   })
 
+  it('keeps the card closed when the click ends a text selection', async () => {
+    const tops = [{ value: 'Paris', count: 60 }, { value: 'Lyon', count: 40 }]
+    const wrapper = await mountStructure(profileOf(column('ville', { tops, nb_distinct: 2, nb_missing_values: 0 })))
+    const row = wrapper.get('tbody tr')
+    vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'ville' } as Selection)
+    await row.trigger('click')
+    expect(wrapper.find('tbody tr[id]').exists()).toBe(false)
+    vi.mocked(window.getSelection).mockReturnValue({ toString: () => '' } as Selection)
+    await row.trigger('click')
+    expect(wrapper.find('tbody tr[id]').exists()).toBe(true)
+  })
+
+  it('reacts to the pointer only on a row that opens', async () => {
+    const wrapper = await mountStructure(profileOf(column('commentaire', { tops: [], nb_distinct: 0, nb_missing_values: 0 })))
+    const row = wrapper.get('tbody tr')
+    expect(row.classes().join(' ')).not.toContain('hover:')
+    expect(row.classes()).not.toContain('cursor-pointer')
+  })
+
   it('lists a frequent value of 0 as 0, not as an empty value', async () => {
     // The profile keeps the values of a number column as numbers.
     const tops = [{ value: 0, count: 60 }, { value: 1, count: 40 }] as unknown as TabularColumnProfile['tops']

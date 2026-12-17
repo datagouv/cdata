@@ -189,10 +189,10 @@
               <tr
                 class="border-t border-gray-default align-middle"
                 :class="[
-                  expanded === column.name ? 'bg-gray-some' : '[@media(hover:hover)]:hover:bg-gray-some',
-                  { 'cursor-pointer': hasStats && column.expandable, '@xl:cursor-auto': !column.wideCard },
+                  { 'bg-gray-some': expanded === column.name },
+                  hasStats && column.expandable ? ['cursor-pointer', '[@media(hover:hover)]:hover:bg-gray-some', { '@xl:cursor-auto @xl:hover:bg-transparent': !column.wideCard }] : '',
                 ]"
-                @click="hasStats && column.expandable && toggle(column.name)"
+                @click="hasStats && column.expandable && !hasSelection() && toggle(column.name)"
               >
                 <td class="px-1 py-1.5">
                   <!-- A card that only holds what the row shows with room enough (the distinct
@@ -578,6 +578,10 @@ const typeItems = computed<TypeItem[]>(() => {
 const expanded = ref<string | null>(null)
 function toggle(name: string) {
   expanded.value = expanded.value === name ? null : name
+}
+// Selecting a column's name to copy it ends with a click on its row: it does not open the card.
+function hasSelection(): boolean {
+  return !!window.getSelection()?.toString()
 }
 function detailId(name: string): string {
   return `structure-${props.resource.id}-${columnNames.value.indexOf(name)}`
