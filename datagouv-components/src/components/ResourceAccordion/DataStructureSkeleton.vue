@@ -9,10 +9,16 @@
     :aria-label="t('Chargement de la structure…')"
   >
     <div
-      class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2"
-      :class="{ 'border-b border-gray-default p-2': flush }"
+      class="flex flex-wrap items-center gap-x-4 gap-y-2"
+      :class="flush ? 'justify-between border-b border-gray-default p-2' : 'justify-end'"
     >
-      <!-- The counts: the search only shows past a dozen columns. -->
+      <!-- The search: always in the explorer, past a dozen columns elsewhere, which the
+           skeleton cannot know. -->
+      <div
+        v-if="flush"
+        class="h-8 w-full max-w-[220px] rounded bg-gray-200"
+      />
+      <!-- The counts. -->
       <div class="h-5 w-40 rounded bg-gray-200" />
     </div>
     <div
