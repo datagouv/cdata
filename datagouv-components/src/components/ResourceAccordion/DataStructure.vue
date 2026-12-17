@@ -405,7 +405,7 @@ const props = defineProps<{
   flush?: boolean
 }>()
 const { t, locale } = useTranslation()
-const { formatNumber } = useFormatTabular()
+const { formatNumber, formatPercent } = useFormatTabular()
 
 // Under this many columns the whole table fits at a glance: no search needed.
 const SEARCH_THRESHOLD = 12
@@ -589,12 +589,4 @@ const visibleColumns = computed(() => {
   if (!q) return columns.value
   return columns.value.filter(column => column.name.toLocaleLowerCase(locale).includes(q))
 })
-
-function formatPercent(ratio: number): string {
-  // A few values out of thousands are not "0 %".
-  if (ratio > 0 && ratio < 0.01) return `< ${(0.01).toLocaleString(locale, { style: 'percent' })}`
-  // Nor is one missing value out of thousands "100 %".
-  if (ratio > 0.999 && ratio < 1) return `> ${(0.999).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 })}`
-  return ratio.toLocaleString(locale, { style: 'percent', maximumFractionDigits: ratio > 0.99 && ratio < 1 ? 1 : 0 })
-}
 </script>

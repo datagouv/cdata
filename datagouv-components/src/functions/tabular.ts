@@ -394,7 +394,15 @@ export function useFormatTabular() {
     return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
   }
 
-  return { formatNumber, formatCellDate }
+  function formatPercent(ratio: number): string {
+    // A few values out of thousands are not "0 %".
+    if (ratio > 0 && ratio < 0.01) return `< ${(0.01).toLocaleString(locale, { style: 'percent' })}`
+    // Nor is one missing value out of thousands "100 %".
+    if (ratio > 0.999 && ratio < 1) return `> ${(0.999).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 })}`
+    return ratio.toLocaleString(locale, { style: 'percent', maximumFractionDigits: ratio > 0.99 && ratio < 1 ? 1 : 0 })
+  }
+
+  return { formatNumber, formatCellDate, formatPercent }
 }
 
 const TRUTHY_VALUES = ['true', '1', 'oui', 'yes']
