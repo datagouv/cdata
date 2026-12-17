@@ -468,7 +468,6 @@ type ColumnRow = {
 }
 
 function formatBound(value: number | string, type: string): string {
-  if (type === 'date') return formatCellDate(value)
   if (type === 'year') return String(value)
   return formatNumber(value)
 }
