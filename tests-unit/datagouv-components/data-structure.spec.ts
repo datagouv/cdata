@@ -77,6 +77,19 @@ describe('DataStructure', () => {
     expect(badges).toEqual(['Année 1', 'Nombre 1', 'Texte 1', 'Données de référence 1'])
   })
 
+  it('lists the frequent dates as written in the file', async () => {
+    const tops = [
+      { value: '2024-03-05', count: 40 },
+      { value: '05/03/2024', count: 30 },
+      { value: '2024-03-05 10:00', count: 20 },
+      { value: '2024-03-05 14:00', count: 10 },
+    ]
+    const wrapper = await mountStructure(profileOf(column('date_seance', { tops, nb_distinct: 4, nb_missing_values: 0 }, 'date', 'date')))
+    await openCard(wrapper)
+    const values = wrapper.findAll('li span.truncate').map(value => value.text())
+    expect(values).toEqual(['2024-03-05', '05/03/2024', '2024-03-05 10:00', '2024-03-05 14:00'])
+  })
+
   it('lists a frequent value of 0 as 0, not as an empty value', async () => {
     // The profile keeps the values of a number column as numbers.
     const tops = [{ value: 0, count: 60 }, { value: 1, count: 40 }] as unknown as TabularColumnProfile['tops']

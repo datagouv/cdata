@@ -401,7 +401,7 @@ const props = defineProps<{
   flush?: boolean
 }>()
 const { t, locale } = useTranslation()
-const { formatNumber, formatCellDate } = useFormatTabular()
+const { formatNumber } = useFormatTabular()
 
 // Under this many columns the whole table fits at a glance: no search needed.
 const SEARCH_THRESHOLD = 12
@@ -483,7 +483,9 @@ const columns = computed<ColumnRow[]>(() => {
     const missing = stats && rows && !uncounted ? stats.nb_missing_values : null
     const filled = missing === null ? null : rows - missing
     const distinct = stats?.nb_distinct || (filled === 0 ? 0 : null)
-    const tops = (stats?.tops ?? []).map(top => type === 'date' ? { ...top, value: formatCellDate(top.value) } : top)
+    // The frequent values are written as in the file. Dates stay so: whether 05/03/2024 is
+    // day or month first depends on the file, and the profile does not say it.
+    const tops = stats?.tops ?? []
     const hasRange = ['number', 'year'].includes(type) && stats?.min != null && stats?.max != null
 
     let kind: ColumnRow['kind'] = 'uncounted'
