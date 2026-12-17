@@ -25,6 +25,7 @@
   --font-gothic: 'URW Gothic';
 
   --text-4\.5xl: 2.75rem;
+  --text-4\.5xl--line-height: 3rem;
   /* Technical values (identifiers, URLs, checksums, MIME types), in Geist Mono: text-technical. */
   --text-technical: 0.8125rem;
   --text-technical--line-height: 1.125rem;
