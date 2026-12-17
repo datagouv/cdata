@@ -132,6 +132,16 @@ describe('DataStructure', () => {
     expect(row.classes()).not.toContain('cursor-pointer')
   })
 
+  it('stands in for the table with a skeleton while the profile loads', async () => {
+    injectMock.mockResolvedValue({ data: ref(null), status: ref('pending') })
+    const wrapper = mount(defineComponent({
+      render: () => h(Suspense, null, { default: () => h(DataStructure, { resource: { id: 'resource' } as Resource }) }),
+    }))
+    await flushPromises()
+    expect(wrapper.get('[role="status"]').attributes('aria-label')).toBe('Chargement de la structure…')
+    expect(wrapper.findAll('[role="status"] tbody tr').length).toBeGreaterThan(0)
+  })
+
   it('lists a frequent value of 0 as 0, not as an empty value', async () => {
     // The profile keeps the values of a number column as numbers.
     const tops = [{ value: 0, count: 60 }, { value: 1, count: 40 }] as unknown as TabularColumnProfile['tops']

@@ -163,8 +163,10 @@
                   :resource="resource"
                   flush
                 />
+                <!-- The skeleton the structure shows while its profile loads: one loader
+                     from the server render to the table. -->
                 <template #fallback>
-                  <PreviewLoader class="p-4" />
+                  <DataStructureSkeleton flush />
                 </template>
               </ClientOnly>
             </div>
@@ -202,7 +204,6 @@ import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ClientOnly from '../ClientOnly.vue'
 import PreviewError from '../ResourceAccordion/PreviewError.vue'
-import PreviewLoader from '../ResourceAccordion/PreviewLoader.vue'
 import PdfSkeleton from '../ResourceAccordion/PdfSkeleton.vue'
 import UrlPreview from '../ResourceAccordion/UrlPreview.vue'
 import MarkdownViewer from '../MarkdownViewer.vue'
@@ -219,6 +220,7 @@ import TabularTable from '../TabularExplorer/TabularTable.vue'
 import TabularMobileFilters from '../TabularExplorer/TabularMobileFilters.vue'
 import TabularSkeleton from '../TabularExplorer/TabularSkeleton.vue'
 import DataStructure from '../ResourceAccordion/DataStructure.vue'
+import DataStructureSkeleton from '../ResourceAccordion/DataStructureSkeleton.vue'
 import Metadata from '../ResourceAccordion/Metadata.vue'
 import ResourceViewerHeader from './ResourceViewerHeader.vue'
 import { trackEvent } from '../../functions/matomo'

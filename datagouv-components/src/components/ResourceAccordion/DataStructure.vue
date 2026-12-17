@@ -11,15 +11,10 @@
     />
     {{ t("La structure de données de ce fichier n'a pas pu être chargée.") }}
   </p>
-  <div
+  <DataStructureSkeleton
     v-else-if="loading"
-    class="flex items-center gap-2 text-sm/[22px] text-gray-secondary"
-    :class="{ 'p-4': flush }"
-    role="status"
-  >
-    <AnimatedLoader class="size-6 shrink-0" />
-    {{ t('Chargement de la structure…') }}
-  </div>
+    :flush
+  />
   <p
     v-else-if="!columns.length"
     class="m-0 flex items-center gap-2 text-sm/[22px] text-gray-secondary"
@@ -390,7 +385,7 @@ import type { ColumnType } from '../TabularExplorer/types'
 import DescriptionListDetails from '../DescriptionListDetails.vue'
 import DescriptionListTerm from '../DescriptionListTerm.vue'
 import MetadataEmptyValue from '../MetadataEmptyValue.vue'
-import AnimatedLoader from '../AnimatedLoader.vue'
+import DataStructureSkeleton from './DataStructureSkeleton.vue'
 import Badge from '../Badge.vue'
 
 const props = defineProps<{
