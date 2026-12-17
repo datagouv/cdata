@@ -1,6 +1,7 @@
-import { hasTabularParsingError, isTabularPipelineFormat } from './resources'
+import { FILE_TOO_LARGE_ERROR, hasTabularParsingError, isTabularArchiveFormat, isTabularPipelineFormat } from './resources'
 import type { Resource } from '../types/resources'
 import { useTranslation } from '../composables/useTranslation'
+import { useComponentsConfig } from '../config'
 
 // Every error type, whether diagnosed from the resource's metadata (`none`,
 // `unavailable`, `too_large`…) or known only at runtime (the wrapper's own
@@ -16,13 +17,31 @@ export type PreviewErrorType
     | 'load_failed'
     | 'map_load'
     | 'map_generation'
+    | 'unsupported_format'
+    | 'remote'
+    | 'not_analysed'
     | 'none'
+
+// Why a resource has no table, hence neither a tabular preview nor an API.
+export type TabularErrorType = Extract<PreviewErrorType, 'unsupported_format' | 'remote' | 'unavailable' | 'too_large' | 'malformed' | 'unknown' | 'not_analysed'>
 
 type PreviewErrorInfo = {
   type: PreviewErrorType
+  // Replaces the default "Aperçu indisponible."
+  title?: string
   message: string
   userCta?: string
   producerCta?: string
+  // Link to the tabular API page, which lists the supported formats and sizes
+  showTabularDoc?: boolean
+}
+
+function getUnsupportedFormatMessage(format?: string | null): string {
+  const { t } = useTranslation()
+
+  if (!format) return t('Le format de ce fichier est inconnu. L\'aperçu sous forme de tableau et l\'API sont générés uniquement pour les fichiers CSV, XLS, XLSX et Parquet.')
+  if (isTabularArchiveFormat(format)) return t('L\'aperçu sous forme de tableau et l\'API sont générés uniquement si cette archive contient un seul fichier CSV, XLS, XLSX ou Parquet.')
+  return t('Le format {format} n\'est pas pris en charge. L\'aperçu sous forme de tableau et l\'API sont générés uniquement pour les fichiers CSV, XLS, XLSX et Parquet.', { format: format.toUpperCase() })
 }
 
 /**
@@ -44,7 +63,7 @@ export function getPreviewErrorType(resource: Resource): PreviewErrorType {
   // diagnose it at runtime in PreviewWrapper (`getResourceCorsStatus`).
 
   // Check for file too large for tabular formats
-  if (extras['analysis:error'] === 'File too large to download' && isTabularPipelineFormat(resource.format)) {
+  if (extras['analysis:error'] === FILE_TOO_LARGE_ERROR && isTabularPipelineFormat(resource.format)) {
     return 'too_large'
   }
 
@@ -71,12 +90,13 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
   // are the French texts, like everywhere else in the package (e.g.
   // `getResourceLabel`).
   const { t } = useTranslation()
+  const isTabular = isTabularPipelineFormat(resource?.format) || isTabularArchiveFormat(resource?.format)
 
   switch (errorType) {
     case 'cors':
       return {
         type: 'cors',
-        message: t('Ce fichier est hébergé sur un site externe qui n’autorise pas son affichage dans data.gouv.fr.'),
+        message: t('Ce fichier est hébergé sur un site externe qui n’autorise pas son affichage sur {platform}. Vous pouvez contacter le producteur de cette donnée pour le lui signaler.', { platform: useComponentsConfig().name }),
         userCta: t('Signaler un problème avec cet aperçu'),
         producerCta: t('Signaler un problème'),
       }
@@ -84,7 +104,7 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     case 'network':
       return {
         type: 'network',
-        message: t('Ce fichier hébergé sur un site externe n’a pas pu être chargé.'),
+        message: t('Ce fichier n’a pas pu être chargé.'),
         userCta: t('Signaler un problème avec cet aperçu'),
         producerCta: t('Signaler un problème'),
       }
@@ -92,7 +112,7 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     case 'unavailable':
       return {
         type: 'unavailable',
-        message: t('Ce fichier est hébergé sur un site externe et n’est pas disponible'),
+        message: t('Ce fichier n’est pas accessible : son adresse ne répond pas ou renvoie une erreur. Vous pouvez contacter le producteur de cette donnée pour le lui signaler.'),
         userCta: t('Signaler un problème avec cet aperçu'),
         producerCta: t('Signaler un problème'),
       }
@@ -102,20 +122,23 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
       return {
         type: errorType,
         message: errorType === 'too_large_unsized'
-          ? t('La taille du fichier est inconnue. Il est possible que le fichier soit trop volumineux pour être prévisualisé.')
+          ? t('La taille de ce fichier est inconnue : il est peut-être trop volumineux pour être prévisualisé.')
           : fileType
             ? t('Ce fichier {fileType} est trop volumineux pour être prévisualisé.', { fileType })
-            : t('Ce fichier est trop volumineux pour être prévisualisé.'),
+            : isTabular
+              ? t('L\'aperçu et l\'API n\'ont pas pu être générés car ce fichier est trop volumineux.')
+              : t('Ce fichier est trop volumineux pour être prévisualisé.'),
         // Only tabular-pipeline files can be re-processed server-side with a
         // larger quota: asking for it on a client-side preview (PDF…) is noise.
-        userCta: resource && isTabularPipelineFormat(resource.format) ? t('Cette prévisualisation vous serait utile ?') : '',
-        producerCta: resource && isTabularPipelineFormat(resource.format) ? t('Cette prévisualisation vous serait utile ?') : '',
+        userCta: isTabular ? t('Demander l\'aperçu de ce fichier') : '',
+        producerCta: isTabular ? t('Demander l\'aperçu de ce fichier') : '',
+        showTabularDoc: isTabular,
       }
 
     case 'malformed':
       return {
         type: 'malformed',
-        message: t('La structure de ce fichier ne permet pas d\'afficher son aperçu'),
+        message: t('L\'aperçu et l\'API n\'ont pas pu être générés car la structure de ce fichier n\'a pas pu être lue.'),
         userCta: '',
         producerCta: t('Signaler un problème'),
       }
@@ -124,7 +147,7 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     case 'load_failed':
       return {
         type: 'load_failed',
-        message: t('L\'aperçu de ce fichier n\'a pas pu être chargé.'),
+        message: t('L\'aperçu de ce fichier n\'a pas pu être chargé. Réessayez dans quelques instants.'),
         userCta: '',
         producerCta: '',
       }
@@ -132,7 +155,8 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     case 'map_load':
       return {
         type: 'map_load',
-        message: t('L\'aperçu cartographique de ce fichier n\'a pas pu être chargé.'),
+        title: t('Carte indisponible.'),
+        message: t('La carte n\'a pas pu être chargée.'),
         userCta: t('Signaler un problème avec cet aperçu'),
         producerCta: t('Signaler un problème'),
       }
@@ -140,9 +164,36 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     case 'map_generation':
       return {
         type: 'map_generation',
-        message: t('La carte n\'a pas pu être générée automatiquement pour ce fichier.'),
+        title: t('Carte indisponible.'),
+        message: t('La carte n\'a pas pu être générée à partir de ce fichier.'),
         userCta: '',
         producerCta: '',
+      }
+
+    case 'unsupported_format':
+      return {
+        type: 'unsupported_format',
+        message: getUnsupportedFormatMessage(resource?.format),
+        userCta: '',
+        producerCta: '',
+        showTabularDoc: true,
+      }
+
+    case 'remote':
+      return {
+        type: 'remote',
+        message: t('Ce fichier est hébergé sur un site externe. L\'aperçu sous forme de tableau et l\'API sont générés uniquement pour les fichiers hébergés sur la plateforme.'),
+        userCta: '',
+        producerCta: '',
+      }
+
+    case 'not_analysed':
+      return {
+        type: 'not_analysed',
+        message: t('L\'aperçu et l\'API n\'ont pas été générés car aucune analyse de ce fichier n\'est disponible pour le moment.'),
+        userCta: '',
+        producerCta: '',
+        showTabularDoc: true,
       }
 
     case 'none':
@@ -157,7 +208,9 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
     default:
       return {
         type: 'unknown',
-        message: t('Une erreur a empêché le chargement de l\'aperçu de ce fichier.'),
+        message: isTabular
+          ? t('L\'aperçu et l\'API n\'ont pas pu être générés à cause d\'une erreur pendant l\'analyse de ce fichier.')
+          : t('Une erreur a empêché l\'affichage de ce fichier.'),
         userCta: t('Signaler un problème avec cet aperçu'),
         producerCta: t('Signaler un problème'),
       }
@@ -169,15 +222,6 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
  */
 export function getPreviewErrorInfo(resource: Resource, fileType?: string): PreviewErrorInfo {
   return getPreviewErrorInfoByType(getPreviewErrorType(resource), resource, fileType)
-}
-
-/**
- * The error type to pass as `errorType` to `PreviewError` when a runtime
- * failure occurred but the metadata alone gives no cause: describe a failure
- * rather than claiming the file can't be previewed.
- */
-export function getTransientErrorType(resource: Resource): PreviewErrorType | undefined {
-  return getPreviewErrorType(resource) === 'none' ? 'load_failed' : undefined
 }
 
 /**
