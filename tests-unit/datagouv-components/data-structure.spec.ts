@@ -60,6 +60,23 @@ describe('DataStructure', () => {
     expect(wrapper.find('thead').text()).not.toContain('Manquantes')
   })
 
+  it('counts as reference data only the columns of a public reference', async () => {
+    const stats = { tops: [], nb_distinct: 1, nb_missing_values: 0 }
+    const wrapper = await mountStructure(profileOf({
+      header: ['annee', 'montant', 'site_web', 'siret'],
+      columns: {
+        annee: { format: 'year', python_type: 'int' },
+        montant: { format: 'money', python_type: 'float' },
+        site_web: { format: 'url', python_type: 'string' },
+        siret: { format: 'siret', python_type: 'string' },
+      },
+      total_lines: ROWS,
+      profile: { annee: stats, montant: stats, site_web: stats, siret: stats },
+    }))
+    const badges = wrapper.findAll('ul[aria-label="Colonnes par type"] li').map(item => item.text().replace(/\s+/g, ' '))
+    expect(badges).toEqual(['Année 1', 'Nombre 1', 'Texte 1', 'Données de référence 1'])
+  })
+
   it('lists a frequent value of 0 as 0, not as an empty value', async () => {
     // The profile keeps the values of a number column as numbers.
     const tops = [{ value: 0, count: 60 }, { value: 1, count: 40 }] as unknown as TabularColumnProfile['tops']

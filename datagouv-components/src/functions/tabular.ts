@@ -289,6 +289,18 @@ export function resolveColumnType(colInfo: { python_type: string, format?: strin
 // `buildTypeConfig` (Texte / Nombre / Date / Booléen) in the header.
 export const GENERIC_FORMATS = new Set(['string', 'int', 'float', 'date', 'bool', 'booleen'])
 
+// csv-detective formats that point to a public reference (territories, companies and
+// associations, schools, countries…): the reference data of the data structure. The other
+// formats describe a shape (a date, an amount, a URL) and count as their generic type.
+export const REFERENCE_FORMATS = new Set([
+  'adresse', 'commune', 'code_commune', 'code_commune_insee', 'code_postal',
+  'departement', 'code_departement', 'region', 'code_region', 'code_epci', 'insee_canton',
+  'code_fantoir', 'id_rnb',
+  'siren', 'siret', 'insee_ape700', 'code_rna', 'code_waldec',
+  'uai', 'csp_insee', 'code_csp_insee',
+  'pays', 'iso_country_code_alpha2', 'iso_country_code_alpha3', 'iso_country_code_numeric',
+])
+
 // Semantic types detected by csv-detective (see ../../../csv-detective/csv_detective/formats).
 // The list is intentionally exhaustive, but unknown formats are tolerated:
 // `getColumnDisplay` humanizes any format missing from this map.

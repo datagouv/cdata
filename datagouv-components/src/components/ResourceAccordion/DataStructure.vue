@@ -385,7 +385,7 @@ import type { Component } from 'vue'
 import type { Resource } from '../../types/resources'
 import { useTranslation } from '../../composables/useTranslation'
 import { injectTabularProfile } from '../../composables/useTabularProfile'
-import { buildTypeConfig, GENERIC_FORMATS, useFormatTabular } from '../../functions/tabular'
+import { buildTypeConfig, REFERENCE_FORMATS, useFormatTabular } from '../../functions/tabular'
 import { useColumnMetadata } from '../TabularExplorer/useColumnMetadata'
 import type { ColumnDisplay } from '../TabularExplorer/useTabularContext'
 import type { ColumnType } from '../TabularExplorer/types'
@@ -444,7 +444,7 @@ type ColumnRow = {
   name: string
   type: ColumnType
   display: ColumnDisplay
-  // A format detected by csv-detective beyond the generic type (commune, SIREN…).
+  // A format of a public reference detected by csv-detective (commune, SIREN…).
   semantic: boolean
   missingRatio: number | null
   distinct: number | null
@@ -530,7 +530,7 @@ const columns = computed<ColumnRow[]>(() => {
       name,
       type,
       display: getColumnDisplay(name),
-      semantic: !!format && !GENERIC_FORMATS.has(format),
+      semantic: !!format && REFERENCE_FORMATS.has(format),
       missingRatio: missing !== null && rows ? missing / rows : null,
       distinct,
       kind,
