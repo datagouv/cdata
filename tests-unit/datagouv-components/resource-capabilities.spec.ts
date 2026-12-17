@@ -305,6 +305,16 @@ describe('useResourceTabs tabs', () => {
     expect(keys({ datafairOrigin: 'https://koumoul.com/data-fair', datafairDatasetId: 'abc' })).toEqual(['preview', 'data', 'data-structure', 'metadata', 'api'])
   })
 
+  test('shows neither a table nor an API on a site without a tabular API', () => {
+    // As udata-front-kit's hackathon, defis and logistique sites, whose `tabular_api_url` is empty.
+    const keys = (extras: Record<string, unknown>, format: string) => withConfig({ tabularApiUrl: null }, () => {
+      const r = resource(extras, format)
+      return useResourceTabs(() => r, () => dataset, EXPLORER).tabs.value.map(tab => tab.key)
+    })
+    expect(keys({ 'analysis:parsing:parsing_table': 'abc' }, 'csv')).toEqual(['metadata'])
+    expect(keys({}, 'pdf')).toEqual(['preview', 'metadata'])
+  })
+
   test('keeps the Données and API tabs for a format with no preview', () => {
     for (const extras of [{}, { 'analysis:error': 'File too large to download' }, { 'check:available': false }]) {
       expect(tabs(extras, 'gpkg').map(tab => tab.key)).toEqual(['data', 'metadata', 'api'])

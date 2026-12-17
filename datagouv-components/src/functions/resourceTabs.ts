@@ -190,6 +190,11 @@ const openapi: TabSource = (resource, context) => {
 // Données: the table hydra built from the file.
 
 const table: TabSource = (resource, context) => {
+  // Without a tabular API, the site shows no table and no API: there is nothing to explain.
+  if (!context.tabularApiUrl) {
+    return null
+  }
+
   const noTableReason = whyNoTable(resource, context)
 
   // Saying that a link or a service has no table would be misleading.
@@ -279,6 +284,11 @@ const downloads: TabSource = (resource, context) => {
 }
 
 const api: TabSource = (resource, context) => {
+  // Without a tabular API, the site shows no table and no API: there is nothing to explain.
+  if (!context.tabularApiUrl) {
+    return null
+  }
+
   const noTableReason = whyNoTable(resource, context)
 
   // Saying that the API of a link or of a service is unavailable would be misleading.
