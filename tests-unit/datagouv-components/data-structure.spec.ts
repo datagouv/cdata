@@ -53,6 +53,8 @@ describe('DataStructure', () => {
   it('gives the missing values of an empty column', async () => {
     const wrapper = await mountStructure(profileOf(column('vide', { tops: [], nb_distinct: 0, nb_missing_values: ROWS })))
     expect(wrapper.get('tbody tr td:nth-of-type(3)').text()).toMatch(/^100\s%$/)
+    // The row says it all: no card to open.
+    expect(wrapper.find('tbody button[aria-expanded]').exists()).toBe(false)
   })
 
   it('leaves the statistics out of a profile without any', async () => {

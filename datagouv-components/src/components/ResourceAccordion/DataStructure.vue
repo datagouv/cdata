@@ -359,12 +359,6 @@
                         </li>
                       </ul>
                     </div>
-                    <p
-                      v-else-if="column.kind === 'empty'"
-                      class="m-0 text-sm/[22px] text-gray-secondary"
-                    >
-                      {{ t('Cette colonne ne contient aucune valeur.') }}
-                    </p>
                   </div>
                 </td>
               </tr>
@@ -539,10 +533,11 @@ const columns = computed<ColumnRow[]>(() => {
       categories,
       others,
       hasValues,
-      // A card with nothing to show (free text without statistics) does not open. The count
+      // A card with nothing to show (free text without statistics, an empty column, whose row
+      // already says 100 % missing) does not open. The count
       // of distinct values alone makes one only in a narrow space, where the row leaves it out.
-      expandable: hasValues || kind === 'empty' || columnStats.length > 0,
-      wideCard: hasValues || kind === 'empty' || columnStats.some(stat => !stat.narrow),
+      expandable: hasValues || columnStats.length > 0,
+      wideCard: hasValues || columnStats.some(stat => !stat.narrow),
       examples: tops.slice(0, EXAMPLES_SHOWN).map(top => top.value),
       stats: columnStats,
     }
