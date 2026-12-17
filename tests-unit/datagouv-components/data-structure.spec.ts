@@ -201,6 +201,29 @@ describe('DataStructure', () => {
     expect(card).toContain('Maximum0,0008')
   })
 
+  it('shows examples of a column whose every row has its own value', async () => {
+    const tops = Array.from({ length: 10 }, (_, index) => ({ value: `ID${index}`, count: 1 }))
+    const wrapper = await mountStructure(profileOf(column('identifiant', { tops, nb_distinct: ROWS - 4, nb_missing_values: 4 })))
+    expect(wrapper.get('tbody tr td:nth-of-type(4)').text().replace(/\s+/g, ' ')).toBe('96 (toutes)')
+    await openCard(wrapper)
+    expect(wrapper.findAll('ul[aria-label="Exemples"] li').map(item => item.text())).toEqual(['ID0', 'ID1', 'ID2', 'ID3', 'ID4'])
+    expect(wrapper.text()).not.toContain('Valeurs les plus fréquentes')
+  })
+
+  it('flags a column missing over half of its values', async () => {
+    const tops = [{ value: 'M', count: 30 }, { value: 'F', count: 10 }]
+    const wrapper = await mountStructure(profileOf(column('sexe', { tops, nb_distinct: 2, nb_missing_values: 60 })))
+    expect(wrapper.get('tbody tr td:nth-of-type(3) span').classes()).toContain('text-warning-dark')
+  })
+
+  it('gives the shares of the frequent values and of the others among the filled rows', async () => {
+    const tops = [{ value: 'Paris', count: 40 }, { value: 'Lyon', count: 20 }]
+    const wrapper = await mountStructure(profileOf(column('ville', { tops, nb_distinct: 5, nb_missing_values: 20 })))
+    await openCard(wrapper)
+    const shares = wrapper.findAll('tbody tr[id] li').map(item => item.text().replace(/\s+/g, ' '))
+    expect(shares).toEqual(['Paris50 %', 'Lyon25 %', 'Autres (3 valeurs)25 %'])
+  })
+
   it('counts a single other value in the singular', async () => {
     const tops = [{ value: 'Paris', count: 50 }, { value: 'Lyon', count: 30 }]
     const wrapper = await mountStructure(profileOf(column('ville', { tops, nb_distinct: 3, nb_missing_values: 0 })))
