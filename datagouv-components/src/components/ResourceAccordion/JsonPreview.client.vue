@@ -63,7 +63,8 @@ const load = async () => {
 
 <style scoped>
 /* The colours of code blocks in Markdown: keys and values in info blue, strings in the
-   illustration green, brackets in black. The frame and the font come from CodeBlock. */
+   illustration green, brackets in black. The frame and the font come from CodeBlock.
+   Selectors as specific as the library's light theme, which loads after this style. */
 .code-preview :deep(.jv-container.jv-light) {
   background: transparent;
   color: var(--color-gray-title);
@@ -78,7 +79,6 @@ const load = async () => {
   background: var(--color-gray-active);
   color: var(--color-gray-medium);
 }
-/* Selectors as specific as the library's light theme, which loads after this style.
-   The root gets a second toggle from the library: keep the outer one. */
+/* The root gets a second toggle from the library: keep the outer one. */
 .code-preview :deep(.jv-push > .jv-toggle) { display: none; }
 </style>
