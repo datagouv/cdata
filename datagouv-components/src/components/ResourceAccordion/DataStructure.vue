@@ -344,7 +344,7 @@
                             aria-hidden="true"
                           >
                             <span
-                              class="block h-full min-w-0.5 rounded-r-[3px] bg-new-primary"
+                              class="block h-full min-w-0.5 rounded-r-sm bg-new-primary"
                               :style="{ width: `${category.bar * 100}%` }"
                             />
                           </span>
