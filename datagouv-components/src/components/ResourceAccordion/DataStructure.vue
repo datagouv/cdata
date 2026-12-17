@@ -190,15 +190,18 @@
                 class="border-t border-gray-default align-middle"
                 :class="[
                   expanded === column.name ? 'bg-gray-some' : '[@media(hover:hover)]:hover:bg-gray-some',
-                  { 'cursor-pointer': hasStats && column.expandable },
+                  { 'cursor-pointer': hasStats && column.expandable, '@xl:cursor-auto': !column.wideCard },
                 ]"
                 @click="hasStats && column.expandable && toggle(column.name)"
               >
                 <td class="px-1 py-1.5">
+                  <!-- A card that only holds what the row shows with room enough (the distinct
+                       values) opens only in a narrow space. -->
                   <button
                     v-if="hasStats && column.expandable"
                     type="button"
                     class="flex size-6 items-center justify-center rounded text-gray-secondary hover:bg-gray-lower hover:text-gray-title focus-visible:outline-2 focus-visible:outline-new-focus"
+                    :class="{ '@xl:hidden': !column.wideCard }"
                     :aria-expanded="expanded === column.name"
                     :aria-controls="detailId(column.name)"
                     :aria-label="t('Détail de la colonne {name}', { name: column.name })"
@@ -269,6 +272,7 @@
                 v-if="expanded === column.name"
                 :id="detailId(column.name)"
                 class="bg-gray-some"
+                :class="{ '@xl:hidden': !column.wideCard }"
               >
                 <td />
                 <td
@@ -461,6 +465,8 @@ type ColumnRow = {
   // What the values look like can be shown: examples or frequent values.
   hasValues: boolean
   expandable: boolean
+  // The card holds more than what the row shows with room enough.
+  wideCard: boolean
   examples: string[]
   stats: Stat[]
 }
@@ -539,9 +545,10 @@ const columns = computed<ColumnRow[]>(() => {
       categories,
       others,
       hasValues,
-      // A card with nothing to show (free text, spread values without statistics) does not
-      // open; the count of distinct values alone does not make one.
-      expandable: hasValues || kind === 'empty' || columnStats.some(stat => !stat.narrow),
+      // A card with nothing to show (free text without statistics) does not open. The count
+      // of distinct values alone makes one only in a narrow space, where the row leaves it out.
+      expandable: hasValues || kind === 'empty' || columnStats.length > 0,
+      wideCard: hasValues || kind === 'empty' || columnStats.some(stat => !stat.narrow),
       examples: tops.slice(0, EXAMPLES_SHOWN).map(top => top.value),
       stats: columnStats,
     }

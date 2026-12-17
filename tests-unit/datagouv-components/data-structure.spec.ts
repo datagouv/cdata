@@ -99,6 +99,18 @@ describe('DataStructure', () => {
     expect(card).toMatch(/Écart type1\s234,57/)
   })
 
+  it('opens the count of distinct values in a narrow space only, where the row leaves it out', async () => {
+    // Many values, none standing out: the card only has the count of distinct values.
+    const tops = [{ value: 'a', count: 1 }, { value: 'b', count: 1 }]
+    const wrapper = await mountStructure(profileOf(column('libelle', { tops, nb_distinct: 80, nb_missing_values: 0 })))
+    const button = wrapper.get('tbody button[aria-expanded]')
+    expect(button.classes()).toContain('@xl:hidden')
+    await button.trigger('click')
+    const card = wrapper.get('tbody tr[id]')
+    expect(card.classes()).toContain('@xl:hidden')
+    expect(card.text()).toContain('Valeurs distinctes80')
+  })
+
   it('lists a frequent value of 0 as 0, not as an empty value', async () => {
     // The profile keeps the values of a number column as numbers.
     const tops = [{ value: 0, count: 60 }, { value: 1, count: 40 }] as unknown as TabularColumnProfile['tops']
