@@ -412,9 +412,6 @@ const SEARCH_THRESHOLD = 12
 // Values listed in an open row: examples of an identifier, frequent values otherwise.
 const EXAMPLES_SHOWN = 5
 const FREQUENT_SHOWN = 10
-// Up to this many distinct values, a column reads as categories, shown with their share
-// (the rule of Hugging Face's viewer); beyond, its values are counted.
-const FEW_VALUES = 10
 // Over half missing, a column is flagged: most of its rows say nothing.
 const HIGH_MISSING = 0.5
 // Under this share for the most frequent value, the values are spread: not listed.
@@ -452,14 +449,12 @@ type ColumnRow = {
   semantic: boolean
   missingRatio: number | null
   distinct: number | null
-  // How the values read at a glance, as Kaggle picks a column's chart:
-  // - range: a number, from its minimum to its maximum;
-  // - unique: every row has its own value (an identifier);
-  // - categories: a few values, with their share;
-  // - many: many different values, counted;
+  // How the values read at a glance:
+  // - unique: every row has its own value (an identifier), shown by examples;
+  // - values: counted values, shown by their statistics and the most frequent ones;
   // - empty: no value at all;
-  // - uncounted: free text, whose values the analysis does not count.
-  kind: 'range' | 'unique' | 'categories' | 'many' | 'empty' | 'uncounted'
+  // - uncounted: values the analysis did not count.
+  kind: 'unique' | 'values' | 'empty' | 'uncounted'
   categories: Category[]
   others: { count: number, ratio: number } | null
   // What the values look like can be shown: examples or frequent values.
@@ -497,9 +492,7 @@ const columns = computed<ColumnRow[]>(() => {
     let kind: ColumnRow['kind'] = 'uncounted'
     if (filled === 0) kind = 'empty'
     else if (filled && distinct === filled) kind = 'unique'
-    else if (hasRange) kind = 'range'
-    else if (distinct !== null && distinct <= FEW_VALUES && tops.length) kind = 'categories'
-    else if (distinct) kind = 'many'
+    else if (hasRange || distinct) kind = 'values'
 
     // Shares of the filled rows, as Kaggle gives them; bars scaled to the most frequent
     // value, or ten values of 20 % would all look alike.
