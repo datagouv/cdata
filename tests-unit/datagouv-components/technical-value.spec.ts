@@ -49,3 +49,15 @@ describe('the copy button of a TechnicalValue', () => {
     expect(render({}).find('button').exists()).toBe(false)
   })
 })
+
+describe('the link of a TechnicalValue', () => {
+  it('opens in the current tab by default', () => {
+    const link = render({ href: 'https://doi.org/10.1234/abcd' }).get('a')
+    expect(link.attributes('target')).toBeUndefined()
+  })
+
+  it('opens in a new tab when asked', () => {
+    const link = render({ href: 'https://doi.org/10.1234/abcd', newTab: true }).get('a')
+    expect(link.attributes('target')).toBe('_blank')
+  })
+})
