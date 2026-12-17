@@ -307,7 +307,7 @@ describe('useResourceTabs tabs', () => {
 
   test('shows neither a table nor an API on a site without a tabular API', () => {
     // As udata-front-kit's hackathon, defis and logistique sites, whose `tabular_api_url` is empty.
-    const keys = (extras: Record<string, unknown>, format: string) => withConfig({ tabularApiUrl: null }, () => {
+    const keys = (extras: Record<string, unknown>, format: string) => withConfig({ tabularApiUrl: undefined }, () => {
       const r = resource(extras, format)
       return useResourceTabs(() => r, () => dataset, EXPLORER).tabs.value.map(tab => tab.key)
     })
