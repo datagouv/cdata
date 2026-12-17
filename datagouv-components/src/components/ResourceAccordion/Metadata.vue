@@ -28,7 +28,7 @@ const { t } = useTranslation()
 const SEPARATORS: Record<string, string> = { ',': 'virgule', ';': 'point-virgule', '\t': 'tabulation', '|': 'barre verticale' }
 const separatorLabel = computed(() => {
   if (!props.separator) return null
-  return SEPARATORS[props.separator] ? t(SEPARATORS[props.separator]!) : `« ${props.separator} »`
+  return SEPARATORS[props.separator] ? t(SEPARATORS[props.separator]!) : t('« {separator} »', { separator: props.separator })
 })
 </script>
 
