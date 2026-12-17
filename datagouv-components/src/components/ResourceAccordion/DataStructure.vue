@@ -484,9 +484,10 @@ const columns = computed<ColumnRow[]>(() => {
     const missing = stats && rows && !uncounted ? stats.nb_missing_values : null
     const filled = missing === null ? null : rows - missing
     const distinct = stats?.nb_distinct || (filled === 0 ? 0 : null)
-    // The frequent values are written as in the file. Dates stay so: whether 05/03/2024 is
-    // day or month first depends on the file, and the profile does not say it.
-    const tops = stats?.tops ?? []
+    // The frequent values are written as in the file. Numbers read as in the Données tab
+    // (1 234,5, not 1234.5). Dates stay as written: whether 05/03/2024 is day or month
+    // first depends on the file, and the profile does not say it.
+    const tops = (stats?.tops ?? []).map(top => type === 'number' ? { ...top, value: formatNumber(top.value) } : top)
     const hasRange = ['number', 'year'].includes(type) && stats?.min != null && stats?.max != null
 
     let kind: ColumnRow['kind'] = 'uncounted'

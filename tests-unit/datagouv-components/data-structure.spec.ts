@@ -120,6 +120,14 @@ describe('DataStructure', () => {
     expect(values).toEqual(['0', '1'])
   })
 
+  it('formats the frequent values of a number column as numbers', async () => {
+    const tops = [{ value: 1234.5, count: 60 }, { value: 2, count: 40 }] as unknown as TabularColumnProfile['tops']
+    const wrapper = await mountStructure(profileOf(column('montant', { tops, nb_distinct: 2, nb_missing_values: 0 }, 'float', 'float')))
+    await openCard(wrapper)
+    const values = wrapper.findAll('li span.truncate').map(value => value.text().replace(/\s/g, ' '))
+    expect(values).toEqual(['1 234,5', '2'])
+  })
+
   it('counts a single other value in the singular', async () => {
     const tops = [{ value: 'Paris', count: 50 }, { value: 'Lyon', count: 30 }]
     const wrapper = await mountStructure(profileOf(column('ville', { tops, nb_distinct: 3, nb_missing_values: 0 })))
