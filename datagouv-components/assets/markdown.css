@@ -127,10 +127,11 @@
     mask-image: linear-gradient(to bottom, black calc(100% - var(--spacing) * 12), transparent);
   }
 }
-.datagouv-markdown table, :is(.datagouv-markdown, .code-block) :is(pre, [data-code-toggle]) {
+.datagouv-markdown table, :is(.datagouv-markdown, .code-block) :is(pre, [data-code-toggle], [data-code-preview]) {
   @apply focus-visible:outline-2 focus-visible:outline-new-focus focus-visible:-outline-offset-2;
 }
-:is(.datagouv-markdown, .code-block) pre {
+/* A live preview (JSON, XML…) reads as the code it stands in for. */
+:is(.datagouv-markdown, .code-block) :is(pre, [data-code-preview]) {
   @apply px-3 py-2.5 text-gray-secondary font-mono text-xs/5;
   > code { @apply font-mono p-0 bg-transparent text-[length:inherit]; }
 }

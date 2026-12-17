@@ -27,7 +27,8 @@ const highlighted = computed(() => highlightCode(props.code, props.language))
     <!-- A live preview (JSON, XML…) takes the place of the plain text, in the same frame. -->
     <div
       v-if="$slots.default"
-      class="max-h-[600px] overflow-auto px-3 py-2.5 text-gray-secondary font-mono text-xs/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-new-focus"
+      class="max-h-[600px] overflow-auto"
+      data-code-preview
       tabindex="0"
     >
       <slot />
