@@ -90,6 +90,15 @@ describe('DataStructure', () => {
     expect(values).toEqual(['2024-03-05', '05/03/2024', '2024-03-05 10:00', '2024-03-05 14:00'])
   })
 
+  it('gives the mean of small numbers instead of rounding it to 0', async () => {
+    const stats = { tops: [], nb_distinct: 50, nb_missing_values: 0, min: 0.001, max: 0.009, mean: 0.0034, std: 1234.5678 }
+    const wrapper = await mountStructure(profileOf(column('taux', stats, 'float', 'float')))
+    await openCard(wrapper)
+    const card = wrapper.get('tbody tr[id]').text()
+    expect(card).toContain('Moyenne0,0034')
+    expect(card).toMatch(/Écart type1\s234,57/)
+  })
+
   it('lists a frequent value of 0 as 0, not as an empty value', async () => {
     // The profile keeps the values of a number column as numbers.
     const tops = [{ value: 0, count: 60 }, { value: 1, count: 40 }] as unknown as TabularColumnProfile['tops']

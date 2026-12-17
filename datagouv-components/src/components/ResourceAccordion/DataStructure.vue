@@ -517,8 +517,8 @@ const columns = computed<ColumnRow[]>(() => {
       const distinctValue = `${formatNumber(distinct ?? 0)}${kind === 'unique' ? ` ${t('(toutes)')}` : ''}`
       columnStats.push({ label: t('Valeurs distinctes'), value: distinctValue, narrow: true })
     }
-    if (type === 'number' && stats?.mean != null) columnStats.push({ label: t('Moyenne'), value: formatNumber(round(stats.mean)) })
-    if (type === 'number' && stats?.std != null) columnStats.push({ label: t('Écart type'), value: formatNumber(round(stats.std)) })
+    if (type === 'number' && stats?.mean != null) columnStats.push({ label: t('Moyenne'), value: summaryFormat.format(stats.mean) })
+    if (type === 'number' && stats?.std != null) columnStats.push({ label: t('Écart type'), value: summaryFormat.format(stats.std) })
     if (hasRange) {
       columnStats.push({ label: t('Minimum'), value: formatBound(stats!.min!, type) })
       columnStats.push({ label: t('Maximum'), value: formatBound(stats!.max!, type) })
@@ -548,10 +548,9 @@ const columns = computed<ColumnRow[]>(() => {
   })
 })
 
-// Two significant decimals at most: a mean is a summary, not a measure.
-function round(value: number): number {
-  return Math.round(value * 100) / 100
-}
+// A mean is a summary, not a measure: two decimals, or two significant digits for a value
+// under 1, which two decimals would round to 0 (a mean of 0.0034 is not 0).
+const summaryFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, maximumSignificantDigits: 2, roundingPriority: 'morePrecision' })
 
 type TypeItem = { icon: Component, label: string, value: string, semantic: boolean }
 
