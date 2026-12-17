@@ -29,10 +29,16 @@
           </TabList>
         </div>
         <TabPanels :class="fullscreen ? 'flex min-h-0 flex-1 flex-col' : ''">
+          <!-- Fullscreen, the explorer has the window's height and clips what overflows:
+               the table and the map scroll inside themselves, every other tab scrolls here. -->
           <TabPanel
             v-for="tab in tabsOptions"
             :key="tab.key"
-            :class="[['data', 'map', 'data-structure'].includes(tab.key) ? '' : 'p-4', fullscreen ? 'flex min-h-0 flex-1 flex-col' : '']"
+            :class="[
+              ['data', 'map', 'data-structure'].includes(tab.key) ? '' : 'p-4',
+              fullscreen ? 'flex min-h-0 flex-1 flex-col' : '',
+              { 'overflow-y-auto': fullscreen && !['data', 'map'].includes(tab.key) },
+            ]"
           >
             <div
               v-if="tab.key === 'map'"
