@@ -9,6 +9,7 @@ export type {
   DatasetBloc,
   DataserviceBloc,
   ReuseBloc,
+  VisualizationBloc,
   ExploreBloc,
   LinkInBloc,
   LinksListBloc,

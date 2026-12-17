@@ -99,7 +99,7 @@ const groups = computed(() => {
   const all: Array<{ name: string, choices: Array<BlocChoice> }> = [
     { name: t('Mise en page'), choices: [choices.AccordionListBloc, choices.ColumnBloc] },
     { name: t('Contenus'), choices: [choices.TitleBloc, choices.MarkdownBloc, choices.LinksListBloc, choices.ButtonBloc, choices.ImageBloc, choices.CardBloc] },
-    { name: t('Contenus à la une'), choices: [choices.DatasetBloc, choices.DataserviceBloc, choices.ReuseBloc] },
+    { name: t('Contenus à la une'), choices: [choices.DatasetBloc, choices.DataserviceBloc, choices.ReuseBloc, choices.VisualizationBloc] },
   ]
   return all
     .map(group => ({ ...group, choices: group.choices.filter(choice => accepted.includes(choice.key)) }))

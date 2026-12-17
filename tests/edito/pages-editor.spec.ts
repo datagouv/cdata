@@ -1,7 +1,9 @@
 import type { Locator, Page } from '@playwright/test'
+import type { Chart, Indicator } from '@datagouv/components-next'
 import { test, expect } from '../base'
 import * as path from 'path'
 import { deleteEditItem, focusedDragHandle, gotoHydrated } from '../helpers'
+import { API_BASE_URL, createChart, createIndicator, deleteVisualization, mockIndicatorData, mockTabular } from '../visualizations/fixtures'
 
 // The tests save the edito page of the site's datasets: run in parallel, one would overwrite
 // what another just saved.
@@ -313,4 +315,58 @@ test('can illustrate a section and link pages with cards', async ({ page }) => {
   await expect(otherLink).toHaveAttribute('href', '/')
   // The cards of a row are as tall as each other, whatever they hold
   expect((await otherLink.boundingBox())!.height).toBe((await cardLink.boundingBox())!.height)
+})
+
+test('shows a chart and a key figure picked among the visualizations', async ({ page, request }) => {
+  const suffix = Date.now()
+  let chart: Chart | undefined
+  let indicator: Indicator | undefined
+  try {
+    chart = await createChart(request, { title: `Graphique de page ${suffix}` })
+    indicator = await createIndicator(request, { title: `Chiffre de page ${suffix}`, aggregate: 'sum', column: 'Nombre de logements' })
+    await mockTabular(page)
+    await mockIndicatorData(page, { 'Nombre de logements__sum': 1234567 })
+    // The chart groups its values by year, which the key figure does not
+    await page.route(url => url.pathname.includes('/data/') && url.search.includes('annee__groupby'), route => route.fulfill({
+      json: { data: [{ annee: 2023, valeur__sum: 12 }, { annee: 2024, valeur__sum: 30 }], links: {}, meta: { page: 1, page_size: 2, total: 2 } },
+    }))
+
+    await gotoHydrated(page, '/datasets?edit=true')
+    await emptyPage(page)
+    await addSection(page)
+    await addObjectsInLastSection(page, 'VisualizationBloc', 'Sélectionner des visualisations', [
+      { search: chart.title, title: new RegExp(chart.title) },
+      { search: indicator.title, title: new RegExp(indicator.title) },
+    ])
+    await expect(page.getByTestId('page-SectionBloc').last().getByTestId('bloc-VisualizationBloc')).toHaveCount(2)
+
+    await page.getByRole('button', { name: 'Sauvegarder' }).click()
+    await expect(page.getByText('Page créée').or(page.getByText('Page sauvegardée'))).toBeVisible()
+
+    await gotoHydrated(page, '/datasets')
+    const sections = page.getByTestId('page-SectionBloc')
+    const blocs = sections.locator('[data-bloc-class="VisualizationBloc"]')
+    // A chart under its title, a key figure named under its value, both with their sources
+    await expect(sections.getByRole('heading', { name: chart.title, level: 3 })).toBeVisible()
+    // A canvas laid out but never drawn stays transparent
+    const canvas = blocs.first().locator('canvas')
+    await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
+      const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
+      return data.some((value, index) => index % 4 === 3 && value > 0)
+    })).toBe(true)
+    await expect(sections.getByTestId('indicator-value')).toHaveText(/^1\s234\s567$/)
+    await expect(sections.getByText(indicator.title, { exact: true })).toBeVisible()
+    await expect(blocs).toHaveCount(2)
+    for (const bloc of await blocs.all()) {
+      await bloc.getByRole('button', { name: 'Sources et description' }).click()
+      await expect(bloc.getByRole('link', { name: /Logements sociaux et bailleurs par région/ })).toBeVisible()
+    }
+  }
+  finally {
+    // A page still pointing to the deleted visualizations would load their data unmocked
+    // in the next test opening it
+    await request.patch(`${API_BASE_URL}/api/1/site/`, { data: { datasets_blocs: [] } })
+    if (chart) await deleteVisualization(request, chart.id)
+    if (indicator) await deleteVisualization(request, indicator.id)
+  }
 })
