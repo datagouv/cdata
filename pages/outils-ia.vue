@@ -67,6 +67,7 @@
                 class="bg-none after:content-none hover:underline"
               >
                 {{ source.title }}
+                <span class="sr-only"> ({{ $t('nouvel onglet') }})</span>
                 <RiExternalLinkLine
                   aria-hidden="true"
                   class="inline size-4"
@@ -87,7 +88,7 @@
                     class="inline-flex items-center gap-1 bg-none after:content-none text-sm text-new-primary underline underline-offset-4"
                   >
                     {{ formats[format] }}
-                    <span class="sr-only"> – {{ source.title }}</span>
+                    <span class="sr-only"> – {{ source.title }} ({{ $t('nouvel onglet') }})</span>
                     <RiExternalLinkLine
                       aria-hidden="true"
                       class="size-4"
