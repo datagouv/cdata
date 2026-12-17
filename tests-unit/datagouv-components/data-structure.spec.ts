@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref, Suspense } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DataStructure from '~/datagouv-components/src/components/ResourceAccordion/DataStructure.vue'
 import type { TabularColumnProfile, TabularProfile, TabularProfileResponse } from '~/datagouv-components/src/components/TabularExplorer/types'
 import type { Resource } from '~/datagouv-components/src/types/resources'
@@ -10,6 +10,8 @@ const { injectMock } = vi.hoisted(() => ({ injectMock: vi.fn() }))
 vi.mock('~/datagouv-components/src/composables/useTabularProfile', () => ({ injectTabularProfile: injectMock }))
 
 const ROWS = 100
+
+enableAutoUnmount(afterEach)
 
 function profileOf(profile: TabularProfile): TabularProfileResponse {
   return { profile, deleted_at: null, dataset_id: 'dataset', indexes: null }
@@ -26,9 +28,10 @@ function column(name: string, stats: TabularColumnProfile, format = 'string', py
 
 async function mountStructure(profile: TabularProfileResponse) {
   injectMock.mockResolvedValue({ data: ref(profile), status: ref('success') })
+  // In the document: a row opens its card only when its chevron is visible.
   const wrapper = mount(defineComponent({
     render: () => h(Suspense, null, { default: () => h(DataStructure, { resource: { id: 'resource' } as Resource }) }),
-  }))
+  }), { attachTo: document.body })
   await flushPromises()
   return wrapper
 }

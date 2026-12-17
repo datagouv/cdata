@@ -154,20 +154,22 @@
               :key="column.name"
             >
               <!-- The whole row opens the column's card; the chevron button gives the keyboard
-                   and screen readers the same action. -->
+                   and screen readers the same action. A card that only holds what the row shows
+                   with room enough (the distinct values) opens only in a narrow space: there
+                   alone does the row react, under @xl (@max-xl). -->
               <tr
                 class="border-t border-gray-default align-middle"
                 :class="[
-                  { 'bg-gray-some': expanded === column.name },
-                  hasStats && column.expandable ? ['cursor-pointer', '[@media(hover:hover)]:hover:bg-gray-some', { '@xl:cursor-auto @xl:hover:bg-transparent': !column.wideCard }] : '',
+                  expanded === column.name && (column.wideCard ? 'bg-gray-some' : '@max-xl:bg-gray-some'),
+                  column.expandable && (column.wideCard
+                    ? 'cursor-pointer [@media(hover:hover)]:hover:bg-gray-some'
+                    : '@max-xl:cursor-pointer @max-xl:[@media(hover:hover)]:hover:bg-gray-some'),
                 ]"
-                @click="hasStats && column.expandable && !hasSelection() && toggle(column.name)"
+                @click="openFromRow($event, column.name)"
               >
                 <td class="px-1 py-1.5">
-                  <!-- A card that only holds what the row shows with room enough (the distinct
-                       values) opens only in a narrow space. -->
                   <button
-                    v-if="hasStats && column.expandable"
+                    v-if="column.expandable"
                     type="button"
                     class="flex size-6 items-center justify-center rounded text-gray-secondary hover:bg-gray-lower hover:text-gray-title focus-visible:outline-2 focus-visible:outline-new-focus"
                     :class="{ '@xl:hidden': !column.wideCard }"
@@ -245,7 +247,7 @@
               >
                 <td />
                 <td
-                  :colspan="hasStats ? 4 : 2"
+                  colspan="4"
                   class="px-3 pb-5 pt-2"
                 >
                   <!-- No width of its own (w-0), the full width of the cell (min-w-full): opening
@@ -556,9 +558,13 @@ const expanded = ref<string | null>(null)
 function toggle(name: string) {
   expanded.value = expanded.value === name ? null : name
 }
-// Selecting a column's name to copy it ends with a click on its row: it does not open the card.
-function hasSelection(): boolean {
-  return !!window.getSelection()?.toString()
+// The row does what its chevron does, and nothing where the chevron is hidden: whether the
+// card opens depends on the width of the container, which only the layout knows. Selecting a
+// column's name to copy it ends with a click on its row: it does not open the card.
+function openFromRow(event: MouseEvent, name: string) {
+  const chevron = (event.currentTarget as HTMLElement).querySelector('button[aria-expanded]')
+  if (!chevron?.checkVisibility() || window.getSelection()?.toString()) return
+  toggle(name)
 }
 function detailId(name: string): string {
   return `structure-${props.resource.id}-${columnNames.value.indexOf(name)}`
