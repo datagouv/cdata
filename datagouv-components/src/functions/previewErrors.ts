@@ -1,4 +1,4 @@
-import { hasTabularParsingError, isTabularPipelineFormat } from './resources'
+import { FILE_TOO_LARGE_ERROR, hasTabularParsingError, isTabularPipelineFormat } from './resources'
 import type { Resource } from '../types/resources'
 import { useTranslation } from '../composables/useTranslation'
 
@@ -65,7 +65,7 @@ export function getPreviewErrorType(resource: Resource): PreviewErrorType {
   // diagnose it at runtime in PreviewWrapper (`getResourceCorsStatus`).
 
   // Check for file too large for tabular formats
-  if (extras['analysis:error'] === 'File too large to download' && isTabularPipelineFormat(resource.format)) {
+  if (extras['analysis:error'] === FILE_TOO_LARGE_ERROR && isTabularPipelineFormat(resource.format)) {
     return 'too_large'
   }
 
@@ -80,35 +80,6 @@ export function getPreviewErrorType(resource: Resource): PreviewErrorType {
   }
 
   return 'none'
-}
-
-/**
- * Why a resource has no table. Only meaningful when it has none (see `useHasTabularData`).
- */
-export function getTabularErrorType(resource: Resource, tabularAllowRemote?: boolean): TabularErrorType {
-  const extras = resource.extras
-
-  // First: whatever else hydra reports on such a file (e.g. its download size
-  // cap), fixing it would not bring a table.
-  if (!isTabularPipelineFormat(resource.format) && !extras['analysis:parsing:parsing_table'] && !hasTabularParsingError(resource)) {
-    return 'unsupported_format'
-  }
-
-  if (!tabularAllowRemote && resource.filetype !== 'file') return 'remote'
-
-  const checkStatus = extras['check:status']
-  if (typeof checkStatus === 'number' && checkStatus >= 400) return 'unavailable'
-
-  const errorType = getPreviewErrorType(resource)
-  switch (errorType) {
-    case 'unavailable':
-    case 'too_large':
-    case 'malformed':
-    case 'unknown':
-      return errorType
-    default:
-      return 'not_analysed'
-  }
 }
 
 /**
@@ -253,15 +224,6 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
  */
 export function getPreviewErrorInfo(resource: Resource, fileType?: string): PreviewErrorInfo {
   return getPreviewErrorInfoByType(getPreviewErrorType(resource), resource, fileType)
-}
-
-/**
- * The error type to pass as `errorType` to `PreviewError` when a runtime
- * failure occurred but the metadata alone gives no cause: describe a failure
- * rather than claiming the file can't be previewed.
- */
-export function getTransientErrorType(resource: Resource): PreviewErrorType | undefined {
-  return getPreviewErrorType(resource) === 'none' ? 'load_failed' : undefined
 }
 
 /**

@@ -190,13 +190,13 @@
     >
       <TabGroup
         size="sm"
-        :default-index="tabsOptions.findIndex(tab => tab.key === defaultTabKey)"
+        :default-index="tabs.findIndex(tab => tab.key === defaultTabKey)"
         @change="switchTab"
       >
         <div class="fr-pl-4v fr-pr-4v fr-pb-4v">
           <TabList style="max-width: 100%; overflow-y: auto;">
             <Tab
-              v-for="tab in tabsOptions"
+              v-for="tab in tabs"
               :key="tab.key"
             >
               {{ tab.label }}
@@ -205,155 +205,14 @@
         </div>
         <TabPanels>
           <TabPanel
-            v-for="tab in tabsOptions"
+            v-for="tab in tabs"
             :key="tab.key"
             class="px-4"
           >
-            <div
-              v-if="tab.key === 'map'"
-              class="-mx-4 h-[600px]"
-            >
-              <Pmtiles
-                v-if="hasPmtiles"
-                :resource="resource"
-                :dataset="dataset"
-              />
-              <MapContainer
-                v-else-if="ogcWms"
-                :resource="resource"
-              />
-              <PreviewError
-                v-else-if="hasPmtilesError"
-                :resource="resource"
-                error-type="map_generation"
-                :detail="pmtilesError ?? undefined"
-              />
-            </div>
-            <div v-if="tab.key === 'data'">
-              <!-- A link resource points to an external page: offer the visit
-                   instead of a data preview or an error message. -->
-              <UrlPreview
-                v-if="isResourceUrl"
-                :resource="resource"
-              />
-              <JsonPreview
-                v-else-if="resource.format && resource.format.toLowerCase() === 'json'"
-                :resource="resource"
-                :can-edit="canEdit"
-              />
-              <!-- Client only: pdfjs is browser-only, the `.client` suffix does nothing
-                   outside Nuxt's auto-registered components. -->
-              <ClientOnly v-else-if="resource.format && resource.format.toLowerCase() === 'pdf'">
-                <PdfPreview
-                  :resource="resource"
-                  :can-edit="canEdit"
-                />
-                <template #fallback>
-                  <PdfSkeleton />
-                </template>
-              </ClientOnly>
-              <!-- Show XML viewer for XML files -->
-              <XmlPreview
-                v-else-if="resource.format && resource.format.toLowerCase() === 'xml'"
-                :resource="resource"
-                :can-edit="canEdit"
-              />
-              <ImagePreview
-                v-else-if="isImagePreviewFormat(resource.format)"
-                :resource="resource"
-                :can-edit="canEdit"
-              />
-              <!-- Show Datafair embedded preview (koumoul) -->
-              <DatafairPreview
-                v-else-if="hasDatafairPreview"
-                :resource="resource"
-                :dataset="dataset"
-              />
-              <!-- Show Datafair embedded preview (koumoul) -->
-              <OpenApiViewer
-                v-else-if="hasOpenAPIPreview"
-                :url="resource.extras['apidocUrl'] as string"
-              />
-              <!-- Show regular preview for other file types -->
-              <Preview
-                v-else-if="previewKind === 'tabular'"
-                :resource="resource"
-                :show-producer-cta="canEdit"
-              />
-              <PreviewError
-                v-else
-                :resource="resource"
-                :error-type="previewErrorType"
-                :show-producer-cta="canEdit"
-              />
-            </div>
-            <div
-              v-if="tab.key === 'description'"
-            >
-              <MarkdownViewer
-                :content="resource.description || ''"
-                :id-prefix="resource.id"
-                size="sm"
-              />
-            </div>
-            <div
-              v-if="tab.key === 'data-structure'"
-            >
-              <DataStructure
-                v-if="hasTabularData"
-                :resource="resource"
-              />
-            </div>
-            <div
-              v-if="tab.key === 'metadata'"
-            >
-              <Metadata :resource />
-            </div>
-            <div
-              v-if="tab.key === 'downloads'"
-            >
-              <Downloads
-                :resource="resource"
-                :dataset="dataset"
-              />
-            </div>
-            <div
-              v-if="tab.key === 'api'"
-            >
-              <PreviewError
-                v-if="apiErrorType"
-                :resource="resource"
-                :error-type="apiErrorType"
-                :title="t('API indisponible.')"
-                hide-cta
-              />
-              <template v-else>
-                <div class="fr-mb-4w">
-                  <TranslationT
-                    tag="p"
-                    keypath="L'{link} de {platform} permet d'interroger ce fichier sans le télécharger. L'API de ce fichier est générée automatiquement :"
-                  >
-                    <template #link>
-                      <AppLink
-                        :to="TABULAR_API_DOC_URL"
-                        class="link"
-                      >
-                        {{ t("API tabulaire") }}
-                      </AppLink>
-                    </template>
-                    <template #platform>
-                      {{ config.name }}
-                    </template>
-                  </TranslationT>
-                  <p>{{ t("- Si le fichier est modifié, l'API sera mise à jour et sa structure pourra changer.") }}</p>
-                  <p>{{ t("- Si le fichier est supprimé, l'API sera également supprimée.") }}</p>
-                  <p>{{ t("Pour des usages pérennes, prévoyez que cette API dépend directement du fichier source.") }}</p>
-                </div>
-                <OpenApiViewer
-                  :url="`${config.tabularApiUrl}/api/resources/${props.resource.id}/swagger/`"
-                />
-              </template>
-            </div>
+            <component
+              :is="tab.render.component"
+              v-bind="tab.render.props"
+            />
           </TabPanel>
         </TabPanels>
       </TabGroup>
@@ -362,13 +221,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent } from 'vue'
+import { ref, computed } from 'vue'
 import { RiDownloadLine, RiFileCopyLine, RiFileWarningLine, RiSubtractLine } from '@remixicon/vue'
 import OrganizationNameWithCertificate from '../OrganizationNameWithCertificate.vue'
 import { filesize, summarize } from '../../functions/helpers'
 import FormattedDate from '../FormattedDate.vue'
 import TranslationT from '../TranslationT.vue'
-import MarkdownViewer from '../MarkdownViewer.vue'
 import type { CommunityResource, Resource } from '../../types/resources'
 import type { Dataset, DatasetV2 } from '../../types/datasets'
 import TabGroup from '../Tabs/TabGroup.vue'
@@ -377,27 +235,18 @@ import Tab from '../Tabs/Tab.vue'
 import TabPanels from '../Tabs/TabPanels.vue'
 import TabPanel from '../Tabs/TabPanel.vue'
 import { trackEvent } from '../../functions/matomo'
-import { TABULAR_API_DOC_URL } from '../../functions/tabularApi'
 import CopyButton from '../CopyButton.vue'
 import { useComponentsConfig } from '../../config'
 import { getOwnerName } from '../../functions/owned'
-import { getResourceFormatIcon, getResourceTitleId, getResourceFilesize, isCommunityResource, isGeopfSynced, isImagePreviewFormat, resolveResourceExternalUrl } from '../../functions/resources'
-import ClientOnly from '../ClientOnly.vue'
-import AppLink from '../AppLink.vue'
-import PreviewError from './PreviewError.vue'
-import PdfSkeleton from './PdfSkeleton.vue'
-import UrlPreview from './UrlPreview.vue'
+import { getResourceFormatIcon, getResourceTitleId, getResourceFilesize, isCommunityResource, isGeopfSynced, resolveResourceExternalUrl } from '../../functions/resources'
 import BrandedButton from '../BrandedButton.vue'
 import { useTranslation } from '../../composables/useTranslation'
 import { useResourceCapabilities } from '../../composables/useResourceCapabilities'
-import Metadata from './Metadata.vue'
+import { useResourceTabs } from '../../composables/useResourceTabs'
+import { provideResourceViewFrame } from '../../composables/useResourceViewFrame'
 import SchemaBadge from './SchemaBadge.vue'
 import ResourceIcon from './ResourceIcon.vue'
 import EditButton from './EditButton.vue'
-import DataStructure from './DataStructure.vue'
-import Downloads from './Downloads.vue'
-import Preview from './Preview.vue'
-import OpenApiViewer from '../OpenApiViewer/OpenApiViewer.vue'
 
 const props = withDefaults(defineProps<{
   dataset: Dataset | DatasetV2
@@ -413,45 +262,16 @@ const props = withDefaults(defineProps<{
 
 const config = useComponentsConfig()
 
-const MapContainer = defineAsyncComponent(() => import('./MapContainer.client.vue'))
-const Pmtiles = defineAsyncComponent(() => import('./Pmtiles.client.vue'))
-const JsonPreview = defineAsyncComponent(() => import('./JsonPreview.client.vue'))
-const PdfPreview = defineAsyncComponent(() => import('./PdfPreview.client.vue'))
-const XmlPreview = defineAsyncComponent(() => import('./XmlPreview.client.vue'))
-const ImagePreview = defineAsyncComponent(() => import('./ImagePreview.client.vue'))
-const DatafairPreview = defineAsyncComponent(() => import('./Datafair.client.vue'))
-
 const { t } = useTranslation()
 
-// Same source of truth as the fullscreen explorer, so the two views cannot
-// drift apart on capabilities (pmtiles, OGC, previews…). Only the accordion-
-// specific `downloads` tab is added below, on top of the shared list.
-const {
-  previewKind,
-  previewErrorType,
-  apiErrorType,
-  hasTabularData,
-  hasPmtiles,
-  hasPmtilesError,
-  pmtilesError,
-  hasDatafairPreview,
-  hasOpenAPIPreview,
-  ogcService,
-  ogcWms,
-  isResourceUrl,
-  tabsOptions: sharedTabsOptions,
-  defaultTabKey,
-} = useResourceCapabilities(() => props.resource, () => props.dataset)
+const { ogcService, isResourceUrl } = useResourceCapabilities(() => props.resource, () => props.dataset)
 
-// The fullscreen explorer has a dedicated downloads surface; here the accordion
-// keeps its own tab, placed just before the (optional) API tab.
-const tabsOptions = computed(() => {
-  const options = [...sharedTabsOptions.value]
-  const apiIndex = options.findIndex(tab => tab.key === 'api')
-  const index = apiIndex === -1 ? options.length : apiIndex
-  options.splice(index, 0, { key: 'downloads', label: t('Téléchargements') })
-  return options
-})
+// Same tabs as the fullscreen explorer, so the two views cannot drift apart.
+provideResourceViewFrame(() => ({ layout: 'accordion', fullscreen: false, canEdit: props.canEdit }))
+
+const { tabs, defaultTabKey } = useResourceTabs(() => props.resource, () => props.dataset, () => ({
+  layout: 'accordion',
+}))
 
 const editDisabledReason = computed(() => {
   return isGeopfSynced(props.resource) ? t('Vous ne pouvez pas modifier cette ressource car elle est synchronisée avec cartes.gouv.fr') : null
@@ -472,13 +292,13 @@ const toggle = () => {
 }
 
 const switchTab = (index: number) => {
-  const option = tabsOptions.value[index]
+  const option = tabs.value[index]
   if (!option) {
     return
   }
   trackEvent('View resource tab', props.resource.id, option.label)
 
-  if (option.key === 'data') {
+  if (option.key === 'preview' || option.key === 'data') {
     trackEvent('Show preview', props.resource.id)
   }
   if (option.key === 'data-structure') {

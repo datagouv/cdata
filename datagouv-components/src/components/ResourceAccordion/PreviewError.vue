@@ -97,13 +97,13 @@ import { getParsingErrorMessage, detectOgcService } from '../../functions/resour
 import { trackEvent } from '../../functions/matomo'
 import { TABULAR_API_DOC_URL } from '../../functions/tabularApi'
 import { useComponentsConfig } from '../../config'
+import { useResourceViewFrame } from '../../composables/useResourceViewFrame'
 import { RiDownloadLine } from '@remixicon/vue'
 
 const props = defineProps<{
   // Optional: some callers (e.g. the tabular explorer) only know the resource
   // id, so they get no diagnostics or download button.
   resource?: Resource
-  showProducerCta?: boolean
   // The CTAs are about the preview: the API tab shows the same error without them.
   hideCta?: boolean
   // Replaces the default title (e.g. "API indisponible." in the API tab).
@@ -123,6 +123,10 @@ const props = defineProps<{
 const { t } = useTranslation()
 
 const config = useComponentsConfig()
+
+// The producer gets their own actions (support, re-analysis) instead of the visitor's.
+const frame = useResourceViewFrame()
+const showProducerCta = computed(() => frame.value.canEdit)
 
 const supportHref = computed(() => config.supportUrl ?? '')
 

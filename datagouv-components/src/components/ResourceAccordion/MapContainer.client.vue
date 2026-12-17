@@ -1,14 +1,16 @@
 <template>
-  <PreviewError
-    v-if="hasError"
-    :resource="resource"
-    error-type="map_load"
-  />
-  <div
-    v-else
-    ref="mapRef"
-    class="size-full"
-  />
+  <div :class="mapBoxClass(frame)">
+    <PreviewError
+      v-if="hasError"
+      :resource="resource"
+      error-type="map_load"
+    />
+    <div
+      v-else
+      ref="mapRef"
+      class="size-full"
+    />
+  </div>
 </template>
 
 <script setup lang = "ts">
@@ -17,6 +19,7 @@ import { toast } from 'vue-sonner'
 import PreviewError from './PreviewError.vue'
 import type { Resource } from '../../types/resources'
 import { useTranslation } from '../../composables/useTranslation'
+import { mapBoxClass, useResourceViewFrame } from '../../composables/useResourceViewFrame'
 
 type WmsCapabilitiesLayer = { Name: string }
 
@@ -28,6 +31,7 @@ type LayerImportInternals = {
 }
 
 const props = defineProps<{ resource: Resource }>()
+const frame = useResourceViewFrame()
 
 const { t } = useTranslation()
 

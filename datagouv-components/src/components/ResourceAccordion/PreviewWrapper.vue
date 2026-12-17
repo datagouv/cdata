@@ -20,7 +20,6 @@
       :resource="resource"
       :error-type="diagnosis"
       :file-type="fileType"
-      :show-producer-cta="canEdit"
     >
       <!-- Forward the slot only when the parent actually filled it: otherwise
         (Json/Xml previews) `$slots['too-large-action']` in PreviewError would
@@ -53,7 +52,6 @@ const props = defineProps<{
   load: () => Promise<unknown>
   // Fill the available height (fullscreen) instead of sizing to content.
   fill?: boolean
-  canEdit?: boolean
 }>()
 
 const emit = defineEmits<{
