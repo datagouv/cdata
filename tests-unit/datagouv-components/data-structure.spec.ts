@@ -1,0 +1,57 @@
+// @vitest-environment happy-dom
+import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent, h, ref, Suspense } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import DataStructure from '~/datagouv-components/src/components/ResourceAccordion/DataStructure.vue'
+import type { TabularColumnProfile, TabularProfile, TabularProfileResponse } from '~/datagouv-components/src/components/TabularExplorer/types'
+import type { Resource } from '~/datagouv-components/src/types/resources'
+
+const { injectMock } = vi.hoisted(() => ({ injectMock: vi.fn() }))
+vi.mock('~/datagouv-components/src/composables/useTabularProfile', () => ({ injectTabularProfile: injectMock }))
+
+const ROWS = 100
+
+function profileOf(profile: TabularProfile): TabularProfileResponse {
+  return { profile, deleted_at: null, dataset_id: 'dataset', indexes: null }
+}
+
+function column(name: string, stats: TabularColumnProfile, format = 'string', python_type = 'string'): TabularProfile {
+  return {
+    header: [name],
+    columns: { [name]: { format, python_type } },
+    total_lines: ROWS,
+    profile: { [name]: stats },
+  }
+}
+
+async function mountStructure(profile: TabularProfileResponse) {
+  injectMock.mockResolvedValue({ data: ref(profile), status: ref('success') })
+  const wrapper = mount(defineComponent({
+    render: () => h(Suspense, null, { default: () => h(DataStructure, { resource: { id: 'resource' } as Resource }) }),
+  }))
+  await flushPromises()
+  return wrapper
+}
+
+async function openCard(wrapper: Awaited<ReturnType<typeof mountStructure>>) {
+  await wrapper.get('tbody button[aria-expanded]').trigger('click')
+}
+
+describe('DataStructure', () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR')
+  })
+
+  it('does not claim a column left unchecked by a revalidation has no missing values', async () => {
+    // A revalidation skips the columns of no specific format: their counts stay at 0.
+    const wrapper = await mountStructure(profileOf(column('commentaire', { tops: [], nb_distinct: 0, nb_missing_values: 0 })))
+    const missing = wrapper.get('tbody tr td:nth-of-type(3)')
+    expect(missing.text()).not.toContain('%')
+    expect(missing.text()).toContain('Non renseigné')
+  })
+
+  it('gives the missing values of an empty column', async () => {
+    const wrapper = await mountStructure(profileOf(column('vide', { tops: [], nb_distinct: 0, nb_missing_values: ROWS })))
+    expect(wrapper.get('tbody tr td:nth-of-type(3)').text()).toMatch(/^100\s%$/)
+  })
+})

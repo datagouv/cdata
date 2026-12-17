@@ -479,10 +479,12 @@ const columns = computed<ColumnRow[]>(() => {
     const stats = getColumnProfile(name)
     const type = getColumnType(name)
     const format = profile.value?.columns?.[name]?.format
-    const missing = stats && rows ? stats.nb_missing_values : null
+    // A revalidation by csv-detective skips the columns of no specific format and leaves
+    // both counts at 0. A column with values cannot have no distinct one: 0 distinct values
+    // with fewer missing values than rows means the column was not counted at all.
+    const uncounted = stats?.nb_distinct === 0 && stats.nb_missing_values < rows
+    const missing = stats && rows && !uncounted ? stats.nb_missing_values : null
     const filled = missing === null ? null : rows - missing
-    // csv-detective leaves free text uncounted (0): a filled column cannot
-    // have no distinct value, so 0 there means unknown, not none.
     const distinct = stats?.nb_distinct || (filled === 0 ? 0 : null)
     const tops = (stats?.tops ?? []).map(top => type === 'date' ? { ...top, value: formatCellDate(top.value) } : top)
     const hasRange = ['number', 'year'].includes(type) && stats?.min != null && stats?.max != null
