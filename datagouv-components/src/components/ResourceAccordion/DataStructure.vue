@@ -350,7 +350,7 @@
                           v-if="column.others"
                           class="col-span-3 mt-1 flex items-center justify-between gap-2.5 border-t border-gray-default pt-2 text-sm/5 text-gray-secondary"
                         >
-                          <span>{{ t('Autres ({n} valeurs)', { n: formatNumber(column.others.count) }) }}</span>
+                          <span>{{ t('Autres ({count} valeur) | Autres ({count} valeurs)', { n: column.others.count, count: formatNumber(column.others.count) }) }}</span>
                           <span class="w-14 text-right tabular-nums">{{ formatPercent(column.others.ratio) }}</span>
                         </li>
                       </ul>

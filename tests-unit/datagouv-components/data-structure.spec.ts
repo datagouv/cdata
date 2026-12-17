@@ -68,4 +68,11 @@ describe('DataStructure', () => {
     const values = wrapper.findAll('li span.truncate').map(value => value.text())
     expect(values).toEqual(['0', '1'])
   })
+
+  it('counts a single other value in the singular', async () => {
+    const tops = [{ value: 'Paris', count: 50 }, { value: 'Lyon', count: 30 }]
+    const wrapper = await mountStructure(profileOf(column('ville', { tops, nb_distinct: 3, nb_missing_values: 0 })))
+    await openCard(wrapper)
+    expect(wrapper.text()).toContain('Autres (1 valeur)')
+  })
 })
