@@ -15,7 +15,7 @@
     <p class="text-gray-medium mb-6 max-w-3xl">
       Parcourir les fichiers d'un jeu de données : la liste des ressources à gauche, la ressource
       choisie à droite, en onglets (Données, Structure des données, Description, Métadonnées,
-      API selon le format et l'analyse du fichier). Les exemples viennent de demo.data.gouv.fr.
+      API selon le format et l'analyse du fichier).
     </p>
 
     <nav
