@@ -352,7 +352,7 @@ import type { Component } from 'vue'
 import type { Resource } from '../../types/resources'
 import { useTranslation } from '../../composables/useTranslation'
 import { injectTabularProfile } from '../../composables/useTabularProfile'
-import { buildTypeConfig, REFERENCE_FORMATS, useFormatTabular } from '../../functions/tabular'
+import { useFormatTabular } from '../../functions/tabular'
 import { useColumnMetadata } from '../TabularExplorer/useColumnMetadata'
 import type { ColumnDisplay } from '../TabularExplorer/useTabularContext'
 import type { ColumnType } from '../TabularExplorer/types'
@@ -393,7 +393,7 @@ const profile = computed(() => profileData.value?.profile ?? null)
 // The header keeps the file's column order; older profiles only have `columns`.
 const columnNames = computed(() => profile.value?.header ?? Object.keys(profile.value?.columns ?? {}))
 
-const { getColumnType, getColumnProfile, getColumnDisplay } = useColumnMetadata(profileData, columnNames, t)
+const { typeConfig, getColumnType, getColumnProfile, getColumnDisplay } = useColumnMetadata(profileData, columnNames, t)
 
 // Parquet and the other formats the API indexes without csv-detective only carry
 // names and types, with no or an empty `profile`: the statistics columns would be empty,
@@ -409,7 +409,6 @@ type ColumnRow = {
   name: string
   type: ColumnType
   display: ColumnDisplay
-  // A format of a public reference detected by csv-detective (commune, SIREN…).
   semantic: boolean
   missingRatio: number | null
   distinct: number | null
@@ -440,7 +439,7 @@ const columns = computed<ColumnRow[]>(() => {
   return columnNames.value.map((name) => {
     const stats = getColumnProfile(name)
     const type = getColumnType(name)
-    const format = profile.value?.columns?.[name]?.format
+    const display = getColumnDisplay(name)
     // A revalidation by csv-detective skips the columns of no specific format and leaves
     // both counts at 0. A column with values cannot have no distinct one: 0 distinct values
     // with fewer missing values than rows means the column was not counted at all.
@@ -495,8 +494,8 @@ const columns = computed<ColumnRow[]>(() => {
     return {
       name,
       type,
-      display: getColumnDisplay(name),
-      semantic: !!format && REFERENCE_FORMATS.has(format),
+      display,
+      semantic: !!display.reference,
       missingRatio: missing !== null && rows ? missing / rows : null,
       distinct,
       kind,
@@ -519,8 +518,6 @@ const columns = computed<ColumnRow[]>(() => {
 const summaryFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, maximumSignificantDigits: 2, roundingPriority: 'morePrecision' })
 
 type TypeItem = { icon: Component, label: string, value: string, semantic: boolean }
-
-const typeConfig = buildTypeConfig(t)
 
 // How many columns of each type. A column with a detected format (commune, SIREN…) counts
 // as reference data rather than as its generic type, so the counts add up to the number

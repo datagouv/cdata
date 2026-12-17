@@ -262,6 +262,10 @@ export function sortFromUrlParam(
 export type TypeDisplay = {
   icon: Component
   label: string
+  // Points to a public reference (territories, companies and associations, schools,
+  // countries…): the reference data of the data structure. The other formats describe a
+  // shape (a date, an amount, a URL) and count as their generic type.
+  reference?: boolean
 }
 
 export function buildTypeConfig(t: TranslationFunction): Record<ColumnType, TypeDisplay> {
@@ -289,42 +293,30 @@ export function resolveColumnType(colInfo: { python_type: string, format?: strin
 // `buildTypeConfig` (Texte / Nombre / Date / Booléen) in the header.
 export const GENERIC_FORMATS = new Set(['string', 'int', 'float', 'date', 'bool', 'booleen'])
 
-// csv-detective formats that point to a public reference (territories, companies and
-// associations, schools, countries…): the reference data of the data structure. The other
-// formats describe a shape (a date, an amount, a URL) and count as their generic type.
-export const REFERENCE_FORMATS = new Set([
-  'adresse', 'commune', 'code_commune', 'code_commune_insee', 'code_postal',
-  'departement', 'code_departement', 'region', 'code_region', 'code_epci', 'insee_canton',
-  'code_fantoir', 'id_rnb',
-  'siren', 'siret', 'insee_ape700', 'code_rna', 'code_waldec',
-  'uai', 'csp_insee', 'code_csp_insee',
-  'pays', 'iso_country_code_alpha2', 'iso_country_code_alpha3', 'iso_country_code_numeric',
-])
-
 // Semantic types detected by csv-detective (see ../../../csv-detective/csv_detective/formats).
 // The list is intentionally exhaustive, but unknown formats are tolerated:
 // `getColumnDisplay` humanizes any format missing from this map.
 export function buildFormatConfig(t: TranslationFunction): Record<string, TypeDisplay> {
   return {
     // Geo — territories & addresses
-    adresse: { icon: RiMapPin2Line, label: t('Adresse') },
-    commune: { icon: RiMapPin2Line, label: t('Commune') },
-    code_commune: { icon: RiMapPin2Line, label: t('Code INSEE commune') },
-    code_commune_insee: { icon: RiMapPin2Line, label: t('Code INSEE commune') },
-    departement: { icon: RiMapPin2Line, label: t('Département') },
-    code_departement: { icon: RiMapPin2Line, label: t('Code département') },
-    region: { icon: RiMapPin2Line, label: t('Région') },
-    code_region: { icon: RiMapPin2Line, label: t('Code région') },
-    code_epci: { icon: RiMapPin2Line, label: t('Code EPCI') },
-    code_postal: { icon: RiMapPin2Line, label: t('Code postal') },
-    insee_canton: { icon: RiMapPin2Line, label: t('Canton') },
-    code_fantoir: { icon: RiMapPin2Line, label: t('Code FANTOIR') },
-    id_rnb: { icon: RiMapPin2Line, label: t('Identifiant RNB') },
+    adresse: { icon: RiMapPin2Line, label: t('Adresse'), reference: true },
+    commune: { icon: RiMapPin2Line, label: t('Commune'), reference: true },
+    code_commune: { icon: RiMapPin2Line, label: t('Code INSEE commune'), reference: true },
+    code_commune_insee: { icon: RiMapPin2Line, label: t('Code INSEE commune'), reference: true },
+    departement: { icon: RiMapPin2Line, label: t('Département'), reference: true },
+    code_departement: { icon: RiMapPin2Line, label: t('Code département'), reference: true },
+    region: { icon: RiMapPin2Line, label: t('Région'), reference: true },
+    code_region: { icon: RiMapPin2Line, label: t('Code région'), reference: true },
+    code_epci: { icon: RiMapPin2Line, label: t('Code EPCI'), reference: true },
+    code_postal: { icon: RiMapPin2Line, label: t('Code postal'), reference: true },
+    insee_canton: { icon: RiMapPin2Line, label: t('Canton'), reference: true },
+    code_fantoir: { icon: RiMapPin2Line, label: t('Code FANTOIR'), reference: true },
+    id_rnb: { icon: RiMapPin2Line, label: t('Identifiant RNB'), reference: true },
     // Geo — countries
-    pays: { icon: RiGlobalLine, label: t('Pays') },
-    iso_country_code_alpha2: { icon: RiGlobalLine, label: t('Code pays (ISO α-2)') },
-    iso_country_code_alpha3: { icon: RiGlobalLine, label: t('Code pays (ISO α-3)') },
-    iso_country_code_numeric: { icon: RiGlobalLine, label: t('Code pays (ISO num.)') },
+    pays: { icon: RiGlobalLine, label: t('Pays'), reference: true },
+    iso_country_code_alpha2: { icon: RiGlobalLine, label: t('Code pays (ISO α-2)'), reference: true },
+    iso_country_code_alpha3: { icon: RiGlobalLine, label: t('Code pays (ISO α-3)'), reference: true },
+    iso_country_code_numeric: { icon: RiGlobalLine, label: t('Code pays (ISO num.)'), reference: true },
     // Geo — coordinates
     latitude_wgs: { icon: RiFocus3Line, label: t('Latitude') },
     latitude_wgs_fr_metropole: { icon: RiFocus3Line, label: t('Latitude') },
@@ -335,14 +327,14 @@ export function buildFormatConfig(t: TranslationFunction): Record<string, TypeDi
     latlon_wgs: { icon: RiFocus3Line, label: t('Latitude / longitude') },
     lonlat_wgs: { icon: RiFocus3Line, label: t('Longitude / latitude') },
     // Identifiers
-    siren: { icon: RiFingerprintLine, label: t('SIREN') },
-    siret: { icon: RiFingerprintLine, label: t('SIRET') },
-    code_rna: { icon: RiFingerprintLine, label: t('Identifiant RNA') },
-    code_waldec: { icon: RiFingerprintLine, label: t('Identifiant WALDEC') },
-    code_import: { icon: RiFingerprintLine, label: t('Code Import') },
-    uai: { icon: RiFingerprintLine, label: t('UAI') },
-    insee_ape700: { icon: RiFingerprintLine, label: t('Code APE') },
-    code_csp_insee: { icon: RiFingerprintLine, label: t('Code CSP') },
+    siren: { icon: RiFingerprintLine, label: t('SIREN'), reference: true },
+    siret: { icon: RiFingerprintLine, label: t('SIRET'), reference: true },
+    code_rna: { icon: RiFingerprintLine, label: t('Identifiant RNA'), reference: true },
+    code_waldec: { icon: RiFingerprintLine, label: t('Identifiant WALDEC'), reference: true },
+    code_import: { icon: RiFingerprintLine, label: t('Code Import'), reference: true },
+    uai: { icon: RiFingerprintLine, label: t('UAI'), reference: true },
+    insee_ape700: { icon: RiFingerprintLine, label: t('Code APE'), reference: true },
+    code_csp_insee: { icon: RiFingerprintLine, label: t('Code CSP'), reference: true },
     uuid: { icon: RiFingerprintLine, label: t('UUID') },
     mongo_object_id: { icon: RiFingerprintLine, label: t('Identifiant Mongo') },
     // Contact
@@ -352,7 +344,7 @@ export function buildFormatConfig(t: TranslationFunction): Record<string, TypeDi
     username: { icon: RiUserLine, label: t('Nom d\'utilisateur') },
     // People
     sexe: { icon: RiUserLine, label: t('Sexe') },
-    csp_insee: { icon: RiUserLine, label: t('Catégorie socio-pro.') },
+    csp_insee: { icon: RiUserLine, label: t('Catégorie socio-pro.'), reference: true },
     // Quantities
     money: { icon: RiMoneyEuroCircleLine, label: t('Montant') },
     percent: { icon: RiPercentLine, label: t('Pourcentage') },

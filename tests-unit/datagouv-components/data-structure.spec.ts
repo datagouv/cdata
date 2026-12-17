@@ -65,18 +65,20 @@ describe('DataStructure', () => {
   it('counts as reference data only the columns of a public reference', async () => {
     const stats = { tops: [], nb_distinct: 1, nb_missing_values: 0 }
     const wrapper = await mountStructure(profileOf({
-      header: ['annee', 'montant', 'site_web', 'siret'],
+      header: ['annee', 'montant', 'site_web', 'siret', 'association'],
       columns: {
         annee: { format: 'year', python_type: 'int' },
         montant: { format: 'money', python_type: 'float' },
         site_web: { format: 'url', python_type: 'string' },
         siret: { format: 'siret', python_type: 'string' },
+        // The Import register of associations, as the RNA and WALDEC ones.
+        association: { format: 'code_import', python_type: 'string' },
       },
       total_lines: ROWS,
-      profile: { annee: stats, montant: stats, site_web: stats, siret: stats },
+      profile: { annee: stats, montant: stats, site_web: stats, siret: stats, association: stats },
     }))
     const badges = wrapper.findAll('ul[aria-label="Colonnes par type"] li').map(item => item.text().replace(/\s+/g, ' '))
-    expect(badges).toEqual(['Année 1', 'Nombre 1', 'Texte 1', 'Données de référence 1'])
+    expect(badges).toEqual(['Année 1', 'Nombre 1', 'Texte 1', 'Données de référence 2'])
   })
 
   it('lists the frequent dates as written in the file', async () => {

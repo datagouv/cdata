@@ -89,6 +89,7 @@ export function useColumnMetadata(
   }
 
   return {
+    typeConfig,
     columnTypesMap,
     getColumnType,
     getColumnProfile,
