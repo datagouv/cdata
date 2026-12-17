@@ -136,10 +136,20 @@ describe('unsupported format', () => {
     expect(message()).toMatch(/^Le format de ce fichier est inconnu\./)
   })
 
-  it('does not call an archive unsupported: it may hold a table', () => {
-    for (const format of ['zip', 'shp.zip', 'gz', 'tar.gz']) {
+  it('does not call an archive unsupported when hydra may find a table in it', () => {
+    for (const format of ['zip', 'gz', 'csv.zip']) {
       expect(message(format)).toContain('si cette archive contient un seul fichier')
     }
+  })
+
+  it('names the format of an archive hydra never finds a table in', () => {
+    expect(message('tar.gz')).toMatch(/^Le format TAR\.GZ n'est pas pris en charge\./)
+    expect(message('shp.zip')).toMatch(/^Le format SHP\.ZIP n'est pas pris en charge\./)
+    expect(message('json.gz')).toMatch(/^Le format JSON\.GZ n'est pas pris en charge\./)
+  })
+
+  it('speaks of the preview and the API for an archive too large', () => {
+    expect(getPreviewErrorInfoByType('too_large', resource({}, 'zip')).message).toContain('L\'aperçu et l\'API')
   })
 })
 

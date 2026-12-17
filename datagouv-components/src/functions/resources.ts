@@ -266,6 +266,19 @@ export function hasTabularParsingError(resource: Resource): boolean {
 
 // What hydra writes in `analysis:error` when the file exceeds its download size cap.
 export const FILE_TOO_LARGE_ERROR = 'File too large to download'
+// What hydra writes in `analysis:error` when a gzipped file is too large once decompressed.
+const DECOMPRESSED_FILE_TOO_LARGE_ERROR = 'Decompressed file too large'
+
+/**
+ * Archives hydra looks for a table in: the single tabular file of a zip, a gzipped file.
+ * An archive of a known non-tabular format (`shp.zip`, `tar.gz`) never gets one.
+ */
+export function isTabularArchiveFormat(format: string | undefined | null): boolean {
+  if (!format) return false
+  const normalized = format.toLowerCase()
+  return ['zip', 'gz', 'gzip'].includes(normalized)
+    || (normalized.endsWith('.zip') && isTabularPipelineFormat(normalized.slice(0, -4)))
+}
 
 /**
  * Why the file has no table (hence no table in Données and no API), or null when it has one.
@@ -287,8 +300,10 @@ export function whyNoTable(resource: Resource, config: { tabularApiUrl?: string 
     return null
   }
 
+  const mayHoldTable = isTabularPipelineFormat(resource.format) || isTabularArchiveFormat(resource.format)
+
   // Whatever else hydra reports on such a file (e.g. its download size cap), fixing it would not bring a table.
-  if (!isTabularPipelineFormat(resource.format) && !tableIsBuilt && !tableIsBroken) {
+  if (!mayHoldTable && !tableIsBuilt && !tableIsBroken) {
     return 'unsupported_format'
   }
   if (!isServedHere) {
@@ -298,7 +313,8 @@ export function whyNoTable(resource: Resource, config: { tabularApiUrl?: string 
     return 'unavailable'
   }
   // A file of another format only gets here with a table hydra built or broke anyway.
-  if (extras['analysis:error'] === FILE_TOO_LARGE_ERROR && isTabularPipelineFormat(resource.format)) {
+  const isTooLarge = extras['analysis:error'] === FILE_TOO_LARGE_ERROR || extras['analysis:error'] === DECOMPRESSED_FILE_TOO_LARGE_ERROR
+  if (isTooLarge && mayHoldTable) {
     return 'too_large'
   }
   if (tableIsBroken) {
@@ -306,6 +322,10 @@ export function whyNoTable(resource: Resource, config: { tabularApiUrl?: string 
   }
   if (extras['analysis:error']) {
     return 'unknown'
+  }
+  // Nothing explains why an archive holds no table: it may not hold a single tabular file.
+  if (isTabularArchiveFormat(resource.format) && !tableIsBuilt) {
+    return 'unsupported_format'
   }
   return 'not_analysed'
 }

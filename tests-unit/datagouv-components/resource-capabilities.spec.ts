@@ -391,6 +391,25 @@ describe('useResourceTabs error types', () => {
     expect(errors(extras, 'csv')).toEqual({ data: type, api: type })
   })
 
+  test.each([
+    ['too_large', { 'analysis:error': 'File too large to download' }],
+    ['too_large', { 'analysis:error': 'Decompressed file too large' }],
+    ['unavailable', { 'check:available': false }],
+    ['unknown', { 'analysis:error': 'Cannot connect to host' }],
+  ])('gives an archive hydra may find a table in its actual cause: %s with %j', (type, extras) => {
+    for (const format of ['zip', 'gz', 'csv.zip']) {
+      expect(errors(extras, format)).toEqual({ data: type, api: type })
+    }
+  })
+
+  test('tells what an archive needs only when nothing else explains its missing table', () => {
+    expect(errors({}, 'zip')).toEqual({ data: 'unsupported_format', api: 'unsupported_format' })
+  })
+
+  test('is too_large for a gzipped table too large once decompressed', () => {
+    expect(errors({ 'analysis:error': 'Decompressed file too large' }, 'csv.gz')).toEqual({ data: 'too_large', api: 'too_large' })
+  })
+
   test('blames the external hosting only when remote files are not allowed', () => {
     const extras = { 'analysis:parsing:parsing_table': 'abc' }
     expect(errors(extras, 'csv', 'remote').api).toBe('remote')
@@ -413,6 +432,10 @@ describe('useResourceTabs defaultTabKey', () => {
     expect(defaultTab({}, 'pdf')).toBe('preview')
     expect(defaultTab({}, 'pmtiles')).toBe('map')
     expect(defaultTab({ 'analysis:error': 'File too large to download' }, 'geojson')).toBe('map')
+  })
+
+  test('opens an archive on the Données tab when it explains a failure', () => {
+    expect(defaultTab({ 'analysis:error': 'File too large to download' }, 'zip')).toBe('data')
   })
 
   test('skips the Données tab of an unsupported format', () => {

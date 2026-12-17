@@ -1,4 +1,4 @@
-import { FILE_TOO_LARGE_ERROR, hasTabularParsingError, isTabularPipelineFormat } from './resources'
+import { FILE_TOO_LARGE_ERROR, hasTabularParsingError, isTabularArchiveFormat, isTabularPipelineFormat } from './resources'
 import type { Resource } from '../types/resources'
 import { useTranslation } from '../composables/useTranslation'
 
@@ -35,14 +35,11 @@ type PreviewErrorInfo = {
   showTabularDoc?: boolean
 }
 
-const ARCHIVE_FORMATS = /(^|\.)(zip|gz|gzip)$/i
-
 function getUnsupportedFormatMessage(format?: string | null): string {
   const { t } = useTranslation()
 
   if (!format) return t('Le format de ce fichier est inconnu. L\'aperçu sous forme de tableau et l\'API sont générés uniquement pour les fichiers CSV, XLS, XLSX et Parquet.')
-  // Hydra analyses what an archive holds, as long as it is a single file.
-  if (ARCHIVE_FORMATS.test(format)) return t('L\'aperçu sous forme de tableau et l\'API sont générés uniquement si cette archive contient un seul fichier CSV, XLS, XLSX ou Parquet.')
+  if (isTabularArchiveFormat(format)) return t('L\'aperçu sous forme de tableau et l\'API sont générés uniquement si cette archive contient un seul fichier CSV, XLS, XLSX ou Parquet.')
   return t('Le format {format} n\'est pas pris en charge. L\'aperçu sous forme de tableau et l\'API sont générés uniquement pour les fichiers CSV, XLS, XLSX et Parquet.', { format: format.toUpperCase() })
 }
 
@@ -92,7 +89,7 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
   // are the French texts, like everywhere else in the package (e.g.
   // `getResourceLabel`).
   const { t } = useTranslation()
-  const isTabular = isTabularPipelineFormat(resource?.format)
+  const isTabular = isTabularPipelineFormat(resource?.format) || isTabularArchiveFormat(resource?.format)
 
   switch (errorType) {
     case 'cors':
