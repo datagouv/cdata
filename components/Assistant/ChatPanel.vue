@@ -41,7 +41,6 @@
           class="max-w-full p-0"
         >
           <Tag
-            class="text-left"
             wrap
             data-testid="assistant-suggestion"
             @click="applySuggestion(suggestion)"

@@ -1,11 +1,24 @@
 <template>
   <main>
-    <BrandIntro
-      :breadcrumb="title"
-      :title
-      :description
-    />
-    <div class="fr-container">
+    <HeroBanner color="primary">
+      <template #breadcrumb>
+        <Breadcrumb>
+          <BreadcrumbItem to="/">
+            {{ $t('Accueil') }}
+          </BreadcrumbItem>
+          <BreadcrumbItem>
+            {{ title }}
+          </BreadcrumbItem>
+        </Breadcrumb>
+      </template>
+      <h1 class="text-white font-extrabold text-4xl md:text-5xl text-balance mb-0">
+        {{ title }}
+      </h1>
+      <p class="mt-4 mb-0 max-w-3xl text-lg text-white">
+        {{ introduction }}
+      </p>
+    </HeroBanner>
+    <div class="container mt-8 mb-16">
       <div
         v-if="!gristUrl || error"
         class="fr-alert fr-alert--error"
@@ -49,9 +62,12 @@
             >
               <a
                 :href="source.url"
-                class="bg-none hover:underline"
+                target="_blank"
+                rel="noopener"
+                class="bg-none after:content-none hover:underline"
               >
                 {{ source.title }}
+                <span class="sr-only"> ({{ $t('nouvel onglet') }})</span>
                 <RiExternalLinkLine
                   aria-hidden="true"
                   class="inline size-4"
@@ -67,10 +83,12 @@
                 >
                   <a
                     :href="url"
-                    class="inline-flex items-center gap-1 bg-none text-sm text-new-primary underline underline-offset-4"
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex items-center gap-1 bg-none after:content-none text-sm text-new-primary underline underline-offset-4"
                   >
                     {{ formats[format] }}
-                    <span class="sr-only"> – {{ source.title }}</span>
+                    <span class="sr-only"> – {{ source.title }} ({{ $t('nouvel onglet') }})</span>
                     <RiExternalLinkLine
                       aria-hidden="true"
                       class="size-4"
@@ -103,13 +121,16 @@ import { Badge, BrandedButton, SegmentedControl } from '@datagouv/components-nex
 import { RiExternalLinkLine } from '@remixicon/vue'
 import { useRouteQuery } from '@vueuse/router'
 import BrandCard from '~/components/Brand/BrandCard.vue'
-import BrandIntro from '~/components/Brand/BrandIntro.vue'
+import Breadcrumb from '~/components/Breadcrumb/Breadcrumb.vue'
+import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
+import HeroBanner from '~/components/HeroBanner.vue'
 import { buildAiCatalog } from '~/utils/ai-catalog'
 
-definePageMeta({ layout: 'brand' })
 const { t } = useTranslation()
 const title = t('Catalogue des outils IA basés sur des données publiques')
 const description = t('Trouvez les outils pour connecter vos assistants et agents IA aux données publiques françaises.')
+// The introduction is too long for a meta description, which keeps its own summary.
+const introduction = t('Ce catalogue recense les données publiques françaises exploitables par l\'IA : assistants, agents, RAG, fine-tuning, etc. Pour chaque source de référence (data.gouv.fr, Légifrance, service-public.fr, Parlement, CNIL…), le catalogue liste les formats de consommation disponibles : serveur MCP, CLI, skill, collection vectorisée. Chaque format est accompagné de son statut (officiel, tiers, en cours de développement, indisponible), d\'un lien direct vers la ressource et, quand il existe, d\'un tutoriel d\'intégration. Vous voyez directement les données disponibles et comment les brancher.')
 useSeoMeta({ title, description })
 useNoindexWhenFiltered()
 defineOgImage('MainPage.takumi', { title, uri: '/outils-ia' })

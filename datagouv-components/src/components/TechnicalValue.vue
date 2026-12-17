@@ -5,6 +5,7 @@
       :to="href"
       external
       :rel
+      :target="newTab ? '_blank' : undefined"
       class="metadata-link inline-flex items-center min-w-0 max-w-full font-mono text-technical font-normal"
       :title="value"
     >
@@ -56,6 +57,9 @@ const props = defineProps<{
   href?: string | RouteLocationRaw | null
   // `ugc nofollow` for a URL typed by a producer.
   rel?: string
+  // A link opens in the current tab on data.gouv.fr; a site built on the library may keep its
+  // visitors by opening external links in a new one.
+  newTab?: boolean
   // What the value is, to name its copy button: "l'identifiant" gives "Copier l'identifiant".
   // Precise enough to tell apart the same value on several objects of a page (the identifier of
   // which resource). Without a description, no copy button: only for values that are read or

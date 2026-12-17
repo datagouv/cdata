@@ -12,7 +12,7 @@ async function createPostWithBlocs(page: Page, options: {
   await fillPostDescription(page, { ...options, bodyType: 'blocs' })
   await page.getByRole('button', { name: 'Suivant' }).click()
   // A page lands on its /pages URL, a news on its /posts one
-  await expect(page).toHaveURL(/\/(pages|posts)\/[a-z0-9-]+\?edit=true/, { timeout: 10000 })
+  await expect(page).toHaveURL(/\/(pages|posts)\/[a-z0-9-]+\?edit=true/)
 
   const url = page.url()
   const postSlug = url.match(/\/(?:pages|posts)\/([a-z0-9-]+)\?/)?.[1]

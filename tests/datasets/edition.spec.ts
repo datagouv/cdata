@@ -15,8 +15,8 @@ test('can edit a dataset and changes are visible on the public page', async ({ p
   const dataset = await createDataset(request, `Test edition dataset ${uniqueId}`, 'Dataset pour tester l\'édition')
   createdDatasets.push(dataset.id)
 
-  await page.goto(`/admin/datasets/${dataset.id}/`)
-  await page.waitForLoadState('networkidle')
+  // A fill before hydration is lost: the form would save the previous title
+  await gotoHydrated(page, `/admin/datasets/${dataset.id}/`)
 
   await page.getByLabel('Titre *', { exact: true }).fill(newTitle)
   await page.getByTestId('markdown-editor').fill(newDescription)

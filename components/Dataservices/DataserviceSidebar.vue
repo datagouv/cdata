@@ -138,13 +138,11 @@
 </template>
 
 <script setup lang="ts">
-import { ContactPoint, DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, MetadataSidebar, TechnicalValue, type Dataservice } from '@datagouv/components-next'
+import { ContactPoint, DataserviceQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, MetadataSidebar, OrganizationIdentity, TechnicalValue, UserIdentity, type Dataservice } from '@datagouv/components-next'
 import { RiArrowDownSLine } from '@remixicon/vue'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
 import CdataLink from '~/components/CdataLink.vue'
-import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
-import UserIdentity from '~/components/User/UserIdentity.vue'
 
 // Side metadata of a dataservice page. Also shown on /design/metadata: the design page and
 // the dataservice pages render this same component, so they cannot drift apart.

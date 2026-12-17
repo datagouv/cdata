@@ -20,7 +20,7 @@ const organization: OrganizationReference = {
   permissions: { delete: false, edit: false, harvest: false, members: false, private: false },
 }
 
-function cardHref(organizationUrl?: RouteLocationRaw) {
+function mountCard(props: { organizationUrl?: RouteLocationRaw, titleTag?: 'h2' | 'p' } = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -29,12 +29,16 @@ function cardHref(organizationUrl?: RouteLocationRaw) {
     ],
   })
   return mount(OrganizationCard, {
-    props: { organization, organizationUrl },
+    props: { organization, ...props },
     global: {
       plugins: [router],
       provide: { [configKey as symbol]: { name: 'data.gouv.fr', baseUrl: 'http://www.test', apiBase: 'http://api.test' } },
     },
-  }).get('[data-card-link]').attributes('href')
+  })
+}
+
+function cardHref(organizationUrl?: RouteLocationRaw) {
+  return mountCard({ organizationUrl }).get('[data-card-link]').attributes('href')
 }
 
 describe('the link of an OrganizationCard', () => {
@@ -44,5 +48,17 @@ describe('the link of an OrganizationCard', () => {
 
   it('goes to the URL given by the caller', () => {
     expect(cardHref({ name: 'organization_detail', params: { oid: 'insee' } })).toBe('/organizations/insee')
+  })
+})
+
+describe('the title of an OrganizationCard', () => {
+  it('is an h3 by default', () => {
+    expect(mountCard().get('h3').text()).toContain('Insee')
+  })
+
+  it('uses the tag given by the caller', () => {
+    const wrapper = mountCard({ titleTag: 'p' })
+    expect(wrapper.find('h3').exists()).toBe(false)
+    expect(wrapper.get('p').text()).toContain('Insee')
   })
 })
