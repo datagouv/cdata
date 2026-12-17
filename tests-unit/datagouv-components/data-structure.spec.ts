@@ -178,6 +178,24 @@ describe('DataStructure', () => {
     expect(values).toEqual(['1 234,5', '2'])
   })
 
+  it('keeps every decimal of the frequent values of a number column', async () => {
+    // Two latitudes a few metres apart must not read the same.
+    const tops = [{ value: 48.856614, count: 60 }, { value: 48.856871, count: 40 }] as unknown as TabularColumnProfile['tops']
+    const stats = { tops, nb_distinct: 2, nb_missing_values: 0, min: 48.856614, max: 48.856871 }
+    const wrapper = await mountStructure(profileOf(column('lat', stats, 'latitude_wgs', 'float')))
+    await openCard(wrapper)
+    expect(wrapper.findAll('li span.truncate').map(value => value.text())).toEqual(['48,856614', '48,856871'])
+  })
+
+  it('does not round the bounds of small numbers to 0', async () => {
+    const stats = { tops: [], nb_distinct: 50, nb_missing_values: 0, min: 0.0001, max: 0.0008, mean: 0.0004, std: 0.0002 }
+    const wrapper = await mountStructure(profileOf(column('taux', stats, 'float', 'float')))
+    await openCard(wrapper)
+    const card = wrapper.get('tbody tr[id]').text()
+    expect(card).toContain('Minimum0,0001')
+    expect(card).toContain('Maximum0,0008')
+  })
+
   it('counts a single other value in the singular', async () => {
     const tops = [{ value: 'Paris', count: 50 }, { value: 'Lyon', count: 30 }]
     const wrapper = await mountStructure(profileOf(column('ville', { tops, nb_distinct: 3, nb_missing_values: 0 })))

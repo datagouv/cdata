@@ -279,10 +279,10 @@
                       >
                         <li
                           v-for="example in column.examples"
-                          :key="example"
+                          :key="example.value"
                           class="max-w-56 truncate rounded border border-gray-default bg-white px-1.5 font-mono text-technical"
                         >
-                          {{ example }}
+                          {{ example.label }}
                         </li>
                       </ul>
                     </div>
@@ -306,8 +306,8 @@
                         >
                           <span
                             class="truncate"
-                            :title="category.value"
-                          >{{ category.value === '' ? t('(vide)') : category.value }}</span>
+                            :title="category.label"
+                          >{{ category.label === '' ? t('(vide)') : category.label }}</span>
                           <span
                             class="h-3.5"
                             aria-hidden="true"
@@ -402,7 +402,9 @@ const hasStats = computed(() => Object.keys(profile.value?.profile ?? {}).length
 
 const total = computed(() => profile.value?.total_lines ?? 0)
 
-type Category = { value: string, ratio: number, bar: number }
+// value: as the profile has it, which tells two values apart; label: as it reads.
+type Value = { value: string, label: string }
+type Category = Value & { ratio: number, bar: number }
 // narrow: only in a narrow space, where the table leaves its column out.
 type Stat = { label: string, value: string, narrow?: boolean }
 type ColumnRow = {
@@ -425,13 +427,21 @@ type ColumnRow = {
   expandable: boolean
   // The card holds more than what the row shows with room enough.
   wideCard: boolean
-  examples: string[]
+  examples: Value[]
   stats: Stat[]
+}
+
+// A value of the file, a bound: every decimal is kept, as the file has it. The Données tab
+// rounds to three decimals, which would read two nearby latitudes as one.
+const exactFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 })
+function formatExact(value: number | string): string {
+  const number = Number(value)
+  return value === '' || Number.isNaN(number) ? String(value) : exactFormat.format(number)
 }
 
 function formatBound(value: number | string, type: string): string {
   if (type === 'year') return String(value)
-  return formatNumber(value)
+  return formatExact(value)
 }
 
 const columns = computed<ColumnRow[]>(() => {
@@ -447,10 +457,14 @@ const columns = computed<ColumnRow[]>(() => {
     const missing = stats && rows && !uncounted ? stats.nb_missing_values : null
     const filled = missing === null ? null : rows - missing
     const distinct = stats?.nb_distinct || (filled === 0 ? 0 : null)
-    // The frequent values are written as in the file. Numbers read as in the Données tab
-    // (1 234,5, not 1234.5). Dates stay as written: whether 05/03/2024 is day or month
+    // The frequent values are written as in the file. Numbers read in the locale's way
+    // (1 234,5, not 1234.5), with all their decimals. Dates stay as written: whether 05/03/2024 is day or month
     // first depends on the file, and the profile does not say it.
-    const tops = (stats?.tops ?? []).map(top => type === 'number' ? { ...top, value: formatNumber(top.value) } : top)
+    const tops = (stats?.tops ?? []).map(top => ({
+      count: top.count,
+      value: String(top.value),
+      label: type === 'number' ? formatExact(top.value) : String(top.value),
+    }))
     const hasRange = ['number', 'year'].includes(type) && stats?.min != null && stats?.max != null
 
     let kind: ColumnRow['kind'] = 'uncounted'
@@ -466,6 +480,7 @@ const columns = computed<ColumnRow[]>(() => {
     const largest = shown[0]?.count ?? 0
     const categories = shown.map(top => ({
       value: top.value,
+      label: top.label,
       ratio: filled ? top.count / filled : 0,
       bar: largest ? top.count / largest : 0,
     }))
@@ -507,7 +522,7 @@ const columns = computed<ColumnRow[]>(() => {
       // of distinct values alone makes one only in a narrow space, where the row leaves it out.
       expandable: hasValues || columnStats.length > 0,
       wideCard: hasValues || columnStats.some(stat => !stat.narrow),
-      examples: tops.slice(0, EXAMPLES_SHOWN).map(top => top.value),
+      examples: tops.slice(0, EXAMPLES_SHOWN).map(({ value, label }) => ({ value, label })),
       stats: columnStats,
     }
   })
