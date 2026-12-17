@@ -447,7 +447,6 @@ type ColumnRow = {
   // A format detected by csv-detective beyond the generic type (commune, SIREN…).
   semantic: boolean
   missingRatio: number | null
-  missing: number | null
   distinct: number | null
   // How the values read at a glance, as Kaggle picks a column's chart:
   // - range: a number, from its minimum to its maximum;
@@ -459,8 +458,6 @@ type ColumnRow = {
   kind: 'range' | 'unique' | 'categories' | 'many' | 'empty' | 'uncounted'
   categories: Category[]
   others: { count: number, ratio: number } | null
-  // No value stands out: the most frequent is under SPREAD_SHARE of the filled rows.
-  spread: boolean
   // What the values look like can be shown: examples or frequent values.
   hasValues: boolean
   expandable: boolean
@@ -525,6 +522,7 @@ const columns = computed<ColumnRow[]>(() => {
       columnStats.push({ label: t('Maximum'), value: formatBound(stats!.max!, type) })
     }
 
+    // No value stands out: the most frequent is under SPREAD_SHARE of the filled rows.
     const spread = !!filled && largest / filled < SPREAD_SHARE
     const hasValues = kind === 'unique' || (categories.length > 0 && !spread)
 
@@ -534,12 +532,10 @@ const columns = computed<ColumnRow[]>(() => {
       display: getColumnDisplay(name),
       semantic: !!format && !GENERIC_FORMATS.has(format),
       missingRatio: missing !== null && rows ? missing / rows : null,
-      missing,
       distinct,
       kind,
       categories,
       others,
-      spread,
       hasValues,
       // A card with nothing to show (free text, spread values without statistics) does not
       // open; the count of distinct values alone does not make one.
