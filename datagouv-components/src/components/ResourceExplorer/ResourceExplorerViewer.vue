@@ -29,10 +29,16 @@
           </TabList>
         </div>
         <TabPanels :class="fullscreen ? 'flex min-h-0 flex-1 flex-col' : ''">
+          <!-- Fullscreen, the explorer has the window's height and clips what overflows:
+               the table and the map scroll inside themselves, every other tab scrolls here. -->
           <TabPanel
             v-for="tab in tabsOptions"
             :key="tab.key"
-            :class="[tab.key === 'data' || tab.key === 'map' ? '' : 'p-4', fullscreen ? 'flex min-h-0 flex-1 flex-col' : '']"
+            :class="[
+              ['data', 'map', 'data-structure'].includes(tab.key) ? '' : 'p-4',
+              fullscreen ? 'flex min-h-0 flex-1 flex-col' : '',
+              { 'overflow-y-auto': fullscreen && !['data', 'map'].includes(tab.key) },
+            ]"
           >
             <div
               v-if="tab.key === 'map'"
@@ -152,14 +158,24 @@
             </div>
             <div v-if="tab.key === 'data-structure'">
               <ClientOnly v-if="hasTabularData">
-                <DataStructure :resource="resource" />
+                <!-- Edge to edge, as the Données tab: the toolbar and the table bring their padding. -->
+                <DataStructure
+                  :resource="resource"
+                  flush
+                />
+                <!-- The skeleton the structure shows while its profile loads: one loader
+                     from the server render to the table. -->
                 <template #fallback>
-                  <PreviewLoader />
+                  <DataStructureSkeleton flush />
                 </template>
               </ClientOnly>
             </div>
             <div v-if="tab.key === 'metadata'">
-              <Metadata :resource />
+              <Metadata
+                :resource
+                :encoding="tabularProfile?.data.value?.profile?.encoding"
+                :separator="tabularProfile?.data.value?.profile?.separator"
+              />
             </div>
             <div v-if="tab.key === 'api'">
               <div class="fr-mb-4w">
@@ -188,7 +204,6 @@ import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ClientOnly from '../ClientOnly.vue'
 import PreviewError from '../ResourceAccordion/PreviewError.vue'
-import PreviewLoader from '../ResourceAccordion/PreviewLoader.vue'
 import PdfSkeleton from '../ResourceAccordion/PdfSkeleton.vue'
 import UrlPreview from '../ResourceAccordion/UrlPreview.vue'
 import MarkdownViewer from '../MarkdownViewer.vue'
@@ -205,6 +220,7 @@ import TabularTable from '../TabularExplorer/TabularTable.vue'
 import TabularMobileFilters from '../TabularExplorer/TabularMobileFilters.vue'
 import TabularSkeleton from '../TabularExplorer/TabularSkeleton.vue'
 import DataStructure from '../ResourceAccordion/DataStructure.vue'
+import DataStructureSkeleton from '../ResourceAccordion/DataStructureSkeleton.vue'
 import Metadata from '../ResourceAccordion/Metadata.vue'
 import ResourceViewerHeader from './ResourceViewerHeader.vue'
 import { trackEvent } from '../../functions/matomo'
@@ -276,9 +292,8 @@ const {
 // Share the tabular profile fetch between TabularExplorer and DataStructure tabs.
 // Only tabular resources have one: asking for the profile of a PDF or an image is a
 // request to the Tabular API that can only fail.
-if (hasTabularData.value) {
-  await provideTabularProfile(() => props.resource.id)
-}
+// The Métadonnées tab reads how the file is written (encoding, separator) from it too.
+const tabularProfile = hasTabularData.value ? await provideTabularProfile(() => props.resource.id) : null
 
 // Kept here as well as in the table: the viewer outlives the data tab, so the search
 // survives a trip to another tab, and it resets with the resource since switching

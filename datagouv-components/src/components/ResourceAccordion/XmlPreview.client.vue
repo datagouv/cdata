@@ -7,7 +7,15 @@
     :load="load"
     :can-edit="canEdit"
   >
-    <XmlViewer :xml="(data as string)" />
+    <CodeBlock
+      class="code-preview"
+      language="xml"
+      :code="(data as string)"
+      :label="t('Copier le XML')"
+      :copied-label="t('XML copié !')"
+    >
+      <XmlViewer :xml="(data as string)" />
+    </CodeBlock>
   </PreviewWrapper>
 </template>
 
@@ -15,6 +23,8 @@
 import { defineAsyncComponent } from 'vue'
 import { useComponentsConfig } from '../../config'
 import PreviewWrapper from './PreviewWrapper.vue'
+import CodeBlock from '../CodeBlock.vue'
+import { useTranslation } from '../../composables/useTranslation'
 import type { Resource } from '../../types/resources'
 import '../../types/vue3-xml-viewer.d'
 
@@ -28,6 +38,7 @@ const props = defineProps<{
 }>()
 
 const config = useComponentsConfig()
+const { t } = useTranslation()
 
 const load = async () => {
   const response = await fetch(props.resource.url)
@@ -35,3 +46,27 @@ const load = async () => {
   return response.text()
 }
 </script>
+
+<style scoped>
+/* The colours of code blocks (`--code-*`, from CodeBlock's styles): tag names as names,
+   attribute names as values, their values as strings, text in black. The frame and the font
+   come from CodeBlock. */
+.code-preview {
+  --xml-viewer-element-name-color: var(--code-name);
+  --xml-viewer-attribute-name-color: var(--code-value);
+  --xml-viewer-attribute-value-color: var(--code-string);
+  --xml-viewer-quote-color: var(--code-string);
+  --xml-viewer-assignment-color: var(--color-gray-secondary);
+  --xml-viewer-bracket-color: var(--color-gray-secondary);
+  --xml-viewer-element-content-color: var(--color-gray-title);
+  --xml-viewer-cdata-content-color: var(--color-gray-title);
+  --xml-viewer-remark-content-color: var(--code-comment);
+}
+.code-preview :deep(.xml-element) {
+  font: inherit;
+}
+.code-preview :deep(.caret) {
+  display: inline;
+  cursor: pointer;
+}
+</style>
