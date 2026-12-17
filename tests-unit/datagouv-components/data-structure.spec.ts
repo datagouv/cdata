@@ -50,7 +50,9 @@ describe('DataStructure', () => {
     const wrapper = await mountStructure(profileOf(column('commentaire', { tops: [], nb_distinct: 0, nb_missing_values: 0 })))
     const missing = wrapper.get('tbody tr td:nth-of-type(3)')
     expect(missing.text()).not.toContain('%')
-    expect(missing.text()).toContain('Non renseigné')
+    // Not counted rather than not filled, as the distinct values of the same row.
+    expect(missing.text()).toContain('Non décomptées')
+    expect(wrapper.get('tbody tr td:nth-of-type(4)').text()).toContain('Non décomptées')
   })
 
   it('gives the missing values of an empty column', async () => {

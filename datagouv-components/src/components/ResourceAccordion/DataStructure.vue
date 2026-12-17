@@ -35,7 +35,8 @@
     :class="flush ? '' : 'grid gap-4'"
   >
     <!-- Wraps rather than overlaps, as the Données tab's toolbar. What describes the file
-         rather than its content (size, encoding, separator) is in the Métadonnées tab. -->
+         rather than its content (size, encoding, separator) is in the Métadonnées tab: the
+         encoding and separator only in the explorer's, which has the profile at hand. -->
     <div
       class="flex flex-wrap items-center gap-x-4 gap-y-2"
       :class="{ 'border-b border-gray-default p-2': flush }"
@@ -104,8 +105,10 @@
       <!-- One row per column, as Kaggle's Column view sums up a column: how filled it is and
            how many different values it holds. Its card (values, counts, statistics) opens in
            the row. -->
+      <!-- relative: the words of the dashes for screen readers (sr-only, absolute) stay in
+           the scrolled box, instead of widening the page when the table scrolls. -->
       <div
-        class="scrollbar-visible overflow-x-auto"
+        class="scrollbar-visible relative overflow-x-auto"
         :class="{ 'rounded border border-gray-default': !flush }"
       >
         <table class="w-full border-collapse text-left text-sm/[22px] text-gray-title">
@@ -210,7 +213,10 @@
                 </td>
                 <template v-if="hasStats">
                   <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                    <MetadataEmptyValue v-if="column.missingRatio === null" />
+                    <MetadataEmptyValue
+                      v-if="column.missingRatio === null"
+                      :label="t('Non décomptées')"
+                    />
                     <span
                       v-else
                       :class="column.missingRatio > HIGH_MISSING ? 'text-warning-dark' : column.missingRatio ? '' : 'text-gray-secondary'"
@@ -225,11 +231,10 @@
                         class="text-gray-secondary"
                       >{{ t('(toutes)') }}</span>
                     </template>
-                    <!-- Free text is not counted: a dash. -->
-                    <span
+                    <MetadataEmptyValue
                       v-else-if="column.kind === 'uncounted'"
-                      class="text-gray-secondary"
-                    ><span aria-hidden="true">—</span><span class="sr-only">{{ t('Non décomptées') }}</span></span>
+                      :label="t('Non décomptées')"
+                    />
                     <template v-else>
                       0
                     </template>
@@ -420,7 +425,7 @@ type ColumnRow = {
   // - unique: every row has its own value (an identifier), shown by examples;
   // - values: counted values, shown by their statistics and the most frequent ones;
   // - empty: no value at all;
-  // - uncounted: values the analysis did not count.
+  // - uncounted: values a revalidation by csv-detective left uncounted (see below).
   kind: 'unique' | 'values' | 'empty' | 'uncounted'
   categories: Category[]
   others: { count: number, ratio: number } | null
