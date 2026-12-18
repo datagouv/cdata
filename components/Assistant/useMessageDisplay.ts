@@ -1,4 +1,4 @@
-import { humanJoin, indicatorValueParts, isIndicator, isRecord, UNIT_SEPARATOR, useTranslation } from '@datagouv/components-next'
+import { humanJoin, indicatorValueParts, isIndicator, isRecord, replaceMarkdownImagesWithAlt, UNIT_SEPARATOR, useTranslation } from '@datagouv/components-next'
 import type { TranslationFunction } from '@datagouv/components-next'
 import { capitalizeFirstLetter } from '~/utils/helpers'
 import { displayedToolCalls, nonBlankTexts, queryRowCount, toolCalls, type ToolCall } from './toolCalls'
@@ -16,6 +16,8 @@ export type ToolTrace = {
 
 export type ChatMessageDisplay = {
   texts: string[]
+  /** The texts as the copy button copies them: one Markdown, images replaced by their alt text. */
+  readonly copiedText: string
   traces: ToolTrace[]
   toolsRunning: boolean
   reasoning: string[]
@@ -164,8 +166,14 @@ export function useMessageDisplay() {
 
   return function buildMessageDisplay(parts: unknown[]): ChatMessageDisplay {
     const calls = displayedToolCalls(toolCalls(parts))
+    const texts = nonBlankTexts(parts)
+    let copiedText: string | undefined
     return {
-      texts: nonBlankTexts(parts),
+      texts,
+      // Parsed on first read only: the live message gets a new display on each chunk and is never copied.
+      get copiedText() {
+        return copiedText ??= replaceMarkdownImagesWithAlt(texts.join('\n\n'))
+      },
       // The AI SDK emits one part per tool call and updates it in place: no merging is needed.
       traces: calls.map(buildToolTrace),
       toolsRunning: calls.some(call => call.status === 'running'),

@@ -39,13 +39,15 @@
 </template>
 
 <script setup lang="ts">
-import { useFloating, autoUpdate, autoPlacement, shift } from '@floating-ui/vue'
+import { useFloating, autoUpdate, autoPlacement, flip, shift, type Placement } from '@floating-ui/vue'
 import { useEventListener } from '@vueuse/core'
-import { onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, toRef, useId, useTemplateRef, watchEffect } from 'vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   tooltipClass?: string
   as?: string
+  /** Kept unless it lacks room, instead of the best of the bottom placements. */
+  placement?: Placement
 }>(), {
   as: 'div',
 })
@@ -57,13 +59,16 @@ const referenceRef = useTemplateRef<HTMLElement>('reference')
 const floatingRef = useTemplateRef<HTMLElement>('floating')
 const { floatingStyles } = useFloating(referenceRef, floatingRef, {
   strategy: 'fixed',
-  middleware: [
-    autoPlacement({
-      allowedPlacements: ['bottom-start', 'bottom', 'bottom-end'],
-      crossAxis: true,
-    }),
+  placement: toRef(props, 'placement'),
+  middleware: computed(() => [
+    props.placement
+      ? flip()
+      : autoPlacement({
+          allowedPlacements: ['bottom-start', 'bottom', 'bottom-end'],
+          crossAxis: true,
+        }),
     shift({ padding: 16 }),
-  ],
+  ]),
   whileElementsMounted: autoUpdate,
 })
 

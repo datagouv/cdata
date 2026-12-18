@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Placement } from '@floating-ui/vue'
 import { RiCheckLine, RiFileCopyLine } from '@remixicon/vue'
 import { computed, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { toast } from 'vue-sonner'
@@ -25,6 +26,8 @@ const props = withDefaults(defineProps<{
   // Only for the `icon` variant: when what the button copies is already said nearby (the term of
   // a description list), the tooltip would only repeat it.
   hideTooltip?: boolean
+  // Only for the `icon` variant.
+  tooltipPlacement?: Placement
 }>(), {
   variant: 'reveal',
   size: 'md',
@@ -94,7 +97,7 @@ const revealClasses = computed(() => copied.value
   >
     <component
       :is="hasTooltip ? Tooltip : 'span'"
-      v-bind="hasTooltip ? { as: 'span' } : {}"
+      v-bind="hasTooltip ? { as: 'span', placement: tooltipPlacement } : {}"
       class="inline-flex max-w-full min-w-0"
     >
       <button
