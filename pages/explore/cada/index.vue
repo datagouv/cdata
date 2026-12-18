@@ -55,7 +55,6 @@
           <TabularTable
             full-bleed
             :row-href="{ columns: ['Numéro de dossier'], href: row => `/explore/cada/${row['Numéro de dossier']}` }"
-            :no-format-columns="['Numéro de dossier']"
           />
           <TabularMobileFilters />
         </TabularExplorer>
