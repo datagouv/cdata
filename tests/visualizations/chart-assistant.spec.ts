@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, routeAssistantModels, routeAssistantRefusal, routeAssistantStream } from '../assistantApi'
+import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantModels, routeAssistantRefusal, routeAssistantStream } from '../assistantApi'
 import type { AssistantChatBody, AssistantUsage } from '../assistantApi'
 import { lastReply, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
 
@@ -149,7 +149,7 @@ test('the assistant answers with the chosen model, in a new conversation', async
   expect(second.postDataJSON().id).not.toBe(first.postDataJSON().id)
 })
 
-test('the assistant tells how many tokens the last request used', async ({ page }) => {
+test('the assistant tells how many tokens the conversation used', async ({ page }) => {
   // Under 1 000: no thousands separator (a narrow no-break space in French) in the expected numbers.
   const usage = { inputTokens: 812, outputTokens: 96 }
   await routeAssistantModels(page)
@@ -162,10 +162,10 @@ test('the assistant tells how many tokens the last request used', async ({ page 
   await sendAssistantMessage(page, 'Logements par région, top 5')
   await expect(lastReply(page)).toContainText('Graphique créé.')
 
-  await page.getByRole('button', { name: '908 tokens utilisés par la dernière question' }).click()
+  await page.getByRole('button', { name: '908 tokens utilisés par cette conversation' }).click()
   // The panel is teleported out of the usage button, into #tooltips.
   const panel = page.locator('#tooltips')
-  await expect(panel.getByText('Tokens utilisés par la dernière question', { exact: true })).toBeVisible()
+  await expect(panel.getByText('Tokens utilisés par cette conversation', { exact: true })).toBeVisible()
   await expect(panel.getByText('Entrée', { exact: true }).locator('..')).toHaveText(/Entrée\s*812/)
   await expect(panel.getByText('Réponse', { exact: true }).locator('..')).toHaveText(/Réponse\s*96/)
   await expect(panel.getByText('Total', { exact: true }).locator('..')).toHaveText(/Total\s*908/)
@@ -181,7 +181,7 @@ test('the token panel stays inside a phone screen', async ({ page }) => {
   // Narrowed once the chart is set up: setupChart drives the wide layout.
   await page.setViewportSize({ width: 390, height: 844 })
 
-  await page.getByRole('button', { name: '908 tokens utilisés par la dernière question' }).click()
+  await page.getByRole('button', { name: '908 tokens utilisés par cette conversation' }).click()
   const total = page.locator('#tooltips').getByText('Total', { exact: true }).locator('..')
   await expect(total).toBeVisible()
   const box = (await total.boundingBox())!
@@ -216,7 +216,24 @@ test('the token panel opened while the assistant answers stays open with the new
 
   release()
   await expect(panel.getByText('Total', { exact: true }).locator('..')).toHaveText(/Total\s*600/)
-  await expect(page.getByRole('button', { name: '600 tokens utilisés par la dernière question' })).toBeFocused()
+  await expect(page.getByRole('button', { name: '600 tokens utilisés par cette conversation' })).toBeFocused()
+})
+
+test('the token count keeps the conversation\'s total when the next answer fails', async ({ page }) => {
+  const reason = 'Le service d\'IA reçoit trop de demandes. Réessayez dans 40 secondes.'
+  const streams = [(body: AssistantChatBody) => scriptedCreateStream(body, { inputTokens: 812, outputTokens: 96 }), () => errorStream(reason)]
+  await routeAssistantModels(page)
+  await routeAssistantStream(page, body => streams.shift()!(body))
+  await setupChart(page)
+  await page.getByRole('tab', { name: 'Assistant' }).click()
+  await sendAssistantMessage(page, 'Logements par région, top 5')
+  await expect(lastReply(page)).toContainText('Graphique créé.')
+
+  await page.getByLabel('Votre demande').fill('Ajoute une unité')
+  await page.getByRole('button', { name: 'Envoyer' }).click()
+
+  await expect(page.getByTestId('assistant-panel').getByRole('alert')).toContainText(reason)
+  await expect(page.getByRole('button', { name: '908 tokens utilisés par cette conversation' })).toBeVisible()
 })
 
 test('every model of a long list can be picked, even above the short composer without a resource', async ({ page }) => {
@@ -281,5 +298,42 @@ test.describe('when udata closes the conversation', () => {
     await expect(alert).toContainText('Cette conversation utilise un modèle qui n’est plus proposé. Commencez-en une nouvelle.')
     await expect(alert.getByRole('button', { name: 'Commencer une nouvelle conversation' })).toBeVisible()
     await expect(page.getByLabel('Votre demande')).toBeFocused()
+  })
+})
+
+test.describe('when udata refuses a turn over the daily limit', () => {
+  test.use({ allowedConsoleMessages: ['the server responded with a status of 429'] })
+
+  test('its message shows, the turn is not kept, and Envoyer waits for the limit to reset', async ({ page }) => {
+    const message = 'Vous avez atteint la limite d\'utilisation de l\'assistant pour aujourd\'hui. Réessayez dans 21 heures.'
+    await page.clock.install()
+    await routeAssistantRefusal(page, 429, message, { retry_after: 75600 })
+    const chatRequests: Array<string> = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === ASSISTANT_CHAT_PATH) chatRequests.push(request.url())
+    })
+    await setupChart(page)
+    await page.getByRole('tab', { name: 'Assistant' }).click()
+    await page.getByLabel('Votre demande').fill('Logements par région, top 5')
+    await page.getByRole('button', { name: 'Envoyer' }).click()
+
+    const panel = page.getByTestId('assistant-panel')
+    const send = page.getByRole('button', { name: 'Envoyer' })
+    await expect(panel.getByRole('alert')).toContainText(message)
+    await expect(page.getByLabel('Votre demande')).toHaveValue('Logements par région, top 5')
+    await expect(page.getByLabel('Votre demande')).toBeFocused()
+    await expect(panel.locator('article[data-message-role="user"]')).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: 'Commencer une nouvelle conversation' })).toHaveCount(0)
+    await expect(send).toBeDisabled()
+    await expect(send).toHaveAccessibleDescription(message)
+    await page.getByLabel('Votre demande').press('Enter')
+    await page.clock.fastForward('20:00:00')
+    await expect(send).toBeDisabled()
+
+    await page.clock.fastForward('01:00:00')
+    await expect(send).toBeEnabled()
+    await expect(panel.getByRole('alert')).toHaveCount(0)
+    // Enter, pressed while the limit held, sent nothing.
+    expect(chatRequests).toHaveLength(1)
   })
 })

@@ -7,15 +7,26 @@ export function errorStatusCode(error: unknown): number | undefined {
   return typeof statusCode === 'number' ? statusCode : undefined
 }
 
-function udataMessage(error: unknown): string {
-  const body = (error as { responseBody?: unknown }).responseBody
-  if (typeof body !== 'string') return ''
+function responseJson(error: unknown): unknown {
+  const body = (error as { responseBody?: unknown } | null | undefined)?.responseBody
+  if (typeof body !== 'string') return undefined
   try {
-    return getApiErrorMessage(JSON.parse(body))
+    return JSON.parse(body)
   }
   catch {
-    return ''
+    return undefined
   }
+}
+
+function udataMessage(error: unknown): string {
+  const json = responseJson(error)
+  return json === undefined ? '' : getApiErrorMessage(json)
+}
+
+/** The seconds udata asks to wait before the next turn (its daily-limit 429), undefined when it gives none. */
+export function retryAfterSeconds(error: unknown): number | undefined {
+  const retryAfter = (responseJson(error) as { retry_after?: unknown } | null | undefined)?.retry_after
+  return typeof retryAfter === 'number' ? retryAfter : undefined
 }
 
 /**
