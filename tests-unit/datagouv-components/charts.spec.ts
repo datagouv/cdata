@@ -248,6 +248,11 @@ describe('hasMixedSeries', () => {
     expect(hasMixedSeries({ series: [serie, { ...serie, filters: { ...filter, value: 'Normandie' } }] })).toBe(true)
   })
 
+  it('leaves out a series without type, added in the form', () => {
+    expect(hasMixedSeries({ series: [serie, { type: null, filters: null }] })).toBe(false)
+    expect(hasMixedSeries({ series: [{ type: null, filters: null }, serie, { ...serie, type: 'histogram' }] })).toBe(true)
+  })
+
   it('reads the series of a loaded form, which keep their own', () => {
     const chart = withContent({ series: [{ ...serie, column_y: 'm' }, { ...serie, column_y: 'n', type: 'histogram' }] })
     expect(hasMixedSeries(chartDraftToForm(chart))).toBe(true)
@@ -313,7 +318,7 @@ describe('buildColumnsFromProfile', () => {
     expect(buildColumnsFromProfile(uncounted).find(column => column.name === 'label')?.values).toBeUndefined()
   })
 
-  it('keeps a year column as a number, the only numeric type the chart stack knows', () => {
+  it('keeps a year column stored as an integer as a number', () => {
     const yearFormatProfile: { profile: TabularProfile } = {
       profile: {
         ...profile.profile,
@@ -325,6 +330,22 @@ describe('buildColumnsFromProfile', () => {
     }
     const columns = buildColumnsFromProfile(yearFormatProfile)
     expect(columns.find(c => c.name === 'year')).toMatchObject({ name: 'year', type: 'number', min: 2018, max: 2023 })
+  })
+
+  // api-tabular stores it as text: a sum or an average of it fails ("function sum(character varying) does not exist").
+  it('does not make a number of a year column stored as text', () => {
+    const textYearProfile: { profile: TabularProfile } = {
+      profile: {
+        ...profile.profile,
+        columns: {
+          ...profile.profile.columns,
+          year: { score: 1, format: 'year', python_type: 'string' },
+        },
+      },
+    }
+    expect(buildColumnsFromProfile(textYearProfile).find(c => c.name === 'year')?.type).toBe('text')
+    const categorical = { profile: { ...textYearProfile.profile, categorical: ['label', 'year'] } }
+    expect(buildColumnsFromProfile(categorical).find(c => c.name === 'year')?.type).toBe('categorical')
   })
 
   it('drops non-numeric min/max values', () => {

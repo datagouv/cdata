@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { DataSeriesType, VisualizationClass } from '@datagouv/components-next'
 import VisualizationTypeChooser from '~/components/Visualizations/VisualizationTypeChooser.vue'
 
-function mountChooser(props: { modelValue: VisualizationClass, chartType?: DataSeriesType | null }) {
+function mountChooser(props: { modelValue: VisualizationClass, chartType?: DataSeriesType | null, chartTypeLocked?: boolean, chartTypeDescribedBy?: string }) {
   return mount(VisualizationTypeChooser, {
     props,
     global: { mocks: { $t: (key: string) => key } },
@@ -29,6 +29,21 @@ describe('VisualizationTypeChooser', () => {
     expect(radio(wrapper, 'Graphique').element.matches(':disabled')).toBe(false)
     expect(radio(wrapper, 'Indicateur').element.matches(':disabled')).toBe(false)
     expect(wrapper.text()).not.toContain('Le type ne peut plus être modifié')
+  })
+
+  it('locks the chart types but not the class row', () => {
+    const wrapper = mountChooser({ modelValue: 'Chart', chartType: 'histogram', chartTypeLocked: true })
+
+    expect(radio(wrapper, 'Histogramme').element.matches(':disabled')).toBe(true)
+    expect(radio(wrapper, 'Courbe').element.matches(':disabled')).toBe(true)
+    expect(radio(wrapper, 'Graphique').element.matches(':disabled')).toBe(false)
+    expect(radio(wrapper, 'Indicateur').element.matches(':disabled')).toBe(false)
+  })
+
+  it('describes the chart types by the given element', () => {
+    const wrapper = mountChooser({ modelValue: 'Chart', chartType: 'histogram', chartTypeLocked: true, chartTypeDescribedBy: 'why-locked' })
+
+    expect(wrapper.get('[data-testid="chart-type"]').attributes('aria-describedby')).toBe('why-locked')
   })
 
   it('emits the chosen class and chart type', async () => {

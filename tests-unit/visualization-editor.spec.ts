@@ -4,6 +4,7 @@ import { reactive } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Chart, ChartDraft, ColumnDefinition, DataSeries, Indicator, TranslationFunction } from '@datagouv/components-next'
 import VisualizationEditor from '~/components/Visualizations/VisualizationEditor.vue'
+import VisualizationFilters from '~/components/Visualizations/VisualizationFilters.vue'
 import { chooseResource, draftsFrom, newDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationToolResult } from '~/utils/assistant'
@@ -143,6 +144,25 @@ function publishButton(wrapper: Editor) {
 
 async function publish(wrapper: Editor) {
   await publishButton(wrapper).trigger('click')
+  await flushPromises()
+}
+
+function button(wrapper: Editor, text: string) {
+  const found = wrapper.findAll('button').find(node => node.text() === text)
+  if (!found) throw new Error(`No button « ${text} »`)
+  return found
+}
+
+function selectLabelled(wrapper: Editor, label: string) {
+  return wrapper.findAllComponents({ name: 'SearchableSelect' }).filter(select => select.props('label') === label)
+}
+
+function seriesLegends(wrapper: Editor) {
+  return wrapper.findAll('[data-testid="chart-series"] fieldset').map(node => node.find('legend').text())
+}
+
+async function addSeriesByHand(wrapper: Editor) {
+  await button(wrapper, 'Ajouter une série').trigger('click')
   await flushPromises()
 }
 
@@ -767,5 +787,193 @@ describe('VisualizationEditor', () => {
     await answerProfile('r1', COLUMNS)
 
     expect(drafts.chart.x_axis.column_x).toBe('nom_region')
+  })
+
+  it('adds a series and moves the focus to its calculation', async () => {
+    const wrapper = await mountEditor(draftsOn('r1'))
+    await answerProfile('r1', COLUMNS)
+
+    await addSeriesByHand(wrapper)
+
+    expect(seriesLegends(wrapper)).toEqual(['Série 1', 'Série 2'])
+    expect(document.activeElement).toBe(wrapper.get('[data-testid="series-1"] select').element)
+  })
+
+  it('labels each series only once there are several', async () => {
+    const wrapper = await mountEditor(draftsOn('r1'))
+    await answerProfile('r1', COLUMNS)
+
+    expect(wrapper.get('[data-testid="chart-series"] > legend').text()).toBe('Séries')
+    expect(seriesLegends(wrapper)).toEqual([])
+
+    await addSeriesByHand(wrapper)
+
+    expect(seriesLegends(wrapper)).toEqual(['Série 1', 'Série 2'])
+  })
+
+  it('stops adding series at eight', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+
+    for (let added = 1; added < 8; added++) await addSeriesByHand(wrapper)
+
+    expect(drafts.chart.series).toHaveLength(8)
+    const add = button(wrapper, 'Ajouter une série')
+    expect(add.attributes('aria-disabled')).toBe('true')
+    expect(wrapper.get(`[id="${add.attributes('aria-describedby')}"]`).text()).toBe('8 séries au plus')
+    await addSeriesByHand(wrapper)
+    expect(drafts.chart.series).toHaveLength(8)
+  })
+
+  it('does not add a series while the columns load', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+
+    expect(button(wrapper, 'Ajouter une série').attributes('aria-disabled')).toBe('true')
+    await addSeriesByHand(wrapper)
+    expect(drafts.chart.series).toHaveLength(1)
+
+    await answerProfile('r1', COLUMNS)
+    expect(button(wrapper, 'Ajouter une série').attributes('aria-disabled')).toBeUndefined()
+  })
+
+  // A failed profile means unknown columns: a new series could pick none.
+  it('does not add a series while the profile of the resource failed', async () => {
+    const opened = chart([{ resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    profileRequests.r1!.reject(new Error('500'))
+    await flushPromises()
+
+    expect(button(wrapper, 'Ajouter une série').attributes('aria-disabled')).toBe('true')
+    await addSeriesByHand(wrapper)
+    expect(drafts.chart.series).toHaveLength(1)
+  })
+
+  it('removes a series and moves the focus to the add button', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    expect(wrapper.find('[aria-label="Supprimer la série 1"]').exists()).toBe(false)
+    await addSeriesByHand(wrapper)
+    const second = drafts.chart.series[1]
+
+    await wrapper.get('[aria-label="Supprimer la série 1"]').trigger('click')
+    await flushPromises()
+
+    expect(drafts.chart.series).toEqual([second])
+    expect(wrapper.find('[aria-label="Supprimer la série 1"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(button(wrapper, 'Ajouter une série').element)
+  })
+
+  it('moves the focus to the previous calculation when a series is removed while the columns load', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', column_y: 'nom_region' }, { resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+
+    await wrapper.get('[aria-label="Supprimer la série 3"]').trigger('click')
+    await flushPromises()
+
+    expect(drafts.chart.series).toHaveLength(2)
+    expect(document.activeElement).toBe(wrapper.get('[data-testid="series-1"] select').element)
+  })
+
+  it('names the series of the Y sort once there are two of them', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.x_axis.sort_combined = 'axis_y-asc'
+    await flushPromises()
+    expect(wrapper.text()).toContain('Compter - Ascendant')
+
+    await addSeriesByHand(wrapper)
+
+    expect(wrapper.text()).toContain('Compter (série 1) - Ascendant')
+  })
+
+  it('names the first drawn series in the Y sort, past a series without column', async () => {
+    const opened = chart([{ resource_id: 'r1', column_y: null }, { resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.x_axis.sort_combined = 'axis_y-asc'
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Nombre de logements (série 2) - Ascendant')
+  })
+
+  it('names the first drawn series in the Y sort, past a series whose profile failed', async () => {
+    const opened = chart([{ resource_id: 'r2' }, { resource_id: 'r1' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    profileRequests.r2!.reject(new Error('500'))
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.x_axis.sort_combined = 'axis_y-asc'
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Nombre de logements (série 2) - Ascendant')
+  })
+
+  it('keeps a stored column the resource no longer has in its selector', async () => {
+    const opened = chart([{ resource_id: 'r1', column_y: 'disparue' }])
+    const stored = { ...opened, content: { ...opened.content, x_axis: { ...opened.content.x_axis, column_x: 'ancienne' } } }
+    const wrapper = await mountEditor(reactive(draftsFrom(stored, t)), stored)
+    await answerProfile('r1', COLUMNS)
+
+    expect(selectLabelled(wrapper, 'Choisir quoi afficher')[0]!.props('modelValue')).toMatchObject({ name: 'ancienne' })
+    expect(selectLabelled(wrapper, 'Colonne Y')[0]!.props('modelValue')).toMatchObject({ name: 'disparue' })
+  })
+
+  it('does not lock a sound chart that got a series after a type change', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.description = 'Par région'
+
+    await wrapper.get('[data-testid="chart-type"] input[value="line"]').setValue()
+    await addSeriesByHand(wrapper)
+
+    expect(wrapper.find('[data-testid="chart-mixed-series"]').exists()).toBe(false)
+    await publish(wrapper)
+    expect(JSON.parse(api.mock.calls[0]![1].body).content.series.map((serie: DataSeries) => serie.type)).toEqual(['line', 'line'])
+  })
+
+  it('previews a stored mixed chart as saved and locks its chart types and its filter', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', type: 'line' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    await answerProfile('r1', COLUMNS)
+
+    drafts.chart.x_axis.limit = 5
+    await flushPromises()
+
+    const banner = wrapper.get('[data-testid="chart-publish-warnings"] [data-testid="chart-mixed-series"]')
+    expect(wrapper.getComponent({ name: 'VisualizationViewer' }).props('visualization')).toEqual(opened)
+    expect(banner.text()).toContain('L’aperçu montre la visualisation enregistrée : vos modifications n’y apparaissent pas.')
+    expect(wrapper.findAll('[data-testid="chart-type"] input').map(input => input.attributes('disabled'))).toEqual(['', ''])
+    expect(wrapper.get('[data-testid="chart-type"]').attributes('aria-describedby')).toBe(banner.attributes('id'))
+    const filters = wrapper.getComponent(VisualizationFilters)
+    expect(filters.attributes('disabled')).toBe('')
+    expect(filters.attributes('aria-describedby')).toBe(banner.attributes('id'))
+    expect(publishButton(wrapper).attributes('aria-disabled')).toBe('true')
+  })
+
+  it('unlocks a stored mixed chart once the series that differ are removed, and previews the form', async () => {
+    const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', type: 'line' }])
+    const drafts = reactive(draftsFrom(opened, t))
+    const wrapper = await mountEditor(drafts, opened)
+    await answerProfile('r1', COLUMNS)
+
+    await wrapper.get('[aria-label="Supprimer la série 1"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="chart-mixed-series"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="chart-type"] input').map(input => input.attributes('disabled'))).toEqual([undefined, undefined])
+    expect(wrapper.getComponent(VisualizationFilters).attributes('disabled')).toBeUndefined()
+    expect((wrapper.get('[data-testid="chart-type"] input[value="line"]').element as HTMLInputElement).checked).toBe(true)
+    expect(wrapper.getComponent({ name: 'VisualizationViewer' }).props('visualization')).not.toEqual(opened)
+    await publish(wrapper)
+    expect(JSON.parse(api.mock.calls[0]![1].body).content.series.map((serie: DataSeries) => serie.type)).toEqual(['line'])
   })
 })

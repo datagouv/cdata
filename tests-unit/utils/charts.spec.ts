@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { ChartForm, ColumnDefinition, DataSeriesForm, TranslationFunction } from '@datagouv/components-next'
+import type { ChartForm, ColumnDefinition, DataSeriesForm, GenericFilter, TranslationFunction } from '@datagouv/components-next'
 import { toChartApi } from '~/datagouv-components/src/functions/charts'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, getSerieCalculation, getSerieColumnYOptions, columnYMessage, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnsTakenByOthers, columnYMessage, fillSeriesColumnY, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
 
 describe('keepValidSortCombined', () => {
   it('returns empty string when current sort is empty', () => {
@@ -64,38 +64,120 @@ describe('getSerieCalculation', () => {
 describe('applySerieCalculation sends the same series as the former column + aggregation picker', () => {
   it('count counts the X column', () => {
     const s = serie({ column_y: 'logements', aggregate_y: 'sum' })
-    applySerieCalculation(s, 'count', 'region', COLUMNS)
+    applySerieCalculation(s, 'count', 'region', COLUMNS, [])
     expect(sentSerie(s)).toEqual({ aggregate_y: 'count', column_y: 'region' })
   })
 
   it.each(['sum', 'avg', 'min', 'max'] as const)('%s keeps a numeric Y column', (calculation) => {
     const s = serie({ column_y: 'taux', aggregate_y: null })
-    applySerieCalculation(s, calculation, 'region', COLUMNS)
+    applySerieCalculation(s, calculation, 'region', COLUMNS, [])
     expect(sentSerie(s)).toEqual({ aggregate_y: calculation, column_y: 'taux' })
   })
 
   it.each(['sum', 'avg', 'min', 'max'] as const)('%s after count picks the first numeric column', (calculation) => {
     const s = serie()
-    applySerieCalculation(s, calculation, 'region', COLUMNS)
+    applySerieCalculation(s, calculation, 'region', COLUMNS, [])
     expect(sentSerie(s)).toEqual({ aggregate_y: calculation, column_y: 'logements' })
   })
 
   it('none sends raw values of the current Y column', () => {
     const s = serie({ column_y: 'taux', aggregate_y: 'avg' })
-    applySerieCalculation(s, 'none', 'region', COLUMNS)
+    applySerieCalculation(s, 'none', 'region', COLUMNS, [])
     expect(sentSerie(s)).toEqual({ aggregate_y: null, column_y: 'taux' })
   })
 
   it('none after count keeps the X column as Y column', () => {
     const s = serie()
-    applySerieCalculation(s, 'none', 'region', COLUMNS)
+    applySerieCalculation(s, 'none', 'region', COLUMNS, [])
     expect(sentSerie(s)).toEqual({ aggregate_y: null, column_y: 'region' })
+  })
+
+  it.each(['sum', 'avg', 'min', 'max'] as const)('%s after count picks a numeric column the other series do not show', (calculation) => {
+    const s = serie()
+    applySerieCalculation(s, calculation, 'region', COLUMNS, ['logements'])
+    expect(sentSerie(s)).toEqual({ aggregate_y: calculation, column_y: 'taux' })
+  })
+
+  describe('with a numeric X column', () => {
+    const NUMERIC_X_COLUMNS: Array<ColumnDefinition> = [
+      { name: 'annee', type: 'number' },
+      { name: 'logements', type: 'number' },
+      { name: 'taux', type: 'number' },
+    ]
+
+    it.each(['sum', 'avg', 'min', 'max'] as const)('%s after count leaves the X column for a free numeric column', (calculation) => {
+      const s = serie({ column_y: 'annee', aggregate_y: 'count' })
+      applySerieCalculation(s, calculation, 'annee', NUMERIC_X_COLUMNS, ['logements'])
+      expect(sentSerie(s)).toEqual({ aggregate_y: calculation, column_y: 'taux' })
+    })
+
+    it('keeps the X column as Y column when the count goes to raw values', () => {
+      const s = serie({ column_y: 'annee', aggregate_y: 'count' })
+      applySerieCalculation(s, 'none', 'annee', NUMERIC_X_COLUMNS, [])
+      expect(sentSerie(s)).toEqual({ aggregate_y: null, column_y: 'annee' })
+    })
+
+    it('keeps the X column when it was chosen as Y column of another calculation', () => {
+      const s = serie({ column_y: 'annee', aggregate_y: 'avg' })
+      applySerieCalculation(s, 'sum', 'annee', NUMERIC_X_COLUMNS, [])
+      expect(sentSerie(s)).toEqual({ aggregate_y: 'sum', column_y: 'annee' })
+    })
+  })
+
+  it('keeps a numeric Y column even when another series shows it', () => {
+    const s = serie({ column_y: 'logements', aggregate_y: null })
+    applySerieCalculation(s, 'sum', 'region', COLUMNS, ['logements'])
+    expect(sentSerie(s)).toEqual({ aggregate_y: 'sum', column_y: 'logements' })
+  })
+
+  it('falls back to the first numeric column when the other series show them all', () => {
+    const s = serie()
+    applySerieCalculation(s, 'sum', 'region', COLUMNS, ['logements', 'taux'])
+    expect(sentSerie(s)).toEqual({ aggregate_y: 'sum', column_y: 'logements' })
+  })
+
+  it('chooses nothing while the columns are unknown, and keeps the calculation', () => {
+    const s = serie({ column_y: 'logements', aggregate_y: 'avg' })
+    applySerieCalculation(s, 'sum', 'region', null, [])
+    expect(s).toMatchObject({ aggregate_y: 'sum', column_y: 'logements' })
   })
 
   it.each(['sum', 'none'] as const)('%s keeps the Y column while the columns are unknown', (calculation) => {
     const s = serie({ column_y: 'logements', aggregate_y: 'avg' })
-    applySerieCalculation(s, calculation, 'region', null)
+    applySerieCalculation(s, calculation, 'region', null, [])
     expect(sentSerie(s)).toEqual({ aggregate_y: calculation === 'none' ? null : calculation, column_y: 'logements' })
+  })
+})
+
+describe('a stored column the resource lacks', () => {
+  it.each(['sum', 'avg', 'none'] as const)('stays the Y column when the calculation changes to %s', (calculation) => {
+    const s = serie({ column_y: 'supprimee', aggregate_y: 'max' })
+    applySerieCalculation(s, calculation, 'region', COLUMNS, [])
+    expect(s.column_y).toBe('supprimee')
+  })
+
+  it('is left for a free column when a count of it goes to a sum', () => {
+    const s = serie({ column_y: 'supprimee', aggregate_y: 'count' })
+    applySerieCalculation(s, 'sum', 'supprimee', COLUMNS, [])
+    expect(s).toMatchObject({ aggregate_y: 'sum', column_y: 'logements' })
+  })
+
+  it('does not hold back a column the resource has that the calculation cannot use', () => {
+    const s = serie({ column_y: 'region', aggregate_y: null })
+    applySerieCalculation(s, 'sum', 'taux', COLUMNS, [])
+    expect(s).toMatchObject({ aggregate_y: 'sum', column_y: 'logements' })
+  })
+})
+
+describe('columnsTakenByOthers', () => {
+  it('lists the Y columns of the other series, not the series itself', () => {
+    const first = serie({ column_y: 'logements' })
+    const second = serie({ column_y: 'taux' })
+    expect(columnsTakenByOthers([first, second], second)).toEqual(['logements'])
+  })
+
+  it('lists every series for a series not in the list yet', () => {
+    expect(columnsTakenByOthers([serie({ column_y: 'logements' }), serie({ column_y: 'taux' })], serie())).toEqual(['logements', 'taux'])
   })
 })
 
@@ -168,5 +250,74 @@ describe('aggregateOptions', () => {
 
   it('disables no calculation while the columns are unknown', () => {
     expect(aggregateOptions(t, null).filter(option => option.disabled)).toEqual([])
+  })
+})
+
+const RESOURCE_COLUMNS: Array<ColumnDefinition> = [
+  { name: 'year', type: 'number' },
+  { name: 'dep', type: 'text' },
+  { name: 'nb', type: 'number' },
+  { name: 'rate', type: 'number' },
+]
+
+describe('fillSeriesColumnY', () => {
+  it('keeps the calculation on a numeric column the other series do not show', () => {
+    const s = serie({ column_y: '', aggregate_y: 'max' })
+    fillSeriesColumnY(s, 'year', RESOURCE_COLUMNS, ['nb'])
+    expect(s).toMatchObject({ aggregate_y: 'max', column_y: 'rate' })
+  })
+
+  it('takes the first column when the others show them all', () => {
+    const s = serie({ column_y: '', aggregate_y: 'sum' })
+    fillSeriesColumnY(s, 'year', RESOURCE_COLUMNS, ['nb', 'rate'])
+    expect(s).toMatchObject({ aggregate_y: 'sum', column_y: 'nb' })
+  })
+
+  it('shows raw values of any column but the X one', () => {
+    const s = serie({ column_y: '', aggregate_y: null })
+    fillSeriesColumnY(s, 'year', RESOURCE_COLUMNS, [])
+    expect(s).toMatchObject({ aggregate_y: null, column_y: 'dep' })
+  })
+
+  it('counts the X column when the resource has no column for the calculation', () => {
+    const s = serie({ column_y: '', aggregate_y: 'sum' })
+    fillSeriesColumnY(s, 'dep', [{ name: 'dep', type: 'text' }], [])
+    expect(s).toMatchObject({ aggregate_y: 'count', column_y: 'dep' })
+  })
+
+  it('leaves the column empty without any column to pick', () => {
+    const s = serie({ column_y: '', aggregate_y: 'sum' })
+    fillSeriesColumnY(s, '', [], [])
+    expect(s.column_y).toBe('')
+  })
+})
+
+describe('newSeriesForm', () => {
+  const chartFilter: GenericFilter = { _cls: 'Filter', column: 'dep', condition: 'exact', value: '29' }
+
+  function chartForm(series: Array<DataSeriesForm>, overrides: Partial<ChartForm> = {}) {
+    return { ...form(series[0] ?? serie()), series, x_axis: { column_x: 'year', type: 'discrete', limit: null, sort_combined: '' }, ...overrides } as ChartForm
+  }
+
+  it('sums the first numeric column not used yet', () => {
+    const created = newSeriesForm(chartForm([serie({ column_y: 'nb', aggregate_y: 'sum' })]), 'r1', RESOURCE_COLUMNS)
+    expect(created).toMatchObject({ aggregate_y: 'sum', column_y: 'rate' })
+  })
+
+  it('falls back to the first numeric column when all are used', () => {
+    const existing = [serie({ column_y: 'nb', aggregate_y: 'sum' }), serie({ column_y: 'rate', aggregate_y: 'max' })]
+    expect(newSeriesForm(chartForm(existing), 'r1', RESOURCE_COLUMNS)).toMatchObject({ aggregate_y: 'sum', column_y: 'nb' })
+  })
+
+  it('adds a count series when the resource has no numeric column', () => {
+    const textOnly: Array<ColumnDefinition> = [{ name: 'dep', type: 'text' }, { name: 'nom', type: 'text' }]
+    const existing = chartForm([serie()], { x_axis: { column_x: 'dep', type: 'discrete', limit: null, sort_combined: '' } })
+    expect(newSeriesForm(existing, 'r1', textOnly)).toMatchObject({ aggregate_y: 'count', column_y: 'dep' })
+  })
+
+  // toChartApi gives every series the type and the filter of the form.
+  it('has no type or filter of its own, on the given resource, without X override', () => {
+    const created = newSeriesForm(chartForm([serie()], { chart_type: 'line', filter: chartFilter }), 'r2', RESOURCE_COLUMNS)
+    expect(created).toMatchObject({ type: null, filters: null, resource_id: 'r2', column_x_name_override: null })
   })
 })

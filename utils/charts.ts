@@ -1,5 +1,5 @@
 import { aggregateNeedsColumn, TABULAR_AGGREGATES } from '@datagouv/components-next'
-import type { ColumnDefinition, DataSeriesForm, TabularAggregateType, TranslationFunction } from '@datagouv/components-next'
+import type { ChartForm, ColumnDefinition, DataSeriesForm, TabularAggregateType, TranslationFunction } from '@datagouv/components-next'
 
 /**
  * Keep a combined sort value only if it still exists among the available options.
@@ -52,7 +52,12 @@ export function getSerieColumnYOptions(calculation: SerieCalculation, columns: A
   return columns.filter(column => column.type === 'number')
 }
 
-export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieCalculation, columnX: string, columns: Array<ColumnDefinition> | null) {
+export function columnsTakenByOthers(series: Array<DataSeriesForm>, serie: DataSeriesForm): Array<string> {
+  return series.filter(other => other !== serie).map(other => other.column_y)
+}
+
+export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieCalculation, columnX: string, columns: Array<ColumnDefinition> | null, taken: Array<string>) {
+  const wasCount = getSerieCalculation(serie) === 'count'
   if (calculation === 'count') {
     // A count series counts the X column by convention.
     serie.column_y = columnX
@@ -61,8 +66,39 @@ export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieC
   }
   serie.aggregate_y = calculation === 'none' ? null : calculation
   if (!columns) return
-  const options = getSerieColumnYOptions(calculation, columns)
-  if (!options.some(column => column.name === serie.column_y)) {
-    serie.column_y = options[0]?.name ?? ''
+  const leavesCountForAggregate = wasCount && calculation !== 'none'
+  const storedColumnMissing = serie.column_y !== '' && !columns.some(column => column.name === serie.column_y)
+  if (leavesCountForAggregate || (!storedColumnMissing && !getSerieColumnYOptions(calculation, columns).some(column => column.name === serie.column_y))) {
+    fillSeriesColumnY(serie, columnX, columns, taken)
   }
+}
+
+export function fillSeriesColumnY(serie: DataSeriesForm, columnX: string, columns: Array<ColumnDefinition>, taken: Array<string>) {
+  const calculation = getSerieCalculation(serie)
+  // The X column as Y only draws X against itself, so it is never a default.
+  const options = calculation === 'count'
+    ? []
+    : getSerieColumnYOptions(calculation, columns).filter(column => column.name !== columnX)
+  const column = options.find(column => !taken.includes(column.name)) ?? options[0]
+  if (column) {
+    serie.column_y = column.name
+  }
+  else if (columnX) {
+    serie.column_y = columnX
+    serie.aggregate_y = 'count'
+  }
+}
+
+// No type or filter of its own: on save every series takes those of the form.
+export function newSeriesForm(form: Pick<ChartForm, 'x_axis' | 'series'>, resourceId: string, columns: Array<ColumnDefinition>): DataSeriesForm {
+  const serie: DataSeriesForm = {
+    type: null,
+    column_y: '',
+    aggregate_y: 'sum',
+    resource_id: resourceId,
+    column_x_name_override: null,
+    filters: null,
+  }
+  fillSeriesColumnY(serie, form.x_axis.column_x, columns, columnsTakenByOthers(form.series, serie))
+  return serie
 }

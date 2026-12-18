@@ -99,15 +99,27 @@
   </div>
 
   <div class="min-w-0 border-t border-new-gray-light py-4">
-    <fieldset class="m-0 min-w-0 space-y-4">
+    <fieldset
+      ref="seriesFieldset"
+      class="m-0 min-w-0 space-y-4"
+      data-testid="chart-series"
+    >
       <legend class="mb-2 text-xs font-bold">
-        {{ $t('Axe Y') }}
+        {{ $t('Séries') }}
       </legend>
-      <div
+      <component
+        :is="severalSeries ? 'fieldset' : 'div'"
         v-for="(serie, index) in form.series"
         :key="index"
-        class="space-y-4"
+        :class="severalSeries ? 'm-0 min-w-0 space-y-4 rounded border border-new-gray-light p-3' : 'space-y-4'"
+        :data-testid="`series-${index}`"
       >
+        <legend
+          v-if="severalSeries"
+          class="px-1 text-xs font-bold"
+        >
+          {{ $t('Série {n}', { n: index + 1 }) }}
+        </legend>
         <div>
           <label
             :for="`${calculationId}-${index}`"
@@ -117,7 +129,7 @@
             :id="`${calculationId}-${index}`"
             :value="getSerieCalculation(serie)"
             class="w-full fr-select"
-            @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columnsOf(serie.resource_id))"
+            @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columnsOf(serie.resource_id), columnsTakenByOthers(form.series, serie))"
           >
             <option
               v-for="option in calculationOptions(serie)"
@@ -157,7 +169,35 @@
             </template>
           </SearchableSelect>
         </div>
-      </div>
+        <BrandedButton
+          v-if="severalSeries"
+          color="tertiary"
+          size="xs"
+          :icon="RiDeleteBinLine"
+          :aria-label="$t('Supprimer la série {n}', { n: index + 1 })"
+          @click="onRemoveSeries(index)"
+        >
+          {{ $t('Supprimer la série') }}
+        </BrandedButton>
+      </component>
+      <BrandedButton
+        ref="addSeriesButton"
+        color="tertiary"
+        size="xs"
+        :icon="RiAddLine"
+        :disabled="!resourceColumns || seriesFull"
+        :aria-describedby="seriesFull ? seriesLimitId : undefined"
+        @click="addSeries"
+      >
+        {{ $t('Ajouter une série') }}
+      </BrandedButton>
+      <p
+        v-if="seriesFull"
+        :id="seriesLimitId"
+        class="m-0 text-xs text-new-gray-medium"
+      >
+        {{ $t('{n} séries au plus', { n: MAX_CHART_SERIES }) }}
+      </p>
     </fieldset>
   </div>
 
@@ -227,16 +267,16 @@
 
 <script setup lang="ts">
 import type { ChartDraftForm, ColumnDefinition, CombinedSort, DataSeriesForm } from '@datagouv/components-next'
-import { CHART_PAGE_SIZE, Listbox, SearchableSelect, buildTypeConfig, useTranslation } from '@datagouv/components-next'
+import { BrandedButton, CHART_PAGE_SIZE, Listbox, MAX_CHART_SERIES, SearchableSelect, buildTypeConfig, firstDrawnSeriesIndex, useTranslation } from '@datagouv/components-next'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
-import { RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine } from '@remixicon/vue'
+import { RiAddLine, RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { Component, ComponentPublicInstance } from 'vue'
-import { computed, useId, watch } from 'vue'
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnsTakenByOthers, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
-import { setColumnX } from '~/utils/visualizationDrafts'
+import { removeSeries, setColumnX } from '~/utils/visualizationDrafts'
 
 type SortOption = {
   value: CombinedSort
@@ -254,6 +294,7 @@ const form = defineModel<ChartDraftForm>({ required: true })
 const props = defineProps<{
   columnsOf: ColumnsOf
   showColumnYErrors: boolean
+  resourceId: string
 }>()
 
 const { t } = useTranslation()
@@ -265,6 +306,14 @@ const calculationId = useId()
 const yLabelId = useId()
 const yMinId = useId()
 const yMaxId = useId()
+const seriesLimitId = useId()
+const seriesFieldset = useTemplateRef('seriesFieldset')
+const addSeriesButton = useTemplateRef('addSeriesButton')
+
+const severalSeries = computed(() => form.value.series.length > 1)
+const seriesFull = computed(() => form.value.series.length >= MAX_CHART_SERIES)
+// Null while the profile is pending or failed: a new series could pick no column, so the add button waits.
+const resourceColumns = computed(() => props.columnsOf(props.resourceId))
 
 const columnYFields: Array<HTMLElement | null> = []
 
@@ -293,11 +342,16 @@ function calculationOptions(serie: DataSeriesForm): Array<{ value: SerieCalculat
 
 const sortOptions = computed<SortOption[]>(() => {
   const xAxisColumn = form.value.x_axis.column_x
-  const serie = form.value.series[0]
+  const serieIndex = firstDrawnSeriesIndex(form.value, id => props.columnsOf(id) !== null)
+  const serie = form.value.series[serieIndex]
   const isCount = serie?.aggregate_y === 'count' && serie.column_y === xAxisColumn
   // A count series uses the X column by convention, yet sorting by its counts is meaningful.
-  const yAxisColumn = isCount ? t('Compter') : serie?.column_y
-  const sameColumnAsX = !isCount && xAxisColumn && yAxisColumn === xAxisColumn
+  const serieColumn = isCount ? t('Compter') : serie?.column_y
+  // The viewer orders X by that series alone.
+  const yAxisColumn = serieColumn && severalSeries.value
+    ? t('{column} (série {n})', { column: serieColumn, n: serieIndex + 1 })
+    : serieColumn
+  const sameColumnAsX = !isCount && xAxisColumn && serie?.column_y === xAxisColumn
   const options: SortOption[] = [
     { value: '', column: '', direction: '', label: t('Aucun'), icon: null },
     { value: 'axis_x-asc', column: xAxisColumn || t('Axe X'), direction: 'asc', label: t('Ascendant'), icon: RiArrowUpLine },
@@ -336,6 +390,24 @@ function onLimitInput(event: Event) {
   const limit = Math.min(CHART_MAX_LIMIT, Math.max(1, Math.trunc(value)))
   form.value.x_axis.limit = limit
   if (input.value !== String(limit)) input.value = String(limit)
+}
+
+function focusCalculation(index: number) {
+  seriesFieldset.value?.querySelector<HTMLSelectElement>(`[id="${calculationId}-${index}"]`)?.focus()
+}
+
+async function addSeries() {
+  form.value.series.push(newSeriesForm(form.value, props.resourceId, resourceColumns.value!))
+  await nextTick()
+  focusCalculation(form.value.series.length - 1)
+}
+
+// The removed series' controls are gone: the focus would otherwise fall back to the page.
+async function onRemoveSeries(index: number) {
+  removeSeries(form.value, index)
+  await nextTick()
+  if (!resourceColumns.value) focusCalculation(Math.max(index - 1, 0))
+  else addSeriesButton.value?.$el.focus()
 }
 
 function formatColumnLabel(opt: { column: string, label: string } | null): string {

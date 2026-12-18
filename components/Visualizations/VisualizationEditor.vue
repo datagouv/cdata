@@ -61,6 +61,9 @@
               <p>
                 {{ $t('Les séries n\'ont pas toutes le même type ou le même filtre : ce formulaire ne peut pas les publier sans leur donner à toutes le même.') }}
               </p>
+              <p class="mb-0 mt-1 text-xs">
+                {{ $t('L’aperçu montre la visualisation enregistrée : vos modifications n’y apparaissent pas.') }}
+              </p>
             </SimpleBanner>
             <BannerAction
               v-if="missingFieldsWarning"
@@ -112,7 +115,7 @@
                 <ClientOnly>
                   <VisualizationViewer
                     ref="viewer"
-                    :visualization="preview"
+                    :visualization="viewerVisualization"
                   />
                 </ClientOnly>
               </div>
@@ -218,10 +221,13 @@
                     data-testid="manual-form-fields"
                   >
                     <RequiredExplanation />
+                    <!-- Locked like the chart types: removing the series that differ would replace the filter edited meanwhile. -->
                     <VisualizationFilters
                       v-if="drafts.class === 'Chart'"
                       v-model="drafts.chart.filter"
                       :columns="columns"
+                      :disabled="mixedSeries"
+                      :aria-describedby="showPublish && mixedSeries ? mixedSeriesId : undefined"
                     />
                     <VisualizationFilters
                       v-else
@@ -299,6 +305,8 @@
                       <VisualizationTypeChooser
                         v-model="visualizationClass"
                         v-model:chart-type="drafts.chart.chart_type"
+                        :chart-type-locked="mixedSeries"
+                        :chart-type-described-by="showPublish && mixedSeries ? mixedSeriesId : undefined"
                       />
                     </div>
 
@@ -308,6 +316,7 @@
                       v-model="drafts.chart"
                       :columns-of="columnsOf"
                       :show-column-y-errors="!!getFirstError('series')"
+                      :resource-id="drafts.resourceId"
                     />
                     <IndicatorFields
                       v-else
@@ -440,6 +449,8 @@ function chartDataFields(chart: ChartDraftForm) {
 }
 
 const preview = ref(draftForApi(drafts.value))
+// The form gives every series one type and filter: a mixed chart previews as stored.
+const viewerVisualization = computed(() => mixedSeries.value && savedVisualization.value ? savedVisualization.value : preview.value)
 // A new object reloads the chart, hence not on its title; the indicator viewer shows its title and reloads on its data only.
 watch(
   () => drafts.value.class === 'Chart' ? chartDataFields(drafts.value.chart) : drafts.value.indicator,

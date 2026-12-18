@@ -121,7 +121,7 @@ test('the assistant turns a chart draft into an indicator, and the chart comes b
   await routeAssistantStream(page, body => ++turn === 1 ? twoSeriesChartStream(body) : createIndicatorStream(body.resource_id ?? RESOURCE_ID))
   await setupChart(page)
 
-  // The form has no button to add a series: the assistant gives the draft its second one, the X axis is then set by hand.
+  // The assistant gives the draft its second series, the X axis is then set by hand.
   await page.getByRole('tab', { name: 'Assistant' }).click()
   await sendAssistantMessage(page, 'Logements et constructions par région')
   await expect(lastReply(page)).toContainText('Graphique créé.')
@@ -151,6 +151,27 @@ test('the assistant turns a chart draft into an indicator, and the chart comes b
   const yColumns = page.getByPlaceholder('Rechercher une colonne Y...')
   await expect(yColumns.nth(0)).toHaveValue(INDICATOR_COLUMN)
   await expect(yColumns.nth(1)).toHaveValue(SECOND_SERIES_COLUMN)
+})
+
+test('a chart with a second series made by hand turns into an indicator and finds its series 2 back', async ({ page }) => {
+  await setupChart(page)
+  await chooseXColumn(page, 'nom_region')
+  await page.getByRole('button', { name: 'Ajouter une série' }).click()
+  const second = page.getByTestId('series-1')
+  await second.getByLabel('Calcul').selectOption('avg')
+  await second.getByTestId('searchable-select-colonne-y').click()
+  await second.getByRole('option', { name: SECOND_SERIES_COLUMN, exact: true }).click()
+  await expect(second.getByPlaceholder('Rechercher une colonne Y...')).toHaveValue(SECOND_SERIES_COLUMN)
+
+  const typeChooser = page.getByTestId('visualization-type')
+  await mockIndicatorData(page, { nom_region__count: 18 })
+  await typeChooser.getByText('Indicateur', { exact: true }).click()
+  await expect(page.getByRole('radio', { name: 'Indicateur' })).toBeChecked()
+  await typeChooser.getByText('Graphique', { exact: true }).click()
+
+  await expect(page.getByLabel('Calcul')).toHaveCount(2)
+  await expect(second.getByLabel('Calcul')).toHaveValue('avg')
+  await expect(second.getByPlaceholder('Rechercher une colonne Y...')).toHaveValue(SECOND_SERIES_COLUMN)
 })
 
 test('a saved indicator is sent to the assistant, whose chart is not applied and a toast says why', async ({ page, request }) => {
