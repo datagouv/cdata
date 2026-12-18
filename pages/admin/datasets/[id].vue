@@ -99,23 +99,50 @@
             </span>
           </div>
           <p
-            v-if="activities && activities.data.length"
+            v-if="creation || dataset.created_at"
+            class="space-x-1"
+          >
+            <RiUserLine class="inline size-3" />
+            <template v-if="creation">
+              <span>{{ $t('Créé par :') }}</span>
+              <span class="inline-flex items-center">
+                <ActivityActor
+                  class="fr-ml-1v"
+                  :actor="creation.actor"
+                />
+              </span>
+              <span class="text-gray-low">&middot;</span>
+              <FormattedDate
+                class="text-gray-medium"
+                :date="creation.created_at"
+              />
+            </template>
+            <!-- Datasets older than the activity log, or harvested ones, have no creation
+                 activity to name an author by: the date is all there is to say. -->
+            <template v-else>
+              <span>{{ $t('Créé le :') }}</span>
+              <FormattedDate
+                class="text-gray-medium"
+                :date="dataset.created_at"
+              />
+            </template>
+          </p>
+          <p
+            v-if="lastModification && lastModification.key !== 'dataset:created'"
             class="space-x-1"
           >
             <RiCalendarLine class="inline size-3" />
-            <span>{{ $t('Dernière activité :') }}</span>
+            <span>{{ $t('Dernière modification :') }}</span>
             <span class="inline-flex items-center">
               <ActivityActor
                 class="fr-ml-1v"
-                :actor="activities.data[0].actor"
+                :actor="lastModification.actor"
               />
             </span>
-            &mdash;
-            <span>{{ getActivityTranslation(activities.data[0]) }}</span>
-            &mdash;
+            <span class="text-gray-low">&middot;</span>
             <FormattedDate
               class="text-gray-medium"
-              :date="activities.data[0].created_at"
+              :date="lastModification.created_at"
             />
           </p>
         </div>
@@ -141,9 +168,9 @@
 </template>
 
 <script setup lang="ts">
-import { ActivityActor, BrandedButton, DatasetQualityTooltipContent, QualityScore, summarize, FormattedDate, Tooltip, getActivityTranslation, DatasetBadge } from '@datagouv/components-next'
+import { ActivityActor, BrandedButton, DatasetQualityTooltipContent, QualityScore, summarize, FormattedDate, Tooltip, DatasetBadge, MODIFICATION_ACTIVITY_KEYS } from '@datagouv/components-next'
 import type { Activity, DatasetV2WithFullObject } from '@datagouv/components-next'
-import { RiBarChartBoxLine, RiCalendarLine, RiDownloadLine, RiEyeLine, RiLineChartLine, RiPriceTag3Line, RiStarLine } from '@remixicon/vue'
+import { RiBarChartBoxLine, RiCalendarLine, RiDownloadLine, RiEyeLine, RiLineChartLine, RiPriceTag3Line, RiStarLine, RiUserLine } from '@remixicon/vue'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import TabLinks from '~/components/TabLinks.vue'
@@ -169,12 +196,25 @@ const { data: dataset } = await useAPI<DatasetV2WithFullObject>(url, {
     'X-Get-Datasets-Full-Objects': 'True',
   },
 })
-const { data: activities } = await useAPI<PaginatedArray<Activity>>('/api/1/activity/', {
+// Following or discussing the dataset leaves it as it was: only its edits tell who last
+// touched it. The creation is asked for on its own, being the oldest activity there is.
+const { data: modifications } = await useAPI<PaginatedArray<Activity>>('/api/1/activity/', {
   params: {
     related_to: route.params.id,
+    key: MODIFICATION_ACTIVITY_KEYS,
     sort: '-created_at',
+    page_size: 1,
   },
 })
+const { data: creations } = await useAPI<PaginatedArray<Activity>>('/api/1/activity/', {
+  params: {
+    related_to: route.params.id,
+    key: 'dataset:created',
+    page_size: 1,
+  },
+})
+const lastModification = computed(() => modifications.value?.data[0] ?? null)
+const creation = computed(() => creations.value?.data[0] ?? null)
 
 // Drives the geopf tab's visibility. Shares its useAsyncData key with GeopfSyncPage.
 const canFetchGeopfStatus = Boolean(config.public.geopfEnabled && dataset.value?.permissions.edit_resources)

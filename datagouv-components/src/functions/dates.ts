@@ -109,3 +109,12 @@ export function useFormatDate() {
     formatRelativeIfRecentDate,
   }
 }
+
+/**
+ * French writes the first day of a month "1er", which `Intl` leaves as "1": "du 1er
+ * décembre", not "du 1 décembre". Only a day followed by its month in words is changed.
+ */
+export function formatFrenchFirstDay(formatted: string, date: Date, locale: string): string {
+  if (!locale.startsWith('fr') || date.getDate() !== 1) return formatted
+  return formatted.replace(/(^|\D)1 (?=\p{L})/u, '$11er ')
+}
