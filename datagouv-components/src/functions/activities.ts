@@ -1,5 +1,5 @@
 import { useTranslation } from '../composables/useTranslation'
-import type { Activity } from '../types/activity'
+import type { Activity, ActivityActor, ActivityKey } from '../types/activity'
 
 export function getActivityTranslation(activity: Activity): string {
   const { t } = useTranslation()
@@ -121,6 +121,14 @@ function getChangeLabels(): Record<string, string> {
     'remote_id': t('Moissonnage : identifiant distant'),
     'remote_url': t('Moissonnage : URL distante'),
 
+    // Resource
+    'filetype': t('Type de fichier'),
+    'checksum': t('Somme de contrôle'),
+    'filesize': t('Taille du fichier'),
+    'mime': t('Type MIME'),
+    'preview_url': t('URL de prévisualisation'),
+    'harvest': t('Moissonnage'),
+
     // Topic
     'color': t('Couleur'),
     'elements': t('Éléments'),
@@ -144,4 +152,195 @@ export function getActivityChangeLabel(activity: Activity, change: string): stri
   // An embedded attribute the backend reports on its own (`spatial.zones`) falls back
   // to the label of the attribute holding it rather than to its raw path.
   return labels[change] ?? labels[change.split('.')[0]!] ?? change
+}
+
+/**
+ * How a sentence names a field, with its article: "a modifié la licence et les
+ * mots-clés" says in one line what a label and a list would say in two. Only the fields
+ * read on their own have one; any other leaves the sentence to its general wording and
+ * the detail to name them.
+ */
+function getChangePhrases(): Record<string, string> {
+  const { t } = useTranslation()
+
+  return {
+    title: t('le titre'),
+    name: t('le nom'),
+    acronym: t('le sigle'),
+    description: t('la description'),
+    description_short: t('la description courte'),
+    tags: t('les mots-clés'),
+    license: t('la licence'),
+    private: t('la visibilité'),
+    owner: t('le propriétaire'),
+    organization: t('l\'organisation'),
+    spatial: t('la couverture géographique'),
+    contact_points: t('les points de contact'),
+    frequency: t('la fréquence de mise à jour'),
+    temporal_coverage: t('la couverture temporelle'),
+    schema: t('le schéma'),
+    access_type: t('le type d\'accès'),
+    type: t('le type'),
+    image: t('l\'image'),
+    datasets: t('les jeux de données'),
+    dataservices: t('les services de données'),
+    topic: t('la thématique'),
+    logo: t('le logo'),
+    image_url: t('le logo'),
+  }
+}
+
+/** The field with its article, or nothing when it has none to be named by in a sentence. */
+export function getActivityChangePhrase(activity: Activity, change: string): string | undefined {
+  if (CHANGE_LABELS_BY_KIND[activity.related_to_kind]?.[change]) return undefined
+  const phrases = getChangePhrases()
+  return phrases[change] ?? phrases[change.split('.')[0]!]
+}
+
+/**
+ * The keys that change the object or its resources. Following and discussing leave the
+ * object as it was, and listed among its edits they bury the history it is about.
+ */
+export const MODIFICATION_ACTIVITY_KEYS: Array<ActivityKey> = [
+  'dataset:created', 'dataset:updated', 'dataset:deleted',
+  'dataset:resource:added', 'dataset:resource:updated', 'dataset:resource:deleted',
+  'dataservice:created', 'dataservice:updated', 'dataservice:deleted',
+  'organization:created', 'organization:updated',
+  'reuse:created', 'reuse:updated', 'reuse:deleted',
+  'topic:created', 'topic:updated',
+]
+
+/**
+ * A run of edits one actor made in one sitting, read as a single editing session. The
+ * activities keep the order the API sent them in, newest first.
+ */
+export type ActivityGroup = {
+  actor: ActivityActor
+  activities: Array<Activity>
+  /**
+   * The earlier sessions that did exactly the same, newest first: a robot refreshing the
+   * same files every morning reads as one entry rather than a page of identical ones.
+   */
+  repeats?: Array<Array<Activity>>
+}
+
+/**
+ * The keys that may be folded into a session; creating the object stays on its own. A
+ * deletion folds in too: the old history often deletes and edits again within a minute,
+ * which reads as one manipulation, not a dozen entries.
+ */
+function isEdit(activity: Activity) {
+  return activity.key.endsWith(':updated') || activity.key.endsWith(':deleted') || activity.key.startsWith('dataset:resource:')
+}
+
+function actorKey(actor: ActivityActor) {
+  return `${actor.class}:${actor.id}`
+}
+
+/** Past this long without an edit, the next one starts another session. */
+export const SESSION_PAUSE = 2 * 60 * 60 * 1000
+
+/**
+ * What a session did, leaving out what changes on every run without saying anything
+ * new (titles carrying a date, the size of a new file): two sessions with the same
+ * signature read the same.
+ */
+export function sessionSignature(activities: Array<Activity>): string {
+  const byResource = new Map<string, Array<Activity>>()
+  const parts = new Set<string>()
+  for (const activity of activities) {
+    const id = activity.extras.resource_id
+    if (id) byResource.set(id, [...(byResource.get(id) ?? []), activity])
+    else parts.add(`${activity.key}|${[...(activity.changes ?? [])].sort().join(',')}`)
+  }
+  for (const [id, resourceActivities] of byResource) {
+    const keys = resourceActivities.map(activity => activity.key)
+    const action = keys.find(key => key.endsWith(':deleted'))
+      ?? keys.find(key => key.endsWith(':added'))
+      ?? (resourceActivities.some(isFileReplacement)
+        ? 'file'
+        : [...new Set(resourceActivities.flatMap(activity => activity.changes ?? []))].sort().join(','))
+    parts.add(`${id}|${action}`)
+  }
+  return [...parts].sort().join(';')
+}
+
+/**
+ * Folds consecutive edits by the same actor on the same object into one group, as long
+ * as they come the same day and less than `SESSION_PAUSE` apart. The day is the
+ * `YYYY-MM-DD` the timestamp starts with, as for the months, so that the server and the
+ * browser cut the list at the same places whatever their timezone. Consecutive groups
+ * doing the same thing are then folded into the newest one, as its repeats.
+ */
+export function groupActivities(activities: Array<Activity>): Array<ActivityGroup> {
+  const groups: Array<ActivityGroup> = []
+  for (const activity of activities) {
+    const last = groups.at(-1)
+    const previous = last?.activities.at(-1)
+    if (
+      last && previous
+      && isEdit(activity) && isEdit(previous)
+      && actorKey(last.actor) === actorKey(activity.actor)
+      && previous.related_to_id === activity.related_to_id
+      && previous.created_at.slice(0, 10) === activity.created_at.slice(0, 10)
+      && Date.parse(previous.created_at) - Date.parse(activity.created_at) <= SESSION_PAUSE
+    ) {
+      last.activities.push(activity)
+    }
+    else {
+      groups.push({ actor: activity.actor, activities: [activity] })
+    }
+  }
+  return foldRepeats(groups)
+}
+
+function foldRepeats(groups: Array<ActivityGroup>): Array<ActivityGroup> {
+  const folded: Array<ActivityGroup> = []
+  let signature = ''
+  for (const group of groups) {
+    const current = folded.at(-1)
+    const groupSignature = sessionSignature(group.activities)
+    if (
+      current
+      && group.activities.every(isEdit)
+      && current.activities.every(isEdit)
+      && actorKey(current.actor) === actorKey(group.actor)
+      && current.activities[0]!.related_to_id === group.activities[0]!.related_to_id
+      && signature === groupSignature
+    ) {
+      current.repeats = [...(current.repeats ?? []), group.activities]
+    }
+    else {
+      folded.push({ ...group })
+      signature = groupSignature
+    }
+  }
+  return folded
+}
+
+/**
+ * Harvesting, an API token or an application acts without anyone at the screen: the
+ * history marks it apart, the way a bot is labelled as such.
+ */
+export function isAutomatedActor(actor: ActivityActor): boolean {
+  return actor.class !== 'User'
+}
+
+/**
+ * The fields a new file changes all at once, which say nothing more than "file
+ * replaced". The title goes with them: it usually follows the new file's name, and the
+ * row shows the resource under its newest title anyway.
+ */
+export const FILE_CHANGE_FIELDS = ['url', 'checksum', 'filesize', 'mime', 'title']
+
+/** The fields archiving or unarchiving an object changes. */
+export const ARCHIVE_FIELDS = ['archived', 'archived_at', 'archived_reason']
+
+/**
+ * A new checksum or size only comes with a new file. A URL changing alone is a link
+ * being edited, which stays reported as such.
+ */
+export function isFileReplacement(activity: Activity): boolean {
+  return activity.key === 'dataset:resource:updated'
+    && Boolean(activity.changes?.some(change => change === 'checksum' || change === 'filesize'))
 }
