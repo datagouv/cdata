@@ -1,27 +1,37 @@
 <template>
-  <header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-gray-default bg-gray-some px-3">
-    <div class="flex min-w-0 items-center gap-1.5 overflow-hidden text-[13px] text-gray-medium">
-      <ResourceIconBadge :resource />
-      <span
-        class="min-w-0 truncate font-medium text-gray-title"
-        :title="resource.title || t('Fichier sans nom')"
-      >{{ resource.title || t('Fichier sans nom') }}</span>
+  <!-- On mobile, two lines: the name, then the metadata, which would otherwise squeeze it. -->
+  <header class="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-gray-default bg-gray-some px-3 py-2 md:h-14 md:py-0">
+    <div class="flex min-w-0 flex-col gap-0.5 overflow-hidden text-[13px] text-gray-medium md:flex-row md:items-center md:gap-1.5">
+      <!-- On mobile the resource list is hidden: the whole name opens it instead. -->
       <ResourceSelector
-        v-if="resources && resources.length > 1 && resourceTo"
+        v-if="hasSelector"
         :dataset
-        :resources
+        :resources="resources!"
         :selected-id="resource.id"
-        :resource-to
+        :resource-to="resourceTo!"
         :replace
-        class="shrink-0 md:hidden"
-      />
+        class="min-w-0 md:hidden"
+      >
+        <ResourceIconBadge :resource />
+        <span class="min-w-0 truncate font-medium text-gray-title">{{ resourceTitle }}</span>
+      </ResourceSelector>
+      <div
+        class="min-w-0 items-center gap-1.5"
+        :class="hasSelector ? 'hidden md:flex' : 'flex'"
+      >
+        <ResourceIconBadge :resource />
+        <span
+          class="min-w-0 truncate font-medium text-gray-title"
+          :title="resourceTitle"
+        >{{ resourceTitle }}</span>
+      </div>
       <!-- Metadata gives way long before the title does (hence the shrink factor), so
            the resource name stays readable — and the title truncates rather than being
            clipped by the row, which would push the copy button out of view.
            Inline flow (not flex) so text-overflow renders the ellipsis; spacing is
            carried by the separators' margins. -->
-      <div class="min-w-0 truncate [flex-shrink:9999]">
-        <span class="mr-1.5">·</span>
+      <div class="min-w-0 truncate md:[flex-shrink:9999]">
+        <span class="mr-1.5 hidden md:inline">·</span>
         <TranslationT keypath="mis à jour {date}">
           <template #date>
             <FormattedDate
@@ -117,6 +127,8 @@ const props = defineProps<{
 
 const { t } = useTranslation()
 
+const resourceTitle = computed(() => props.resource.title || t('Fichier sans nom'))
+const hasSelector = computed(() => !!(props.resources && props.resources.length > 1 && props.resourceTo))
 const resourceFilesize = computed(() => getResourceFilesize(props.resource))
 const externalUrl = computed(() => resolveResourceExternalUrl(props.dataset, props.resource, props.resourceExternalUrl))
 </script>

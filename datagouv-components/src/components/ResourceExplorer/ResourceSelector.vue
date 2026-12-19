@@ -2,9 +2,23 @@
   <Popover
     ref="anchor"
     v-slot="{ open, close }"
-    class="relative inline-block"
+    class="relative"
   >
+    <!-- With content, the whole button (the resource's name) opens the list; without, a chevron. -->
     <PopoverButton
+      v-if="$slots.default"
+      class="flex w-full min-w-0 items-center gap-1.5 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-new-primary"
+    >
+      <slot :open />
+      <span class="sr-only">{{ t('Choisir une autre ressource') }}</span>
+      <RiArrowDownSLine
+        class="size-4 shrink-0 text-gray-plain"
+        :class="{ 'rotate-180': open }"
+        aria-hidden="true"
+      />
+    </PopoverButton>
+    <PopoverButton
+      v-else
       class="inline-flex items-center justify-center size-6 rounded text-gray-plain hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-new-primary"
       :aria-label="t('Choisir une autre ressource')"
     >
