@@ -20,6 +20,7 @@
     :icon="RiFileCopyLine"
     color="primary"
     size="xs"
+    icon-only-on-mobile
     @click="copyServiceUrl"
   >
     {{ t('Copier le lien') }}
@@ -37,6 +38,7 @@
     class="matomo_download"
     size="xs"
     color="primary"
+    icon-only-on-mobile
     @click="trackDownload(singleDownload.format)"
   >
     {{ t('Télécharger') }}
@@ -52,6 +54,7 @@
       :icon="RiDownloadLine"
       size="xs"
       color="primary"
+      icon-only-on-mobile
       aria-haspopup="menu"
     >
       {{ t('Télécharger') }}

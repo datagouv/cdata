@@ -13,7 +13,8 @@
         class="min-w-0 md:hidden"
       >
         <ResourceIconBadge :resource />
-        <span class="min-w-0 truncate font-medium text-gray-title">{{ resourceTitle }}</span>
+        <!-- The whole name, on several lines if need be: file names have no spaces to wrap at. -->
+        <span class="min-w-0 break-all font-medium text-gray-title">{{ resourceTitle }}</span>
       </ResourceSelector>
       <div
         class="min-w-0 items-center gap-1.5"
