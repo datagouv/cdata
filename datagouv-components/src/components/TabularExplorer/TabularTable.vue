@@ -164,10 +164,10 @@
       v-model:filters="filters"
     />
 
-    <!-- Mobile: card layout -->
+    <!-- Mobile: card layout, set off from the toolbar or the active filters above. -->
     <div
       v-if="displayedColumns.length > 0"
-      class="md:hidden space-y-2 px-1 transition-opacity"
+      class="md:hidden space-y-2 px-1 pt-2 transition-opacity"
       :class="{ 'opacity-40': isRefreshing }"
       :aria-busy="isRefreshing"
     >
