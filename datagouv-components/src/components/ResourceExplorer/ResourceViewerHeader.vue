@@ -26,34 +26,38 @@
           :title="resourceTitle"
         >{{ resourceTitle }}</span>
       </div>
-      <!-- Metadata gives way long before the title does (hence the shrink factor), so
-           the resource name stays readable — and the title truncates rather than being
-           clipped by the row, which would push the copy button out of view.
-           Inline flow (not flex) so text-overflow renders the ellipsis; spacing is
-           carried by the separators' margins. -->
-      <div class="min-w-0 truncate md:[flex-shrink:9999]">
+      <!-- Desktop: one line where the metadata gives way long before the title does
+           (hence the shrink factor), so the resource name stays readable — and the
+           title truncates rather than being clipped by the row, which would push the
+           copy button out of view. Inline flow (not flex) so text-overflow renders the
+           ellipsis; spacing is carried by the separators' margins.
+           Mobile: the metadata wraps onto as many lines as it needs, without
+           separators. -->
+      <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 md:block md:truncate md:[flex-shrink:9999]">
         <span class="mr-1.5 hidden md:inline">·</span>
-        <TranslationT keypath="mis à jour {date}">
-          <template #date>
-            <FormattedDate
-              :date="resource.last_modified"
-              format="relative"
-            />
-          </template>
-        </TranslationT>
+        <span>
+          <TranslationT keypath="mis à jour {date}">
+            <template #date>
+              <FormattedDate
+                :date="resource.last_modified"
+                format="relative"
+              />
+            </template>
+          </TranslationT>
+        </span>
         <template v-if="resourceFilesize">
-          <span class="mx-1.5">·</span>
+          <span class="mx-1.5 hidden md:inline">·</span>
           <span>{{ filesize(resourceFilesize) }}</span>
         </template>
         <template v-if="resource.format">
-          <span class="mx-1.5">·</span>
+          <span class="mx-1.5 hidden md:inline">·</span>
           <span class="rounded bg-gray-lower px-1.5 py-0.5 text-[12px] uppercase leading-4 text-gray-medium">{{ resource.format }}</span>
         </template>
         <template v-if="resource.schema?.name || resource.schema?.url">
-          <span class="mx-1.5">·</span>
+          <span class="mx-1.5 hidden md:inline">·</span>
           <SchemaBadge :resource />
         </template>
-        <span class="mx-1.5">·</span>
+        <span class="mx-1.5 hidden md:inline">·</span>
         <span class="inline-flex items-center gap-0.5 align-middle">
           <RiDownloadLine class="size-3" />
           {{ summarize(resource.metrics.views) }}
