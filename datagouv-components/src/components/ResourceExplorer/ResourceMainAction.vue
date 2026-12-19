@@ -20,7 +20,6 @@
     :icon="RiFileCopyLine"
     color="primary"
     size="xs"
-    icon-only-on-mobile
     :icon-only="compact"
     @click="copyServiceUrl"
   >
@@ -39,7 +38,6 @@
     class="matomo_download"
     size="xs"
     color="primary"
-    icon-only-on-mobile
     :icon-only="compact"
     @click="trackDownload(singleDownload.format)"
   >
@@ -56,7 +54,6 @@
       :icon="RiDownloadLine"
       size="xs"
       color="primary"
-      icon-only-on-mobile
       :icon-only="compact"
       aria-haspopup="menu"
     >
