@@ -46,7 +46,7 @@
           :url-aliases="URL_ALIASES"
         >
           <TabularToolbar class="py-3" />
-          <div class="hidden md:block">
+          <div>
             <TabularActiveFilters
               with-clear
               class="pb-3"

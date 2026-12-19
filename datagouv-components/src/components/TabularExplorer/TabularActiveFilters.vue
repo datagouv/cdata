@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="activeFilters.length > 0 || sort || globalSearch"
-    class="flex items-center justify-between gap-2"
+    class="flex flex-wrap items-center justify-between gap-2"
   >
     <div class="flex min-w-0 flex-wrap items-center gap-1.5">
       <FilterChip
@@ -32,7 +32,7 @@
       />
     </div>
 
-    <div class="flex shrink-0 items-center -me-2">
+    <div class="flex min-w-0 flex-wrap items-center -me-2">
       <!-- A sort alone narrows nothing: the file would be the whole resource, which
            the resource's own download already gives. And with no matching row, the
            API answers an empty file, without even the header. -->

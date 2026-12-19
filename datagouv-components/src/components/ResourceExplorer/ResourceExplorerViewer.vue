@@ -76,7 +76,7 @@
                     :resource
                   >
                     <TabularToolbar class="shrink-0 border-b border-gray-default p-2" />
-                    <div class="hidden shrink-0 md:block">
+                    <div class="shrink-0">
                       <TabularActiveFilters
                         with-clear
                         class="border-b border-gray-default p-2"
