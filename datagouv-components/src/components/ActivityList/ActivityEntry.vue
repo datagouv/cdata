@@ -312,7 +312,6 @@ function fieldPhrases(activities: Array<Activity>, max: number) {
  */
 const namedObjectFields = computed(() => {
   if (!objectUpdates.value.length || objectDeletions.value.length) return null
-  if (!isSession.value && slots.activity) return null
   if (!isSession.value) return resources.value.length ? null : fieldPhrases(objectUpdates.value, 2)
   return fieldPhrases(objectUpdates.value, resources.value.length ? 1 : 2)
 })
@@ -404,9 +403,10 @@ const rows = computed<Array<Row>>(() => {
   // Named in the sentence above, the resource only leaves its fields to detail.
   const named = headlineResource.value ?? (isSession.value ? null : resources.value[0])
   if (named || !isSession.value) {
-    const changes = named
-      ? named.fieldChanges
-      : onlyArchiving(props.group.activities) || namedObjectFields.value ? [] : uniqueChangeLabels(props.group.activities)
+    let changes: Array<string>
+    if (!isSession.value && slots.activity) changes = uniqueChangeLabels(props.group.activities)
+    else if (named) changes = named.fieldChanges
+    else changes = onlyArchiving(props.group.activities) || namedObjectFields.value ? [] : uniqueChangeLabels(props.group.activities)
     return changes.length ? [{ label: t('Métadonnées modifiées'), changes }] : []
   }
   const objectChanges = onlyArchiving(objectUpdates.value) || namedObjectFields.value ? [] : uniqueChangeLabels(objectEdits.value)

@@ -53,6 +53,17 @@ it('names both the resource and its dataset on a profile', async () => {
   expect(wrapper.get('a[href="/fr/datasets/population/?resource_id=3"]').text()).toBe('Population-3.csv')
 })
 
+it('keeps archive and file changes under the generic profile sentences', async () => {
+  const response = page(1, ['4', '3'], 2)
+  const data = [
+    { ...response.data[0], changes: ['archived'] },
+    { ...response.data[1], key: 'dataset:resource:updated', extras: { resource_id: 'csv' }, changes: ['checksum', 'filesize'] },
+  ]
+  const wrapper = await profile(vi.fn().mockResolvedValue({ ...response, data }))
+  expect(wrapper.text()).toContain('Archivage')
+  expect(wrapper.text()).toContain('Somme de contrôle, Taille du fichier')
+})
+
 it('links each edit on a profile and counts all kinds of activity', async () => {
   const wrapper = await profile(vi.fn().mockResolvedValue(page(1, ['4', '3'], 4)))
   expect(wrapper.findAll('a[href="/fr/datasets/population/"]').map(link => link.text())).toEqual(['Population', 'Population'])
