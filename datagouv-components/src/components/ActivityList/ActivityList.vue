@@ -4,17 +4,12 @@
     ref="root"
     class="bg-white p-4 sm:p-6"
   >
-    <!-- Only the first page dims the list while it loads: the next ones come in under
-         what is already read, the button saying they are on their way. -->
+    <ActivityListSkeleton v-if="page === 1 && (status === 'idle' || status === 'pending')" />
     <LoadingBlock
+      v-else
       :status="page === 1 ? status : 'success'"
       :data="pages[1] ?? activities"
     >
-      <template #loader>
-        <!-- The first page arrives in place of a skeleton of the list, shaped like
-             it, rather than of a spinner over a blank. -->
-        <ActivityListSkeleton class="absolute inset-0 bg-white" />
-      </template>
       <template #default>
         <template v-if="loadedActivities.length || hasMore">
           <!-- 32 px between months and 24 px from a month to its list, as around a
@@ -139,6 +134,7 @@ const { t } = useTranslation()
 const page = ref(1)
 
 const { data: activities, status, refresh } = await useFetch<PaginatedArray<Activity>>('/api/1/activity/', {
+  lazy: true,
   query: {
     related_to: props.id ?? undefined,
     user: props.user ?? undefined,
