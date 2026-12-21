@@ -306,13 +306,15 @@ describe('useResourceTabs tabs', () => {
   })
 
   test('shows the Datafair embed only when the resource or the dataset says where to embed it from', () => {
-    const certified = { organization: { badges: [{ kind: 'certified' }, { kind: 'public-service' }] }, extras: {} } as unknown as Dataset
-    const keys = (extras: Record<string, unknown>) => withConfig({ tabularApiUrl: TABULAR_API_URL }, () => {
+    const keys = (extras: Record<string, unknown>, datasetExtras: Dataset['extras'] = {}) => withConfig({ tabularApiUrl: TABULAR_API_URL }, () => {
+      const certified = { organization: { badges: [{ kind: 'certified' }, { kind: 'public-service' }] }, extras: datasetExtras } as unknown as Dataset
       const r = resource({ 'datafairEmbed': 'table', 'analysis:parsing:parsing_table': 'abc', ...extras }, 'csv')
       return useResourceTabs(() => r, () => certified, EXPLORER).tabs.value.map(tab => tab.key)
     })
+    const source = { datafairOrigin: 'https://koumoul.com/data-fair', datafairDatasetId: 'abc' }
     expect(keys({})).toEqual(['data', 'data-structure', 'metadata', 'api'])
-    expect(keys({ datafairOrigin: 'https://koumoul.com/data-fair', datafairDatasetId: 'abc' })).toEqual(['preview', 'data', 'data-structure', 'metadata', 'api'])
+    expect(keys(source)).toEqual(['preview', 'data', 'data-structure', 'metadata', 'api'])
+    expect(keys({}, source)).toEqual(['preview', 'data', 'data-structure', 'metadata', 'api'])
   })
 
   test('shows neither a table nor an API on a site without a tabular API', () => {
