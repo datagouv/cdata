@@ -176,6 +176,7 @@
 import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import { computed, ref, useId } from 'vue'
 import { useTranslation } from '../../composables/useTranslation'
+import { humanJoin } from '../../functions/helpers'
 import { ARCHIVE_FIELDS, FILE_CHANGE_FIELDS, getActivityChangeLabel, getActivityChangePhrase, getActivityTranslation, isAutomatedActor, isFileReplacement, type ActivityGroup } from '../../functions/activities'
 import type { Activity } from '../../types/activity'
 import ActivityActor from './ActivityActor.vue'
@@ -319,10 +320,6 @@ const namedObjectFields = computed(() => {
   return fieldPhrases(objectUpdates.value, resources.value.length ? 1 : 2)
 })
 
-function listOf(items: Array<string>) {
-  return items.length > 1 ? t('{list} et {last}', { list: items.slice(0, -1).join(', '), last: items.at(-1)! }) : items[0]!
-}
-
 /**
  * An edit of the object itself only ever changes its metadata. The sentence names the
  * fields when there are few, "a modifié la licence et les mots-clés", as GitHub does
@@ -337,7 +334,7 @@ function objectSentence(activities: Array<Activity>) {
   if (!objectUpdates.value.length || !activities.some(edit => edit.changes?.length)) return keepShortWordsAttached(getActivityTranslation(activity))
   if (onlyArchiving(activities)) return keepShortWordsAttached(t('a modifié l\'archivage'))
   const fields = namedObjectFields.value
-  return keepShortWordsAttached(fields ? t('a modifié {fields}', { fields: listOf(fields) }) : t('a modifié les métadonnées'))
+  return keepShortWordsAttached(fields ? t('a modifié {fields}', { fields: humanJoin(fields) }) : t('a modifié les métadonnées'))
 }
 
 function resourceSentence(resource: ResourceItem) {
@@ -397,7 +394,7 @@ function summarize() {
   if (removed) actions.push(t('supprimé une ressource | supprimé {n} ressources', removed))
   if (replaced) actions.push(t('remplacé le fichier d\'une ressource | remplacé les fichiers de {n} ressources', replaced))
   if (updated) actions.push(t('modifié une ressource | modifié {n} ressources', updated))
-  return t('a {actions}', { actions: listOf(actions) })
+  return t('a {actions}', { actions: humanJoin(actions) })
 }
 
 const RESOURCE_LABELS: Record<string, string> = {
