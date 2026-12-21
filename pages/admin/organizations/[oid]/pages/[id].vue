@@ -168,7 +168,7 @@
         v-else
         type="neutral"
       >
-        {{ $t('Cette page est attribuée à un autre éditeur de l’organisation : vous ne pouvez pas la modifier.') }}
+        {{ $t('Vous ne pouvez pas modifier cette page.') }}
       </SimpleBanner>
     </div>
   </div>

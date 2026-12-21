@@ -64,7 +64,7 @@ test.describe('Organization pages', () => {
       await expect(ownRow.getByTitle('Modifier le contenu')).toBeVisible()
 
       await gotoHydrated(list, `/admin/organizations/${organization.id}/pages/${other.id}`)
-      await expect(list.getByText('Cette page est attribuée à un autre éditeur de l’organisation', { exact: false })).toBeVisible()
+      await expect(list.getByText('Vous ne pouvez pas modifier cette page.')).toBeVisible()
       await expect(list.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0)
     }
     finally {
