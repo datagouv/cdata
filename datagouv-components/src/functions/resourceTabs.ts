@@ -297,6 +297,12 @@ const api: TabSource = (resource, context) => {
     return null
   }
 
+  // A format that can never have a table never has an API either: the Données tab already
+  // says so, or the Aperçu or the map show the file instead. Saying it twice adds nothing.
+  if (noTableReason === 'unsupported_format') {
+    return null
+  }
+
   // With a table, the tab documents its API; without one, it says why.
   return {
     tab: 'api',
@@ -350,11 +356,6 @@ export function getResourceTabs(resource: Resource, context: ResourceTabsContext
   // with a map still says why its table failed, since a table was expected.
   if (best.has('map') && best.get('data')?.status === 'unsupported') {
     best.delete('data')
-  }
-  // Likewise, a file shown as what it is or as a map, whose format can never have a table,
-  // needs no API tab only saying so.
-  if ((best.has('preview') || best.has('map')) && best.get('api')?.status === 'unsupported') {
-    best.delete('api')
   }
 
   const tabs: ResourceTab[] = []

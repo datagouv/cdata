@@ -359,9 +359,9 @@ describe('useResourceTabs tabs', () => {
     expect(keys({}, 'pdf')).toEqual(['preview', 'metadata'])
   })
 
-  test('keeps the Données and API tabs for a format with no preview', () => {
+  test('keeps only the Données tab to explain a format with no preview', () => {
     for (const extras of [{}, { 'analysis:error': 'File too large to download' }, { 'check:available': false }]) {
-      expect(tabs(extras, 'gpkg').map(tab => tab.key)).toEqual(['data', 'metadata', 'api'])
+      expect(tabs(extras, 'gpkg').map(tab => tab.key)).toEqual(['data', 'metadata'])
     }
   })
 
@@ -419,7 +419,7 @@ describe('useResourceTabs error types', () => {
 
   test('blames an unsupported format whatever the analysis error', () => {
     for (const extras of [{}, { 'analysis:error': 'File too large to download' }, { 'check:available': false }]) {
-      expect(errors(extras, 'gpkg')).toEqual({ data: 'unsupported_format', api: 'unsupported_format' })
+      expect(errors(extras, 'gpkg')).toEqual({ data: 'unsupported_format', api: undefined })
     }
   })
 
@@ -467,7 +467,7 @@ describe('useResourceTabs error types', () => {
   })
 
   test('tells what an archive needs only when nothing else explains its missing table', () => {
-    expect(errors({}, 'zip')).toEqual({ data: 'unsupported_format', api: 'unsupported_format' })
+    expect(errors({}, 'zip')).toEqual({ data: 'unsupported_format', api: undefined })
   })
 
   test.each(['csv.gz', 'txt.gz', 'tsv.gz'])('is too_large for a %s table too large once decompressed', (format) => {

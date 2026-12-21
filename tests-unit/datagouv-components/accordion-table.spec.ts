@@ -39,7 +39,7 @@ async function renderedText(resource: Resource) {
   return wrapper.text()
 }
 
-it('explains an unsupported format in both Données and API after opening on the description', async () => {
+it('explains an unsupported format in Données only, after opening on the description', async () => {
   const resource = {
     id: 'res-1', title: 'communes.gpkg', description: 'Contours des communes', format: 'gpkg', filetype: 'file',
     url: 'https://static.data.gouv.fr/communes.gpkg', extras: {}, metrics: { views: 1 }, last_modified: '2026-01-01',
@@ -50,14 +50,14 @@ it('explains an unsupported format in both Données and API after opening on the
   })
   await flushPromises()
   expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe('Description')
-  for (const label of ['Données', 'API']) {
-    const tab = wrapper.findAll('[role="tab"]').find(tab => tab.text() === label)!
-    await tab.trigger('click')
-    await flushPromises()
-    expect(tab.attributes('aria-selected')).toBe('true')
-    expect(wrapper.text()).toContain('Le format GPKG n\'est pas pris en charge.')
-    expect(wrapper.get(`a[href="${TABULAR_API_DOC_URL}"]`).text()).toBe('Voir les formats et tailles supportés')
-  }
+  // The API tab would only repeat the same explanation.
+  expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).not.toContain('API')
+  const tab = wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'Données')!
+  await tab.trigger('click')
+  await flushPromises()
+  expect(tab.attributes('aria-selected')).toBe('true')
+  expect(wrapper.text()).toContain('Le format GPKG n\'est pas pris en charge.')
+  expect(wrapper.get(`a[href="${TABULAR_API_DOC_URL}"]`).text()).toBe('Voir les formats et tailles supportés')
   wrapper.unmount()
 })
 
