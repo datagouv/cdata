@@ -125,6 +125,7 @@
             </template>
           </BannerAction>
           <BannerAction
+            v-if="post.permissions.delete"
             type="neutral"
             :title="$t('Supprimer la page')"
           >

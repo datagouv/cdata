@@ -27,7 +27,7 @@ export type Post = Owned & {
   // the screens that can show one check it, typing it nullable would burden every site post.
   page: string
   parent: PostAncestor | null
-  permissions: { edit: boolean }
+  permissions: { edit: boolean, delete: boolean }
   published: string | null
   reuses: Array<Pick<Reuse, 'id' | 'image' | 'image_thumbnail' | 'page' | 'title' | 'uri'>>
   sidemenu: boolean
