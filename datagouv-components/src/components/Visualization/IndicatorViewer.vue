@@ -73,12 +73,13 @@
         {{ noValueMessage }}
       </p>
     </div>
-    <p
+    <component
+      :is="titleTag"
       v-if="!isCard"
-      class="m-0 text-new-gray-medium"
+      class="m-0 text-base font-normal text-new-gray-medium"
     >
       {{ indicator.title }}
-    </p>
+    </component>
   </div>
 </template>
 
@@ -93,12 +94,14 @@ import { useComponentsConfig } from '../../config'
 import { fetchIndicatorValue, indicatorDataKey, indicatorValueParts, isIndicatorComplete } from '../../functions/indicators'
 import { UNIT_SEPARATOR } from '../../functions/visualizations'
 import { canRetryTabularError, tabularErrorMessage } from '../../functions/tabularApi'
+import type { TitleTag } from '../../types/ui'
 import type { Indicator, IndicatorForApi } from '../../types/visualizations'
 
 const props = withDefaults(defineProps<{
   indicator: Indicator | IndicatorForApi
   size?: 'default' | 'card'
-}>(), { size: 'default' })
+  titleTag?: TitleTag
+}>(), { size: 'default', titleTag: 'p' })
 
 const { t, locale } = useTranslation()
 const config = useComponentsConfig()
