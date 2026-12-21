@@ -48,6 +48,12 @@ export interface ResourceGroup {
   items: Resource[]
 }
 
+export interface ResourcePagination {
+  groups: ResourceGroup[]
+  loadingType: ResourceType | null
+  loadMore: (type: ResourceType) => Promise<void>
+}
+
 export type OgcLayerInfo = { name: string, default_crs: string | null }
 
 export type WfsMetadata = {

@@ -32,7 +32,9 @@ import type { UseSearchFilterOptions } from './composables/useSearchFilter'
 
 import AccessTypeBadge from './components/AccessTypeBadge.vue'
 import ActivityActor from './components/ActivityList/ActivityActor.vue'
+import ActivityEntry from './components/ActivityList/ActivityEntry.vue'
 import ActivityList from './components/ActivityList/ActivityList.vue'
+import ActivityListSkeleton from './components/ActivityList/ActivityListSkeleton.vue'
 import UserActivityList from './components/ActivityList/UserActivityList.vue'
 import AnimatedLoader from './components/AnimatedLoader.vue'
 import AppLink from './components/AppLink.vue'
@@ -99,10 +101,7 @@ import PostCard from './components/PostCard.vue'
 import ReadMore from './components/ReadMore.vue'
 import ResourceAccordion from './components/ResourceAccordion/ResourceAccordion.vue'
 import ResourceIcon from './components/ResourceAccordion/ResourceIcon.vue'
-import ResourceSelector from './components/ResourceExplorer/ResourceSelector.vue'
 import ResourceExplorer from './components/ResourceExplorer/ResourceExplorer.vue'
-import ResourceExplorerSidebar from './components/ResourceExplorer/ResourceExplorerSidebar.vue'
-import ResourceExplorerViewer from './components/ResourceExplorer/ResourceExplorerViewer.vue'
 import OpenApiViewer from './components/OpenApiViewer/OpenApiViewer.vue'
 import ReuseBadge from './components/ReuseBadge.vue'
 import ReuseCard from './components/ReuseCard.vue'
@@ -424,7 +423,9 @@ export {
   useComponentsConfig,
   AccessTypeBadge,
   ActivityActor,
+  ActivityEntry,
   ActivityList,
+  ActivityListSkeleton,
   AnimatedLoader,
   AppLink,
   Avatar,
@@ -495,10 +496,7 @@ export {
   ReadMore,
   ResourceAccordion,
   ResourceExplorer,
-  ResourceExplorerSidebar,
-  ResourceExplorerViewer,
   ResourceIcon,
-  ResourceSelector,
   ReuseBadge,
   ReuseCard,
   ReuseDetails,

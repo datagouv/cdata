@@ -108,6 +108,11 @@
           :label="$t('Pages d\'erreur')"
           to="/design/errors"
         />
+        <AdminSidebarLink
+          :icon="RiHistoryLine"
+          :label="$t('Activités')"
+          to="/design/activities"
+        />
       </ul>
     </Sidemenu>
     <div class="w-full md:flex-1 space-y-8 px-4 md:px-8 bg-gray-50 pb-32 min-w-0">
@@ -117,7 +122,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiErrorWarningLine, RiEyeLine, RiExternalLinkLine, RiFileSearchLine, RiFolderOpenLine, RiIdCardLine, RiInformationLine, RiLineChartLine, RiListView, RiPriceTag3Line, RiRadioButtonLine, RiSearch2Line, RiSearchEyeLine, RiTranslate, RiUserSearchLine, RiListCheck, RiMarkdownLine } from '@remixicon/vue'
+import { RiErrorWarningLine, RiEyeLine, RiExternalLinkLine, RiFileSearchLine, RiFolderOpenLine, RiIdCardLine, RiInformationLine, RiLineChartLine, RiListView, RiPriceTag3Line, RiRadioButtonLine, RiSearch2Line, RiSearchEyeLine, RiTranslate, RiUserSearchLine, RiListCheck, RiMarkdownLine, RiHistoryLine } from '@remixicon/vue'
 import AdminSidebarLink from '~/components/AdminSidebar/AdminSidebarLink/AdminSidebarLink.vue'
 import LogoOnly from '~/components/LogoOnly.vue'
 import Sidemenu from '~/components/Sidemenu/Sidemenu.global.vue'

@@ -3,11 +3,10 @@
     <ResourceViewerHeader
       :dataset
       :resource
-      :resources
+      :pagination
       :resource-to
       :explore-to="exploreTo"
       :resource-external-url="resourceExternalUrl"
-      :replace
       :fullscreen
     />
 
@@ -64,20 +63,19 @@ import { useResourceTabs } from '../../composables/useResourceTabs'
 import { provideResourceViewFrame } from '../../composables/useResourceViewFrame'
 import { provideTabularProfile } from '../../composables/useTabularProfile'
 import type { RouteLocationRaw } from 'vue-router'
-import type { Resource } from '../../types/resources'
+import type { Resource, ResourcePagination } from '../../types/resources'
 import type { Dataset, DatasetV2 } from '../../types/datasets'
 
 const props = withDefaults(defineProps<{
   dataset: Dataset | DatasetV2
   resource: Resource
-  resources?: Resource[]
+  pagination: ResourcePagination
   resourceTo: (resource: Resource) => RouteLocationRaw
   // When provided (inline mode), shows an "Explorer" button next to the download
   // action that opens the fullscreen explorer on the current resource.
   exploreTo?: (resource: Resource) => string | RouteLocationRaw
   // Overrides the "Copier le lien" target.
   resourceExternalUrl?: (resource: Resource) => string
-  replace?: boolean
   // Fullscreen mode: make the viewer a flex column so the table fills down to the
   // bottom, and hide the inline download/visit/copy actions — they're shown in the
   // dataset context bar above. Inline mode (dataset page) shows them in the header.

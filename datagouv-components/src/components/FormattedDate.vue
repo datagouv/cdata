@@ -25,15 +25,16 @@ const props = withDefaults(defineProps<{
   /**
    * `date`: the full date. `relative`: "3 days ago" while the date is less than a
    * month old, the full date beyond. `from-now`: always relative, however old.
+   * `activity`: relative for a week. `activity-day`: same, without hours or minutes.
    */
-  format?: 'date' | 'relative' | 'from-now'
+  format?: 'date' | 'relative' | 'from-now' | 'activity' | 'activity-day'
   options?: Intl.DateTimeFormatOptions
 }>(), {
   format: 'date',
   options: () => ({}),
 })
 
-const { formatDate, formatFromNow, formatRelativeIfRecentDate } = useFormatDate()
+const { formatActivityDate, formatDate, formatFromNow, formatRelativeIfRecentDate } = useFormatDate()
 
 const plainDate = computed(() => typeof props.date === 'string' ? props.date.match(PLAIN_DATE) : null)
 
@@ -52,6 +53,9 @@ const allowMismatch = computed(() => !plainDate.value || props.format !== 'date'
   : undefined)
 
 const formatted = computed(() => {
+  if (parsed.value && (props.format === 'activity' || props.format === 'activity-day')) {
+    return formatActivityDate(parsed.value, props.format, props.options)
+  }
   if (props.format === 'relative') return formatRelativeIfRecentDate(parsed.value, props.options)
   if (props.format === 'from-now') return formatFromNow(parsed.value)
   return formatDate(parsed.value, props.options)

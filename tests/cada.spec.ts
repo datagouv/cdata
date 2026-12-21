@@ -335,6 +335,14 @@ test.describe('global search', () => {
 test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
+  test('an active filter can be removed above the cards', async ({ page }) => {
+    await gotoExplore(page, '/explore/cada?administration=Mairie+de+Paris')
+    const filter = page.getByTestId('active-filter-Administration')
+    await filter.getByRole('button', { name: 'Supprimer ce filtre' }).click()
+    await expect(filter).toHaveCount(0)
+    await expect.poll(() => new URL(page.url()).searchParams.has('administration')).toBe(false)
+  })
+
   test('scrolling to the bottom of the card list loads the next page', async ({ page }) => {
     await gotoExplore(page)
 
