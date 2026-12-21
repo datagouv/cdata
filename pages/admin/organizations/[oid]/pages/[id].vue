@@ -213,15 +213,22 @@ async function save(values: OrganizationPageForm) {
   if (!post.value) return
   loading.value = true
   try {
-    await $api(`/api/1/posts/${post.value.id}/`, {
+    post.value = await $api<Post>(`/api/1/posts/${post.value.id}/`, {
       method: 'PUT',
       body: { name: values.name, headline: values.headline },
     })
     if (values.image && typeof values.image !== 'string') {
-      await uploadPostImage(post.value.id, values.image)
+      try {
+        await uploadPostImage(post.value.id, values.image)
+      }
+      catch {
+        form.value = toForm(post.value)
+        toast.warning(t('Page mise à jour sans la nouvelle couverture. Réessayez de l’ajouter.'))
+        return
+      }
+      await refresh()
     }
     toast.success(t('Page mise à jour'))
-    await refresh()
     if (post.value) form.value = toForm(post.value)
   }
   finally {
@@ -234,8 +241,7 @@ async function togglePublication() {
   if (!post.value) return
   publishing.value = true
   try {
-    await $api(`/api/1/posts/${post.value.id}/publish/`, { method: post.value.published ? 'DELETE' : 'POST' })
-    await refresh()
+    post.value = await $api<Post>(`/api/1/posts/${post.value.id}/publish/`, { method: post.value.published ? 'DELETE' : 'POST' })
   }
   finally {
     publishing.value = false

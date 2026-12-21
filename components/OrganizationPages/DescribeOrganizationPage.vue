@@ -34,6 +34,7 @@
       </div>
       <div class="fr-fieldset__element">
         <UploadGroup
+          :key="imagePreview"
           :label="$t('Couverture')"
           type="drop"
           accept=".jpg,.jpeg,.png"

@@ -23,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import { toast } from '@datagouv/components-next'
 import { v4 as uuidv4 } from 'uuid'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
@@ -32,6 +33,7 @@ import type { OrganizationPageForm, Post } from '~/types/posts'
 
 const route = useRoute()
 const { $api } = useNuxtApp()
+const { t } = useTranslation()
 const absoluteUrlToRelative = useAbsoluteUrlToRelative()
 
 const form = ref<OrganizationPageForm>({ name: '', headline: '', image: null })
@@ -64,8 +66,7 @@ async function create(values: OrganizationPageForm) {
         await uploadPostImage(page.id, values.image)
       }
       catch {
-        // Already toasted by `$fileApi`. The page exists: the cover can be set again from its
-        // settings, while staying here would create it a second time on retry.
+        toast.warning(t('Page créée sans couverture. Réessayez de l’ajouter dans les paramètres.'))
       }
     }
     await navigateTo({ path: absoluteUrlToRelative(page.page), query: { edit: 'true' } })
