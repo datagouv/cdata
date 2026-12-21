@@ -269,6 +269,14 @@ describe('the sentence of a session', () => {
     expect(text).not.toContain('Métadonnées modifiées')
   })
 
+  it('names an archive change even when the object was also deleted', async () => {
+    const [group] = groupActivities([
+      activity(jeanne, '2026-12-18T11:00:00', 'dataset:deleted'),
+      activity(jeanne, '2026-12-18T10:00:00', 'dataset:updated', { changes: ['archived'] }),
+    ])
+    expect(await summary(group!)).toContain('supprimé le jeu de données et modifié l\'archivage')
+  })
+
   it('says how often a deleted object was deleted again', async () => {
     const text = await summary({
       actor: jeanne,

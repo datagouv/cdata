@@ -369,9 +369,9 @@ function summarize() {
   }
   if (objectUpdates.value.length) {
     const fields = objectUpdates.value.flatMap(activity => activity.changes ?? [])
-    if (deletions) actions.push(t('l\'a modifié'))
+    if (onlyArchiving(objectUpdates.value)) actions.push(t('modifié l\'archivage'))
+    else if (deletions) actions.push(t('l\'a modifié'))
     else if (!fields.length) actions.push(t('mis à jour {object}', { object }))
-    else if (onlyArchiving(objectUpdates.value)) actions.push(t('modifié l\'archivage'))
     else if (namedObjectFields.value) actions.push(t('modifié {fields}', { fields: namedObjectFields.value[0]! }))
     else actions.push(t('modifié les métadonnées'))
   }
