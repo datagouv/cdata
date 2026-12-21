@@ -8,39 +8,32 @@
     class="@container shrink-0"
   >
     <header class="flex min-h-14 flex-col gap-2 border-b border-gray-default bg-gray-some px-3 py-2 @md:flex-row @md:items-center @md:justify-between @2xl:h-14 @2xl:py-0">
-      <div class="flex min-w-0 flex-col gap-0.5 overflow-hidden text-[13px] text-gray-medium @2xl:flex-row @2xl:items-center @2xl:gap-1.5">
-        <!-- On mobile the resource list is hidden: the whole name opens it instead. -->
-        <ResourceSelector
-          v-if="hasSelector"
-          :dataset
-          :resources="resources!"
-          :selected-id="resource.id"
-          :resource-to="resourceTo!"
-          :replace
-          class="min-w-0 md:hidden"
-        >
-          <ResourceIconBadge :resource />
-          <!-- The whole name, on several lines if need be: file names have no spaces to wrap at. -->
-          <span class="min-w-0 break-all font-medium text-gray-title">{{ resourceTitle }}</span>
-        </ResourceSelector>
-        <div
-          class="min-w-0 items-center gap-1.5"
-          :class="hasSelector ? 'hidden md:flex' : 'flex'"
-        >
+      <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 overflow-hidden text-[13px] text-gray-medium @2xl:flex-nowrap">
+        <div class="relative flex min-w-0 basis-full items-center gap-1.5 @2xl:basis-auto">
           <ResourceIconBadge :resource />
           <span
-            class="min-w-0 break-all font-medium text-gray-title @2xl:truncate"
+            class="min-w-0 wrap-anywhere font-medium text-gray-title @2xl:truncate"
             :title="resourceTitle"
           >{{ resourceTitle }}</span>
+          <ResourceSelector
+            v-if="resources && resources.length > 1 && resourceTo"
+            :dataset
+            :resources
+            :selected-id="resource.id"
+            :title="resourceTitle"
+            :resource-to
+            :replace
+            class="shrink-0 md:hidden"
+          />
         </div>
-        <!-- Desktop: one line where the metadata gives way long before the title does
+        <!-- Wide viewer: one line where the metadata gives way long before the title does
            (hence the shrink factor), so the resource name stays readable — and the
            title truncates rather than being clipped by the row, which would push the
            copy button out of view. Inline flow (not flex) so text-overflow renders the
            ellipsis; spacing is carried by the separators' margins.
-           Mobile: the metadata wraps onto as many lines as it needs, without
+           Narrow viewer: the metadata wraps onto as many lines as it needs, without
            separators. -->
-        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 @2xl:block @2xl:truncate @2xl:[flex-shrink:9999]">
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 @2xl:block @2xl:truncate @2xl:flex-[0_9999_auto]">
           <span class="mr-1.5 hidden @2xl:inline">·</span>
           <span>
             <TranslationT keypath="mis à jour {date}">
@@ -75,7 +68,7 @@
           :copied-label="t('Lien copié !')"
           :text="externalUrl"
           variant="icon"
-          class="hidden shrink-0 @2xl:inline-flex"
+          class="hidden shrink-0 md:inline-flex @2xl:inline-flex"
         />
       </div>
       <div
@@ -149,7 +142,6 @@ const { width } = useElementSize(useTemplateRef<HTMLElement>('root'))
 const compact = computed(() => width.value >= 448 && width.value < 672)
 
 const resourceTitle = computed(() => props.resource.title || t('Fichier sans nom'))
-const hasSelector = computed(() => !!(props.resources && props.resources.length > 1 && props.resourceTo))
 const resourceFilesize = computed(() => getResourceFilesize(props.resource))
 const externalUrl = computed(() => resolveResourceExternalUrl(props.dataset, props.resource, props.resourceExternalUrl))
 </script>

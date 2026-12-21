@@ -23,7 +23,7 @@
     :icon-only="compact"
     @click="copyServiceUrl"
   >
-    {{ t('Copier le lien') }}
+    {{ t('Copier le lien du service') }}
   </BrandedButton>
 
   <!-- A single downloadable format needs no menu: a plain download button links

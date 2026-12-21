@@ -21,6 +21,55 @@ function resourceTitles(count: number): Array<string> {
   return Array.from({ length: count }, (_, index) => `Fichier numero ${String(index + 1).padStart(2, '0')}`)
 }
 
+test('the mobile resource list is reachable by pointer and keyboard', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Mobile explorer ${Date.now()}`, resourceTitles(3))
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await gotoSettled(page, `/explore/${dataset.id}?resource_id=${resources[0]!.id}`)
+
+  const selector = page.getByRole('button', { name: /Fichier numero 01.*Choisir une autre ressource/ })
+  const title = page.locator('header').getByText(resources[0]!.title, { exact: true })
+  const box = (await title.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(selector).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await selector.press('Enter')
+  const other = resources[2]!
+  const link = page.getByRole('link', { name: other.title })
+  // click() can scroll a clipped link into view even inside overflow-hidden.
+  await expect.poll(() => link.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect()
+    return element.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+  })).toBe(true)
+  await page.keyboard.press('Tab')
+  await expect(link).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`resource_id=${other.id}`))
+  await expect(link).toBeHidden()
+})
+
+test('the last resource is reachable in landscape on mobile', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Landscape explorer ${Date.now()}`, resourceTitles(10))
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 667, height: 375 })
+  await gotoSettled(page, `/explore/${dataset.id}`)
+  await page.getByRole('button', { name: /Choisir une autre ressource/ }).click()
+  const last = page.getByRole('link', { name: resources[0]!.title })
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
+})
+
+test('tablets show distinct copy actions for the resource and its WMS service', async ({ page, request }) => {
+  const dataset = await createDataset(request, `Tablet explorer ${Date.now()}`, 'Dataset de test E2E')
+  createdDatasets.push(dataset.id)
+  const resource = await createRemoteResource(request, dataset.id, 'Limites administratives', { format: 'ogc:wms' })
+  await page.setViewportSize({ width: 820, height: 1024 })
+  await openNewExplorer(page, `/datasets/${dataset.slug}?resource_id=${resource.id}&tab=metadata`)
+  const header = page.locator('header')
+  await expect(header.getByRole('button', { name: 'Copier le lien', exact: true })).toBeVisible()
+  await expect(header.getByRole('button', { name: 'Copier le lien du service' })).toBeVisible()
+})
+
 test('the fullscreen explorer opens on the resource carried by ?resource_id', async ({ page, request }) => {
   const { dataset, resources } = await createDatasetWithRemoteResources(request, `Test explore fullscreen ${Date.now()}`, resourceTitles(3))
   createdDatasets.push(dataset.id)
