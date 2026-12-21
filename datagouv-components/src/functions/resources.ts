@@ -264,10 +264,12 @@ export function hasTabularParsingError(resource: Resource): boolean {
   return step !== null && !NON_TABULAR_PARSING_ERROR_STEPS.includes(step)
 }
 
-// What hydra writes in `analysis:error` when the file exceeds its download size cap.
 export const FILE_TOO_LARGE_ERROR = 'File too large to download'
-// What hydra writes in `analysis:error` when a gzipped file is too large once decompressed.
-const DECOMPRESSED_FILE_TOO_LARGE_ERROR = 'Decompressed file too large'
+
+export function exceedsAnalysisSizeLimit(resource: Resource): boolean {
+  const error = resource.extras['analysis:error']
+  return error === FILE_TOO_LARGE_ERROR || error === 'Decompressed file too large'
+}
 
 /**
  * Archives hydra looks for a table in: the single tabular file of a zip, a gzipped file.
@@ -313,8 +315,7 @@ export function whyNoTable(resource: Resource, config: { tabularApiUrl?: string 
     return 'unavailable'
   }
   // A file of another format only gets here with a table hydra built or broke anyway.
-  const isTooLarge = extras['analysis:error'] === FILE_TOO_LARGE_ERROR || extras['analysis:error'] === DECOMPRESSED_FILE_TOO_LARGE_ERROR
-  if (isTooLarge && mayHoldTable) {
+  if (mayHoldTable && exceedsAnalysisSizeLimit(resource)) {
     return 'too_large'
   }
   if (tableIsBroken) {

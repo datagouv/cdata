@@ -261,9 +261,11 @@ describe('useResourceTabs tabs', () => {
     ])
   })
 
-  test('shows the Carte tab, without Données, for a pmtiles source the analysis could not download', () => {
-    // The failure is stored in `analysis:error` instead of `analysis:parsing:error`.
-    const result = tabs({ 'analysis:error': 'File too large to download' }, 'geojson')
+  test.each([
+    ['geojson', 'File too large to download'],
+    ['geojson.gz', 'Decompressed file too large'],
+  ])('shows Carte without Données when %s exceeds the size limit', (format, error) => {
+    const result = tabs({ 'analysis:error': error }, format)
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
       { key: 'metadata', label: 'Métadonnées' },

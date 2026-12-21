@@ -15,7 +15,7 @@ import MarkdownViewer from '../components/MarkdownViewer.vue'
 import OpenApiViewer from '../components/OpenApiViewer/OpenApiViewer.vue'
 import { isOrganizationCertified } from './organizations'
 import type { TabularErrorType } from './previewErrors'
-import { detectOgcService, FILE_TOO_LARGE_ERROR, getParsingErrorMessage, getParsingErrorStep, getParsingFinishedAt, hasDocumentedApi, hasFormat, isImagePreviewFormat, isLinkResource, isPmtilesSourceFormat, isServiceOrLink, whyNoTable } from './resources'
+import { detectOgcService, exceedsAnalysisSizeLimit, getParsingErrorMessage, getParsingErrorStep, getParsingFinishedAt, hasDocumentedApi, hasFormat, isImagePreviewFormat, isLinkResource, isPmtilesSourceFormat, isServiceOrLink, whyNoTable } from './resources'
 import type { Dataset, DatasetV2 } from '../types/datasets'
 import type { Resource } from '../types/resources'
 
@@ -46,8 +46,8 @@ export type TabStatus = 'content' | 'error' | 'unsupported'
 const pmtiles: TabSource = (resource, context) => {
   const generatedUrl = resource.extras['analysis:parsing:pmtiles_url'] as string | undefined
   const exportFailed = getParsingErrorStep(resource) === 'pmtiles_export'
-  // GeoJSON is the only source hydra turns into a map: too large to download, no map.
-  const sourceTooLarge = resource.extras['analysis:error'] === FILE_TOO_LARGE_ERROR && isPmtilesSourceFormat(resource.format)
+  // Hydra can hit the size limit during download or decompression, before map generation.
+  const sourceTooLarge = isPmtilesSourceFormat(resource.format) && exceedsAnalysisSizeLimit(resource)
 
   if (generatedUrl) {
     // Hydra generated the map from the file (a GeoJSON, a CSV with coordinates…).
