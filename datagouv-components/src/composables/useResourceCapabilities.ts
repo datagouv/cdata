@@ -29,7 +29,7 @@ export function useResourceCapabilities(
 
   const ogcService = computed(() => detectOgcService(toValue(resource)))
 
-  const generatedFormats = computed(() => getGeneratedFormats(toValue(resource), config.tabularApiUrl))
+  const generatedFormats = computed(() => getGeneratedFormats(toValue(resource), hasTabularData.value ? config.tabularApiUrl : undefined))
 
   const wfsFormats = computed(() => {
     return getWfsExportFormats(toValue(resource))

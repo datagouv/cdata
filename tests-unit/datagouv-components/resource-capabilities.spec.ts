@@ -217,6 +217,20 @@ function tabs(extras: Record<string, unknown>, format?: string, filetype?: strin
   })
 }
 
+test.each([
+  [undefined, 200],
+  [TABULAR_API_URL, 404],
+] as const)('keeps only stored downloads with API %s and source status %i', (tabularApiUrl, status) => {
+  const file = resource({
+    'analysis:parsing:parsing_table': 'abc',
+    'analysis:parsing:parquet_url': 'https://storage.example.com/abc.parquet',
+    'check:status': status,
+  }, 'csv')
+  withConfig({ tabularApiUrl }, () => {
+    expect(useResourceCapabilities(file, dataset).generatedFormats.value.map(item => item.format)).toEqual(['parquet'])
+  })
+})
+
 test('a link is explorable when it opens a WMS map', () => {
   const link = resource({}, 'url', 'remote')
   const wms = { ...link, url: 'https://example.org/?SERVICE=WMS&REQUEST=GetCapabilities' }
