@@ -271,7 +271,6 @@ describe('useResourceTabs tabs', () => {
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
       { key: 'metadata', label: 'Métadonnées' },
-      { key: 'api', label: 'API' },
     ])
   })
 
@@ -283,7 +282,6 @@ describe('useResourceTabs tabs', () => {
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
       { key: 'metadata', label: 'Métadonnées' },
-      { key: 'api', label: 'API' },
     ])
   })
 
@@ -373,7 +371,7 @@ describe('useResourceTabs tabs', () => {
   })
 
   test('keeps the Aperçu tab for an unreachable file of a previewable format', () => {
-    expect(tabs({ 'check:available': false }, 'pdf').map(tab => tab.key)).toEqual(['preview', 'metadata', 'api'])
+    expect(tabs({ 'check:available': false }, 'pdf').map(tab => tab.key)).toEqual(['preview', 'metadata'])
   })
 
   test('keeps the data tab when a diagnosable error explains the missing preview', () => {
@@ -394,7 +392,6 @@ describe('useResourceTabs tabs', () => {
     expect(result).toEqual([
       { key: 'map', label: 'Carte' },
       { key: 'metadata', label: 'Métadonnées' },
-      { key: 'api', label: 'API' },
     ])
   })
 
@@ -426,8 +423,8 @@ describe('useResourceTabs error types', () => {
     }
   })
 
-  test('explains the missing API of a file with a preview', () => {
-    expect(errors({}, 'pdf')).toEqual({ data: undefined, api: 'unsupported_format' })
+  test('shows no API tab for a file shown as what it is, whose format can never have a table', () => {
+    expect(tabs({}, 'pdf').map(tab => tab.key)).toEqual(['preview', 'metadata'])
   })
 
   test('explains the missing table of a tabular file rather than only showing its map', () => {

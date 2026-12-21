@@ -351,6 +351,11 @@ export function getResourceTabs(resource: Resource, context: ResourceTabsContext
   if (best.has('map') && best.get('data')?.status === 'unsupported') {
     best.delete('data')
   }
+  // Likewise, a file shown as what it is or as a map, whose format can never have a table,
+  // needs no API tab only saying so.
+  if ((best.has('preview') || best.has('map')) && best.get('api')?.status === 'unsupported') {
+    best.delete('api')
+  }
 
   const tabs: ResourceTab[] = []
   for (const key of RESOURCE_TAB_KEYS) {
