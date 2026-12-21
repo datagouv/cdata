@@ -18,6 +18,7 @@ const robot: ActivityActor = { class: 'ApiToken', id: 'token', owner: jeanne, na
 
 function activity(actor: ActivityActor, createdAt: string, key: ActivityKey, more: Partial<Activity> = {}): Activity {
   return {
+    id: `${actor.id}-${createdAt}-${key}`,
     actor,
     organization: null,
     related_to: 'Jeu de données',

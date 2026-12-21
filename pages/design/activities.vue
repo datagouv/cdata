@@ -192,6 +192,7 @@ const harvest: ActivityActor = { class: 'HarvestSource', id: 'harvest', name: 'C
 
 function activity(actor: ActivityActor, createdAt: string, key: ActivityKey, more: Partial<Activity> = {}): Activity {
   return {
+    id: `${actor.id}-${createdAt}-${key}`,
     actor,
     organization: null,
     related_to: 'Infrastructures de recharge pour véhicules électriques',

@@ -48,6 +48,7 @@ export type ActivityExtras = {
 }
 
 export type Activity = {
+  id: string
   actor: ActivityActor
   organization: OrganizationReference | null
   related_to: string

@@ -15,8 +15,8 @@
              it, rather than of a spinner over a blank. -->
         <ActivityListSkeleton class="absolute inset-0 bg-white" />
       </template>
-      <template #default="{ data: firstPage }">
-        <template v-if="firstPage.total">
+      <template #default>
+        <template v-if="loadedActivities.length || hasMore">
           <!-- 32 px between months and 24 px from a month to its list, as around a
              metadata section title. -->
           <div class="space-y-8">
@@ -43,7 +43,7 @@
               >
                 <ActivityEntry
                   v-for="group in monthlyGroups"
-                  :key="`${group.activities[0]!.key}${group.activities[0]!.created_at}`"
+                  :key="group.activities[0]!.id"
                   :group
                   :deleted-resources
                 >
@@ -74,8 +74,15 @@
               aria-live="polite"
             >
               {{ editHistory
-                ? t('{loaded} modifications sur {total}', { loaded: loadedActivities.length, total: firstPage.total })
-                : t('{loaded} activités sur {total}', { loaded: loadedActivities.length, total: firstPage.total }) }}
+                ? t('{loaded} modifications sur {total}', { loaded: loadedActivities.length, total })
+                : t('{loaded} activités sur {total}', { loaded: loadedActivities.length, total }) }}
+            </p>
+            <p
+              v-if="status === 'error'"
+              role="alert"
+              class="m-0 text-sm text-new-error"
+            >
+              {{ t('Impossible de charger la suite des activités. Réessayez.') }}
             </p>
             <BrandedButton
               v-if="hasMore"
@@ -148,16 +155,28 @@ watch(activities, (loaded) => {
   if (loaded) pages.value = { ...pages.value, [loaded.page]: loaded }
 }, { immediate: true })
 
-const loadedActivities = computed(() => Object.keys(pages.value)
-  .map(Number)
-  .sort((a, b) => a - b)
-  .flatMap(number => pages.value[number]!.data))
+// New edits push the end of one page onto the next between requests.
+const loadedActivities = computed(() => {
+  const unique = new Map<string, Activity>()
+  for (const loaded of Object.values(pages.value)) {
+    for (const activity of loaded.data) unique.set(activity.id, activity)
+  }
+  return [...unique.values()]
+})
+const lastPage = computed(() => Object.values(pages.value).at(-1))
+const hasMore = computed(() => Boolean(lastPage.value?.next_page))
+// The API counts inaccessible entries before removing them from each page.
+const total = computed(() => {
+  const last = lastPage.value
+  const remaining = last ? Math.max(0, last.total - last.page * last.page_size) : 0
+  return loadedActivities.value.length + remaining
+})
 
 // The next page is the one after the last read, not after the last asked for: a page
 // that failed to load is asked for again rather than skipped.
 function loadMore() {
   entriesBefore = entries().length
-  const next = Math.max(...Object.keys(pages.value).map(Number)) + 1
+  const next = lastPage.value!.page + 1
   if (page.value === next) void refresh()
   else page.value = next
 }
@@ -179,11 +198,6 @@ watch(loadedActivities, async () => {
   const found = entries()
   const target = found[before] ?? found.at(-1)
   target?.focus()
-})
-
-const hasMore = computed(() => {
-  const total = pages.value[1]?.total ?? 0
-  return loadedActivities.value.length < total
 })
 
 // Grouping on a month read in the reader's timezone would change both the number of
