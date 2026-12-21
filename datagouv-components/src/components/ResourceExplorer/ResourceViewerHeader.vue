@@ -13,13 +13,12 @@
             :title="resourceTitle"
           >{{ resourceTitle }}</span>
           <ResourceSelector
-            v-if="resources && resources.length > 1 && resourceTo"
+            v-if="pagination.groups.length > 1 || pagination.groups.some(group => group.total > 1)"
             :dataset
-            :resources
+            :pagination
             :selected-id="resource.id"
             :title="resourceTitle"
             :resource-to
-            :replace
             class="shrink-0 md:hidden"
           />
         </div>
@@ -109,7 +108,7 @@ import { getResourceFilesize, resolveResourceExternalUrl } from '../../functions
 import { trackEvent } from '../../functions/matomo'
 import { useTranslation } from '../../composables/useTranslation'
 import type { RouteLocationRaw } from 'vue-router'
-import type { Resource } from '../../types/resources'
+import type { Resource, ResourcePagination } from '../../types/resources'
 import type { Dataset, DatasetV2 } from '../../types/datasets'
 
 // Shared by the viewer and its loading skeleton: everything here comes from the
@@ -118,12 +117,11 @@ import type { Dataset, DatasetV2 } from '../../types/datasets'
 const props = defineProps<{
   dataset: Dataset | DatasetV2
   resource: Resource
-  resources?: Resource[]
-  resourceTo?: (resource: Resource) => RouteLocationRaw
+  pagination: ResourcePagination
+  resourceTo: (resource: Resource) => RouteLocationRaw
   exploreTo?: (resource: Resource) => string | RouteLocationRaw
   // Overrides the "Copier le lien" target.
   resourceExternalUrl?: (resource: Resource) => string
-  replace?: boolean
   // Fullscreen mode hides the inline actions — they live in the dataset context bar above.
   fullscreen?: boolean
 }>()

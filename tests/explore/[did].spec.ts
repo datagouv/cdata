@@ -501,6 +501,36 @@ test('the viewer explore button enters fullscreen on the resource being viewed',
   await expect(page.locator('header').getByText(shown.title, { exact: true })).toBeVisible({ timeout: 30000 })
 })
 
+test('the mobile selector is available after searching in landscape', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Rotation ${Date.now()}`, ['Paris', ...resourceTitles(10)])
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await gotoSettled(page, `/explore/${dataset.id}`)
+  await page.getByPlaceholder('Rechercher une ressource').fill('Paris')
+  await page.getByRole('link', { name: 'Paris' }).click()
+  const header = page.locator('header')
+  await expect(header).toContainText('Paris')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: /Choisir une autre ressource/ }).click()
+  await expect(page.getByRole('button', { name: /Charger plus/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(new RegExp(`resource_id=${resources[0]!.id}`))
+  await expect(header).toContainText('Paris')
+})
+
+test('the mobile selector loads resources beyond the first page', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Mobile pagination ${Date.now()}`, resourceTitles(11))
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await gotoSettled(page, `/explore/${dataset.id}`)
+  await page.getByRole('button', { name: /Choisir une autre ressource/ }).click()
+  await page.getByRole('button', { name: /Charger plus/ }).press('Enter')
+  const last = resources[0]!
+  await expect(page.getByRole('link', { name: last.title })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`resource_id=${last.id}`))
+})
+
 test('loading more resources appends the next page to its group', async ({ page, request }) => {
   // 12 resources for a page size of 10: the two oldest sit on the second page.
   const { dataset, resources } = await createDatasetWithRemoteResources(request, `Test explore load more ${Date.now()}`, resourceTitles(12))

@@ -100,8 +100,6 @@ import ReadMore from './components/ReadMore.vue'
 import ResourceAccordion from './components/ResourceAccordion/ResourceAccordion.vue'
 import ResourceIcon from './components/ResourceAccordion/ResourceIcon.vue'
 import ResourceExplorer from './components/ResourceExplorer/ResourceExplorer.vue'
-import ResourceExplorerSidebar from './components/ResourceExplorer/ResourceExplorerSidebar.vue'
-import ResourceExplorerViewer from './components/ResourceExplorer/ResourceExplorerViewer.vue'
 import OpenApiViewer from './components/OpenApiViewer/OpenApiViewer.vue'
 import ReuseBadge from './components/ReuseBadge.vue'
 import ReuseCard from './components/ReuseCard.vue'
@@ -493,8 +491,6 @@ export {
   ReadMore,
   ResourceAccordion,
   ResourceExplorer,
-  ResourceExplorerSidebar,
-  ResourceExplorerViewer,
   ResourceIcon,
   ReuseBadge,
   ReuseCard,

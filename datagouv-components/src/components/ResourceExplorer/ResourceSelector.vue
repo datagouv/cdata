@@ -20,21 +20,13 @@
       class="z-[800] w-80 max-w-[calc(100vw_-_2rem)] overflow-y-auto bg-white border border-gray-default rounded shadow-lg p-1"
       :style="floatingStyles"
     >
-      <ul class="list-none p-0 m-0 space-y-0.5">
-        <li
-          v-for="r in resources"
-          :key="r.id"
-        >
-          <ResourceListItem
-            :resource="r"
-            :dataset
-            :to="resourceTo(r)"
-            :replace
-            :selected="r.id === selectedId"
-            @click="close()"
-          />
-        </li>
-      </ul>
+      <ResourceGroups
+        :pagination
+        :dataset
+        :resource-to
+        :selected-id
+        @select="close()"
+      />
     </PopoverPanel>
   </Popover>
 </template>
@@ -46,17 +38,16 @@ import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/vue'
 import { RiArrowDownSLine } from '@remixicon/vue'
 import { useTranslation } from '../../composables/useTranslation'
-import ResourceListItem from '../ResourceListItem.vue'
+import ResourceGroups from './ResourceGroups.vue'
 import type { Dataset, DatasetV2 } from '../../types/datasets'
-import type { Resource } from '../../types/resources'
+import type { Resource, ResourcePagination } from '../../types/resources'
 
 defineProps<{
   dataset: Dataset | DatasetV2
-  resources: Resource[]
+  pagination: ResourcePagination
   selectedId: string
   title: string
   resourceTo: (resource: Resource) => RouteLocationRaw
-  replace?: boolean
 }>()
 
 const { t } = useTranslation()

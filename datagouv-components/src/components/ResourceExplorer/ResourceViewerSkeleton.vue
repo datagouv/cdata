@@ -6,11 +6,10 @@
     <ResourceViewerHeader
       :dataset
       :resource
-      :resources
+      :pagination
       :resource-to
       :explore-to="exploreTo"
       :resource-external-url="resourceExternalUrl"
-      :replace
       :fullscreen
     />
 
@@ -72,17 +71,16 @@ import ResourceViewerHeader from './ResourceViewerHeader.vue'
 import { useTranslation } from '../../composables/useTranslation'
 import { useResourceCapabilities } from '../../composables/useResourceCapabilities'
 import type { RouteLocationRaw } from 'vue-router'
-import type { Resource } from '../../types/resources'
+import type { Resource, ResourcePagination } from '../../types/resources'
 import type { Dataset, DatasetV2 } from '../../types/datasets'
 
 const props = defineProps<{
   resource: Resource
   dataset: Dataset | DatasetV2
-  resources?: Resource[]
-  resourceTo?: (resource: Resource) => RouteLocationRaw
+  pagination: ResourcePagination
+  resourceTo: (resource: Resource) => RouteLocationRaw
   exploreTo?: (resource: Resource) => string | RouteLocationRaw
   resourceExternalUrl?: (resource: Resource) => string
-  replace?: boolean
   fullscreen?: boolean
 }>()
 

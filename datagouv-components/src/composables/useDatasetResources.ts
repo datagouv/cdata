@@ -134,6 +134,8 @@ export async function useDatasetResources(datasetGetter: MaybeRefOrGetter<Datase
     const wantedId = resourceIdQuery.value
     const fromList = flatResources.value.find(r => r.id === wantedId)
     if (fromList) return remember(fromList)
+    // Clearing the sidebar search can move the selected file past the first page.
+    if (lastShown && lastShown.id === wantedId) return lastShown
     // `fetchedResource` answers for `initialResourceId` only: it holds that one
     // resource, so using it for any other id would show something the URL doesn't
     // point at.
@@ -153,7 +155,6 @@ export async function useDatasetResources(datasetGetter: MaybeRefOrGetter<Datase
 
   return {
     groups,
-    flatResources,
     hasAnyResources,
     selectedResource,
     loadMore,
