@@ -50,9 +50,8 @@
             {{ repeatCount }}
           </template>
           <template #day>
-            <ActivityDate
+            <FormattedDate
               :date="first.created_at"
-              precision="none"
               :options="DAY"
             />
           </template>
@@ -66,16 +65,14 @@
             {{ repeatCount }}
           </template>
           <template #start>
-            <ActivityDate
+            <FormattedDate
               :date="oldest.created_at"
-              precision="none"
               :options="rangeDay"
             />
           </template>
           <template #end>
-            <ActivityDate
+            <FormattedDate
               :date="first.created_at"
-              precision="none"
               :options="rangeDay"
             />
           </template>
@@ -85,9 +82,9 @@
           keypath="{day}, de {start} à {end}"
         >
           <template #day>
-            <ActivityDate
+            <FormattedDate
               :date="last.created_at"
-              precision="day"
+              format="activity-day"
               :options="DAY"
             />
           </template>
@@ -104,8 +101,9 @@
             />
           </template>
         </TranslationT>
-        <ActivityDate
+        <FormattedDate
           v-else
+          format="activity"
           :date="first.created_at"
           :options="DAY_AND_TIME"
         />
@@ -180,7 +178,6 @@ import { humanJoin } from '../../functions/helpers'
 import { ARCHIVE_FIELDS, FILE_CHANGE_FIELDS, getActivityChangeLabel, getActivityChangePhrase, getActivityTranslation, isAutomatedActor, isFileReplacement, type ActivityGroup } from '../../functions/activities'
 import type { Activity } from '../../types/activity'
 import ActivityActor from './ActivityActor.vue'
-import ActivityDate from './ActivityDate.vue'
 import ActivityResourceName from './ActivityResourceName.vue'
 import FormattedDate from '../FormattedDate.vue'
 import TranslationT from '../TranslationT.vue'
