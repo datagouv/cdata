@@ -25,7 +25,7 @@
       /></span>{{ ' ' }}<slot
         v-if="!isSession"
         name="activity"
-        v-bind="{ class: '', activity: first }"
+        v-bind="{ class: '', activity: first, resource: resources[0] }"
       >
         <template v-if="resources[0]">
           {{ resourceSentence(resources[0]) }}
@@ -214,7 +214,7 @@ const props = defineProps<{
 }>()
 
 const slots = defineSlots<{
-  activity?(props: { class: string, activity: Activity }): unknown
+  activity?(props: { class: string, activity: Activity, resource?: ResourceItem }): unknown
 }>()
 
 const { t } = useTranslation()
@@ -238,7 +238,7 @@ const repeatCount = computed(() => props.group.repeats?.length ? props.group.rep
 const oldest = computed(() => props.group.repeats?.at(-1)?.at(-1) ?? last.value)
 
 const objectEdits = computed(() => props.group.activities.filter(activity => !activity.extras.resource_id))
-const objectUpdates = computed(() => objectEdits.value.filter(activity => activity.key.endsWith(':updated')))
+const objectUpdates = computed(() => objectEdits.value.filter(activity => activity.key.endsWith(':updated') && activity.key !== 'topic:element:updated'))
 const objectDeletions = computed(() => objectEdits.value.filter(activity => activity.key.endsWith(':deleted')))
 
 function uniqueChangeLabels(activities: Array<Activity>, leftOut: Array<string> = []) {
@@ -325,7 +325,7 @@ function listOf(items: Array<string>) {
  */
 function objectSentence(activities: Array<Activity>) {
   const activity = activities[0]!
-  if (!activity.key.endsWith(':updated') || !activities.some(edit => edit.changes?.length)) return keepShortWordsAttached(getActivityTranslation(activity))
+  if (!objectUpdates.value.length || !activities.some(edit => edit.changes?.length)) return keepShortWordsAttached(getActivityTranslation(activity))
   if (onlyArchiving(activities)) return keepShortWordsAttached(t('a modifié l\'archivage'))
   const fields = namedObjectFields.value
   return keepShortWordsAttached(fields ? t('a modifié {fields}', { fields: listOf(fields) }) : t('a modifié les métadonnées'))
@@ -356,7 +356,7 @@ const OBJECT_NOUNS: Record<string, string> = {
   Dataservice: 'le service de données',
   Reuse: 'la réutilisation',
   Organization: 'l\'organisation',
-  Topic: 'le thème',
+  Topic: 'la thématique',
 }
 
 /**

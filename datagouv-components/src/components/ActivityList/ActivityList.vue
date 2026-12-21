@@ -73,7 +73,9 @@
               class="m-0 text-xs text-gray-medium"
               aria-live="polite"
             >
-              {{ t('{loaded} modifications sur {total}', { loaded: loadedActivities.length, total: firstPage.total }) }}
+              {{ editHistory
+                ? t('{loaded} modifications sur {total}', { loaded: loadedActivities.length, total: firstPage.total })
+                : t('{loaded} activités sur {total}', { loaded: loadedActivities.length, total: firstPage.total }) }}
             </p>
             <BrandedButton
               v-if="hasMore"
@@ -106,7 +108,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useTranslation } from '../../composables/useTranslation'
-import { groupActivities, type ActivityGroup } from '../../functions/activities'
+import { groupActivities, MODIFICATION_ACTIVITY_KEYS, type ActivityGroup } from '../../functions/activities'
 import { useFetch } from '../../functions/api'
 import type { PaginatedArray } from '../../types/api'
 import type { Activity, ActivityKey } from '../../types/activity'
@@ -193,7 +195,11 @@ const hasMore = computed(() => {
 // days, and so are the sessions repeating each other. Each entry then goes under the
 // month of its newest activity: a robot refreshing a file every day from the 28th to the
 // 3rd reads as one entry, not one at the end of each month.
-const groupedActivities = computed(() => groupActivities(loadedActivities.value)
+const editHistory = computed(() => props.keys?.length && props.keys.every(key => MODIFICATION_ACTIVITY_KEYS.includes(key)))
+const groups = computed(() => editHistory.value
+  ? groupActivities(loadedActivities.value)
+  : loadedActivities.value.map(activity => ({ actor: activity.actor, activities: [activity] })))
+const groupedActivities = computed(() => groups.value
   .reduce((grouped, group) => {
     const month = group.activities[0]!.created_at.slice(0, 7)
     grouped[month] = [...(grouped[month] ?? []), group]

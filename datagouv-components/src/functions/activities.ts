@@ -5,7 +5,7 @@ export function getActivityTranslation(activity: Activity): string {
   const { t } = useTranslation()
 
   // Simple mapping of activity keys to human-readable text
-  const translations: Record<string, string> = {
+  const translations: Record<ActivityKey, string> = {
     'dataset:created': t('a créé le jeu de données'),
     'dataset:updated': t('a mis à jour le jeu de données'),
     'dataset:deleted': t('a supprimé le jeu de données'),
@@ -28,8 +28,11 @@ export function getActivityTranslation(activity: Activity): string {
     'reuse:discussed': t('a discuté de la réutilisation'),
     'reuse:followed': t('suit la réutilisation'),
     'user:followed': t('suit l\'utilisateur'),
-    'topic:created': t('a créé le sujet'),
-    'topic:updated': t('a mis à jour le sujet'),
+    'topic:created': t('a créé la thématique'),
+    'topic:updated': t('a mis à jour la thématique'),
+    'topic:element:created': t('a ajouté un élément à la thématique'),
+    'topic:element:updated': t('a modifié un élément de la thématique'),
+    'topic:element:deleted': t('a retiré un élément de la thématique'),
   }
 
   return translations[activity.key] || activity.label || activity.key
@@ -230,7 +233,7 @@ export type ActivityGroup = {
  * which reads as one manipulation, not a dozen entries.
  */
 function isEdit(activity: Activity) {
-  return activity.key.endsWith(':updated') || activity.key.endsWith(':deleted') || activity.key.startsWith('dataset:resource:')
+  return MODIFICATION_ACTIVITY_KEYS.includes(activity.key) && !activity.key.endsWith(':created')
 }
 
 function actorKey(actor: ActivityActor) {
