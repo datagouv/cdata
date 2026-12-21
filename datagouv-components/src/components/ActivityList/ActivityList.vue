@@ -75,8 +75,8 @@
               aria-live="polite"
             >
               {{ editHistory
-                ? t('{loaded} modifications sur {total}', { loaded: loadedActivities.length, total })
-                : t('{loaded} activités sur {total}', { loaded: loadedActivities.length, total }) }}
+                ? t('{n} modification sur {total} | {n} modifications sur {total}', { n: loadedActivities.length, total })
+                : t('{n} activité sur {total} | {n} activités sur {total}', { n: loadedActivities.length, total }) }}
             </p>
             <p
               v-if="status === 'error'"

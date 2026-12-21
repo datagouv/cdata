@@ -90,6 +90,11 @@ it('shows the empty state when all entries are inaccessible', async () => {
   expect(wrapper.text()).not.toContain('Afficher plus')
 })
 
+it('uses the singular when only one activity is accessible on the first page', async () => {
+  const wrapper = await profile(vi.fn().mockResolvedValue(page(1, ['4'], 4)))
+  expect(wrapper.text()).toContain('1 activité sur 3')
+})
+
 it('keeps the previous page visible and retries a failed request', async () => {
   const fetch = vi.fn()
     .mockResolvedValueOnce(page(1, ['4', '3'], 4))
