@@ -107,7 +107,12 @@ test.describe('Organization pages', () => {
       await page.getByRole('textbox', { name: 'Description' }).fill('Les résultats, commune par commune')
       await page.getByRole('button', { name: 'Sauvegarder' }).click()
       await expect(page.getByText('Page mise à jour')).toBeVisible()
-      await page.getByRole('button', { name: 'Publier', exact: true }).click()
+      const publish = page.getByRole('button', { name: 'Publier', exact: true })
+      await page.getByRole('textbox', { name: 'Description' }).fill('Les résultats définitifs')
+      await page.getByRole('textbox', { name: 'Description' }).blur()
+      await expect(publish).toBeDisabled()
+      await page.getByRole('button', { name: 'Sauvegarder' }).click()
+      await publish.click()
       await expect(page.getByText('Publiée', { exact: true })).toBeVisible()
 
       const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } })

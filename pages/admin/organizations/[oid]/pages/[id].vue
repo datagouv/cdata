@@ -80,6 +80,9 @@
             <template v-if="post.published">
               {{ $t('Elle ne sera plus visible que des membres de l’organisation.') }}
             </template>
+            <template v-else-if="hasChanges">
+              {{ $t('Sauvegardez vos modifications avant de publier la page.') }}
+            </template>
             <template v-else-if="post.headline">
               {{ $t('Elle sera visible par tous et listée sur la page de l’organisation.') }}
             </template>
@@ -117,7 +120,7 @@
               <BrandedButton
                 v-else
                 :loading="publishing"
-                :disabled="!post.headline"
+                :disabled="!post.headline || hasChanges || loading"
                 @click="togglePublication"
               >
                 {{ $t('Publier') }}
@@ -201,6 +204,9 @@ function toForm(page: Post): OrganizationPageForm {
   return { name: page.name, headline: page.headline, image: page.image }
 }
 const form = ref<OrganizationPageForm | null>(post.value ? toForm(post.value) : null)
+const hasChanges = computed(() => !!form.value && !!post.value && (
+  form.value.name !== post.value.name || form.value.headline !== post.value.headline || form.value.image !== post.value.image
+))
 
 const loading = ref(false)
 async function save(values: OrganizationPageForm) {
