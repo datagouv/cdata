@@ -54,7 +54,7 @@
   </span>
   <span
     v-else
-    :class="inline ? 'whitespace-nowrap' : 'inline-flex items-center space-x-1'"
+    :class="inline ? '[overflow-wrap:anywhere]' : 'inline-flex items-center space-x-1'"
   >
     <span
       class="inline-flex flex-none items-center justify-center rounded-full border border-gray-default text-gray-medium"

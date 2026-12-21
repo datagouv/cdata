@@ -2,7 +2,7 @@
   <!-- In a sentence (`inline`), the picture sits on the text like a letter would, centred
        on its lowercase letters, and the name keeps the baseline of the words around it: a
        flex box would centre both on the line instead and drop the name below the text. -->
-  <span :class="inline ? 'whitespace-nowrap' : 'inline-flex items-center space-x-1'">
+  <span :class="inline ? '[overflow-wrap:anywhere]' : 'inline-flex items-center space-x-1'">
     <!-- A deleted account has no name left to show and no page left to link to, so it
          gets a neutral mark instead of the identicon generated from its identifier. -->
     <template v-if="isDeleted">
