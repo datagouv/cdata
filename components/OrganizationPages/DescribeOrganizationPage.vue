@@ -36,7 +36,7 @@
         <UploadGroup
           :label="$t('Couverture')"
           type="drop"
-          accept="jpg,jpeg,png"
+          accept=".jpg,.jpeg,.png"
           :hint-text="$t('Taille max : 4 Mo. Formats acceptés : JPG, JPEG, PNG. Affichée dans la carte de la page, sur la page de l’organisation.')"
           show-label
           @change="(files: Array<File>) => form.image = files[0] ?? form.image"
@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { BrandedButton } from '@datagouv/components-next'
+import { useObjectUrl } from '@vueuse/core'
 import type { OrganizationPageForm } from '~/types/posts'
 
 const props = defineProps<{
@@ -92,11 +93,8 @@ const { form, touch, getFirstError, validate } = useForm(pageForm, {
   headline: [ruleIf(isPublished, required())],
 })
 
-const imagePreview = computed(() => {
-  if (!form.value.image) return null
-  if (typeof form.value.image === 'string') return form.value.image
-  return URL.createObjectURL(form.value.image)
-})
+const localImage = useObjectUrl(() => typeof form.value.image === 'string' ? null : form.value.image)
+const imagePreview = computed(() => typeof form.value.image === 'string' ? form.value.image : localImage.value)
 
 async function submit() {
   if (await validate()) {
