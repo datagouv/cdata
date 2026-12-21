@@ -67,6 +67,7 @@
       for-organization
       :empty-cta-label="$t('Composer la page')"
       :on-save="onSave"
+      @start-edit="wantPublished = !!post.published"
     >
       <template #breadcrumb>
         <Breadcrumb>
@@ -184,16 +185,12 @@ const mode = computed({
   },
 })
 
-// The publication toggle reflects the current state each time the composer opens, as on the
-// presentation of an organization; saving applies it with the blocs.
+// Preview keeps the working copy, including its visibility.
 const wantPublished = ref(false)
-// Shown once the composer is closed, until it is opened again
 const missingHeadline = ref(false)
 watch(isEditing, (editing) => {
-  if (!editing) return
-  missingHeadline.value = false
-  wantPublished.value = !!post.value?.published
-}, { immediate: true })
+  if (editing) missingHeadline.value = false
+})
 
 async function onSave(blocs: Array<PageBloc>) {
   if (!post.value) return

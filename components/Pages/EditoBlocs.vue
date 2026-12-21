@@ -304,6 +304,7 @@ provide(UPLOADS_IN_PROGRESS, uploads)
 const savedBlocs = computed(() => toRaw(props.blocs))
 
 const emit = defineEmits<{
+  startEdit: []
   cancel: []
 }>()
 
@@ -318,6 +319,7 @@ const localBlocs = ref<Array<PageBloc> | null>(null)
 watchEffect(() => {
   if (isEditing.value && !localBlocs.value) {
     localBlocs.value = structuredClone(savedBlocs.value)
+    emit('startEdit')
   }
 })
 

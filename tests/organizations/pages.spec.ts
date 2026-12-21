@@ -121,6 +121,9 @@ test.describe('Organization pages', () => {
 
         await page.getByRole('link', { name: 'Modifier le contenu' }).click()
         await page.getByRole('switch', { name: 'Visible par le public' }).click()
+        await page.getByRole('button', { name: 'Prévisualiser' }).click()
+        await page.getByRole('button', { name: 'Modifier', exact: true }).click()
+        await expect(page.getByRole('switch', { name: 'Visible par le public' })).not.toBeChecked()
         const path = `/api/1/posts/${draft.id}/`
         const save = await holdRequests(page, url => url.pathname === path, 'PUT')
         try {
