@@ -98,10 +98,7 @@
               </Tooltip>
             </span>
           </div>
-          <p
-            v-if="creation || dataset.created_at"
-            class="space-x-1"
-          >
+          <p class="space-x-1">
             <RiUserLine class="inline size-3" />
             <template v-if="creation">
               <span>{{ $t('Créé par :') }}</span>
@@ -198,21 +195,15 @@ const { data: dataset } = await useAPI<DatasetV2WithFullObject>(url, {
 })
 // Following or discussing the dataset leaves it as it was: only its edits tell who last
 // touched it. The creation is asked for on its own, being the oldest activity there is.
-const { data: modifications } = await useAPI<PaginatedArray<Activity>>('/api/1/activity/', {
-  params: {
-    related_to: route.params.id,
-    key: MODIFICATION_ACTIVITY_KEYS,
-    sort: '-created_at',
-    page_size: 1,
-  },
-})
-const { data: creations } = await useAPI<PaginatedArray<Activity>>('/api/1/activity/', {
-  params: {
-    related_to: route.params.id,
-    key: 'dataset:created',
-    page_size: 1,
-  },
-})
+const activityParams = { related_to: route.params.id, page_size: 1 }
+const [{ data: modifications }, { data: creations }] = await Promise.all([
+  useAPI<PaginatedArray<Activity>>('/api/1/activity/', {
+    params: { ...activityParams, key: MODIFICATION_ACTIVITY_KEYS, sort: '-created_at' },
+  }),
+  useAPI<PaginatedArray<Activity>>('/api/1/activity/', {
+    params: { ...activityParams, key: 'dataset:created' },
+  }),
+])
 const lastModification = computed(() => modifications.value?.data[0] ?? null)
 const creation = computed(() => creations.value?.data[0] ?? null)
 
