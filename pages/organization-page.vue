@@ -157,7 +157,6 @@ definePageMeta({
 })
 
 const route = useRoute()
-const router = useRouter()
 const { $api } = useNuxtApp()
 const { t } = useTranslation()
 const absoluteUrlToRelative = useAbsoluteUrlToRelative()
@@ -182,13 +181,7 @@ const canEdit = computed(() => !!post.value?.permissions.edit && !!post.value.pa
 
 const settingsUrl = computed(() => post.value && organization.value ? `/admin/organizations/${organization.value.id}/pages/${post.value.id}` : '')
 
-const isEditing = computed(() => route.query.edit === 'true')
-const mode = computed({
-  get: () => (isEditing.value ? 'edit' : 'preview'),
-  set: (value: string) => {
-    router.push({ query: { ...route.query, edit: value === 'edit' ? 'true' : undefined } })
-  },
-})
+const { isEditing, mode } = useBlocEditorMode()
 
 // Preview keeps the working copy, including its visibility.
 const wantPublished = ref(false)
