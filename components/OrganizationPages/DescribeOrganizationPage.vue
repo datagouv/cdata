@@ -1,6 +1,7 @@
 <template>
   <form
     class="fr-p-3w bg-white"
+    :inert="loading"
     novalidate
     @submit.prevent="submit"
   >

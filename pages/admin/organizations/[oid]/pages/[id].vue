@@ -69,7 +69,7 @@
         v-model="form"
         :submit-label="$t('Sauvegarder')"
         :published="!!post.published"
-        :loading
+        :loading="loading || publishing || deleting"
         @submit="save"
       >
         <div class="mt-4 space-y-4">
@@ -120,7 +120,7 @@
               <BrandedButton
                 v-else
                 :loading="publishing"
-                :disabled="!post.headline || hasChanges || loading"
+                :disabled="!post.headline || hasChanges"
                 @click="togglePublication"
               >
                 {{ $t('Publier') }}
