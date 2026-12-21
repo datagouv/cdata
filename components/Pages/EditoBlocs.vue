@@ -97,8 +97,8 @@
         @drag-start="startBlocsDrag($event, { list: listRef!, index, kind: 'band', label: labels[bloc.class] ?? bloc.class })"
         @keyboard-move="moveWithKeyboard(workingBlocs, $event, index)"
       >
-        <!-- The background of the section; an organization page sits under the banner of
-             the organization, its sections keep neutral ones -->
+        <!-- The background of the section; udata keeps the sections of an organization
+             neutral -->
         <template
           v-if="!forOrganization"
           #actions
@@ -268,7 +268,7 @@ const props = withDefaults(defineProps<{
   striped?: boolean
   sidemenu?: boolean
   hideEditButton?: boolean
-  // Organization presentation pages have no colored section (udata's
+  // The presentation and the pages of an organization have no colored section (udata's
   // `check_no_colored_sections`).
   forOrganization?: boolean
   // The page shows no title of its own: the first title bloc is the title of the page (`h1`).

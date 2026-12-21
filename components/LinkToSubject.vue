@@ -12,12 +12,12 @@
 </template>
 
 <script setup lang="ts">
-import { RiBuilding2Line, RiChat2Line, RiDatabase2Line, RiLineChartLine, RiTerminalLine, RiUserLine } from '@remixicon/vue'
-import { throwOnNever } from '@datagouv/components-next'
+import { RiArticleLine, RiBuilding2Line, RiChat2Line, RiDatabase2Line, RiLineChartLine, RiTerminalLine, RiUserLine } from '@remixicon/vue'
+import { throwOnNever, type ReportSubject } from '@datagouv/components-next'
 import type { LinkToSubject } from '~/types/types'
 
 const props = defineProps<{
-  type: 'Dataservice' | 'Dataset' | 'Reuse' | 'Organization' | 'Discussion' | 'User'
+  type: ReportSubject['class']
   subject: LinkToSubject
 }>()
 
@@ -43,6 +43,7 @@ const icon = computed(() => {
   if (props.type === 'Dataservice') return RiTerminalLine
   if (props.type === 'Reuse') return RiLineChartLine
   if (props.type === 'Organization') return RiBuilding2Line
+  if (props.type === 'Post') return RiArticleLine
   if (props.type === 'Discussion') return RiChat2Line
   if (props.type === 'User') return RiUserLine
 

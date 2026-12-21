@@ -1,11 +1,13 @@
 import type { Dataset } from './datasets'
+import type { Owned } from './owned'
 import type { PageBloc } from './pages'
 import type { Reuse } from './reuses'
-import type { User } from './users'
 
 export type PostAncestor = Pick<Post, 'id' | 'name' | 'page'>
 
-export type Post = {
+// A site post (news or page) belongs to a user, an organization page to its organization (to
+// nobody once the organization is purged).
+export type Post = Owned & {
   ancestors: Array<PostAncestor>
   body_type: 'markdown' | 'html' | 'blocs'
   blocs: Array<PageBloc>
@@ -17,12 +19,15 @@ export type Post = {
   headline: string
   id: string
   image: string | null
+  is_site: boolean
   kind: 'news' | 'page'
   last_modified: string
   name: string
-  owner: User
+  // Null for the page of an organization deleted but not purged yet, which only sysadmins read:
+  // the screens that can show one check it, typing it nullable would burden every site post.
   page: string
   parent: PostAncestor | null
+  permissions: { edit: boolean }
   published: string | null
   reuses: Array<Pick<Reuse, 'id' | 'image' | 'image_thumbnail' | 'page' | 'title' | 'uri'>>
   sidemenu: boolean

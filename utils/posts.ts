@@ -17,6 +17,16 @@ export function adminPostKey(postId: string): string {
   return `admin-post-${postId}`
 }
 
+// The API takes the cover as an upload of its own, once the post exists.
+export async function uploadPostImage(postId: string, image: File) {
+  const formData = new FormData()
+  formData.set('file', image)
+  await useNuxtApp().$fileApi(`/api/1/posts/${postId}/image/`, {
+    method: 'POST',
+    body: formData,
+  })
+}
+
 export function postToForm(post: Post): PostForm {
   return {
     ...cloneDeep(post),

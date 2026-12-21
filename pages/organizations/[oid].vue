@@ -129,7 +129,7 @@
 </template>
 
 <script setup lang="ts">
-import { isOrganizationCertified, LoadingBlock, MarkdownViewer, OrganizationNameWithCertificate, OwnerType, ReadMore, getOrganizationType, type Organization, OrganizationBadge, OrganizationLogo, getDescriptionShort } from '@datagouv/components-next'
+import { isOrganizationCertified, LoadingBlock, MarkdownViewer, OrganizationNameWithCertificate, OwnerType, ReadMore, getOrganizationType, type Organization, type PaginatedArray, type Post, OrganizationBadge, OrganizationLogo, getDescriptionShort } from '@datagouv/components-next'
 import { RiSearchLine } from '@remixicon/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import EditButton from '~/components/Buttons/EditButton.vue'
@@ -139,7 +139,6 @@ import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'
 import ReportModal from '~/components/Spam/ReportModal.vue'
 import { isUserOrgAdmin, useMaybeMe } from '~/utils/auth'
 import { keepScrollWithinPage } from '~/utils/scroll'
-import { usePrototypeStore } from '~/prototype/store' // PROTOTYPE pages-playlists
 
 definePageMeta({
   scrollToTop: keepScrollWithinPage,
@@ -164,15 +163,18 @@ const canEditPresentation = computed(() => isUserOrgAdmin(me.value, organization
 const showPresentationTab = computed(() => hasPresentation.value || canEditPresentation.value)
 const isPresentationTab = computed(() => route.path.endsWith('/presentation'))
 
+// The organization metrics do not count its pages: the tab only shows once one is published.
+const { data: publishedPages } = await useAPI<PaginatedArray<Post>>('/api/1/posts/', {
+  query: computed(() => ({ organization: organization.value?.id, page_size: 1 })),
+  immediate: Boolean(organization.value),
+  lazy: true,
+})
+
 // The presentation page saves the org on its own fetch and hands back the saved
 // version; swap it in so the header CTA, tabs… update without a reload.
 function onOrganizationUpdated(updated: Organization) {
   organization.value = updated
 }
-
-// PROTOTYPE pages-playlists : nombre de pages publiées, lu dans la couche simulée
-const protoStore = usePrototypeStore()
-const publishedPages = computed(() => organization.value ? protoStore.listPages(organization.value.id).length : 0)
 
 const tabLinks = computed(() => {
   const oid = route.params.oid
@@ -181,14 +183,13 @@ const tabLinks = computed(() => {
     { label: t('Jeux de données'), href: `/organizations/${oid}/datasets`, count: organization.value?.metrics.datasets },
     { label: t('API'), href: `/organizations/${oid}/dataservices`, count: organization.value?.metrics.dataservices },
     { label: t('Réutilisations'), href: `/organizations/${oid}/reuses`, count: organization.value?.metrics.reuses },
-    // PROTOTYPE pages-playlists : onglet des pages publiées (P3.1, RG-5)
-    ...(publishedPages.value ? [{ label: t('Pages'), href: `/organizations/${oid}/pages`, count: publishedPages.value }] : []),
+    ...(publishedPages.value?.total ? [{ label: t('Pages'), href: `/organizations/${oid}/pages`, count: publishedPages.value.total }] : []),
     { label: t('Informations'), href: `/organizations/${oid}/information` },
   ]
 })
 
 const title = computed(() => `Organisation - ${organization.value?.name} | ${config.public.title}`)
-const robots = computed(() => organization.value && !organization.value.metrics.dataservices && !organization.value.metrics.datasets && !organization.value.metrics.reuses ? 'noindex, nofollow' : 'all')
+const robots = computed(() => organization.value && !organization.value.metrics.dataservices && !organization.value.metrics.datasets && !organization.value.metrics.reuses && !publishedPages.value?.total ? 'noindex, nofollow' : 'all')
 const description = computed(() => normalizeSeoDescription(organization.value ? getDescriptionShort(organization.value) : undefined))
 
 useSeoMeta({
