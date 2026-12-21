@@ -58,10 +58,17 @@ test.describe('Organization pages', () => {
       await gotoHydrated(page, `/admin/organizations/${organization.id}/members`)
       await page.getByRole('row').filter({ hasText: 'Normal User' }).getByTitle('Modifier').click()
       await page.getByRole('tabpanel').getByRole('row').filter({ hasText: dataset.title }).getByRole('checkbox').click()
+      const recent = await createPost(member.request, { name: 'New page', organization: organization.id, kind: 'page', body_type: 'blocs' })
+      posts.push(recent.id)
       await page.getByRole('button', { name: 'Valider le changement' }).click()
       await expect(page.getByRole('heading', { name: 'Modifier le membre' })).toBeHidden()
       await list.reload()
       await expect(ownRow.getByTitle('Modifier le contenu')).toBeVisible()
+      await expect(list.getByRole('row').filter({ hasText: recent.name }).getByTitle('Modifier le contenu')).toBeVisible()
+      const assignments = await page.request.get(`${API_BASE}/api/1/organizations/${organization.id}/assignments/`)
+      expect(await assignments.json()).toContainEqual(expect.objectContaining({
+        subject: expect.objectContaining({ class: 'Dataset', id: dataset.id }),
+      }))
 
       await gotoHydrated(list, `/admin/organizations/${organization.id}/pages/${other.id}`)
       await expect(list.getByText('Vous ne pouvez pas modifier cette page.')).toBeVisible()
