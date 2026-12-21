@@ -369,6 +369,7 @@ import { Avatar, BannerAction, BrandedButton, FormattedDate, LoadingBlock, Searc
 import { computed, ref } from 'vue'
 import { RiEyeLine, RiPencilLine, RiUserAddLine } from '@remixicon/vue'
 import type { Assignment, PendingMembershipRequest, UserSuggest } from '~/types/types'
+import { updateDatasetAssignments } from '~/api/organizations'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'
 import ModalWithButton from '~/components/Modal/ModalWithButton.vue'
@@ -431,7 +432,10 @@ const rolesOptions = computed(() => {
 const loading = ref(false)
 
 const editSelectedDatasetIds = ref<Set<string>>(new Set())
-const editInitialDatasetIds = ref<Set<string>>(new Set())
+const initialSubjects = ref<Array<Assignment['subject']>>([])
+const editInitialDatasetIds = computed(() => new Set(initialSubjects.value
+  .filter(subject => subject.class === 'Dataset')
+  .map(subject => subject.id)))
 // The selector picks its opening tab from the selection it starts with: it must not be
 // mounted before the member's current assignments are known.
 const editAssignmentsLoaded = ref(false)
@@ -439,16 +443,13 @@ const editAssignmentsLoaded = ref(false)
 const openEditModal = async (member: Member) => {
   newRole.value = member.role
   editSelectedDatasetIds.value = new Set()
-  editInitialDatasetIds.value = new Set()
+  initialSubjects.value = []
   editAssignmentsLoaded.value = false
 
   if (member.role === 'partial_editor' && currentOrganization.value) {
     const assignments = await $api<Array<Assignment>>(`/api/1/organizations/${currentOrganization.value.id}/assignments/`)
-    const userDatasetIds = assignments
-      .filter(a => a.user.id === member.user.id && a.subject.class === 'Dataset')
-      .map(a => a.subject.id)
-    editSelectedDatasetIds.value = new Set(userDatasetIds)
-    editInitialDatasetIds.value = new Set(userDatasetIds)
+    initialSubjects.value = assignments.filter(a => a.user.id === member.user.id).map(a => a.subject)
+    editSelectedDatasetIds.value = new Set(editInitialDatasetIds.value)
   }
   editAssignmentsLoaded.value = true
 }
@@ -465,17 +466,7 @@ const removeMemberFromOrganization = async (member: Member, close: () => void) =
   }
 }
 
-const syncAssignments = async (member: Member) => {
-  const orgId = currentOrganization.value!.id
-  await $api(`/api/1/organizations/${orgId}/member/${member.user.id}/assignments/`, {
-    method: 'PUT',
-    body: JSON.stringify(
-      [...editSelectedDatasetIds.value].map(id => ({ class: 'Dataset', id })),
-    ),
-  })
-}
-
-// Assignments are only saved for a partial editor: switching to another role leaves them untouched.
+// The API clears assignments when a member stops being a partial editor.
 const assignmentChangesCount = computed(() => {
   if (newRole.value !== 'partial_editor') return 0
   const added = [...editSelectedDatasetIds.value].filter(id => !editInitialDatasetIds.value.has(id))
@@ -502,7 +493,7 @@ const updateRole = async (member: Member, close: () => void) => {
       })
     }
     if (isPartialEditor && assignmentsChanged) {
-      await syncAssignments(member)
+      await updateDatasetAssignments(currentOrganization.value!.id, member.user.id, initialSubjects.value, editSelectedDatasetIds.value)
     }
     await refresh()
     close()

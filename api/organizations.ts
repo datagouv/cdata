@@ -1,4 +1,21 @@
 import type { Organization } from '@datagouv/components-next'
+import type { Assignment } from '~/types/types'
+
+export async function updateDatasetAssignments(
+  orgId: string,
+  userId: string,
+  subjects: Array<Assignment['subject']>,
+  selected: Set<string>,
+) {
+  // The PUT replaces all assignments, but the selector only edits datasets.
+  return useNuxtApp().$api(`/api/1/organizations/${orgId}/member/${userId}/assignments/`, {
+    method: 'PUT',
+    body: [
+      ...subjects.filter(s => s.class !== 'Dataset').map(({ class: kind, id }) => ({ class: kind, id })),
+      ...[...selected].map(id => ({ class: 'Dataset', id })),
+    ],
+  })
+}
 
 type UploadLogoResponse = {
   image: string
