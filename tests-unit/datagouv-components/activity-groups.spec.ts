@@ -175,6 +175,23 @@ describe('the sentence of a session', () => {
     expect(text).not.toContain('Métadonnées modifiées')
   })
 
+  it('shows the detail of edits made through an OAuth application', async () => {
+    const actor: ActivityActor = {
+      class: 'OAuth2Token', id: 'token', owner: jeanne,
+      client: { class: 'OAuth2Client', id: 'client', name: 'Transport' },
+    }
+    const text = await summary({
+      actor,
+      activities: [
+        activity(actor, '2026-06-18T09:16:00', 'dataset:resource:added', resource('A')),
+        activity(actor, '2026-06-18T09:12:00', 'dataset:resource:added', resource('B')),
+      ],
+    })
+    expect(text).toContain('via Transport')
+    expect(text).not.toContain('Afficher le détail')
+    expect(text).toContain('Ressource ajoutée')
+  })
+
   it('lists the fields a sentence has no words for', async () => {
     const text = await summary({ actor: jeanne, activities: [activity(jeanne, '2026-06-18T09:16:00', 'dataset:updated', { changes: ['frequency_date'] })] })
     expect(text).toContain('a modifié les métadonnées')

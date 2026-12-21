@@ -324,12 +324,9 @@ function foldRepeats(groups: Array<ActivityGroup>): Array<ActivityGroup> {
   return folded
 }
 
-/**
- * Harvesting, an API token or an application acts without anyone at the screen: the
- * history marks it apart, the way a bot is labelled as such.
- */
+// OAuth applications can relay interactive edits on behalf of their users.
 export function isAutomatedActor(actor: ActivityActor): boolean {
-  return actor.class !== 'User'
+  return actor.class === 'HarvestSource' || actor.class === 'ApiToken'
 }
 
 /**
