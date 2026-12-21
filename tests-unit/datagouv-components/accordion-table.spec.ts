@@ -3,6 +3,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import Preview from '~/datagouv-components/src/components/ResourceAccordion/Preview.vue'
+import ResourceAccordion from '~/datagouv-components/src/components/ResourceAccordion/ResourceAccordion.vue'
+import { TABULAR_API_DOC_URL } from '~/datagouv-components/src/functions/tabularApi'
+import type { Dataset } from '~/datagouv-components/src/types/datasets'
 import { configKey, type ResolvedPluginConfig } from '~/datagouv-components/src/config'
 import type { Resource } from '~/datagouv-components/src/types/resources'
 
@@ -25,12 +28,38 @@ function csvWithStaleError(analysisError: string): Resource {
   } as unknown as Resource
 }
 
-async function renderedText(resource: Resource) {
+function mountOptions() {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:path(.*)*', component: { template: '<div />' } }] })
-  const wrapper = mount(Preview, { props: { resource }, global: { plugins: [router], provide: { [configKey as symbol]: config } } })
+  return { plugins: [router], provide: { [configKey as symbol]: config } }
+}
+
+async function renderedText(resource: Resource) {
+  const wrapper = mount(Preview, { props: { resource }, global: mountOptions() })
   await flushPromises()
   return wrapper.text()
 }
+
+it('explains an unsupported format in both Données and API after opening on the description', async () => {
+  const resource = {
+    id: 'res-1', title: 'communes.gpkg', description: 'Contours des communes', format: 'gpkg', filetype: 'file',
+    url: 'https://static.data.gouv.fr/communes.gpkg', extras: {}, metrics: { views: 1 }, last_modified: '2026-01-01',
+  } as Resource
+  const wrapper = mount(ResourceAccordion, {
+    props: { resource, dataset: { id: 'dataset' } as Dataset, expandedOnMount: true },
+    global: { ...mountOptions(), stubs: { ClientOnly: true, SchemaBadge: true } },
+  })
+  await flushPromises()
+  expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe('Description')
+  for (const label of ['Données', 'API']) {
+    const tab = wrapper.findAll('[role="tab"]').find(tab => tab.text() === label)!
+    await tab.trigger('click')
+    await flushPromises()
+    expect(tab.attributes('aria-selected')).toBe('true')
+    expect(wrapper.text()).toContain('Le format GPKG n\'est pas pris en charge.')
+    expect(wrapper.get(`a[href="${TABULAR_API_DOC_URL}"]`).text()).toBe('Voir les formats et tailles supportés')
+  }
+  wrapper.unmount()
+})
 
 describe('the accordion table, when its rows fail to load', () => {
   it.each([
