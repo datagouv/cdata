@@ -355,9 +355,10 @@ test('shows a chart and a key figure picked among the visualizations', async ({ 
       return data.some((value, index) => index % 4 === 3 && value > 0)
     })).toBe(true)
     await expect(sections.getByTestId('indicator-value')).toHaveText(/^1\s234\s567$/)
-    await expect(sections.getByText(indicator.title, { exact: true })).toBeVisible()
+    await expect(sections.getByRole('heading', { name: indicator.title, exact: true, level: 3 })).toBeVisible()
     await expect(blocs).toHaveCount(2)
     for (const bloc of await blocs.all()) {
+      await expect(bloc.getByRole('heading', { name: 'Sources et description', level: 4 })).toBeVisible()
       await bloc.getByRole('button', { name: 'Sources et description' }).click()
       await expect(bloc.getByRole('link', { name: /Logements sociaux et bailleurs par région/ })).toBeVisible()
     }

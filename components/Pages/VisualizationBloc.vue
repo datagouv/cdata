@@ -21,6 +21,7 @@
       class="min-w-0"
       :class="{ 'pointer-events-none select-none': edit }"
       :indicator="bloc.visualization"
+      :title-tag="tag"
     />
     <ClientOnly v-else>
       <VisualizationViewer
