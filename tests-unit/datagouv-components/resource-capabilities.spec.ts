@@ -333,6 +333,24 @@ describe('useResourceTabs tabs', () => {
     expect(keys({}, source)).toEqual(['preview', 'data', 'data-structure', 'metadata', 'api'])
   })
 
+  test.each([
+    [{ datafairEmbed: 'table' }, { src: 'https://example.org/embed/dataset/abc/table' }],
+    [{ apidocUrl: 'https://example.org/doc.json' }, { url: 'https://example.org/doc.json' }],
+  ] as const)('checks the actual producer before embedding %j', (extras, expected) => {
+    const certified = {
+      organization: { badges: [{ kind: 'certified' }, { kind: 'public-service' }] },
+      extras: { datafairOrigin: 'https://example.org', datafairDatasetId: 'abc' },
+    } as unknown as Dataset
+    const file = resource(extras, 'csv')
+    const preview = (r: Resource, parent: Dataset) => withConfig({}, () =>
+      useResourceTabs(r, parent, { layout: 'accordion' }).tabs.value.find(tab => tab.key === 'preview')?.render.props,
+    )
+    expect(preview(file, certified)).toEqual(expected)
+    expect(preview(file, dataset)).toBeUndefined()
+    const communityFile = { ...file, organization: null }
+    expect(preview(communityFile, certified)).toBeUndefined()
+  })
+
   test('shows neither a table nor an API on a site without a tabular API', () => {
     // As udata-front-kit's hackathon, defis and logistique sites, whose `tabular_api_url` is empty.
     const keys = (extras: Record<string, unknown>, format: string) => withConfig({ tabularApiUrl: undefined }, () => {

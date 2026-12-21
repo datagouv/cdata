@@ -2,7 +2,7 @@ import { readonly, type Component } from 'vue'
 
 import { RiEarthLine, RiMap2Line } from '@remixicon/vue'
 import { useComponentsConfig } from '../config'
-import { isOrganizationCertified } from './organizations'
+import { isResourceProducerCertified } from './organizations'
 import Archive from '../components/Icons/Archive.vue'
 import Code from '../components/Icons/Code.vue'
 import type { Dataset, DatasetV2 } from '../types/datasets'
@@ -10,7 +10,7 @@ import Documentation from '../components/Icons/Documentation.vue'
 import Image from '../components/Icons/Image.vue'
 import Link from '../components/Icons/Link.vue'
 import Table from '../components/Icons/Table.vue'
-import type { CommunityResource, Resource } from '../types/resources'
+import { type CommunityResource, isCommunityResource, type Resource } from '../types/resources'
 import type { TabularErrorType } from './previewErrors'
 import { useTranslation } from '../composables/useTranslation'
 
@@ -173,9 +173,7 @@ export const detectOgcService = (resource: Resource) => {
   return false
 }
 
-export function isCommunityResource(resource: Resource | CommunityResource): resource is CommunityResource {
-  return 'organization' in resource || 'owner' in resource
-}
+export { isCommunityResource }
 
 export function getResourceExternalUrl(dataset: Dataset | DatasetV2 | Omit<Dataset, 'resources' | 'community_resources'>, resource: Resource | CommunityResource): string {
   return `${dataset.page}${isCommunityResource(resource) ? '/community-resources' : ''}?resource_id=${resource.id}`
@@ -344,7 +342,7 @@ export function isLinkResource(resource: Resource): boolean {
 
 /** An API its certified producer documents (an OpenAPI description in `apidocUrl`). */
 export function hasDocumentedApi(resource: Resource, dataset: Dataset | DatasetV2): boolean {
-  return isOrganizationCertified(dataset.organization) && !!resource.extras['apidocUrl']
+  return isResourceProducerCertified(resource, dataset) && !!resource.extras['apidocUrl']
 }
 
 /** A link, an OGC service or a documented API: none is a file to build a table or an API from. */

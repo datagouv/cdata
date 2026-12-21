@@ -42,6 +42,10 @@ export type Resource = {
 
 export type CommunityResource = Owned & Resource & { dataset: Omit<Dataset, 'resources' | 'community_resources'>, permissions: { edit: boolean, delete: boolean } }
 
+export function isCommunityResource(resource: Resource | CommunityResource): resource is CommunityResource {
+  return 'organization' in resource || 'owner' in resource
+}
+
 export interface ResourceGroup {
   type: ResourceType
   total: number

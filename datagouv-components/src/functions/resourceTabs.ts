@@ -13,7 +13,7 @@ import TabularTabView from '../components/ResourceExplorer/TabularTabView.vue'
 import type { TabularProfile } from '../components/TabularExplorer/types'
 import MarkdownViewer from '../components/MarkdownViewer.vue'
 import OpenApiViewer from '../components/OpenApiViewer/OpenApiViewer.vue'
-import { isOrganizationCertified } from './organizations'
+import { isResourceProducerCertified } from './organizations'
 import type { TabularErrorType } from './previewErrors'
 import { detectOgcService, exceedsAnalysisSizeLimit, getParsingErrorMessage, getParsingErrorStep, getParsingFinishedAt, hasDocumentedApi, hasFormat, isImagePreviewFormat, isLinkResource, isPmtilesSourceFormat, isServiceOrLink, whyNoTable } from './resources'
 import type { Dataset, DatasetV2 } from '../types/datasets'
@@ -157,7 +157,7 @@ const datafair: TabSource = (resource, context) => {
   const embed = resource.extras['datafairEmbed']
 
   // Only certified producers may embed a third-party page.
-  if (!isOrganizationCertified(context.dataset.organization) || !embed) {
+  if (!embed || !isResourceProducerCertified(resource, context.dataset)) {
     return null
   }
 
