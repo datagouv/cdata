@@ -171,11 +171,16 @@
         {{ $t('Vous ne pouvez pas modifier cette page.') }}
       </SimpleBanner>
     </div>
+    <LoadingBlock
+      v-else
+      :status
+      :data="null"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { Badge, BannerAction, BrandedButton, SimpleBanner, toast } from '@datagouv/components-next'
+import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
 import { RiEyeLine, RiPencilLine } from '@remixicon/vue'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
@@ -190,7 +195,7 @@ const absoluteUrlToRelative = useAbsoluteUrlToRelative()
 
 const listUrl = computed(() => `/admin/organizations/${route.params.oid}/pages`)
 
-const { data: post, refresh } = await useAPI<Post>(() => `/api/1/posts/${route.params.id}/`, { showErrorPage: true })
+const { data: post, status, refresh } = await useAPI<Post>(() => `/api/1/posts/${route.params.id}/`, { showErrorPage: true })
 // The post is found by its id alone: it must not show in the space of another organization
 if (post.value && post.value.organization?.id !== route.params.oid) {
   showError({ statusCode: 404, statusMessage: 'Page Not Found' })

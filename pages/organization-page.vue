@@ -134,10 +134,15 @@
       </template>
     </EditoBlocs>
   </div>
+  <LoadingBlock
+    v-else
+    :status="organization ? status : organizationStatus"
+    :data="null"
+  />
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, FormattedDate, isOrganizationCertified, OrganizationLogo, OrganizationNameWithCertificate, SegmentedControl, SimpleBanner, toast, TranslationT, type Organization } from '@datagouv/components-next'
+import { BrandedButton, FormattedDate, isOrganizationCertified, LoadingBlock, OrganizationLogo, OrganizationNameWithCertificate, SegmentedControl, SimpleBanner, toast, TranslationT, type Organization } from '@datagouv/components-next'
 import { RiEditLine, RiEyeLine, RiSettings3Line } from '@remixicon/vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import ToggleSwitch from '~/components/Form/ToggleSwitch.vue'
@@ -157,10 +162,10 @@ const { $api } = useNuxtApp()
 const { t } = useTranslation()
 const absoluteUrlToRelative = useAbsoluteUrlToRelative()
 
-const { data: organization } = await useAPI<Organization>(() => `/api/1/organizations/${route.params.oid}/`, { showErrorPage: true })
+const { data: organization, status: organizationStatus } = await useAPI<Organization>(() => `/api/1/organizations/${route.params.oid}/`, { showErrorPage: true })
 // udata prefixes the slug of an organization page with the id of the organization, which the
 // URL leaves out.
-const { data: post, refresh } = await useAPI<Post>(
+const { data: post, status, refresh } = await useAPI<Post>(
   () => `/api/1/posts/${organization.value?.id}-${route.params.slug}/`,
   { showErrorPage: true, immediate: Boolean(organization.value) },
 )
