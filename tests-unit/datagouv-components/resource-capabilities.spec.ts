@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { configKey, type ResolvedPluginConfig } from '~/datagouv-components/src/config'
 import { getGeneratedFormats, getWfsExportFormats } from '~/datagouv-components/src/functions/resourceCapabilities'
 import { useResourceTabs } from '~/datagouv-components/src/composables/useResourceTabs'
+import { useResourceCapabilities } from '~/datagouv-components/src/composables/useResourceCapabilities'
 import type { Dataset } from '~/datagouv-components/src/types/datasets'
 import type { Resource } from '~/datagouv-components/src/types/resources'
 
@@ -215,6 +216,15 @@ function tabs(extras: Record<string, unknown>, format?: string, filetype?: strin
     return tabs.value.map(({ key, label }) => ({ key, label }))
   })
 }
+
+test('a link is explorable when it opens a WMS map', () => {
+  const link = resource({}, 'url', 'remote')
+  const wms = { ...link, url: 'https://example.org/?SERVICE=WMS&REQUEST=GetCapabilities' }
+  withConfig({ tabularApiUrl: TABULAR_API_URL }, () => {
+    expect(useResourceCapabilities(link, dataset).hasPreview.value).toBe(false)
+    expect(useResourceCapabilities(wms, dataset).hasPreview.value).toBe(true)
+  })
+})
 
 describe('useResourceTabs tabs', () => {
   test('labels the table tab Données and lists Structure des données before Description for a tabular file', () => {

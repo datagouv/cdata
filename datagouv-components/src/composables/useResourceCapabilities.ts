@@ -12,21 +12,17 @@ export function useResourceCapabilities(
 ) {
   const config = useComponentsConfig()
 
-  // Whether opening the resource shows its content (a map, a preview, a table), not just
-  // its metadata. A link resource is only ever meant to be visited, exploring
-  // nothing in product — the eye badge in lists must not claim otherwise.
+  // A link alone is not explorable, but a WMS link also opens a map.
   const hasPreview = computed(() => {
     const r = toValue(resource)
-    if (isLinkResource(r)) {
-      return false
-    }
     const { tabs } = getResourceTabs(r, {
       dataset: toValue(dataset),
       tabularApiUrl: config.tabularApiUrl,
       tabularAllowRemote: config.tabularAllowRemote,
       layout: 'accordion',
     })
-    return tabs.some(tab => (tab.key === 'map' || tab.key === 'preview' || tab.key === 'data') && tab.status === 'content')
+    return tabs.some(tab => tab.status === 'content'
+      && (tab.key === 'map' || tab.key === 'data' || (tab.key === 'preview' && !isLinkResource(r))))
   })
 
   const hasTabularData = computed(() => !whyNoTable(toValue(resource), config))
