@@ -223,7 +223,7 @@
     <!-- The add menus keep clear of it (see `AddBlocDropdown`) -->
     <div
       v-if="isEditing"
-      class="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg p-4 flex items-center justify-end gap-8 z-50"
+      class="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg p-4 flex flex-wrap items-center justify-end gap-x-8 gap-y-3 z-50"
       data-blocs-save-bar
     >
       <!-- Hosts can add controls applied on save (e.g. a publish toggle), grouped on

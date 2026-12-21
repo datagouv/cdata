@@ -111,7 +111,10 @@ test.describe('Organization pages', () => {
 
       // Without a description, the page cannot be published: the blocs are saved in the draft
       await page.getByRole('button', { name: '+ Ajouter un sous-titre' }).click()
+      await page.setViewportSize({ width: 320, height: 680 })
+      await expect(page.getByRole('switch', { name: 'Visible par le public' })).toBeInViewport({ ratio: 1 })
       await page.getByRole('switch', { name: 'Visible par le public' }).click()
+      await page.setViewportSize({ width: 1280, height: 720 })
       await page.getByRole('button', { name: 'Sauvegarder' }).click()
       await expect(page.getByText('Page enregistrée en brouillon : elle ne peut pas être publiée sans description.')).toBeVisible()
       await expect(page.getByRole('button', { name: 'Sauvegarder' })).not.toBeVisible()
