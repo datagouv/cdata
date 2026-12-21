@@ -4,14 +4,13 @@
     :resource="resource"
     :max-size="config.maxPdfPreviewByteSize"
     :load="load"
-    :fill="fill"
-    :can-edit="canEdit"
+    :fill="frame.fullscreen"
     @loaded="renderAllPages"
   >
     <!-- While pdfjs downloads/parses the document, show the A4 skeleton instead of a
          bare "loading" line — it matches the reader framing below seamlessly. -->
     <template #loading>
-      <PdfSkeleton :fill="fill" />
+      <PdfSkeleton :fill="frame.fullscreen" />
     </template>
 
     <!-- Cap the page width (A4 never needs more) and center on a light backdrop so
@@ -23,7 +22,7 @@
     <template #default="{ data }">
       <div
         class="overflow-y-auto bg-gray-100"
-        :class="fill ? 'min-h-0 flex-1' : 'max-h-[80vh]'"
+        :class="frame.fullscreen ? 'min-h-0 flex-1' : 'max-h-[80vh]'"
       >
         <div class="flex justify-center p-4 pb-16">
           <div
@@ -65,6 +64,7 @@ import PreviewWrapper from './PreviewWrapper.vue'
 import PdfSkeleton from './PdfSkeleton.vue'
 import BrandedButton from '../BrandedButton.vue'
 import { useComponentsConfig } from '../../config'
+import { useResourceViewFrame } from '../../composables/useResourceViewFrame'
 import { useTranslation } from '../../composables/useTranslation'
 import type { Resource } from '../../types/resources'
 
@@ -90,10 +90,10 @@ class BinaryDataFactory {
 
 const props = defineProps<{
   resource: Resource
-  // Fill the available height (fullscreen) instead of the default capped height.
-  fill?: boolean
-  canEdit?: boolean
 }>()
+
+// Fullscreen, the reader fills the available height instead of the default capped one.
+const frame = useResourceViewFrame()
 
 const config = useComponentsConfig()
 

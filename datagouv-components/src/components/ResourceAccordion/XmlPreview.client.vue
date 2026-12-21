@@ -5,7 +5,6 @@
     :resource="resource"
     :max-size="config.maxXmlPreviewCharSize"
     :load="load"
-    :can-edit="canEdit"
   >
     <CodeBlock
       class="code-preview"
@@ -34,7 +33,6 @@ const XmlViewer = defineAsyncComponent(() =>
 
 const props = defineProps<{
   resource: Resource
-  canEdit?: boolean
 }>()
 
 const config = useComponentsConfig()

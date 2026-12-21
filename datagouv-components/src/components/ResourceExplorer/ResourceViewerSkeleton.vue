@@ -17,13 +17,14 @@
          exact size and labels, but nothing to select until the viewer resolves. -->
     <TabGroup
       size="sm"
+      :default-index="tabs.findIndex(tab => tab.key === defaultTabKey)"
       aria-hidden="true"
       class="pointer-events-none"
     >
       <div class="flex shrink-0 items-center border-b border-gray-default p-2">
         <TabList class="max-w-full overflow-x-auto">
           <Tab
-            v-for="tab in tabsOptions"
+            v-for="tab in tabs"
             :key="tab.key"
           >
             {{ tab.label }}
@@ -35,13 +36,13 @@
     <!-- Tabular preview: the same toolbar + table skeleton the data tab shows while
          TabularExplorer loads. Other previews fall back below. -->
     <TabularSkeleton
-      v-if="previewKind === 'tabular'"
+      v-if="defaultComponent === TabularTabView"
       :fill="fullscreen"
     />
 
     <!-- PDF preview: the same A4 skeleton the PdfPreview shows while pdfjs loads. -->
     <PdfSkeleton
-      v-else-if="previewKind === 'pdf'"
+      v-else-if="defaultComponent === PdfTabView"
       :fill="fullscreen"
     />
 
@@ -62,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import PdfSkeleton from '../ResourceAccordion/PdfSkeleton.vue'
 import TabularSkeleton from '../TabularExplorer/TabularSkeleton.vue'
 import TabGroup from '../Tabs/TabGroup.vue'
@@ -69,7 +71,9 @@ import TabList from '../Tabs/TabList.vue'
 import Tab from '../Tabs/Tab.vue'
 import ResourceViewerHeader from './ResourceViewerHeader.vue'
 import { useTranslation } from '../../composables/useTranslation'
-import { useResourceCapabilities } from '../../composables/useResourceCapabilities'
+import { useResourceTabs } from '../../composables/useResourceTabs'
+import PdfTabView from '../ResourceAccordion/PdfTabView.vue'
+import TabularTabView from './TabularTabView.vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { Resource, ResourcePagination } from '../../types/resources'
 import type { Dataset, DatasetV2 } from '../../types/datasets'
@@ -85,10 +89,10 @@ const props = defineProps<{
 }>()
 
 const { t } = useTranslation()
-// `previewKind` is the viewer's own decision, so the skeleton always picks the
-// shape the resolved viewer will show.
-const { previewKind, tabsOptions } = useResourceCapabilities(
-  () => props.resource,
-  () => props.dataset,
-)
+// The same tabs as the viewer, so the skeleton always picks the shape of the tab the
+// resolved viewer opens on.
+const { tabs, defaultTabKey } = useResourceTabs(() => props.resource, () => props.dataset, () => ({
+  layout: 'explorer',
+}))
+const defaultComponent = computed(() => tabs.value.find(tab => tab.key === defaultTabKey.value)?.render.component)
 </script>

@@ -13,6 +13,8 @@ export type TabularDataResponse = Omit<TabularRowsResponse, 'data' | 'meta'> & {
   meta: Omit<TabularRowsResponse['meta'], 'total'> & { total?: number }
 }
 
+export const TABULAR_API_DOC_URL = 'https://www.data.gouv.fr/dataservices/api-tabulaire-data-gouv-fr-beta'
+
 export const TABULAR_AGGREGATES = ['count', 'sum', 'avg', 'min', 'max'] as const
 
 export type TabularAggregateType = typeof TABULAR_AGGREGATES[number]

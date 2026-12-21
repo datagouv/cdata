@@ -5,7 +5,6 @@
     :resource="resource"
     :max-size="config.maxJsonPreviewCharSize"
     :load="load"
-    :can-edit="canEdit"
   >
     <CodeBlock
       class="code-preview"
@@ -43,7 +42,6 @@ const JsonViewer = defineAsyncComponent(() =>
 
 const props = defineProps<{
   resource: Resource
-  canEdit?: boolean
 }>()
 
 const config = useComponentsConfig()

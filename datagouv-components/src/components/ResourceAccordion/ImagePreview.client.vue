@@ -5,7 +5,6 @@
       :resource="resource"
       :error-type="errorType"
       :file-type="fileType"
-      :show-producer-cta="canEdit"
     />
     <img
       v-else
@@ -28,7 +27,6 @@ import { useComponentsConfig } from '../../config'
 
 const props = defineProps<{
   resource: Resource
-  canEdit?: boolean
 }>()
 
 const { t } = useTranslation()

@@ -1,10 +1,10 @@
 <template>
   <div>
+    <!-- Only shown when the table exists: a failure here is a failure to load its rows. -->
     <PreviewError
       v-if="hasError"
       :resource="resource"
-      :error-type="errorType"
-      :show-producer-cta="showProducerCta"
+      error-type="load_failed"
     />
     <PreviewLoader v-else-if="loading" />
     <div
@@ -115,9 +115,8 @@ import PreviewError from './PreviewError.vue'
 import { useTranslation } from '../../composables/useTranslation'
 import franceSvg from './france.svg?raw'
 import PreviewLoader from './PreviewLoader.vue'
-import { getTransientErrorType } from '../../functions/previewErrors'
 
-const props = defineProps<{ resource: Resource, showProducerCta?: boolean }>()
+const props = defineProps<{ resource: Resource }>()
 
 const { t } = useTranslation()
 
@@ -198,10 +197,6 @@ function sortByField(col: string) {
   currentPage.value = 1
   getTableInfos(currentPage.value, sortConfig.value)
 };
-
-// A tabular API failure is (most often) transient: when metadata gives no
-// diagnosis, describe a failure rather than claiming the file can't be previewed.
-const errorType = computed(() => getTransientErrorType(props.resource))
 
 onMounted(() => {
   getTableInfos(currentPage.value)
