@@ -17,7 +17,7 @@ test.describe('Organization pages', () => {
       const url = `${API_BASE}/api/1/posts/${post.id}/`
       await expect(await request.post(`${url}publish/`)).toBeOK()
       await expect(await request.post(`${API_BASE}/api/1/reports/`, {
-        data: { subject: { class: 'Post', id: post.id }, reason: 'spam', message: 'Page spam' },
+        data: { subject: { class: 'Post', id: post.id }, subject_embed_id: crypto.randomUUID(), reason: 'spam', message: 'Page spam' },
       })).toBeOK()
       await gotoHydrated(page, '/admin/site/moderation?type=Post')
       const row = page.getByRole('row').filter({ hasText: post.name })
@@ -25,6 +25,8 @@ test.describe('Organization pages', () => {
       await hide.click()
       await expect(hide).toBeDisabled()
       expect((await (await request.get(url)).json()).published).toBeNull()
+      await row.getByTitle('Supprimer l\'objet').click()
+      await expect(page.getByRole('dialog')).toContainText('Êtes-vous sûr de vouloir supprimer cet objet ?')
     }
     finally {
       await deletePosts(request, posts)

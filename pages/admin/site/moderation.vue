@@ -295,7 +295,7 @@
                   </div>
                   <AdminDeleteModal
                     v-if="report.subject"
-                    :title="report.subject_embed_id ? $t('Êtes-vous sûr de vouloir supprimer ce commentaire ?') : $t('Êtes-vous sûr de vouloir supprimer cet objet ?')"
+                    :title="report.subject.class === 'Discussion' && report.subject_embed_id ? $t('Êtes-vous sûr de vouloir supprimer ce commentaire ?') : $t('Êtes-vous sûr de vouloir supprimer cet objet ?')"
                     :delete-url="getDeleteUrl(report.subject, report.subject_embed_id)"
                     :delete-button-label="$t('Supprimer')"
                     :deletable-object="subjects[report.id].value!"
