@@ -3,7 +3,7 @@
     v-if="activeFilters.length > 0 || sort || globalSearch"
     class="flex flex-wrap items-center justify-between gap-2"
   >
-    <div class="flex min-w-0 grow basis-64 flex-wrap items-center gap-1.5">
+    <div class="@container flex min-w-0 grow basis-64 flex-wrap items-center gap-1.5">
       <FilterChip
         v-if="sort"
         :icon="sort.direction === 'asc' ? RiArrowUpLine : RiArrowDownLine"

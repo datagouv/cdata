@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { API_BASE, createDataset, createDatasetWithRemoteResources, createRemoteResource, deleteDatasets, openNewExplorer, gotoSettled, serverFetchedTabularProfile } from '../helpers'
-import { RESOURCE_ID as TABULAR_RESOURCE_ID, mockTabular } from '../visualizations/fixtures'
+import { RESOURCE_ID as TABULAR_RESOURCE_ID, mockIndicatorData, mockTabular } from '../visualizations/fixtures'
 
 const createdDatasets: Array<string> = []
 
@@ -377,6 +377,33 @@ test('the data structure scrolls in fullscreen down to its last column', async (
   await page.mouse.wheel(0, 5000)
 
   await expect(rows.last()).toBeInViewport()
+})
+
+test('a long column name leaves room to read and remove a mobile filter', async ({ page, request }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const column = 'identifiant_unique_de_la_collectivite_territoriale_responsable_du_service'
+  await page.route('**/api/resources/*/profile/', route => route.fulfill({
+    json: {
+      profile: {
+        header: [column],
+        total_lines: 1,
+        columns: { [column]: { format: 'string', python_type: 'string', score: 1 } },
+        profile: { [column]: { nb_distinct: 1, nb_missing_values: 0, tops: [{ value: 'Paris', count: 1 }] } },
+      },
+    },
+  }))
+  await mockIndicatorData(page, { [column]: 'Paris', __id: 1 })
+  await page.goto(await fixtureExploreUrl(request))
+  await page.getByTestId('mobile-row').getByText('Paris').click()
+  await page.getByRole('button', { name: 'Filtrer par cette valeur' }).click()
+  const chip = page.getByTestId(`active-filter-${column}`)
+  for (const width of [375, 820]) {
+    await page.setViewportSize({ width, height: 812 })
+    const value = chip.getByText(/Paris/)
+    await expect(value).toBeInViewport({ ratio: 1 })
+    expect(await value.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await expect(chip.getByRole('button', { name: 'Supprimer ce filtre' })).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test.describe('a data structure row whose card holds no more than the row, with room enough', () => {
