@@ -5,12 +5,10 @@
       :initial-filters="initialFilters"
     >
       <TabularToolbar class="py-3" />
-      <div>
-        <TabularActiveFilters
-          with-clear
-          class="pb-3"
-        />
-      </div>
+      <TabularActiveFilters
+        with-clear
+        class="pb-3"
+      />
       <TabularTable />
       <TabularMobileFilters />
     </TabularExplorer>

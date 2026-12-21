@@ -46,12 +46,10 @@
           :url-aliases="URL_ALIASES"
         >
           <TabularToolbar class="py-3" />
-          <div>
-            <TabularActiveFilters
-              with-clear
-              class="pb-3"
-            />
-          </div>
+          <TabularActiveFilters
+            with-clear
+            class="pb-3"
+          />
           <TabularTable
             full-bleed
             :row-href="{ columns: ['Numéro de dossier'], href: row => `/explore/cada/${row['Numéro de dossier']}` }"

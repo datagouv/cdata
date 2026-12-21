@@ -76,13 +76,14 @@
                     :resource
                   >
                     <TabularToolbar class="shrink-0 border-b border-gray-default p-2" />
-                    <div class="shrink-0">
-                      <TabularActiveFilters
-                        with-clear
-                        class="border-b border-gray-default p-2"
-                      />
-                    </div>
-                    <TabularTable :fill="fullscreen" />
+                    <TabularActiveFilters
+                      with-clear
+                      class="shrink-0 border-b border-gray-default p-2"
+                    />
+                    <TabularTable
+                      :fill="fullscreen"
+                      class="max-md:pt-2"
+                    />
                     <TabularMobileFilters />
                   </TabularExplorer>
                   <template #fallback>
