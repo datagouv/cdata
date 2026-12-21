@@ -340,10 +340,11 @@ export const FILE_CHANGE_FIELDS = ['url', 'checksum', 'filesize', 'mime', 'title
 export const ARCHIVE_FIELDS = ['archived', 'archived_at', 'archived_reason']
 
 /**
- * A new checksum or size only comes with a new file. A URL changing alone is a link
- * being edited, which stays reported as such.
+ * The size and checksum of a remote link are editable metadata. A change to
+ * either alone is not enough to infer that a new file was uploaded.
  */
 export function isFileReplacement(activity: Activity): boolean {
-  return activity.key === 'dataset:resource:updated'
-    && Boolean(activity.changes?.some(change => change === 'checksum' || change === 'filesize'))
+  if (activity.key !== 'dataset:resource:updated') return false
+  const fields = activity.changes ?? []
+  return ['url', 'checksum', 'filesize'].filter(field => fields.includes(field)).length >= 2
 }

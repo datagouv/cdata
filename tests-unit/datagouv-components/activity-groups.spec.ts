@@ -42,8 +42,8 @@ function resource(id: string, changes: Array<string> = []): Partial<Activity> {
 describe('groupActivities', () => {
   it('keeps metadata changes visible among file replacements', () => {
     const groups = groupActivities([
-      activity(robot, '2026-12-18T09:00:00', 'dataset:resource:updated', resource('a', ['checksum'])),
-      activity(robot, '2026-12-17T09:00:00', 'dataset:resource:updated', resource('a', ['checksum', 'description'])),
+      activity(robot, '2026-12-18T09:00:00', 'dataset:resource:updated', resource('a', ['url', 'checksum'])),
+      activity(robot, '2026-12-17T09:00:00', 'dataset:resource:updated', resource('a', ['url', 'checksum', 'description'])),
     ])
     expect(groups).toHaveLength(2)
   })
@@ -224,6 +224,16 @@ describe('the sentence of a session', () => {
     const text = await summary({ actor: jeanne, activities: [activity(jeanne, '2019-04-06T20:02:00', 'dataset:updated')] })
     expect(text).toContain('a mis à jour le jeu de données')
     expect(text).not.toContain('Métadonnées modifiées')
+  })
+
+  it.each([
+    ['checksum', 'Somme de contrôle'],
+    ['filesize', 'Taille du fichier'],
+  ])('reports a %s edit without claiming the file was replaced', async (field, label) => {
+    const edit = activity(jeanne, '2026-12-18T10:00:00', 'dataset:resource:updated', resource('a', [field]))
+    const text = await summary({ actor: jeanne, activities: [edit] })
+    expect(text).toContain(label)
+    expect(text).not.toContain('remplacé')
   })
 
   it('tells archiving apart from other edits', async () => {
