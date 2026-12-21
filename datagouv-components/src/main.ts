@@ -32,7 +32,9 @@ import type { UseSearchFilterOptions } from './composables/useSearchFilter'
 
 import AccessTypeBadge from './components/AccessTypeBadge.vue'
 import ActivityActor from './components/ActivityList/ActivityActor.vue'
+import ActivityEntry from './components/ActivityList/ActivityEntry.vue'
 import ActivityList from './components/ActivityList/ActivityList.vue'
+import ActivityListSkeleton from './components/ActivityList/ActivityListSkeleton.vue'
 import UserActivityList from './components/ActivityList/UserActivityList.vue'
 import AnimatedLoader from './components/AnimatedLoader.vue'
 import AppLink from './components/AppLink.vue'
@@ -423,7 +425,9 @@ export {
   useComponentsConfig,
   AccessTypeBadge,
   ActivityActor,
+  ActivityEntry,
   ActivityList,
+  ActivityListSkeleton,
   AnimatedLoader,
   AppLink,
   Avatar,
