@@ -31,12 +31,12 @@ export async function useDatasetResources(datasetGetter: MaybeRefOrGetter<Datase
   const hasAnyResources = computed(() => toValue(datasetGetter).resources.total > 0)
 
   const extraResourcesByType: Ref<Resource[]>[] = RESOURCE_TYPE.map(() => ref<Resource[]>([]))
-  const pageByType: Ref<number>[] = RESOURCE_TYPE.map(() => ref(1))
+  const lastPageByType = RESOURCE_TYPE.map(() => ref<PaginatedArray<Resource> | null>(null))
 
   watch(searchDebounced, () => {
     for (let i = 0; i < RESOURCE_TYPE.length; i++) {
       extraResourcesByType[i]!.value = []
-      pageByType[i]!.value = 1
+      lastPageByType[i]!.value = null
     }
   })
 
@@ -87,22 +87,22 @@ export async function useDatasetResources(datasetGetter: MaybeRefOrGetter<Datase
   const loadMore = async (type: ResourceType) => {
     const index = RESOURCE_TYPE.indexOf(type)
     if (index === -1) return
-    const pageRef = pageByType[index]!
+    const lastPage = lastPageByType[index]!
     const extraRef = extraResourcesByType[index]!
     const previousItems = extraRef.value
 
     loadMoreType.value = type
-    loadMorePage.value = pageRef.value + 1
+    loadMorePage.value = (lastPage.value?.page ?? 1) + 1
     loadingType.value = type
     try {
       await executeLoadMore()
 
       // Changing the search replaces the list, even if the user then clears it.
       if (extraRef.value !== previousItems) return
-      const items = loadMoreData.value?.data
-      if (loadMoreStatus.value !== 'success' || !Array.isArray(items)) return
-      extraRef.value = [...previousItems, ...items]
-      pageRef.value = loadMorePage.value
+      const page = loadMoreData.value
+      if (loadMoreStatus.value !== 'success' || !Array.isArray(page?.data)) return
+      extraRef.value = [...previousItems, ...page.data]
+      lastPage.value = page
     }
     finally {
       loadingType.value = null
@@ -116,7 +116,7 @@ export async function useDatasetResources(datasetGetter: MaybeRefOrGetter<Datase
         const extraData = extraResourcesByType[index]!
         return {
           type: type as ResourceType,
-          total: rawData.value?.total ?? 0,
+          total: lastPageByType[index]!.value?.total ?? rawData.value?.total ?? 0,
           items: [...(rawData.value?.data ?? []), ...extraData.value],
         }
       })

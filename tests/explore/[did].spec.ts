@@ -546,6 +546,21 @@ test('loading more resources appends the next page to its group', async ({ page,
   await expect(page.locator('aside').getByRole('link', { name: onSecondPage.title })).toBeVisible()
 })
 
+test('loading more stops when the last resource was deleted', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Deletion ${Date.now()}`, resourceTitles(11))
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await gotoSettled(page, `/explore/${dataset.id}`)
+  await page.getByRole('button', { name: /Choisir une autre ressource/ }).click()
+  await expect(page.getByText('11 fichiers principaux', { exact: true }).filter({ visible: true })).toBeVisible()
+  const deleted = await request.delete(`${API_BASE}/api/1/datasets/${dataset.id}/resources/${resources[0]!.id}/`)
+  expect(deleted.ok()).toBe(true)
+  const more = page.getByRole('button', { name: /Charger plus/ })
+  await more.click()
+  await expect(more).toBeHidden()
+  await expect(page.getByText('10 fichiers principaux', { exact: true }).filter({ visible: true })).toBeVisible()
+})
+
 test.describe('a failed resource page', () => {
   test.use({ allowedConsoleMessages: ['the server responded with a status of 503'] })
 
