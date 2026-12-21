@@ -40,6 +40,14 @@ function resource(id: string, changes: Array<string> = []): Partial<Activity> {
 }
 
 describe('groupActivities', () => {
+  it('keeps metadata changes visible among file replacements', () => {
+    const groups = groupActivities([
+      activity(robot, '2026-12-18T09:00:00', 'dataset:resource:updated', resource('a', ['checksum'])),
+      activity(robot, '2026-12-17T09:00:00', 'dataset:resource:updated', resource('a', ['checksum', 'description'])),
+    ])
+    expect(groups).toHaveLength(2)
+  })
+
   it('folds the edits one actor makes in a row', () => {
     const groups = groupActivities([
       activity(jeanne, '2026-12-14T15:52:00', 'dataset:updated', { changes: ['description'] }),

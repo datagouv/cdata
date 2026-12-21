@@ -258,12 +258,17 @@ export function sessionSignature(activities: Array<Activity>): string {
   }
   for (const [id, resourceActivities] of byResource) {
     const keys = resourceActivities.map(activity => activity.key)
-    const action = keys.find(key => key.endsWith(':deleted'))
-      ?? keys.find(key => key.endsWith(':added'))
-      ?? (resourceActivities.some(isFileReplacement)
-        ? 'file'
-        : [...new Set(resourceActivities.flatMap(activity => activity.changes ?? []))].sort().join(','))
-    parts.add(`${id}|${action}`)
+    const action = keys.find(key => key.endsWith(':deleted')) ?? keys.find(key => key.endsWith(':added'))
+    if (action) {
+      parts.add(`${id}|${action}`)
+      continue
+    }
+    const replaced = resourceActivities.some(isFileReplacement)
+    const fields = new Set(resourceActivities.flatMap(activity => activity.changes ?? []))
+    if (replaced) {
+      for (const field of FILE_CHANGE_FIELDS) fields.delete(field)
+    }
+    parts.add(`${id}|${replaced ? 'file' : 'update'}|${[...fields].sort().join(',')}`)
   }
   return [...parts].sort().join(';')
 }
