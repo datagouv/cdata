@@ -81,44 +81,19 @@
           >
         </label>
 
-        <section
-          v-for="group in groups"
-          :key="group.type"
-          class="space-y-0.5"
-        >
-          <p class="px-1 py-2 text-[13px] font-medium leading-4 text-gray-medium">
-            {{ getResourceLabel(group.type, group.total) }}
-          </p>
-          <ResourceListItem
-            v-for="resource in group.items"
-            :key="resource.id"
-            :resource
-            :dataset
-            :to="resourceTo(resource)"
-            :replace
-            :selected="resource.id === selectedResourceId"
-            :expanded
-            @click="$emit('update:expanded', false)"
-          />
-          <button
-            v-if="group.items.length < group.total"
-            type="button"
-            :disabled="loadingType === group.type"
-            class="flex w-full items-center gap-1 px-1 py-1 text-left text-[14px] text-blue-default hover:underline disabled:cursor-default disabled:no-underline"
-            @click="$emit('load-more', group.type)"
-          >
-            <RiLoader5Line
-              v-if="loadingType === group.type"
-              class="size-3.5 shrink-0 animate-spin"
-            />
-            {{ t('Charger plus…') }}
-          </button>
-        </section>
+        <ResourceGroups
+          :pagination
+          :dataset
+          :resource-to
+          :selected-id="selectedResourceId"
+          :expanded
+          @select="$emit('update:expanded', false)"
+        />
 
         <!-- The search lives here, so its outcome does too: the viewer only says that
            nothing is selected. -->
         <div
-          v-if="search && !groups.length"
+          v-if="search && !pagination.groups.length"
           class="flex flex-col gap-2 px-1 py-2"
         >
           <p class="m-0 text-[14px] leading-snug text-gray-medium">
@@ -165,31 +140,27 @@
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
-import { RiArrowLeftLine, RiSidebarFoldLine, RiSidebarUnfoldLine, RiSearchLine, RiLoader5Line } from '@remixicon/vue'
+import { RiArrowLeftLine, RiSidebarFoldLine, RiSidebarUnfoldLine, RiSearchLine } from '@remixicon/vue'
 import BrandedButton from '../BrandedButton.vue'
-import ResourceListItem from '../ResourceListItem.vue'
-import { getResourceLabel } from '../../functions/resources'
+import ResourceGroups from './ResourceGroups.vue'
 import { useTranslation } from '../../composables/useTranslation'
 import { useResizable } from '../../composables/useResizable'
 import type { DatasetV2 } from '../../types/datasets'
-import type { Resource, ResourceGroup, ResourceType } from '../../types/resources'
+import type { Resource, ResourcePagination } from '../../types/resources'
 
 const { t } = useTranslation()
 
 defineProps<{
   dataset: DatasetV2
-  groups: ResourceGroup[]
+  pagination: ResourcePagination
   selectedResourceId: string | null
   collapsed: boolean
   expanded: boolean
   search: string
-  loadingType: ResourceType | null
   resourceTo: (resource: Resource) => RouteLocationRaw
-  replace?: boolean
 }>()
 
 defineEmits<{
-  'load-more': [type: ResourceType]
   'update:collapsed': [value: boolean]
   'update:expanded': [value: boolean]
   'update:search': [value: string]
