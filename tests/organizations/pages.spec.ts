@@ -2,6 +2,16 @@ import { test, expect } from '../base'
 import { API_BASE, createDataset, createOrganization, createPost, deleteDatasets, deleteOrganizations, deletePosts, gotoHydrated, holdRequests, joinOrganization } from '../helpers'
 
 test.describe('Organization pages', () => {
+  test('a page without an organization URL is gone at its post address', async ({ request }) => {
+    const organization = await createOrganization(request, `Deleted organization ${Date.now()}`)
+    const post = await createPost(request, { organization: organization.id, name: 'Budget', kind: 'page', body_type: 'blocs' })
+    await expect(await request.delete(`${API_BASE}/api/1/organizations/${organization.id}/`)).toBeOK()
+    for (const prefix of ['posts', 'pages']) {
+      const response = await request.get(`/${prefix}/${post.id}`, { maxRedirects: 0 })
+      expect(response.status()).toBe(410)
+    }
+  })
+
   test('moderators can unpublish a reported organization page', async ({ page, request }) => {
     const organization = await createOrganization(request, `Page moderation ${Date.now()}`)
     const posts: Array<string> = []

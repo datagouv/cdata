@@ -5,6 +5,10 @@ import type { NewPostForApi, Post, PostForm } from '~/types/posts'
 // Any URL leading to the post but its canonical one redirects there: a page reached by
 // its /posts URL or a stale path, a news reached through a previous slug.
 export async function redirectToCanonicalPost(post: Pick<Post, 'page'>, route: RouteLocationNormalizedLoaded) {
+  if (!post.page) {
+    showError({ statusCode: 410, statusMessage: 'Gone' })
+    return
+  }
   const path = useAbsoluteUrlToRelative()(post.page)
   if (route.path !== path) {
     await navigateTo({ path, query: route.query, hash: route.hash }, { redirectCode: 301, replace: true })
