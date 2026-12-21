@@ -188,7 +188,7 @@ test.describe('Preview dashboard', () => {
     // The Fichiers tab stays highlighted even though the URL carries a filter
     await expect(page.getByRole('link', { name: 'Fichiers' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('cell', { name: 'Données CSV' })).toBeVisible()
-    await expect(page.getByText(/format normalisé\s*=\s*csv/)).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText(/format normalisé\s*=\s*csv/)).toBeVisible()
   })
 
   test('applies the format filter on a direct deep-link load', async ({ page }) => {
@@ -210,7 +210,7 @@ test.describe('Preview dashboard', () => {
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByRole('cell', { name: 'Données CSV' })).toBeVisible()
-    await expect(page.getByText(/format normalisé\s*=\s*csv/)).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText(/format normalisé\s*=\s*csv/)).toBeVisible()
   })
 
   test('keeps the filters added from the table when another one is removed', async ({ page }) => {
@@ -219,7 +219,7 @@ test.describe('Preview dashboard', () => {
     await page.goto('/admin/beta/preview-dashboard/fichiers?format=csv')
     await page.waitForLoadState('networkidle')
 
-    await expect(page.getByTestId('active-filter-format normalisé')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByTestId('active-filter-format normalisé')).toBeVisible()
 
     await page.getByRole('cell', { name: 'Données CSV' }).click()
     await page.getByRole('button', { name: 'Filtrer par cette valeur' }).click()

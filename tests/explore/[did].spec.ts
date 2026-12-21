@@ -316,6 +316,69 @@ test.describe('a search the API rejects', () => {
   })
 })
 
+test('the data structure scrolls in fullscreen down to its last column', async ({ page, request }) => {
+  // A short window: the structure is taller than the space the fullscreen leaves it.
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await page.goto(await fixtureExploreUrl(request, '&tab=data-structure'))
+  const rows = page.getByRole('table', { name: 'Structure des données du fichier' }).locator('tbody tr')
+  await expect(rows.first()).toBeVisible({ timeout: 30000 })
+
+  // With the wheel, as a visitor does: a script could scroll even a clipped container.
+  await rows.first().hover()
+  await page.mouse.wheel(0, 5000)
+
+  await expect(rows.last()).toBeInViewport()
+})
+
+test.describe('a data structure row whose card holds no more than the row, with room enough', () => {
+  // libelle: many values, none standing out, so its card only gives the count of distinct
+  // values, which the row already shows when wide. sexe: its card has the frequent values.
+  const profile = {
+    profile: {
+      header: ['libelle', 'sexe'],
+      columns: {
+        libelle: { format: 'string', python_type: 'string', score: 1 },
+        sexe: { format: 'string', python_type: 'string', score: 1 },
+      },
+      total_lines: 100,
+      profile: {
+        libelle: { tops: [{ value: 'a', count: 1 }, { value: 'b', count: 1 }], nb_distinct: 80, nb_missing_values: 0 },
+        sexe: { tops: [{ value: 'M', count: 60 }, { value: 'F', count: 40 }], nb_distinct: 2, nb_missing_values: 0 },
+      },
+    },
+    deleted_at: null,
+    dataset_id: 'dataset',
+    indexes: null,
+  }
+
+  test.beforeEach(async ({ page, request }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await mockTabular(page)
+    await page.route('**/api/resources/*/profile/', route => route.fulfill({ json: profile }))
+    await page.goto(await fixtureExploreUrl(request, '&tab=data-structure'))
+    await expect(page.getByRole('columnheader', { name: 'Distinctes' })).toBeVisible({ timeout: 30000 })
+  })
+
+  test('does not react to the pointer', async ({ page }) => {
+    const row = page.getByRole('table', { name: 'Structure des données du fichier' }).getByRole('row', { name: /libelle/ })
+    await row.hover()
+    await expect(row).toHaveCSS('cursor', 'auto')
+    await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  })
+
+  test('a click on it leaves the open card of another column open, and no grey row behind', async ({ page }) => {
+    const table = page.getByRole('table', { name: 'Structure des données du fichier' })
+    await table.getByRole('row', { name: /sexe/ }).click()
+    await expect(table.getByText('Valeurs les plus fréquentes')).toBeVisible()
+
+    const row = table.getByRole('row', { name: /libelle/ })
+    await row.click()
+    await page.mouse.move(0, 0)
+    await expect(table.getByText('Valeurs les plus fréquentes')).toBeVisible()
+    await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  })
+})
+
 test('leaving fullscreen lands back on the dataset page, on the same resource', async ({ page, request }) => {
   const { dataset, resources } = await createDatasetWithRemoteResources(request, `Test explore exit ${Date.now()}`, resourceTitles(2))
   createdDatasets.push(dataset.id)

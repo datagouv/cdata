@@ -32,7 +32,11 @@
           <TabPanel
             v-for="tab in tabs"
             :key="tab.key"
-            :class="['p-4', fullscreen ? 'flex min-h-0 flex-1 flex-col' : '']"
+            :class="[
+              { 'p-4': tab.key !== 'data-structure' },
+              fullscreen ? 'flex min-h-0 flex-1 flex-col' : '',
+              { 'overflow-y-auto': fullscreen && !(tab.status === 'content' && ['data', 'map'].includes(tab.key)) },
+            ]"
           >
             <component
               :is="tab.render.component"
@@ -94,20 +98,17 @@ const search = ref('')
 const { hasTabularData } = useResourceCapabilities(() => props.resource, () => props.dataset)
 provideResourceViewFrame(() => ({ layout: 'explorer', fullscreen: props.fullscreen, canEdit: props.canEdit }))
 
+// The table, structure and metadata share the profile. Other files have no profile to fetch.
+const tabularProfile = hasTabularData.value ? await provideTabularProfile(() => props.resource.id) : null
+
 const { tabs, defaultTabKey } = useResourceTabs(() => props.resource, () => props.dataset, () => ({
   layout: 'explorer',
+  profile: tabularProfile?.data.value?.profile,
   globalSearch: search.value,
   onGlobalSearchUpdate: (value: string) => {
     search.value = value
   },
 }))
-
-// Share the tabular profile fetch between TabularExplorer and DataStructure tabs.
-// Only tabular resources have one: asking for the profile of a PDF or an image is a
-// request to the Tabular API that can only fail.
-if (hasTabularData.value) {
-  await provideTabularProfile(() => props.resource.id)
-}
 
 // The active tab lives in the URL so a shared link opens on the same one. Reading it at
 // mount is enough: switching resource remounts the viewer.

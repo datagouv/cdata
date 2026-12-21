@@ -9,6 +9,32 @@
   @apply bg-none text-gray-title underline decoration-1 underline-offset-3 hover:text-new-primary active:text-new-primary focus-visible:text-new-primary;
 }
 
+/* Scrollbars always shown on a data table: macOS hides them until one scrolls, and a wide table
+   would not say that it scrolls sideways. Chrome and Safari draw them with the -webkit- pseudo-
+   elements; Chrome ignores those as soon as `scrollbar-color` is set, so that one is for Firefox
+   only. */
+@utility scrollbar-visible {
+  &::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: var(--color-gray-some);
+  }
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid var(--color-gray-some);
+    border-radius: 9999px;
+    background: var(--color-gray-low);
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-gray-medium);
+  }
+  @supports (-moz-appearance: none) {
+    scrollbar-color: var(--color-gray-low) var(--color-gray-some);
+  }
+}
+
 @theme {
   --breakpoint-sm: 576px;
   --breakpoint-md: 768px;

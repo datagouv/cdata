@@ -83,9 +83,11 @@ import ObjectCardShortDescription from './components/ObjectCardShortDescription.
 import ObjectStatusBadge from './components/ObjectStatusBadge.vue'
 import OrganizationBadge from './components/OrganizationBadge.vue'
 import OrganizationCard from './components/OrganizationCard.vue'
+import OrganizationIdentity from './components/OrganizationIdentity.vue'
 import OrganizationTypeBadge from './components/OrganizationTypeBadge.vue'
 import OrganizationLogo from './components/OrganizationLogo.vue'
 import OrganizationNameWithCertificate from './components/OrganizationNameWithCertificate.vue'
+import OwnerIdentity from './components/OwnerIdentity.vue'
 import OwnerType from './components/OwnerType.vue'
 import OwnerTypeIcon from './components/OwnerTypeIcon.vue'
 import PaddedContainer from './components/PaddedContainer.vue'
@@ -125,6 +127,7 @@ import MetadataTitle from './components/MetadataTitle.vue'
 import MetadataSidebar from './components/MetadataSidebar.vue'
 import TopicCard from './components/TopicCard.vue'
 import TranslationT from './components/TranslationT.vue'
+import UserIdentity from './components/UserIdentity.vue'
 import VisualizationBadge from './components/VisualizationBadge.vue'
 import VisualizationCard from './components/VisualizationCard.vue'
 import SegmentedControl from './components/SegmentedControl.vue'
@@ -475,9 +478,11 @@ export {
   ObjectStatusBadge,
   OrganizationBadge,
   OrganizationCard,
+  OrganizationIdentity,
   OrganizationTypeBadge,
   OrganizationLogo,
   OrganizationNameWithCertificate,
+  OwnerIdentity,
   OwnerType,
   OwnerTypeIcon,
   PaddedContainer,
@@ -519,6 +524,7 @@ export {
   TopicCard,
   TranslationT,
   UserActivityList,
+  UserIdentity,
   VisualizationBadge,
   VisualizationCard,
   GlobalSearch,

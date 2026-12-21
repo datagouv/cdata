@@ -61,9 +61,13 @@
          open from the collapsed state — the aside's overflow-hidden clips the rest. -->
       <!-- Extra bottom padding so the last item can scroll clear of the browser's
          hover URL bar (Firefox shows it bottom-left). -->
+      <!-- Beside the viewer, a zero flex basis keeps the list out of the explorer's
+         height: the viewer sets it, and a long list scrolls here instead of stretching
+         the page. Expanded, there is no viewer: the list sets the height itself. -->
       <div
         v-if="!collapsed"
-        class="flex min-h-0 min-w-[260px] flex-1 flex-col gap-3 overflow-y-auto p-2 pb-16"
+        class="flex min-h-0 min-w-[260px] grow flex-col gap-3 overflow-y-auto p-2 pb-16"
+        :class="{ 'basis-0': !expanded }"
       >
         <label class="flex h-8 items-center gap-1 rounded border border-gray-default bg-gray-some px-2">
           <RiSearchLine class="size-3.5 shrink-0 text-gray-medium" />

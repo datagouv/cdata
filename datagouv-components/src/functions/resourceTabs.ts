@@ -10,6 +10,7 @@ import PreviewError from '../components/ResourceAccordion/PreviewError.vue'
 import UrlPreview from '../components/ResourceAccordion/UrlPreview.vue'
 import DataStructureTabView from '../components/ResourceExplorer/DataStructureTabView.vue'
 import TabularTabView from '../components/ResourceExplorer/TabularTabView.vue'
+import type { TabularProfile } from '../components/TabularExplorer/types'
 import MarkdownViewer from '../components/MarkdownViewer.vue'
 import OpenApiViewer from '../components/OpenApiViewer/OpenApiViewer.vue'
 import { isOrganizationCertified } from './organizations'
@@ -260,13 +261,13 @@ const description: TabSource = (resource) => {
   }
 }
 
-const metadata: TabSource = (resource) => {
+const metadata: TabSource = (resource, { profile }) => {
   // Always a tab.
 
   return {
     tab: 'metadata',
     status: 'content',
-    render: view(Metadata, { resource }),
+    render: view(Metadata, { resource, encoding: profile?.encoding, separator: profile?.separator }),
   }
 }
 
@@ -393,6 +394,7 @@ export type ResourceTabsContext = {
   // a different table, data structure and downloads. How the views fit in either (size,
   // margins, the producer's buttons) is theirs to decide, see `useResourceViewFrame`.
   layout: 'accordion' | 'explorer'
+  profile?: TabularProfile
   // The explorer keeps the table search across tabs.
   globalSearch?: string
   onGlobalSearchUpdate?: (value: string) => void

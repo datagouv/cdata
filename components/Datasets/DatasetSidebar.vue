@@ -229,11 +229,9 @@
 </template>
 
 <script setup lang="ts">
-import { ContactPoint, DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, isDeletedUser, LabelTag, LicenseValue, MetadataSidebar, SimpleBanner, StatBox, TranslationT, useMetrics, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
+import { ContactPoint, DatasetQuality, DescriptionList, DescriptionListDetails, DescriptionListTerm, FormattedDate, HelpToggletip, isDeletedUser, LabelTag, LicenseValue, MetadataSidebar, OrganizationIdentity, SimpleBanner, StatBox, TranslationT, useMetrics, UserIdentity, type DatasetV2WithFullObject, type TranslatedBadge } from '@datagouv/components-next'
 import AccessRequestButton from '~/components/AccessTypes/AccessRequestButton.vue'
 import AccessTypePanel from '~/components/AccessTypes/AccessTypePanel.vue'
-import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
-import UserIdentity from '~/components/User/UserIdentity.vue'
 
 // Side metadata of a dataset page. Also shown on /design/metadata: the design page and
 // the dataset pages render this same component, so they cannot drift apart.
