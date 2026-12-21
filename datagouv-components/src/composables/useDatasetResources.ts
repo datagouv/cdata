@@ -74,7 +74,7 @@ export async function useDatasetResources(datasetGetter: MaybeRefOrGetter<Datase
     : null
 
   const typeResults = await Promise.all(typeFetches)
-  const { data: loadMoreData, execute: executeLoadMore } = await loadMoreFetch
+  const { data: loadMoreData, status: loadMoreStatus, execute: executeLoadMore } = await loadMoreFetch
   const fetchedResource = fetchedResourceFetch ? (await fetchedResourceFetch).data : ref<Resource | null>(null)
 
   const rawDataByType = typeResults.map(result => result.data)
@@ -89,17 +89,20 @@ export async function useDatasetResources(datasetGetter: MaybeRefOrGetter<Datase
     if (index === -1) return
     const pageRef = pageByType[index]!
     const extraRef = extraResourcesByType[index]!
-    pageRef.value++
+    const previousItems = extraRef.value
 
     loadMoreType.value = type
-    loadMorePage.value = pageRef.value
+    loadMorePage.value = pageRef.value + 1
     loadingType.value = type
     try {
       await executeLoadMore()
 
-      if (loadMoreData.value) {
-        extraRef.value = [...extraRef.value, ...loadMoreData.value.data]
-      }
+      // Changing the search replaces the list, even if the user then clears it.
+      if (extraRef.value !== previousItems) return
+      const items = loadMoreData.value?.data
+      if (loadMoreStatus.value !== 'success' || !Array.isArray(items)) return
+      extraRef.value = [...previousItems, ...items]
+      pageRef.value = loadMorePage.value
     }
     finally {
       loadingType.value = null

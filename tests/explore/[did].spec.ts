@@ -546,6 +546,26 @@ test('loading more resources appends the next page to its group', async ({ page,
   await expect(page.locator('aside').getByRole('link', { name: onSecondPage.title })).toBeVisible()
 })
 
+test.describe('a failed resource page', () => {
+  test.use({ allowedConsoleMessages: ['the server responded with a status of 503'] })
+
+  test('retrying loads the missing resources', async ({ page, request }) => {
+    const { dataset } = await createDatasetWithRemoteResources(request, `Retry ${Date.now()}`, resourceTitles(11))
+    createdDatasets.push(dataset.id)
+    await gotoSettled(page, `/explore/${dataset.id}`)
+    const more = page.locator('aside').getByRole('button', { name: /Charger plus/ })
+    const endpoint = (url: URL) => url.pathname.endsWith('/resources/') && url.searchParams.get('page') === '2'
+    await page.route(endpoint, route => route.fulfill({ status: 503, json: {} }))
+    const failed = page.waitForResponse(response => endpoint(new URL(response.url())))
+    await more.click()
+    await failed
+    await expect(more).toBeEnabled()
+    await page.unroute(endpoint)
+    await more.click()
+    await expect(page.locator('aside').getByRole('link')).toHaveCount(11)
+  })
+})
+
 test('switching resources does not pile up history entries', async ({ page, request }) => {
   const { dataset, resources } = await createDatasetWithRemoteResources(request, `Test explore history ${Date.now()}`, resourceTitles(3))
   createdDatasets.push(dataset.id)
