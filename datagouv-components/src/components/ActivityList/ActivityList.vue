@@ -45,6 +45,7 @@
                   v-for="group in monthlyGroups"
                   :key="group.activities[0]!.id"
                   :group
+                  :calendar
                   :deleted-resources
                 >
                   <template
@@ -113,7 +114,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useTranslation } from '../../composables/useTranslation'
 import { groupActivities, MODIFICATION_ACTIVITY_KEYS, type ActivityGroup } from '../../functions/activities'
 import { useFetch } from '../../functions/api'
@@ -200,22 +201,24 @@ watch(loadedActivities, async () => {
   target?.focus()
 })
 
-// Grouping on a month read in the reader's timezone would change both the number of
-// groups and their keys between the server render and the browser's — a mismatch on
-// the children themselves, which no `data-allow-mismatch` covers. The `YYYY-MM` the
-// timestamp starts with is the same string for everyone; the month is worded from it
-// at render time.
+// Hydrate the same groups as the server before switching to the reader's days.
+// Swedish dates give us YYYY-MM-DD keys for both days and months.
+const calendar = shallowRef(new Intl.DateTimeFormat('sv-SE', { timeZone: 'UTC' }))
+onMounted(() => {
+  calendar.value = new Intl.DateTimeFormat('sv-SE')
+})
+
 // The edits of one session are folded together first, a session never spanning two
 // days, and so are the sessions repeating each other. Each entry then goes under the
 // month of its newest activity: a robot refreshing a file every day from the 28th to the
 // 3rd reads as one entry, not one at the end of each month.
 const editHistory = computed(() => props.keys?.length && props.keys.every(key => MODIFICATION_ACTIVITY_KEYS.includes(key)))
 const groups = computed(() => editHistory.value
-  ? groupActivities(loadedActivities.value)
+  ? groupActivities(loadedActivities.value, calendar.value)
   : loadedActivities.value.map(activity => ({ actor: activity.actor, activities: [activity] })))
 const groupedActivities = computed(() => groups.value
   .reduce((grouped, group) => {
-    const month = group.activities[0]!.created_at.slice(0, 7)
+    const month = calendar.value.format(Date.parse(group.activities[0]!.created_at)).slice(0, 7)
     grouped[month] = [...(grouped[month] ?? []), group]
     return grouped
   }, {} as Record<string, Array<ActivityGroup>>))

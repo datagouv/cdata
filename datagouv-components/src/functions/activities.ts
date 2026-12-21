@@ -241,7 +241,7 @@ function actorKey(actor: ActivityActor) {
 }
 
 /** Past this long without an edit, the next one starts another session. */
-export const SESSION_PAUSE = 2 * 60 * 60 * 1000
+const SESSION_PAUSE_MS = 2 * 60 * 60 * 1000
 
 /**
  * What a session did, leaving out what changes on every run without saying anything
@@ -275,12 +275,10 @@ export function sessionSignature(activities: Array<Activity>): string {
 
 /**
  * Folds consecutive edits by the same actor on the same object into one group, as long
- * as they come the same day and less than `SESSION_PAUSE` apart. The day is the
- * `YYYY-MM-DD` the timestamp starts with, as for the months, so that the server and the
- * browser cut the list at the same places whatever their timezone. Consecutive groups
+ * as they come on the same day and at most two hours apart. Consecutive groups
  * doing the same thing are then folded into the newest one, as its repeats.
  */
-export function groupActivities(activities: Array<Activity>): Array<ActivityGroup> {
+export function groupActivities(activities: Array<Activity>, calendar = new Intl.DateTimeFormat('sv-SE')): Array<ActivityGroup> {
   const groups: Array<ActivityGroup> = []
   for (const activity of activities) {
     const last = groups.at(-1)
@@ -290,8 +288,8 @@ export function groupActivities(activities: Array<Activity>): Array<ActivityGrou
       && isEdit(activity) && isEdit(previous)
       && actorKey(last.actor) === actorKey(activity.actor)
       && previous.related_to_id === activity.related_to_id
-      && previous.created_at.slice(0, 10) === activity.created_at.slice(0, 10)
-      && Date.parse(previous.created_at) - Date.parse(activity.created_at) <= SESSION_PAUSE
+      && Date.parse(previous.created_at) - Date.parse(activity.created_at) <= SESSION_PAUSE_MS
+      && calendar.format(Date.parse(previous.created_at)) === calendar.format(Date.parse(activity.created_at))
     ) {
       last.activities.push(activity)
     }

@@ -7,7 +7,7 @@
     data-activity-entry
   >
     <!-- The date follows the sentence, in gray, rather than sitting in a column of
-         its own far on the right where the eye loses the line. It never breaks, and has
+         its own far on the right where the eye loses the line. It has
          no separator: a dot would open the line when the date wraps, the gray already
          sets it apart. A recent one is worded from now. The sentence hangs past the
          avatar: its next lines start under the name, where the detail does. -->
@@ -43,7 +43,7 @@
         {{ summary }}
       </template>{{ ' ' }}<span class="indent-0 whitespace-nowrap text-[13px] text-gray-medium">
         <TranslationT
-          v-if="repeatCount && oldest.created_at.slice(0, 10) === first.created_at.slice(0, 10)"
+          v-if="repeatCount && oldestDay === newestDay"
           keypath="{count} fois le {day}"
         >
           <template #count>
@@ -59,6 +59,7 @@
         </TranslationT>
         <TranslationT
           v-else-if="repeatCount"
+          class="whitespace-normal [&_time]:whitespace-nowrap"
           keypath="{count} fois, du {start} au {end}"
         >
           <template #count>
@@ -68,14 +69,14 @@
             <ActivityDate
               :date="oldest.created_at"
               precision="none"
-              :options="DAY"
+              :options="rangeDay"
             />
           </template>
           <template #end>
             <ActivityDate
               :date="first.created_at"
               precision="none"
-              :options="DAY"
+              :options="rangeDay"
             />
           </template>
         </TranslationT>
@@ -207,11 +208,14 @@ type Row = {
   changes: Array<string>
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   group: ActivityGroup
+  calendar?: Intl.DateTimeFormat
   /** Resources the loaded history shows as deleted, whichever activity names them. */
   deletedResources: Set<string>
-}>()
+}>(), {
+  calendar: () => new Intl.DateTimeFormat('sv-SE'),
+})
 
 const slots = defineSlots<{
   activity?(props: { class: string, activity: Activity, resource?: ResourceItem }): unknown
@@ -236,6 +240,11 @@ const sameMinute = computed(() => first.value.created_at.slice(0, 16) === last.v
 /** How many times the session was run, itself included; 0 when it was not repeated. */
 const repeatCount = computed(() => props.group.repeats?.length ? props.group.repeats.length + 1 : 0)
 const oldest = computed(() => props.group.repeats?.at(-1)?.at(-1) ?? last.value)
+const oldestDay = computed(() => props.calendar.format(Date.parse(oldest.value.created_at)))
+const newestDay = computed(() => props.calendar.format(Date.parse(first.value.created_at)))
+const rangeDay = computed<Intl.DateTimeFormatOptions>(() => oldestDay.value.slice(0, 4) === newestDay.value.slice(0, 4)
+  ? DAY
+  : { ...DAY, year: 'numeric' })
 
 const objectEdits = computed(() => props.group.activities.filter(activity => !activity.extras.resource_id))
 const objectUpdates = computed(() => objectEdits.value.filter(activity => activity.key.endsWith(':updated') && activity.key !== 'topic:element:updated'))

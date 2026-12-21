@@ -65,6 +65,14 @@ describe('groupActivities', () => {
     expect(groups).toHaveLength(2)
   })
 
+  it('groups UTC timestamps by the day shown to the reader', () => {
+    const groups = groupActivities([
+      activity(jeanne, '2026-11-15T00:10:00Z', 'dataset:updated', { changes: ['title'] }),
+      activity(jeanne, '2026-11-14T23:50:00Z', 'dataset:updated', { changes: ['tags'] }),
+    ], new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }))
+    expect(groups).toHaveLength(1)
+  })
+
   it('never folds two days together', () => {
     const groups = groupActivities([
       activity(jeanne, '2026-12-15T00:10:00', 'dataset:updated', { changes: ['description'] }),
@@ -118,6 +126,12 @@ async function summary(group: ActivityGroup, deletedResources = new Set<string>(
 }
 
 describe('the sentence of a session', () => {
+  it('shows both years when repeats span several years', async () => {
+    const groups = groupActivities(['2026', '2025'].map(year =>
+      activity(robot, `${year}-11-18T09:00:00`, 'dataset:updated')))
+    expect(await summary(groups[0]!)).toContain('du 18 novembre 2025 au 18 novembre 2026')
+  })
+
   it('names each thing that was done', async () => {
     const text = await summary({
       actor: jeanne,
