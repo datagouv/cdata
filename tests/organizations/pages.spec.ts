@@ -129,6 +129,7 @@ test.describe('Organization pages', () => {
         try {
           await page.getByRole('button', { name: 'Sauvegarder' }).click()
           await expect.poll(save.held).toBe(1)
+          await expect(page.getByRole('button', { name: 'Sauvegarder', includeHidden: true })).toBeDisabled()
           expect((await visitor.request.get(`${API_BASE}${path}`)).status()).toBe(404)
         }
         finally {

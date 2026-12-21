@@ -1,5 +1,8 @@
 <template>
-  <div :class="{ relative: editable }">
+  <div
+    :class="{ relative: editable }"
+    :inert="saving"
+  >
     <!-- Admin edit button. Hidden when empty: the empty state carries its own CTA. -->
     <div
       v-if="editable && !hideEditButton && isMeAdmin() && !isEditing && workingBlocs.length > 0"
@@ -235,7 +238,7 @@
           {{ $t('Annuler') }}
         </BrandedButton>
         <BrandedButton
-          :loading="uploads > 0"
+          :loading="saving || uploads > 0"
           @click="save"
         >
           {{ $t('Sauvegarder') }}
@@ -429,15 +432,20 @@ function exitEditMode() {
 }
 
 // Save and cancel
+const saving = ref(false)
 async function save() {
-  if (!localBlocs.value) return
+  if (!localBlocs.value || saving.value) return
 
+  saving.value = true
   try {
     await props.onSave(withoutEmptyBlocs(localBlocs.value))
   }
   catch {
     // The host reported the error: the changes stay, to be fixed and saved again.
     return
+  }
+  finally {
+    saving.value = false
   }
   localBlocs.value = null
   if (props.editable) {
