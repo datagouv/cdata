@@ -111,7 +111,11 @@ const { tabs, defaultTabKey } = useResourceTabs(() => props.resource, () => prop
 // The active tab lives in the URL so a shared link opens on the same one. Reading it at
 // mount is enough: switching resource remounts the viewer.
 const defaultTabIndex = computed(() => {
-  const index = tabs.value.findIndex(option => option.key === route.query.tab)
+  let index = tabs.value.findIndex(option => option.key === route.query.tab)
+  // Shared links used "data" for both file previews and tables.
+  if (index === -1 && route.query.tab === 'data') {
+    index = tabs.value.findIndex(option => option.key === 'preview')
+  }
   return index === -1 ? tabs.value.findIndex(option => option.key === defaultTabKey.value) : index
 })
 
