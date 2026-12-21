@@ -214,7 +214,7 @@ const props = defineProps<{
 }>()
 
 const slots = defineSlots<{
-  activity(props: { class: string, activity: Activity }): unknown
+  activity?(props: { class: string, activity: Activity }): unknown
 }>()
 
 const { t } = useTranslation()
