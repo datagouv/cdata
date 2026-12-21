@@ -20,7 +20,6 @@
     :icon="RiFileCopyLine"
     color="primary"
     size="xs"
-    :icon-only="compact"
     @click="copyServiceUrl"
   >
     {{ t('Copier le lien du service') }}
@@ -38,7 +37,6 @@
     class="matomo_download"
     size="xs"
     color="primary"
-    :icon-only="compact"
     @click="trackDownload(singleDownload.format)"
   >
     {{ t('Télécharger') }}
@@ -54,7 +52,6 @@
       :icon="RiDownloadLine"
       size="xs"
       color="primary"
-      :icon-only="compact"
       aria-haspopup="menu"
     >
       {{ t('Télécharger') }}
@@ -152,8 +149,6 @@ type DownloadGroup = { title: string, items: DownloadItem[] }
 const props = defineProps<{
   resource: Resource
   dataset: Dataset | DatasetV2
-  // Icon only, for a narrow viewer.
-  compact?: boolean
 }>()
 
 const { t } = useTranslation()

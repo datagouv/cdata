@@ -3,10 +3,7 @@
        list takes the left of the explorer and leaves the viewer under 400 px.
        Under 672 px: the name, then the metadata on as many lines as needed.
        Under 448 px: the buttons get a line of their own, under them. -->
-  <div
-    ref="root"
-    class="@container shrink-0"
-  >
+  <div class="@container shrink-0">
     <header class="flex min-h-14 flex-col gap-2 border-b border-gray-default bg-gray-some px-3 py-2 @md:flex-row @md:items-center @md:justify-between @2xl:h-14 @2xl:py-0">
       <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 overflow-hidden text-[13px] text-gray-medium @2xl:flex-nowrap">
         <div class="relative flex min-w-0 basis-full items-center gap-1.5 @2xl:basis-auto">
@@ -78,7 +75,6 @@
         <ResourceMainAction
           :resource="resource"
           :dataset="dataset"
-          :compact
         />
         <BrandedButton
           v-if="exploreTo"
@@ -98,8 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
-import { useElementSize } from '@vueuse/core'
+import { computed } from 'vue'
 import { RiDownloadLine, RiFullscreenLine } from '@remixicon/vue'
 import BrandedButton from '../BrandedButton.vue'
 import CopyButton from '../CopyButton.vue'
@@ -134,12 +129,6 @@ const props = defineProps<{
 }>()
 
 const { t } = useTranslation()
-
-// Between 448 and 672 px of viewer, the buttons share the name's line: the download
-// button keeps only its icon. Narrower, they have a line of their own and room for the
-// label. Measured, since a button's label can't follow a container query.
-const { width } = useElementSize(useTemplateRef<HTMLElement>('root'))
-const compact = computed(() => width.value >= 448 && width.value < 672)
 
 const resourceTitle = computed(() => props.resource.title || t('Fichier sans nom'))
 const resourceFilesize = computed(() => getResourceFilesize(props.resource))
