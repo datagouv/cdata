@@ -25,7 +25,8 @@
       /></span>{{ ' ' }}<slot
         v-if="!isSession"
         name="activity"
-        v-bind="{ class: '', activity: first, resource: resources[0] }"
+        :activity="first"
+        :resource="resources[0]"
       >
         <template v-if="resources[0]">
           {{ resourceSentence(resources[0]) }}
@@ -214,7 +215,7 @@ const props = withDefaults(defineProps<{
 })
 
 const slots = defineSlots<{
-  activity?(props: { class: string, activity: Activity, resource?: ResourceItem }): unknown
+  activity?(props: { activity: Activity, resource?: ResourceItem }): unknown
 }>()
 
 const { t } = useTranslation()
