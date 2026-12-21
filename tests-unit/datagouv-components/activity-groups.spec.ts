@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'vue/server-renderer'
 import { createSSRApp, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -192,7 +192,12 @@ describe('the sentence of a session', () => {
     expect(text).toContain('1er décembre')
   })
 
-  it('words a recent edit from now', async () => {
+  it('words a recent edit from now', async ({ onTestFinished }) => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    vi.setSystemTime(new Date(2026, 11, 18, 12))
     const createdAt = new Date(Date.now() - 3 * 60 * 60 * 1000 - 60_000).toISOString()
     const text = await summary({ actor: jeanne, activities: [activity(jeanne, createdAt, 'dataset:created')] })
     expect(text).toContain('il y a 3 heures')
