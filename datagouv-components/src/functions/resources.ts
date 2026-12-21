@@ -318,7 +318,9 @@ export function whyNoTable(resource: Resource, config: { tabularApiUrl?: string 
     return 'too_large'
   }
   if (tableIsBroken) {
-    return 'malformed'
+    // Hydra also reports extraction, database and export failures in parsing:error.
+    const step = getParsingErrorStep(resource)
+    return step === 'csv_detective' || step === 'parquet_analysis' || step === 'tabular' ? 'malformed' : 'unknown'
   }
   if (extras['analysis:error']) {
     return 'unknown'

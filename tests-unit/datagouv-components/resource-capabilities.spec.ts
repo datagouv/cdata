@@ -403,6 +403,8 @@ describe('useResourceTabs error types', () => {
   test.each([
     ['too_large', { 'analysis:error': 'File too large to download' }],
     ['malformed', { 'analysis:parsing:error': 'tabular:bad column' }],
+    ['malformed', { 'analysis:parsing:error': 'csv_detective:error' }],
+    ['malformed', { 'analysis:parsing:error': 'parquet_analysis:error' }],
     ['unavailable', { 'check:available': false }],
     ['unavailable', { 'analysis:parsing:parsing_table': 'abc', 'check:status': 404 }],
     ['unknown', { 'analysis:error': 'Some step exploded' }],
@@ -420,6 +422,14 @@ describe('useResourceTabs error types', () => {
     for (const format of ['zip', 'gz', 'csv.zip']) {
       expect(errors(extras, format)).toEqual({ data: type, api: type })
     }
+  })
+
+  test.each([
+    ['zip', { 'analysis:parsing:error': 'zip_extraction:error' }],
+    ['csv', { 'analysis:parsing:error': 'parquet_export:error', 'analysis:parsing:parsing_table': 'abc' }],
+    ['csv', { 'analysis:parsing:error': 'tables_index_insertion:error', 'analysis:parsing:parsing_table': 'abc' }],
+  ])('does not blame the structure of a %s for a processing failure', (format, extras) => {
+    expect(errors(extras, format)).toEqual({ data: 'unknown', api: 'unknown' })
   })
 
   test('tells what an archive needs only when nothing else explains its missing table', () => {
