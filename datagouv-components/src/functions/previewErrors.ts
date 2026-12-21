@@ -40,7 +40,7 @@ function getUnsupportedFormatMessage(format?: string | null): string {
   const { t } = useTranslation()
 
   if (!format) return t('Le format de ce fichier est inconnu. L\'aperçu sous forme de tableau et l\'API sont générés uniquement pour les fichiers CSV, XLS, XLSX et Parquet.')
-  if (isTabularArchiveFormat(format)) return t('L\'aperçu sous forme de tableau et l\'API sont générés uniquement si cette archive contient un seul fichier CSV, XLS, XLSX ou Parquet.')
+  if (isTabularArchiveFormat(format)) return t('L\'aperçu sous forme de tableau et l\'API sont générés uniquement si cette archive contient un seul fichier de données dans un format pris en charge.')
   return t('Le format {format} n\'est pas pris en charge. L\'aperçu sous forme de tableau et l\'API sont générés uniquement pour les fichiers CSV, XLS, XLSX et Parquet.', { format: format.toUpperCase() })
 }
 

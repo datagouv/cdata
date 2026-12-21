@@ -144,7 +144,7 @@ describe('unsupported format', () => {
   })
 
   it('does not call an archive unsupported when hydra may find a table in it', () => {
-    for (const format of ['zip', 'gz', 'csv.zip']) {
+    for (const format of ['zip', 'gz', 'csv.zip', 'txt.zip', 'tsv.zip']) {
       expect(message(format)).toContain('si cette archive contient un seul fichier')
     }
   })

@@ -276,7 +276,7 @@ const DECOMPRESSED_FILE_TOO_LARGE_ERROR = 'Decompressed file too large'
 export function isTabularArchiveFormat(format: string | undefined | null): boolean {
   if (!format) return false
   const normalized = format.toLowerCase()
-  return ['zip', 'gz', 'gzip'].includes(normalized)
+  return ['zip', 'gz', 'gzip', 'txt.zip', 'tsv.zip', 'txt.gz', 'tsv.gz'].includes(normalized)
     || (normalized.endsWith('.zip') && isTabularPipelineFormat(normalized.slice(0, -4)))
 }
 

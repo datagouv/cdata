@@ -419,7 +419,7 @@ describe('useResourceTabs error types', () => {
     ['unavailable', { 'check:available': false }],
     ['unknown', { 'analysis:error': 'Cannot connect to host' }],
   ])('gives an archive hydra may find a table in its actual cause: %s with %j', (type, extras) => {
-    for (const format of ['zip', 'gz', 'csv.zip']) {
+    for (const format of ['zip', 'gz', 'csv.zip', 'txt.zip', 'tsv.zip']) {
       expect(errors(extras, format)).toEqual({ data: type, api: type })
     }
   })
@@ -436,8 +436,8 @@ describe('useResourceTabs error types', () => {
     expect(errors({}, 'zip')).toEqual({ data: 'unsupported_format', api: 'unsupported_format' })
   })
 
-  test('is too_large for a gzipped table too large once decompressed', () => {
-    expect(errors({ 'analysis:error': 'Decompressed file too large' }, 'csv.gz')).toEqual({ data: 'too_large', api: 'too_large' })
+  test.each(['csv.gz', 'txt.gz', 'tsv.gz'])('is too_large for a %s table too large once decompressed', (format) => {
+    expect(errors({ 'analysis:error': 'Decompressed file too large' }, format)).toEqual({ data: 'too_large', api: 'too_large' })
   })
 
   test('blames the external hosting only when remote files are not allowed', () => {
