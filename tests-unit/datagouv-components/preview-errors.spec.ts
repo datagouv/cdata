@@ -53,6 +53,10 @@ describe('getPreviewErrorInfo', () => {
     expect(info.type).toBe('malformed')
   })
 
+  it('does not blame the table structure for archive extraction failures', () => {
+    expect(previewInfo({ 'analysis:parsing:error': 'zip_extraction:error' }, 'zip').type).toBe('unknown')
+  })
+
   it('is not malformed for a non-fatal geo export parsing error', () => {
     const info = previewInfo({ 'analysis:parsing:error': 'pmtiles_export:timeout' })
     expect(info.type).toBe('none')

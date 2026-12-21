@@ -409,6 +409,7 @@ describe('useResourceTabs error types', () => {
     ['malformed', { 'analysis:parsing:error': 'tabular:bad column' }],
     ['malformed', { 'analysis:parsing:error': 'csv_detective:error' }],
     ['malformed', { 'analysis:parsing:error': 'parquet_analysis:error' }],
+    ['malformed', { 'analysis:parsing:error': 'scan_column_names:Column names cannot exceed 63 characters in Postgres' }],
     ['unavailable', { 'check:available': false }],
     ['unavailable', { 'analysis:parsing:parsing_table': 'abc', 'check:status': 404 }],
     ['unknown', { 'analysis:error': 'Some step exploded' }],

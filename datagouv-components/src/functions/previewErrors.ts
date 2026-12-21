@@ -1,4 +1,4 @@
-import { FILE_TOO_LARGE_ERROR, hasTabularParsingError, isTabularArchiveFormat, isTabularPipelineFormat } from './resources'
+import { FILE_TOO_LARGE_ERROR, getTabularParsingError, isTabularArchiveFormat, isTabularPipelineFormat } from './resources'
 import type { Resource } from '../types/resources'
 import { useTranslation } from '../composables/useTranslation'
 import { useComponentsConfig } from '../config'
@@ -67,10 +67,8 @@ export function getPreviewErrorType(resource: Resource): PreviewErrorType {
     return 'too_large'
   }
 
-  // Check for tabular parsing errors (malformed).
-  if (hasTabularParsingError(resource)) {
-    return 'malformed'
-  }
+  const parsingError = getTabularParsingError(resource)
+  if (parsingError) return parsingError
 
   // Check for general analysis errors
   if (extras['analysis:error']) {

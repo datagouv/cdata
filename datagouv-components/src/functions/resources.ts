@@ -260,8 +260,14 @@ const NON_TABULAR_PARSING_ERROR_STEPS = ['pmtiles_export', 'geojson_export']
  * export failures are not.
  */
 export function hasTabularParsingError(resource: Resource): boolean {
+  return getTabularParsingError(resource) !== null
+}
+
+export function getTabularParsingError(resource: Resource): 'malformed' | 'unknown' | null {
   const step = getParsingErrorStep(resource)
-  return step !== null && !NON_TABULAR_PARSING_ERROR_STEPS.includes(step)
+  if (step === null || NON_TABULAR_PARSING_ERROR_STEPS.includes(step)) return null
+  // Extraction, database and export failures say nothing about the file's structure.
+  return ['csv_detective', 'parquet_analysis', 'tabular', 'scan_column_names'].includes(step) ? 'malformed' : 'unknown'
 }
 
 export const FILE_TOO_LARGE_ERROR = 'File too large to download'
@@ -292,20 +298,20 @@ export function whyNoTable(resource: Resource, config: { tabularApiUrl?: string 
   const tableIsBuilt = !!extras['analysis:parsing:parsing_table']
   // `analysis:parsing:error` is `<step>:<message>`: only a tabular step breaks the table,
   // not a later map export.
-  const tableIsBroken = hasTabularParsingError(resource)
+  const parsingError = getTabularParsingError(resource)
   // The tabular API purges the table when the source dies, while `parsing_table` stays set.
   const sourceStatus = extras['check:status']
   const sourceIsDead = typeof sourceStatus === 'number' && sourceStatus >= 400
   const isServedHere = config.tabularAllowRemote || resource.filetype === 'file'
 
-  if (config.tabularApiUrl && tableIsBuilt && !tableIsBroken && !sourceIsDead && isServedHere) {
+  if (config.tabularApiUrl && tableIsBuilt && !parsingError && !sourceIsDead && isServedHere) {
     return null
   }
 
   const mayHoldTable = isTabularPipelineFormat(resource.format) || isTabularArchiveFormat(resource.format)
 
   // Whatever else hydra reports on such a file (e.g. its download size cap), fixing it would not bring a table.
-  if (!mayHoldTable && !tableIsBuilt && !tableIsBroken) {
+  if (!mayHoldTable && !tableIsBuilt && !parsingError) {
     return 'unsupported_format'
   }
   if (!isServedHere) {
@@ -318,11 +324,7 @@ export function whyNoTable(resource: Resource, config: { tabularApiUrl?: string 
   if (mayHoldTable && exceedsAnalysisSizeLimit(resource)) {
     return 'too_large'
   }
-  if (tableIsBroken) {
-    // Hydra also reports extraction, database and export failures in parsing:error.
-    const step = getParsingErrorStep(resource)
-    return step === 'csv_detective' || step === 'parquet_analysis' || step === 'tabular' ? 'malformed' : 'unknown'
-  }
+  if (parsingError) return parsingError
   if (extras['analysis:error']) {
     return 'unknown'
   }
