@@ -127,6 +127,7 @@
 <script setup lang="ts">
 import { Badge, BrandedButton, FormattedDate, LoadingBlock, Pagination, type PaginatedArray } from '@datagouv/components-next'
 import { RiAddLine, RiPencilLine, RiSettings3Line } from '@remixicon/vue'
+import { useRouteQuery } from '@vueuse/router'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
@@ -138,7 +139,7 @@ const absoluteUrlToRelative = useAbsoluteUrlToRelative()
 
 const newPageUrl = computed(() => `/admin/organizations/${route.params.oid}/pages/new`)
 
-const page = ref(1)
+const page = useRouteQuery('page', 1, { transform: Number })
 const pageSize = 20
 
 const { data: pageData, status } = await useAPI<PaginatedArray<Post>>('/api/1/posts/', {
