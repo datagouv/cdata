@@ -196,8 +196,7 @@ function getChangePhrases(): Record<string, string> {
 /** The field with its article, or nothing when it has none to be named by in a sentence. */
 export function getActivityChangePhrase(activity: Activity, change: string): string | undefined {
   if (CHANGE_LABELS_BY_KIND[activity.related_to_kind]?.[change]) return undefined
-  const phrases = getChangePhrases()
-  return phrases[change] ?? phrases[change.split('.')[0]!]
+  return getChangePhrases()[change]
 }
 
 /**

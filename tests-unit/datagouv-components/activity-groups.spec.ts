@@ -212,6 +212,13 @@ describe('the sentence of a session', () => {
     expect(text).toContain('Ressource ajoutée')
   })
 
+  it('distinguishes geographic zones from granularity', async () => {
+    const edit = activity(jeanne, '2026-12-18T10:00:00', 'dataset:updated', { changes: ['spatial.zones', 'spatial.granularity'] })
+    const text = await summary({ actor: jeanne, activities: [edit] })
+    expect(text).toContain('Couverture géographique (zones)')
+    expect(text).toContain('Granularité géographique')
+  })
+
   it('lists the fields a sentence has no words for', async () => {
     const text = await summary({ actor: jeanne, activities: [activity(jeanne, '2026-06-18T09:16:00', 'dataset:updated', { changes: ['frequency_date'] })] })
     expect(text).toContain('a modifié les métadonnées')
