@@ -264,10 +264,7 @@ export function sessionSignature(activities: Array<Activity>): string {
       continue
     }
     const replaced = resourceActivities.some(isFileReplacement)
-    const fields = new Set(resourceActivities.flatMap(activity => activity.changes ?? []))
-    if (replaced) {
-      for (const field of FILE_CHANGE_FIELDS) fields.delete(field)
-    }
+    const fields = new Set(resourceActivities.flatMap(resourceMetadataChanges))
     parts.add(`${id}|${replaced ? 'file' : 'update'}|${[...fields].sort().join(',')}`)
   }
   return [...parts].sort().join(';')
@@ -334,7 +331,12 @@ export function isAutomatedActor(actor: ActivityActor): boolean {
  * replaced". The title goes with them: it usually follows the new file's name, and the
  * row shows the resource under its newest title anyway.
  */
-export const FILE_CHANGE_FIELDS = ['url', 'checksum', 'filesize', 'mime', 'title']
+const FILE_CHANGE_FIELDS = ['url', 'checksum', 'filesize', 'mime', 'title']
+
+export function resourceMetadataChanges(activity: Activity): Array<string> {
+  const changes = activity.changes ?? []
+  return isFileReplacement(activity) ? changes.filter(field => !FILE_CHANGE_FIELDS.includes(field)) : changes
+}
 
 /** The fields archiving or unarchiving an object changes. */
 export const ARCHIVE_FIELDS = ['archived', 'archived_at', 'archived_reason']

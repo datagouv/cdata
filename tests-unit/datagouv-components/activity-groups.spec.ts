@@ -132,6 +132,26 @@ describe('the sentence of a session', () => {
     expect(await summary(groups[0]!)).toContain('du 18 novembre 2025 au 18 novembre 2026')
   })
 
+  it('keeps a separate URL edit visible alongside a replacement', async () => {
+    const groups = groupActivities([
+      activity(jeanne, '2026-12-18T10:10:00', 'dataset:resource:updated', resource('a', ['url'])),
+      activity(jeanne, '2026-12-18T10:00:00', 'dataset:resource:updated', resource('a', ['filesize', 'url'])),
+      activity(jeanne, '2026-12-17T10:00:00', 'dataset:resource:updated', resource('a', ['filesize', 'url'])),
+    ])
+    expect(groups).toHaveLength(2)
+    expect(await summary(groups[0]!)).toContain('URL')
+    expect(await summary(groups[1]!)).not.toContain('URL')
+  })
+
+  it('shows edits made after adding a resource alongside another one', async () => {
+    const [group] = groupActivities([
+      activity(jeanne, '2026-12-18T10:10:00', 'dataset:resource:updated', resource('a', ['description'])),
+      activity(jeanne, '2026-12-18T10:01:00', 'dataset:resource:added', resource('a')),
+      activity(jeanne, '2026-12-18T10:00:00', 'dataset:resource:added', resource('b')),
+    ])
+    expect(await summary(group!)).toContain('Description')
+  })
+
   it('names each thing that was done', async () => {
     const text = await summary({
       actor: jeanne,

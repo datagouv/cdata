@@ -175,7 +175,7 @@ import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import { computed, ref, useId } from 'vue'
 import { useTranslation } from '../../composables/useTranslation'
 import { humanJoin } from '../../functions/helpers'
-import { ARCHIVE_FIELDS, FILE_CHANGE_FIELDS, getActivityChangeLabel, getActivityChangePhrase, getActivityTranslation, isAutomatedActor, isFileReplacement, type ActivityGroup } from '../../functions/activities'
+import { ARCHIVE_FIELDS, getActivityChangeLabel, getActivityChangePhrase, getActivityTranslation, isAutomatedActor, isFileReplacement, resourceMetadataChanges, type ActivityGroup } from '../../functions/activities'
 import type { Activity } from '../../types/activity'
 import ActivityActor from './ActivityActor.vue'
 import ActivityResourceName from './ActivityResourceName.vue'
@@ -196,8 +196,6 @@ type ResourceItem = {
   fileReplaced: boolean
   /** Every field the session touched, the ones a new file changes left out. */
   fieldChanges: Array<string>
-  /** What a row about the resource lists: only an update is told apart by its fields. */
-  changes: Array<string>
 }
 
 type Row = {
@@ -248,9 +246,8 @@ const objectEdits = computed(() => props.group.activities.filter(activity => !ac
 const objectUpdates = computed(() => objectEdits.value.filter(activity => activity.key.endsWith(':updated') && activity.key !== 'topic:element:updated'))
 const objectDeletions = computed(() => objectEdits.value.filter(activity => activity.key.endsWith(':deleted')))
 
-function uniqueChangeLabels(activities: Array<Activity>, leftOut: Array<string> = []) {
-  const labels = activities.flatMap(activity => (activity.changes ?? [])
-    .filter(change => !leftOut.includes(change))
+function uniqueChangeLabels(activities: Array<Activity>, fields = (activity: Activity) => activity.changes ?? []) {
+  const labels = activities.flatMap(activity => fields(activity)
     .map(change => getActivityChangeLabel(activity, change)))
   return [...new Set(labels)]
 }
@@ -271,7 +268,6 @@ const resources = computed<Array<ResourceItem>>(() => {
     const activity = deletion ?? addition ?? activities[0]!
     const deleted = Boolean(deletion) || props.deletedResources.has(id)
     const fileReplaced = activity.key === 'dataset:resource:updated' && activities.some(isFileReplacement)
-    const fieldChanges = uniqueChangeLabels(activities, fileReplaced ? FILE_CHANGE_FIELDS : [])
     return {
       id,
       title: activities.find(activity => activity.extras.resource_title)?.extras.resource_title ?? null,
@@ -280,9 +276,7 @@ const resources = computed<Array<ResourceItem>>(() => {
       deletedLater: !deletion && deleted,
       link: deleted || activity.related_to_kind !== 'Dataset' ? null : `${activity.related_to_url}?resource_id=${id}`,
       fileReplaced,
-      fieldChanges,
-      // What was added or removed is news enough: the fields only tell an update apart.
-      changes: activity.key === 'dataset:resource:updated' ? fieldChanges : [],
+      fieldChanges: uniqueChangeLabels(activities, resourceMetadataChanges),
     }
   })
 })
@@ -415,7 +409,7 @@ const rows = computed<Array<Row>>(() => {
     ...resources.value.map(resource => ({
       label: resource.fileReplaced ? t('Fichier remplacé') : t(RESOURCE_LABELS[resource.activity.key]!),
       resource,
-      changes: resource.changes,
+      changes: resource.fieldChanges,
     })),
   ]
 })
