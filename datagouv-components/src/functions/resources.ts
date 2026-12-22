@@ -2,6 +2,7 @@ import { readonly, type Component } from 'vue'
 
 import { RiEarthLine, RiMap2Line } from '@remixicon/vue'
 import { useComponentsConfig } from '../config'
+import { isResourceProducerCertified } from './organizations'
 import Archive from '../components/Icons/Archive.vue'
 import Code from '../components/Icons/Code.vue'
 import type { Dataset, DatasetV2 } from '../types/datasets'
@@ -9,7 +10,8 @@ import Documentation from '../components/Icons/Documentation.vue'
 import Image from '../components/Icons/Image.vue'
 import Link from '../components/Icons/Link.vue'
 import Table from '../components/Icons/Table.vue'
-import type { CommunityResource, Resource } from '../types/resources'
+import { type CommunityResource, isCommunityResource, type Resource } from '../types/resources'
+import type { TabularErrorType } from './previewErrors'
 import { useTranslation } from '../composables/useTranslation'
 
 export function getResourceFormatIcon(format: string): Component | null {
@@ -171,9 +173,7 @@ export const detectOgcService = (resource: Resource) => {
   return false
 }
 
-export function isCommunityResource(resource: Resource | CommunityResource): boolean {
-  return 'organization' in resource || 'owner' in resource
-}
+export { isCommunityResource }
 
 export function getResourceExternalUrl(dataset: Dataset | DatasetV2 | Omit<Dataset, 'resources' | 'community_resources'>, resource: Resource | CommunityResource): string {
   return `${dataset.page}${isCommunityResource(resource) ? '/community-resources' : ''}?resource_id=${resource.id}`
@@ -258,8 +258,100 @@ const NON_TABULAR_PARSING_ERROR_STEPS = ['pmtiles_export', 'geojson_export']
  * export failures are not.
  */
 export function hasTabularParsingError(resource: Resource): boolean {
+  return getTabularParsingError(resource) !== null
+}
+
+export function getTabularParsingError(resource: Resource): 'malformed' | 'unknown' | null {
   const step = getParsingErrorStep(resource)
-  return step !== null && !NON_TABULAR_PARSING_ERROR_STEPS.includes(step)
+  if (step === null || NON_TABULAR_PARSING_ERROR_STEPS.includes(step)) return null
+  // Extraction, database and export failures say nothing about the file's structure.
+  return ['csv_detective', 'parquet_analysis', 'tabular', 'scan_column_names'].includes(step) ? 'malformed' : 'unknown'
+}
+
+export const FILE_TOO_LARGE_ERROR = 'File too large to download'
+
+export function exceedsAnalysisSizeLimit(resource: Resource): boolean {
+  const error = resource.extras['analysis:error']
+  return error === FILE_TOO_LARGE_ERROR || error === 'Decompressed file too large'
+}
+
+/**
+ * Archives hydra looks for a table in: the single tabular file of a zip, a gzipped file.
+ * An archive of a known non-tabular format (`shp.zip`, `tar.gz`) never gets one.
+ */
+export function isTabularArchiveFormat(format: string | undefined | null): boolean {
+  if (!format) return false
+  const normalized = format.toLowerCase()
+  return ['zip', 'gz', 'gzip', 'txt.zip', 'tsv.zip', 'txt.gz', 'tsv.gz'].includes(normalized)
+    || (normalized.endsWith('.zip') && isTabularPipelineFormat(normalized.slice(0, -4)))
+}
+
+/**
+ * Why the file has no table (hence no table in Données and no API), or null when it has one.
+ * This is the one place that decides it; `getPreviewErrorType` reads the same extras to
+ * explain a preview that fails at runtime.
+ */
+export function whyNoTable(resource: Resource, config: { tabularApiUrl?: string | null, tabularAllowRemote?: boolean }): TabularErrorType | null {
+  const extras = resource.extras
+  const tableIsBuilt = !!extras['analysis:parsing:parsing_table']
+  // `analysis:parsing:error` is `<step>:<message>`: only a tabular step breaks the table,
+  // not a later map export.
+  const parsingError = getTabularParsingError(resource)
+  // The tabular API purges the table when the source dies, while `parsing_table` stays set.
+  const sourceStatus = extras['check:status']
+  const sourceIsDead = typeof sourceStatus === 'number' && sourceStatus >= 400
+  const isServedHere = config.tabularAllowRemote || resource.filetype === 'file'
+
+  if (config.tabularApiUrl && tableIsBuilt && !parsingError && !sourceIsDead && isServedHere) {
+    return null
+  }
+
+  const mayHoldTable = isTabularPipelineFormat(resource.format) || isTabularArchiveFormat(resource.format)
+
+  // Whatever else hydra reports on such a file (e.g. its download size cap), fixing it would not bring a table.
+  if (!mayHoldTable && !tableIsBuilt && !parsingError) {
+    return 'unsupported_format'
+  }
+  if (!isServedHere) {
+    return 'remote'
+  }
+  if (sourceIsDead || extras['check:available'] === false) {
+    return 'unavailable'
+  }
+  // A file of another format only gets here with a table hydra built or broke anyway.
+  if (mayHoldTable && exceedsAnalysisSizeLimit(resource)) {
+    return 'too_large'
+  }
+  if (parsingError) return parsingError
+  if (extras['analysis:error']) {
+    return 'unknown'
+  }
+  // Nothing explains why an archive holds no table: it may not hold a single tabular file.
+  if (isTabularArchiveFormat(resource.format) && !tableIsBuilt) {
+    return 'unsupported_format'
+  }
+  return 'not_analysed'
+}
+
+const LINK_FORMATS = ['url', 'doi', 'www:link', 'www:link-1.0-http--link', 'www:link-1.0-http--partners', 'www:link-1.0-http--related', 'www:link-1.0-http--samples']
+
+/** A page to visit rather than a file. */
+export function isLinkResource(resource: Resource): boolean {
+  return LINK_FORMATS.includes(resource.format)
+}
+
+/** An API its certified producer documents (an OpenAPI description in `apidocUrl`). */
+export function hasDocumentedApi(resource: Resource, dataset: Dataset | DatasetV2): boolean {
+  return isResourceProducerCertified(resource, dataset) && !!resource.extras['apidocUrl']
+}
+
+/** A link, an OGC service or a documented API: none is a file to build a table or an API from. */
+export function isServiceOrLink(resource: Resource, dataset: Dataset | DatasetV2): boolean {
+  return isLinkResource(resource) || !!detectOgcService(resource) || hasDocumentedApi(resource, dataset)
+}
+
+export function hasFormat(resource: Resource, format: string): boolean {
+  return resource.format?.toLowerCase() === format
 }
 
 type AnalysedResource = Pick<Resource, 'extras' | 'last_modified'>

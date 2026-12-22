@@ -12,7 +12,7 @@ async function createPostWithBlocs(page: Page, options: {
   await fillPostDescription(page, { ...options, bodyType: 'blocs' })
   await page.getByRole('button', { name: 'Suivant' }).click()
   // A page lands on its /pages URL, a news on its /posts one
-  await expect(page).toHaveURL(/\/(pages|posts)\/[a-z0-9-]+\?edit=true/, { timeout: 10000 })
+  await expect(page).toHaveURL(/\/(pages|posts)\/[a-z0-9-]+\?edit=true/)
 
   const url = page.url()
   const postSlug = url.match(/\/(?:pages|posts)\/([a-z0-9-]+)\?/)?.[1]
@@ -330,6 +330,31 @@ test.describe('Sections', () => {
     const wideMobile = (await texts.nth(1).boundingBox())!
     expect(narrowMobile.width).toBeCloseTo(wideMobile.width, 0)
     expect(wideMobile.y).toBeGreaterThan(narrowMobile.y)
+  })
+
+  test('the title of a page keeps its subtitle apart, and its lines apart once edited', async ({ page, request }) => {
+    const post = await createSectionPage(request, [{
+      class: 'TitleBloc',
+      id: crypto.randomUUID(),
+      width: null,
+      title: 'Un titre de page assez long pour tenir sur deux lignes dans la largeur de la section',
+      subtitle: 'Son sous-titre',
+    }])
+    await page.setViewportSize({ width: 1280, height: 900 })
+
+    await gotoHydrated(page, `/pages/${post.slug}`)
+    const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+    const subtitle = (await page.getByText('Son sous-titre').boundingBox())!
+    expect(subtitle.y - (title.y + title.height)).toBeGreaterThanOrEqual(10)
+
+    // Edited, the title is no longer a heading, which had its own line height
+    await gotoHydrated(page, `/pages/${post.slug}?edit=true`)
+    const editable = page.getByTestId('bloc-TitleBloc').locator('[contenteditable="true"]').first()
+    const { fontSize, lineHeight } = await editable.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { fontSize: Number.parseFloat(style.fontSize), lineHeight: Number.parseFloat(style.lineHeight) }
+    })
+    expect(lineHeight).toBeGreaterThan(fontSize)
   })
 
   test('nothing moves in the page while dragging, an indicator shows where the bloc lands', async ({ page, request }) => {

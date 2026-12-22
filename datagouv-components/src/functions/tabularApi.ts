@@ -13,7 +13,17 @@ export type TabularDataResponse = Omit<TabularRowsResponse, 'data' | 'meta'> & {
   meta: Omit<TabularRowsResponse['meta'], 'total'> & { total?: number }
 }
 
-export type TabularAggregateType = 'avg' | 'sum' | 'count' | 'min' | 'max'
+export const TABULAR_API_DOC_URL = 'https://www.data.gouv.fr/dataservices/api-tabulaire-data-gouv-fr-beta'
+
+export const TABULAR_AGGREGATES = ['count', 'sum', 'avg', 'min', 'max'] as const
+
+export type TabularAggregateType = typeof TABULAR_AGGREGATES[number]
+
+export function aggregateNeedsColumn(aggregate: TabularAggregateType): boolean {
+  return aggregate !== 'count'
+}
+
+export const TABULAR_ROW_ID_COLUMN = '__id'
 
 export type FetchTabularDataOptions = {
   resourceId: string
@@ -29,6 +39,9 @@ export type FetchTabularDataOptions = {
   filters?: GenericFilter | undefined
 }
 
+// A request tabular-api never answers would otherwise leave its caller loading forever.
+const TABULAR_REQUEST_TIMEOUT = 30_000
+
 /**
  * Call Tabular-api to get table content with options object
  */
@@ -42,8 +55,10 @@ export async function fetchTabularData(config: PluginConfig, options: FetchTabul
   if (options.sort) {
     url += `&${encodeTabularParam(options.sort.column)}__sort=${options.sort.direction}`
   }
-  if (options.groupBy && options.aggregation?.type) {
-    url += `&${encodeTabularParam(options.groupBy)}__groupby&${encodeTabularParam(options.aggregation.column)}__${options.aggregation.type}`
+  if (options.aggregation) {
+    // `groupBy` alone adds nothing: a raw series passes it without an aggregate.
+    if (options.groupBy) url += `&${encodeTabularParam(options.groupBy)}__groupby`
+    url += `&${encodeTabularParam(options.aggregation.column)}__${options.aggregation.type}`
   }
   if (options.filters) {
     const filterQuery = buildFilterQuery(options.filters)
@@ -52,7 +67,7 @@ export async function fetchTabularData(config: PluginConfig, options: FetchTabul
     }
   }
   try {
-    return await ofetch<TabularDataResponse>(url)
+    return await ofetch<TabularDataResponse>(url, { timeout: TABULAR_REQUEST_TIMEOUT })
   }
   catch (error) {
     throw decodeTabularError(error)
@@ -103,6 +118,10 @@ export function decodeTabularError(error: unknown): TabularApiError {
     ? statusCode !== 410
     : reason.kind === 'unknown' && (statusCode === 429 || statusCode >= 500)
   return new TabularApiError(statusCode, reason, retryable)
+}
+
+export function canRetryTabularError(error: unknown): boolean {
+  return !(error instanceof TabularApiError) || error.retryable
 }
 
 function decodeReason(status: number, body: unknown): TabularErrorReason {
@@ -263,5 +282,5 @@ export async function getData(config: PluginConfig, id: string, page: number, so
  */
 export function useGetProfile() {
   const config = useComponentsConfig()
-  return (id: string) => ofetch<TabularProfileResponse>(`${config.tabularApiUrl}/api/resources/${id}/profile/`)
+  return (id: string) => ofetch<TabularProfileResponse>(`${config.tabularApiUrl}/api/resources/${id}/profile/`, { timeout: TABULAR_REQUEST_TIMEOUT })
 }

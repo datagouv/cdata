@@ -49,7 +49,7 @@
 
 <script setup lang="ts">
 import type { Filter, FilterCondition } from '@datagouv/components-next'
-import { Listbox, BrandedButton } from '@datagouv/components-next'
+import { FILTER_CONDITIONS, Listbox, BrandedButton } from '@datagouv/components-next'
 import { RiDeleteBinLine } from '@remixicon/vue'
 import { computed } from 'vue'
 import type { FilterColumnOption, FilterGroupCombinator } from '~/utils/chartFilters'
@@ -60,7 +60,6 @@ const props = defineProps<{
   index: number
   combinator: FilterGroupCombinator
   columnOptions: Array<FilterColumnOption>
-  conditionOptions: Array<FilterCondition>
 }>()
 
 defineEmits<{
@@ -69,6 +68,8 @@ defineEmits<{
 }>()
 
 const { t } = useTranslation()
+
+const conditionOptions: Array<FilterCondition> = [...FILTER_CONDITIONS]
 
 const listboxOptions = computed(() =>
   props.columnOptions.map(opt => opt.key),

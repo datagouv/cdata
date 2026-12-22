@@ -25,9 +25,11 @@ const SEARCH_REDIRECTS: Record<string, SearchRedirect> = {
 }
 
 export default defineNuxtRouteMiddleware((to, _from) => {
-  // Strip locale prefix and redirect to version without it
-  if (to.path.startsWith('/fr/') || to.path.startsWith('/en/') || to.path.startsWith('/es/')) {
-    return navigateTo(to.path.slice(3), {
+  // Strip locale prefix and redirect to version without it. What follows the prefix always
+  // becomes a path of the site: `/fr` is the home page, and `/fr//example.com` must not turn into
+  // the protocol-relative URL of another host.
+  if (/^\/(fr|en|es)(\/|$)/.test(to.path)) {
+    return navigateTo(`/${to.fullPath.slice(3).replace(/^\/+/, '')}`, {
       redirectCode: 308,
     })
   }

@@ -1,7 +1,8 @@
+import { createApp } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildFilterQuery, fetchTabularData } from '~/datagouv-components/src/functions/tabularApi'
+import { aggregateNeedsColumn, buildFilterQuery, fetchTabularData, TABULAR_AGGREGATES, useGetProfile } from '~/datagouv-components/src/functions/tabularApi'
 import { encodeConditionValue, tabularInList } from '~/datagouv-components/src/functions/tabular'
-import type { PluginConfig } from '~/datagouv-components/src/config'
+import { configKey, type PluginConfig } from '~/datagouv-components/src/config'
 import type { AndFilters, Filter, OrFilters } from '~/datagouv-components/src/types/visualizations'
 
 const { ofetchMock } = vi.hoisted(() => ({ ofetchMock: vi.fn() }))
@@ -153,5 +154,38 @@ describe('fetchTabularData', () => {
     const [raw, aggregated] = ofetchMock.mock.calls.map(call => String(call[0]))
     expect(raw).toContain(`&columns=${param},y&${param}__sort=asc`)
     expect(aggregated).toContain(`&${param}__groupby&${param}__sum`)
+  })
+
+  it('sends an aggregate without group by', async () => {
+    await fetchTabularData(config, { resourceId: 'r', page: 1, pageSize: 1, aggregation: { column: 'Nb. habitants', type: 'sum' } })
+    const url = String(ofetchMock.mock.calls[0]![0])
+    expect(url).toBe('https://tabular.example.com/api/resources/r/data/?page=1&page_size=1&Nb.%2520habitants__sum')
+  })
+
+  it('ignores group by without an aggregate', async () => {
+    await fetchTabularData(config, { resourceId: 'r', page: 1, pageSize: 50, groupBy: 'year' })
+    expect(String(ofetchMock.mock.calls[0]![0])).not.toContain('__groupby')
+  })
+
+  it('has ofetch abort the request after 30 s', async () => {
+    await fetchTabularData(config, { resourceId: 'r' })
+    expect(ofetchMock.mock.calls[0]![1]).toEqual({ timeout: 30000 })
+  })
+})
+
+describe('useGetProfile', () => {
+  afterEach(() => ofetchMock.mockReset())
+
+  it('has ofetch abort the profile request after 30 s', async () => {
+    const app = createApp({}).provide(configKey, { tabularApiUrl: 'https://tabular.example.com' } as PluginConfig)
+    const getProfile = app.runWithContext(() => useGetProfile())
+    await getProfile('r')
+    expect(ofetchMock).toHaveBeenCalledWith('https://tabular.example.com/api/resources/r/profile/', { timeout: 30000 })
+  })
+})
+
+describe('aggregateNeedsColumn', () => {
+  it('lets only a count go without a column', () => {
+    expect(TABULAR_AGGREGATES.filter(aggregate => !aggregateNeedsColumn(aggregate))).toEqual(['count'])
   })
 })

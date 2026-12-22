@@ -1,34 +1,22 @@
 <template>
   <div class="fr-p-3w bg-white space-y-6">
-    <SimpleBanner type="primary">
-      <div class="fr-grid-row">
-        <div class="fr-col-auto fr-mr-3v">
-          <img
-            src="/illustrations/success.svg"
-            loading="lazy"
-            alt=""
-          >
-        </div>
-        <div class="fr-col">
-          <p class="fr-m-0 fr-text--bold">
-            {{ $t('Votre API a été créée !') }}
-          </p>
-          <p class="fr-m-0 fr-text--xs">
-            {{ $t('Vous pouvez maintenant le publier ou le sauvegarder en brouillon.') }}
-          </p>
-        </div>
-      </div>
+    <SimpleBanner
+      type="success"
+    >
+      {{ $t('Votre API a été créée !') }}
+      {{ $t('Vous pouvez maintenant la publier ou la sauvegarder en brouillon.') }}
     </SimpleBanner>
     <DataserviceCard :dataservice />
     <div class="fr-grid-row justify-between">
       <BrandedButton
         v-if="config.public.publishingDataserviceFeedbackUrl"
+        flush="start"
         :href="config.public.publishingDataserviceFeedbackUrl"
         :icon="RiLightbulbLine"
         color="tertiary"
         new-tab
       >
-        {{ $t('Donnez-nous votre avis sur le parcours de publication') }}
+        {{ $t('Donner votre avis') }}
       </BrandedButton>
       <div class="fr-grid-row fr-grid-row--right">
         <BrandedButton

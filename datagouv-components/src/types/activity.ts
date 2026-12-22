@@ -7,6 +7,7 @@ export type ActivityKey = 'dataset:created' | 'dataset:updated' | 'dataset:delet
   | 'organization:created' | 'organization:updated' | 'organization:followed'
   | 'reuse:created' | 'reuse:updated' | 'reuse:deleted' | 'reuse:discussed' | 'reuse:followed'
   | 'user:followed' | 'topic:created' | 'topic:updated'
+  | 'topic:element:created' | 'topic:element:updated' | 'topic:element:deleted'
 
 /**
  * Who an action is attributed to. Not necessarily a person: harvesting acts on its own
@@ -47,6 +48,7 @@ export type ActivityExtras = {
 }
 
 export type Activity = {
+  id: string
   actor: ActivityActor
   organization: OrganizationReference | null
   related_to: string

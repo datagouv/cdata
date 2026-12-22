@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import type { Chart } from '@datagouv/components-next'
+import type { Chart, Indicator, TabularAggregateType } from '@datagouv/components-next'
 import { expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -26,16 +26,25 @@ export async function mockTabular(page: Page) {
   })
 }
 
-/**
- * Sets up the chart configurator with the shared test resource, described by
- * the recorded profile.
- * Selects "Admin User" as producer, the fixture dataset, and its first resource.
- */
-export async function setupChart(page: Page) {
-  await mockTabular(page)
-  await page.goto('/admin/beta/chart')
-  await page.waitForLoadState('networkidle')
+// Playwright tries the latest route first: called after `mockTabular`, it takes over the data and leaves the profile to `mockTabular`.
+export async function mockIndicatorData(page: Page, row: Record<string, unknown>, total = 1) {
+  await page.route('**/api/resources/*/data/*', async (route) => {
+    await route.fulfill({ json: { data: [row], links: {}, meta: { page: 1, page_size: 1, total } } })
+  })
+}
 
+/** Opens a new chart, then chooses its resource with `selectResource`. */
+export async function chooseResource(page: Page) {
+  await page.goto('/admin/beta/visualization')
+  await page.waitForLoadState('networkidle')
+  await selectResource(page)
+}
+
+/**
+ * Selects "Admin User" as producer, the fixture dataset and its first resource in the
+ * creation form shown, waiting for the profile request whatever its answer.
+ */
+export async function selectResource(page: Page) {
   // Click the HeadlessUI toggle button covering the input: in the narrow source band,
   // clicking the center of the wrapper can land outside it and never open the listbox.
   await page.getByTestId('searchable-select-avec-qui-souhaitez-vous-publier').click()
@@ -58,12 +67,28 @@ export async function setupChart(page: Page) {
   await resourceSelect.selectOption({ index: 1 })
 
   await resourceProfilePromise
+}
+
+/**
+ * Sets up the chart configurator with the shared test resource, described by
+ * the recorded profile, and opens the manual tab.
+ */
+export async function setupChart(page: Page) {
+  await mockTabular(page)
+  await chooseResource(page)
   await page.waitForTimeout(300) // necessary to wait for the watch, no real async to check
 
   // The assistant is the default panel: most specs drive the form.
   await page.getByRole('tab', { name: 'Édition manuelle' }).click()
   await expect(page.getByLabel('Titre')).toBeVisible()
   expect(await page.getByPlaceholder('Rechercher une colonne à afficher...').inputValue()).toBe('année_publication')
+}
+
+/** Waits for the edit page a creation leads to, its resource choice included: the last request it sends on its own. */
+export async function waitForEditPage(page: Page, id: string) {
+  await expect(page).toHaveURL(`/admin/beta/visualizations/${id}`)
+  await expect(page.getByRole('heading', { name: 'Modifier la visualisation' })).toBeVisible()
+  await expect(page.getByLabel('Choix de la ressource')).not.toHaveValue('')
 }
 
 export type SetupAndSaveChartOptions = {
@@ -103,10 +128,11 @@ export async function setupAndSaveChart(page: Page, options: SetupAndSaveChartOp
     { timeout: 30000 },
   )
 
-  await page.getByRole('button', { name: 'Sauvegarder le graphique' }).click()
+  await page.getByRole('button', { name: 'Publier la visualisation' }).click()
   const saveResponse = await saveResponsePromise
   const chartData = (await saveResponse.json()) as Chart
   await imageResponsePromise
+  await waitForEditPage(page, chartData.id)
 
   return chartData
 }
@@ -118,7 +144,7 @@ export type CreateChartOptions = {
   private?: boolean
   withImage?: boolean
   xColumn?: string
-  series?: Chart['series']
+  series?: Chart['content']['series']
 }
 
 /**
@@ -131,9 +157,12 @@ export async function createChart(request: APIRequestContext, options: CreateCha
       title: options.title,
       description: options.description ?? `Description de ${options.title}.`,
       private: options.private ?? false,
-      x_axis: { column_x: options.xColumn ?? 'annee', sort_x_by: null, sort_x_direction: null, type: 'discrete', limit: null },
-      y_axis: { min: null, max: null, label: null, unit: null, unit_position: 'suffix' },
-      series: options.series ?? [{ type: options.type ?? 'histogram', column_y: 'valeur', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+      content: {
+        class: 'Chart',
+        x_axis: { column_x: options.xColumn ?? 'annee', sort_x_by: null, sort_x_direction: null, type: 'discrete', limit: null },
+        y_axis: { min: null, max: null, label: null, unit: null, unit_position: 'suffix' },
+        series: options.series ?? [{ type: options.type ?? 'histogram', column_y: 'valeur', aggregate_y: 'sum', resource_id: RESOURCE_ID, column_x_name_override: null, filters: null }],
+      },
       extras: {},
     },
   })
@@ -152,7 +181,37 @@ export async function createChart(request: APIRequestContext, options: CreateCha
   return chart
 }
 
-export async function deleteChart(request: APIRequestContext, id: string): Promise<void> {
+export type CreateIndicatorOptions = {
+  title: string
+  private?: boolean
+  aggregate?: TabularAggregateType
+  column?: string | null
+  unit?: string | null
+}
+
+export async function createIndicator(request: APIRequestContext, options: CreateIndicatorOptions): Promise<Indicator> {
+  const response = await request.post(`${API_BASE_URL}/api/1/visualizations/`, {
+    data: {
+      title: options.title,
+      description: `Description de ${options.title}.`,
+      private: options.private ?? false,
+      content: {
+        class: 'Indicator',
+        resource_id: RESOURCE_ID,
+        aggregate: options.aggregate ?? 'count',
+        column: options.column ?? null,
+        filters: null,
+        unit: options.unit ?? null,
+        unit_position: 'suffix',
+      },
+      extras: {},
+    },
+  })
+  if (!response.ok()) throw new Error(`Indicator creation failed: ${response.status()} ${await response.text()}`)
+  return await response.json() as Indicator
+}
+
+export async function deleteVisualization(request: APIRequestContext, id: string): Promise<void> {
   await request.delete(`${API_BASE_URL}/api/1/visualizations/${id}/`)
 }
 
@@ -169,4 +228,8 @@ export async function sendAssistantMessage(page: Page, prompt: string) {
   expect(`${url.origin}${url.pathname}`).toBe(`${API_BASE_URL.replace(/\/$/, '')}${ASSISTANT_CHAT_PATH}`)
   expect(url.searchParams.get('lang')).toBe('fr')
   return request
+}
+
+export function lastReply(page: Page) {
+  return page.getByTestId('assistant-panel').locator('article').last()
 }

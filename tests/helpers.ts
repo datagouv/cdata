@@ -1,4 +1,4 @@
-import type { APIRequestContext, Browser, Locator, Page } from '@playwright/test'
+import type { APIRequestContext, Browser, Locator, Page, Request } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import type { MemberRole } from '@datagouv/components-next'
 import type { DiscussionSubject } from '../types/discussions'
@@ -89,6 +89,20 @@ export async function createDatasetWithRemoteResources(request: APIRequestContex
   return { dataset, resources }
 }
 
+export const FAKE_DATASET_TITLE = 'Faux jeu de données'
+
+// The extras endpoint returns a JSON the dataset owner writes freely. Shaped like a dataset,
+// it would be rendered as one if a link could steer a page's API call to it, certification
+// badges and preview settings included.
+export async function createDatasetWithFakeOneInExtras(request: APIRequestContext, title: string): Promise<ApiDataset> {
+  const dataset = await createDataset(request, title, 'Dataset de test E2E')
+  const fake = await request.put(`${API_BASE}/api/2/datasets/${dataset.id}/extras/`, {
+    data: { ...dataset, slug: `${dataset.id}/extras`, title: FAKE_DATASET_TITLE },
+  })
+  expect(fake.ok()).toBe(true)
+  return dataset
+}
+
 // Typing into a server-rendered field before Vue hydrates it is lost: hydration resets each
 // input to its `v-model`. Use it before filling a form right after landing on a page.
 // The network going idle does not prove hydration ended on a busy CPU: Nuxt tells it, the
@@ -157,25 +171,61 @@ export async function dragEditItem(item: Locator, target: Locator, heightFractio
   await item.page().mouse.up()
 }
 
-// matomo.js is injected after the load event, and webfonts are only fetched once used,
-// often after it too: leaving the page while either loads makes Firefox log the aborted
-// download. Use it on a page the test leaves right away.
+type RequestTracker = { inFlight: Set<Request>, started: number }
+const requestTrackers = new WeakMap<Page, RequestTracker>()
+
+// Registered by tests/base.ts as soon as the page exists: waitForSettled() must also wait for
+// the requests already in flight when it is called.
+export function trackRequests(page: Page): void {
+  const tracker: RequestTracker = { inFlight: new Set(), started: 0 }
+  requestTrackers.set(page, tracker)
+  page.on('request', (request) => {
+    // A new document drops the requests of the previous one, which may end without
+    // `requestfinished` nor `requestfailed`.
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) tracker.inFlight.clear()
+    tracker.inFlight.add(request)
+    tracker.started++
+  })
+  page.on('requestfinished', request => tracker.inFlight.delete(request))
+  page.on('requestfailed', request => tracker.inFlight.delete(request))
+}
+
+const SETTLED_QUIET_MS = 500
+const SETTLED_TIMEOUT_MS = 30_000
+
+// Leaving a page aborts what it is still loading, and Firefox logs each aborted module
+// ("Loading failed for the module…", "error loading dynamically imported module").
+// `waitForLoadState('networkidle')` does not prevent it: once the page has gone idle after its
+// load, it resolves at once. Yet the page keeps loading each time it goes idle again: matomo.js,
+// which @nuxt/scripts injects once Nuxt is ready, and the routes that NuxtLink prefetches for
+// every link appearing on screen, also once Nuxt is ready, in an idle callback.
+// Settled means: hydrated, then an idle callback has run, the fonts in use are loaded, and no
+// request has started or remained in flight for SETTLED_QUIET_MS.
+export async function waitForSettled(page: Page): Promise<void> {
+  const tracker = requestTrackers.get(page)
+  if (!tracker) throw new Error('waitForSettled() needs a page from the test of tests/base.ts, which tracks its requests')
+
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  for (;;) {
+    const started = tracker.started
+    await page.evaluate(() => new Promise(resolve => requestIdleCallback(() => resolve(null))))
+    await page.evaluate(() => document.fonts.ready.then(() => null))
+    await expect.poll(() => [...tracker.inFlight].map(request => request.url()), { message: 'requests still in flight', timeout: SETTLED_TIMEOUT_MS }).toEqual([])
+    await page.waitForTimeout(SETTLED_QUIET_MS)
+    if (tracker.started === started && tracker.inFlight.size === 0) return
+  }
+}
+
+// Use it on a page the test leaves right away.
 export async function gotoSettled(page: Page, url: string): Promise<void> {
-  const matomoLoaded = page.waitForResponse('**/matomo.js')
   await page.goto(url)
-  await matomoLoaded
-  await page.evaluate(() => document.fonts.ready)
-  // Visible links are prefetched once the page is idle, which comes right after: Nuxt loads
-  // the layout and middleware of the target route without catching the rejection, so an
-  // aborted prefetch surfaces on Firefox as an uncaught "error loading dynamically imported
-  // module" (e.g. the header links to /admin when logged in).
-  await page.waitForLoadState('networkidle')
+  await waitForSettled(page)
 }
 
 // Opens a dataset page and checks it stays on the new explorer once settled
 export async function openNewExplorer(page: Page, url: string): Promise<void> {
   await gotoSettled(page, url)
-  await expect(page.locator('aside')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByRole('complementary', { name: 'Ressources' })).toBeVisible({ timeout: 30000 })
   await expect(page.getByRole('button', { name: 'Utiliser la nouvelle navigation' })).toHaveCount(0)
 }
 
@@ -189,6 +239,17 @@ export async function gotoLegacyExplorer(page: Page, url: string): Promise<void>
   }])
   await page.goto(url)
   await expect(page.getByRole('button', { name: 'Utiliser la nouvelle navigation' })).toBeVisible({ timeout: 30000 })
+}
+
+/** Lets the page read and write the clipboard, or skips the test where it cannot. */
+export async function allowClipboard(page: Page): Promise<void> {
+  // navigator.clipboard only exists in secure contexts: CI runs on localhost
+  // (secure), but local runs on http://dev.local are not
+  test.skip(!await page.evaluate(() => window.isSecureContext), 'navigator.clipboard requires a secure context')
+  // Firefox reads the clipboard without permission and rejects granting one.
+  if (page.context().browser()?.browserType().name() === 'chromium') {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  }
 }
 
 export async function deleteDatasets(request: APIRequestContext, ids: Array<string>): Promise<void> {
@@ -358,48 +419,4 @@ export async function deleteOrganizations(request: APIRequestContext, ids: Array
 // (it also happens in a regular browser with a human, so it's really not ideal)
 export const clickOutside = async (page: Page) => {
   await page.mouse.click(1, 1)
-}
-
-const IGNORED_MESSAGES = [
-  // Cookie secure flag doesn't work in dev (HTTP)
-  'non-HTTPS cookie',
-]
-
-export function setupConsoleTracking(page: Page) {
-  const warnings: string[] = []
-  const errors: string[] = []
-
-  page.on('console', (msg) => {
-    const text = msg.text()
-    if (IGNORED_MESSAGES.some(ignored => text.includes(ignored))) return
-
-    const type = msg.type()
-    if (type === 'warning') {
-      warnings.push(text)
-    }
-    if (type === 'error') {
-      errors.push(text)
-    }
-  })
-
-  page.on('pageerror', (error) => {
-    if (IGNORED_MESSAGES.some(ignored => error.message.includes(ignored))) return
-    errors.push(error.message)
-  })
-
-  return {
-    annotateAndCheck() {
-      for (const w of warnings) {
-        test.info().annotations.push({ type: 'warning', description: w })
-      }
-      for (const e of errors) {
-        test.info().annotations.push({ type: 'error', description: e })
-      }
-
-      const all = [...errors, ...warnings]
-      if (all.length > 0) {
-        throw new Error(`Console errors/warnings:\n${all.join('\n')}`)
-      }
-    },
-  }
 }

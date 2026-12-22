@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
+import { API_BASE, createDataset, createOrganization, deleteDatasets, deleteOrganizations, joinOrganization, withAccount } from '../helpers'
 
-const API_BASE = process.env.NUXT_PUBLIC_API_BASE || 'http://dev.local:7000'
 const ORG_ID = '6461fa1f4e1de2ee027048b7'
 const MEMBERS_URL = `/admin/organizations/${ORG_ID}/members`
 
@@ -49,7 +49,7 @@ test.describe('Partial editor', () => {
 
       // Wait for the datasets table to load and check the created dataset
       const datasetRow = page.locator('tr').filter({ hasText: dataset.title })
-      await expect(datasetRow).toBeVisible({ timeout: 10000 })
+      await expect(datasetRow).toBeVisible()
       await datasetRow.locator('input[type="checkbox"]').click()
 
       await expect(page.getByRole('tab', { name: 'Assignés (1)' })).toBeVisible()
@@ -60,14 +60,14 @@ test.describe('Partial editor', () => {
       await expect(page.locator('tr').filter({ hasText: dataset.title }).locator('input[type="checkbox"]')).toBeChecked()
 
       await page.getByRole('button', { name: 'Envoyer l\'invitation' }).click()
-      await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible({ timeout: 10000 })
+      await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible()
 
       await expect(page.getByText(uniqueEmail)).toBeVisible()
 
       // Cleanup: cancel the invitation
       const invitationRow = page.locator('.relative').filter({ hasText: uniqueEmail })
       await invitationRow.getByRole('button', { name: 'Annuler l\'invitation' }).click()
-      await expect(page.getByText(uniqueEmail)).not.toBeVisible({ timeout: 10000 })
+      await expect(page.getByText(uniqueEmail)).not.toBeVisible()
     }
     finally {
       await page.request.delete(`${API_BASE}/api/1/datasets/${dataset.id}/`)
@@ -76,57 +76,39 @@ test.describe('Partial editor', () => {
 
   test('can edit a partial editor member and see dataset selector', async ({ page, browser }) => {
     const uniqueId = Date.now()
-    const datasetResponse = await page.request.post(`${API_BASE}/api/1/datasets/`, {
-      data: {
-        title: `Test assigned dataset ${uniqueId}`,
-        description: 'Dataset assigned to the partial editor',
-        frequency: 'unknown',
-        organization: ORG_ID,
-      },
-    })
-    const dataset = await datasetResponse.json()
-
-    // Invite normal@example.com as partial_editor via API
-    const inviteResponse = await page.request.post(`${API_BASE}/api/1/organizations/${ORG_ID}/member/`, {
-      data: {
-        email: 'normal@example.com',
-        role: 'partial_editor',
-      },
-    })
-    const invitation = await inviteResponse.json()
-
-    // Accept the invitation as the normal user
-    const normalUserContext = await browser.newContext({ storageState: 'playwright/.auth/normal-user.json' })
-    const normalUserPage = await normalUserContext.newPage()
-    await normalUserPage.request.post(`${API_BASE}/api/1/me/org_invitations/${invitation.id}/accept/`, {})
-    await normalUserContext.close()
+    // An organization of its own: the normal user joins it, which other tests do in parallel
+    // in theirs, and leaves it at the end.
+    const organization = await createOrganization(page.request, `Partial editor test ${uniqueId}`)
+    const dataset = await createDataset(page.request, `Test assigned dataset ${uniqueId}`, 'Dataset assigned to the partial editor', { organization: organization.id })
 
     try {
-      const orgResponse = await page.request.get(`${API_BASE}/api/1/organizations/${ORG_ID}/`)
-      const org = await orgResponse.json()
-      const normalUser = org.members.find((m: { user: { email: string } }) => m.user.email === 'normal@example.com')
-      await page.request.put(`${API_BASE}/api/1/organizations/${ORG_ID}/member/${normalUser.user.id}/assignments/`, {
+      const normalUser = await withAccount(browser, 'playwright/.auth/normal-user.json', async (normalUserRequest) => {
+        await joinOrganization(page.request, normalUserRequest, organization.id, 'partial_editor')
+        return await (await normalUserRequest.get(`${API_BASE}/api/1/me/`)).json() as { id: string }
+      })
+      const assigned = await page.request.put(`${API_BASE}/api/1/organizations/${organization.id}/member/${normalUser.id}/assignments/`, {
         data: [{ class: 'Dataset', id: dataset.id }],
       })
+      expect(assigned.ok()).toBe(true)
 
-      await page.goto(MEMBERS_URL)
+      await page.goto(`/admin/organizations/${organization.id}/members`)
       await page.waitForLoadState('networkidle')
 
       // Find the member row for "Normal User" and click edit
       const memberRow = page.locator('tr').filter({ hasText: 'Normal User' })
-      await expect(memberRow).toBeVisible({ timeout: 10000 })
+      await expect(memberRow).toBeVisible()
       await memberRow.getByTitle('Modifier').click()
 
       await expect(page.getByRole('heading', { name: 'Modifier le membre' })).toBeVisible()
 
       // The dataset selector should be visible for a partial editor
-      await expect(page.getByText('Choisir les jeux de données éditables par ce membre')).toBeVisible({ timeout: 10000 })
+      await expect(page.getByText('Choisir les jeux de données éditables par ce membre')).toBeVisible()
 
       // The member already has a dataset: the selector opens on the assigned tab, listing it
       const assignedTab = page.getByRole('tab', { name: 'Assignés (1)' })
       await expect(assignedTab).toHaveAttribute('aria-selected', 'true')
       const assignedRow = page.getByRole('tabpanel').locator('tr').filter({ hasText: dataset.title })
-      await expect(assignedRow.locator('input[type="checkbox"]')).toBeChecked({ timeout: 10000 })
+      await expect(assignedRow.locator('input[type="checkbox"]')).toBeChecked()
       await expect(page.getByRole('button', { name: 'Valider', exact: true })).toBeVisible()
 
       // Unchecking keeps the row on screen, so that a misclick can be undone in place
@@ -140,7 +122,7 @@ test.describe('Partial editor', () => {
       // The add tab shares the same selection
       await page.getByRole('tab', { name: 'Ajouter' }).click()
       const addRow = page.getByRole('tabpanel').locator('tr').filter({ hasText: dataset.title })
-      await expect(addRow.locator('input[type="checkbox"]')).not.toBeChecked({ timeout: 10000 })
+      await expect(addRow.locator('input[type="checkbox"]')).not.toBeChecked()
       await addRow.locator('input[type="checkbox"]').click()
       await expect(page.getByRole('tab', { name: 'Assignés (1)' })).toBeVisible()
 
@@ -157,14 +139,8 @@ test.describe('Partial editor', () => {
       await expect(page.getByRole('button', { name: 'Valider', exact: true })).toBeVisible()
     }
     finally {
-      await page.request.delete(`${API_BASE}/api/1/datasets/${dataset.id}/`)
-      // Cleanup: remove the member
-      const orgResponse = await page.request.get(`${API_BASE}/api/1/organizations/${ORG_ID}/`)
-      const org = await orgResponse.json()
-      const normalUser = org.members.find((m: { user: { email: string } }) => m.user.email === 'normal@example.com')
-      if (normalUser) {
-        await page.request.delete(`${API_BASE}/api/1/organizations/${ORG_ID}/member/${normalUser.user.id}`)
-      }
+      await deleteDatasets(page.request, [dataset.id])
+      await deleteOrganizations(page.request, [organization.id])
     }
   })
 })

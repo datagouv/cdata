@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { API_BASE, createDataset, createDatasetWithRemoteResources, createRemoteResource, deleteDatasets, openNewExplorer, gotoSettled, serverFetchedTabularProfile } from '../helpers'
-import { RESOURCE_ID as TABULAR_RESOURCE_ID, mockTabular } from '../visualizations/fixtures'
+import { RESOURCE_ID as TABULAR_RESOURCE_ID, mockIndicatorData, mockTabular } from '../visualizations/fixtures'
 
 const createdDatasets: Array<string> = []
 
@@ -20,6 +20,55 @@ async function fixtureExploreUrl(request: APIRequestContext, query = ''): Promis
 function resourceTitles(count: number): Array<string> {
   return Array.from({ length: count }, (_, index) => `Fichier numero ${String(index + 1).padStart(2, '0')}`)
 }
+
+test('the mobile resource list is reachable by pointer and keyboard', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Mobile explorer ${Date.now()}`, resourceTitles(3))
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await gotoSettled(page, `/explore/${dataset.id}?resource_id=${resources[0]!.id}`)
+
+  const selector = page.getByRole('button', { name: /Fichier numero 01.*Choisir une autre ressource/ })
+  const title = page.locator('header').getByText(resources[0]!.title, { exact: true })
+  const box = (await title.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(selector).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await selector.press('Enter')
+  const other = resources[2]!
+  const link = page.getByRole('link', { name: other.title })
+  // click() can scroll a clipped link into view even inside overflow-hidden.
+  await expect.poll(() => link.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect()
+    return element.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+  })).toBe(true)
+  await page.keyboard.press('Tab')
+  await expect(link).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`resource_id=${other.id}`))
+  await expect(link).toBeHidden()
+})
+
+test('the last resource is reachable in landscape on mobile', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Landscape explorer ${Date.now()}`, resourceTitles(10))
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 667, height: 375 })
+  await gotoSettled(page, `/explore/${dataset.id}`)
+  await page.getByRole('button', { name: /Choisir une autre ressource/ }).click()
+  const last = page.getByRole('link', { name: resources[0]!.title })
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
+})
+
+test('tablets show distinct copy actions for the resource and its WMS service', async ({ page, request }) => {
+  const dataset = await createDataset(request, `Tablet explorer ${Date.now()}`, 'Dataset de test E2E')
+  createdDatasets.push(dataset.id)
+  const resource = await createRemoteResource(request, dataset.id, 'Limites administratives', { format: 'ogc:wms' })
+  await page.setViewportSize({ width: 820, height: 1024 })
+  await openNewExplorer(page, `/datasets/${dataset.slug}?resource_id=${resource.id}&tab=metadata`)
+  const header = page.locator('header')
+  await expect(header.getByRole('button', { name: 'Copier le lien', exact: true })).toBeVisible()
+  await expect(header.getByRole('button', { name: 'Copier le lien du service' })).toBeVisible()
+})
 
 test('the fullscreen explorer opens on the resource carried by ?resource_id', async ({ page, request }) => {
   const { dataset, resources } = await createDatasetWithRemoteResources(request, `Test explore fullscreen ${Date.now()}`, resourceTitles(3))
@@ -144,6 +193,64 @@ test('only resources with a preview are labelled explorable in the sidebar', asy
   await expect(hoverCard.getByText('Explorable')).toHaveCount(0)
 })
 
+// A one-page PDF filled with a black square, written by hand: `page.pdf()` only runs on
+// Chromium. The square is a JPEG 2000 image, as in many scanned documents: pdf.js decodes
+// it with a WebAssembly module loaded apart from its worker.
+function blackSquarePdf(): Buffer {
+  const image = readFileSync(new URL('../fixtures/black-square.j2k', import.meta.url)).toString('latin1')
+  const drawing = 'q 200 0 0 200 0 0 cm /Square Do Q'
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Square 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`,
+    `<< /Type /XObject /Subtype /Image /Width 16 /Height 16 /Filter /JPXDecode /Length ${image.length} >>\nstream\n${image}\nendstream`,
+  ]
+  let pdf = '%PDF-1.4\n'
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return offset
+  })
+  const xref = pdf.length
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  pdf += offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(pdf, 'latin1')
+}
+
+test('a PDF resource is drawn in the viewer, and left without errors', async ({ page, request }) => {
+  const pdf = blackSquarePdf()
+  const dataset = await createDataset(request, `Test explore PDF preview ${Date.now()}`, 'Dataset de test E2E')
+  createdDatasets.push(dataset.id)
+  const other = await createRemoteResource(request, dataset.id, 'Autre fichier')
+  const pdfResource = await createRemoteResource(request, dataset.id, 'Rapport PDF', {
+    format: 'pdf',
+    extras: { 'analysis:content-length': pdf.length },
+  })
+  await page.route(pdfResource.url, route => route.fulfill({
+    body: pdf,
+    contentType: 'application/pdf',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+  }))
+
+  await page.goto(`/explore/${dataset.id}?resource_id=${pdfResource.id}`)
+
+  const canvas = page.getByRole('region', { name: 'Détail de la ressource' }).locator('canvas')
+  await expect(canvas).toHaveCount(1, { timeout: 30000 })
+  // A canvas sized for the page but never drawn stays transparent: the square has to
+  // leave dark pixels.
+  await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
+    const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
+    return data.some((value, index) => index % 4 === 0 && value < 100 && data[index + 3]! > 0)
+  })).toBe(true)
+
+  // Leaving the resource unmounts the preview, which destroys its pdf.js document.
+  await page.locator('aside').getByRole('link', { name: other.title }).click()
+  await expect(page.locator('header').getByText(other.title, { exact: true })).toBeVisible()
+  await expect(canvas).toHaveCount(0)
+})
+
 test('the full-width list labels explorable resources on the row, without a hover card', async ({ page, request }) => {
   const dataset = await createDataset(request, `Test explore expanded preview mark ${Date.now()}`, 'Dataset de test E2E')
   createdDatasets.push(dataset.id)
@@ -258,6 +365,96 @@ test.describe('a search the API rejects', () => {
   })
 })
 
+test('the data structure scrolls in fullscreen down to its last column', async ({ page, request }) => {
+  // A short window: the structure is taller than the space the fullscreen leaves it.
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await page.goto(await fixtureExploreUrl(request, '&tab=data-structure'))
+  const rows = page.getByRole('table', { name: 'Structure des données du fichier' }).locator('tbody tr')
+  await expect(rows.first()).toBeVisible({ timeout: 30000 })
+
+  // With the wheel, as a visitor does: a script could scroll even a clipped container.
+  await rows.first().hover()
+  await page.mouse.wheel(0, 5000)
+
+  await expect(rows.last()).toBeInViewport()
+})
+
+test('a long column name leaves room to read and remove a mobile filter', async ({ page, request }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const column = 'identifiant_unique_de_la_collectivite_territoriale_responsable_du_service'
+  await page.route('**/api/resources/*/profile/', route => route.fulfill({
+    json: {
+      profile: {
+        header: [column],
+        total_lines: 1,
+        columns: { [column]: { format: 'string', python_type: 'string', score: 1 } },
+        profile: { [column]: { nb_distinct: 1, nb_missing_values: 0, tops: [{ value: 'Paris', count: 1 }] } },
+      },
+    },
+  }))
+  await mockIndicatorData(page, { [column]: 'Paris', __id: 1 })
+  await page.goto(await fixtureExploreUrl(request))
+  await page.getByTestId('mobile-row').getByText('Paris').click()
+  await page.getByRole('button', { name: 'Filtrer par cette valeur' }).click()
+  const chip = page.getByTestId(`active-filter-${column}`)
+  for (const width of [375, 820]) {
+    await page.setViewportSize({ width, height: 812 })
+    const value = chip.getByText(/Paris/)
+    await expect(value).toBeInViewport({ ratio: 1 })
+    expect(await value.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await expect(chip.getByRole('button', { name: 'Supprimer ce filtre' })).toBeInViewport({ ratio: 1 })
+  }
+})
+
+test.describe('a data structure row whose card holds no more than the row, with room enough', () => {
+  // libelle: many values, none standing out, so its card only gives the count of distinct
+  // values, which the row already shows when wide. sexe: its card has the frequent values.
+  const profile = {
+    profile: {
+      header: ['libelle', 'sexe'],
+      columns: {
+        libelle: { format: 'string', python_type: 'string', score: 1 },
+        sexe: { format: 'string', python_type: 'string', score: 1 },
+      },
+      total_lines: 100,
+      profile: {
+        libelle: { tops: [{ value: 'a', count: 1 }, { value: 'b', count: 1 }], nb_distinct: 80, nb_missing_values: 0 },
+        sexe: { tops: [{ value: 'M', count: 60 }, { value: 'F', count: 40 }], nb_distinct: 2, nb_missing_values: 0 },
+      },
+    },
+    deleted_at: null,
+    dataset_id: 'dataset',
+    indexes: null,
+  }
+
+  test.beforeEach(async ({ page, request }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await mockTabular(page)
+    await page.route('**/api/resources/*/profile/', route => route.fulfill({ json: profile }))
+    await page.goto(await fixtureExploreUrl(request, '&tab=data-structure'))
+    await expect(page.getByRole('columnheader', { name: 'Distinctes' })).toBeVisible({ timeout: 30000 })
+  })
+
+  test('does not react to the pointer', async ({ page }) => {
+    const row = page.getByRole('table', { name: 'Structure des données du fichier' }).getByRole('row', { name: /libelle/ })
+    await row.hover()
+    await expect(row).toHaveCSS('cursor', 'auto')
+    await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  })
+
+  test('a click on it leaves the open card of another column open, and no grey row behind', async ({ page }) => {
+    const table = page.getByRole('table', { name: 'Structure des données du fichier' })
+    await table.getByRole('row', { name: /sexe/ }).click()
+    await expect(table.getByText('Valeurs les plus fréquentes')).toBeVisible()
+
+    const row = table.getByRole('row', { name: /libelle/ })
+    await row.click()
+    await page.mouse.move(0, 0)
+    await expect(table.getByText('Valeurs les plus fréquentes')).toBeVisible()
+    await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  })
+})
+
 test('leaving fullscreen lands back on the dataset page, on the same resource', async ({ page, request }) => {
   const { dataset, resources } = await createDatasetWithRemoteResources(request, `Test explore exit ${Date.now()}`, resourceTitles(2))
   createdDatasets.push(dataset.id)
@@ -304,6 +501,36 @@ test('the viewer explore button enters fullscreen on the resource being viewed',
   await expect(page.locator('header').getByText(shown.title, { exact: true })).toBeVisible({ timeout: 30000 })
 })
 
+test('the mobile selector is available after searching in landscape', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Rotation ${Date.now()}`, ['Paris', ...resourceTitles(10)])
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await gotoSettled(page, `/explore/${dataset.id}`)
+  await page.getByPlaceholder('Rechercher une ressource').fill('Paris')
+  await page.getByRole('link', { name: 'Paris' }).click()
+  const header = page.locator('header')
+  await expect(header).toContainText('Paris')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: /Choisir une autre ressource/ }).click()
+  await expect(page.getByRole('button', { name: /Charger plus/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(new RegExp(`resource_id=${resources[0]!.id}`))
+  await expect(header).toContainText('Paris')
+})
+
+test('the mobile selector loads resources beyond the first page', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Mobile pagination ${Date.now()}`, resourceTitles(11))
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await gotoSettled(page, `/explore/${dataset.id}`)
+  await page.getByRole('button', { name: /Choisir une autre ressource/ }).click()
+  await page.getByRole('button', { name: /Charger plus/ }).press('Enter')
+  const last = resources[0]!
+  await expect(page.getByRole('link', { name: last.title })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`resource_id=${last.id}`))
+})
+
 test('loading more resources appends the next page to its group', async ({ page, request }) => {
   // 12 resources for a page size of 10: the two oldest sit on the second page.
   const { dataset, resources } = await createDatasetWithRemoteResources(request, `Test explore load more ${Date.now()}`, resourceTitles(12))
@@ -317,6 +544,41 @@ test('loading more resources appends the next page to its group', async ({ page,
   await page.locator('aside').getByRole('button', { name: 'Charger plus…' }).click()
 
   await expect(page.locator('aside').getByRole('link', { name: onSecondPage.title })).toBeVisible()
+})
+
+test('loading more stops when the last resource was deleted', async ({ page, request }) => {
+  const { dataset, resources } = await createDatasetWithRemoteResources(request, `Deletion ${Date.now()}`, resourceTitles(11))
+  createdDatasets.push(dataset.id)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await gotoSettled(page, `/explore/${dataset.id}`)
+  await page.getByRole('button', { name: /Choisir une autre ressource/ }).click()
+  await expect(page.getByText('11 fichiers principaux', { exact: true }).filter({ visible: true })).toBeVisible()
+  const deleted = await request.delete(`${API_BASE}/api/1/datasets/${dataset.id}/resources/${resources[0]!.id}/`)
+  expect(deleted.ok()).toBe(true)
+  const more = page.getByRole('button', { name: /Charger plus/ })
+  await more.click()
+  await expect(more).toBeHidden()
+  await expect(page.getByText('10 fichiers principaux', { exact: true }).filter({ visible: true })).toBeVisible()
+})
+
+test.describe('a failed resource page', () => {
+  test.use({ allowedConsoleMessages: ['the server responded with a status of 503'] })
+
+  test('retrying loads the missing resources', async ({ page, request }) => {
+    const { dataset } = await createDatasetWithRemoteResources(request, `Retry ${Date.now()}`, resourceTitles(11))
+    createdDatasets.push(dataset.id)
+    await gotoSettled(page, `/explore/${dataset.id}`)
+    const more = page.locator('aside').getByRole('button', { name: /Charger plus/ })
+    const endpoint = (url: URL) => url.pathname.endsWith('/resources/') && url.searchParams.get('page') === '2'
+    await page.route(endpoint, route => route.fulfill({ status: 503, json: {} }))
+    const failed = page.waitForResponse(response => endpoint(new URL(response.url())))
+    await more.click()
+    await failed
+    await expect(more).toBeEnabled()
+    await page.unroute(endpoint)
+    await more.click()
+    await expect(page.locator('aside').getByRole('link')).toHaveCount(11)
+  })
 })
 
 test('switching resources does not pile up history entries', async ({ page, request }) => {
@@ -465,8 +727,8 @@ test.describe('preview date banner', () => {
     })
 
     await expect(page.getByTestId('data-table')).toBeVisible({ timeout: 30000 })
-    await expect(page.getByText(/Dernière mise à jour le/)).toBeVisible()
-    await expect(page.getByText('Prévisualisation non actualisée')).toHaveCount(0)
+    await expect(page.getByText(/Aperçu mis à jour le/)).toBeVisible()
+    await expect(page.getByText('Les données affichées ici peuvent différer de la dernière version.')).toHaveCount(0)
   })
 
   test('warns when the remote file changed after the last analysis', async ({ page, request }) => {
@@ -478,8 +740,8 @@ test.describe('preview date banner', () => {
     })
 
     await expect(page.getByTestId('data-table')).toBeVisible({ timeout: 30000 })
-    await expect(page.getByText('Prévisualisation non actualisée')).toBeVisible()
-    await expect(page.getByText(/Dernière mise à jour le/)).toHaveCount(0)
+    await expect(page.getByText('Les données affichées ici peuvent différer de la dernière version.')).toBeVisible()
+    await expect(page.getByText(/Aperçu mis à jour le/)).toHaveCount(0)
   })
 
   test.describe('over a failed preview', () => {
@@ -491,7 +753,7 @@ test.describe('preview date banner', () => {
       await gotoPreviewed(page, request, { 'analysis:parsing:finished_at': '2026-06-01T10:00:00+00:00' })
 
       await expect(page.getByText('L\'aperçu de ce fichier n\'a pas pu être chargé.')).toBeVisible({ timeout: 30000 })
-      await expect(page.getByText(/Dernière mise à jour le/)).toHaveCount(0)
+      await expect(page.getByText(/Aperçu mis à jour le/)).toHaveCount(0)
     })
   })
 })

@@ -1,10 +1,10 @@
 <template>
   <div>
+    <!-- Only shown when the table exists: a failure here is a failure to load its rows. -->
     <PreviewError
       v-if="hasError"
       :resource="resource"
-      :error-type="errorType"
-      :show-producer-cta="showProducerCta"
+      error-type="load_failed"
     />
     <PreviewLoader v-else-if="loading" />
     <div
@@ -105,7 +105,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RiArrowDownLine, RiArrowUpLine, RiExternalLinkFill } from '@remixicon/vue'
 import Pagination from '../Pagination.vue'
-import { getData, type SortConfig } from '../../functions/tabularApi'
+import { getData, TABULAR_ROW_ID_COLUMN, type SortConfig } from '../../functions/tabularApi'
 import TabularPreviewDateBanner from '../TabularExplorer/TabularPreviewDateBanner.vue'
 import { trackEvent } from '../../functions/matomo'
 import type { Resource } from '../../types/resources'
@@ -115,9 +115,8 @@ import PreviewError from './PreviewError.vue'
 import { useTranslation } from '../../composables/useTranslation'
 import franceSvg from './france.svg?raw'
 import PreviewLoader from './PreviewLoader.vue'
-import { getTransientErrorType } from '../../functions/previewErrors'
 
-const props = defineProps<{ resource: Resource, showProducerCta?: boolean }>()
+const props = defineProps<{ resource: Resource }>()
 
 const { t } = useTranslation()
 
@@ -148,7 +147,7 @@ async function getTableInfos(page: number, sortConfig?: SortConfig | null) {
     if ('data' in response && response.data && 0 in response.data) {
       // Update existing rows
       rows.value = response.data
-      columns.value = Object.keys(response.data[0]).filter(item => item !== '__id')
+      columns.value = Object.keys(response.data[0]).filter(item => item !== TABULAR_ROW_ID_COLUMN)
       rowCount.value = response.meta.total ?? 0
       currentPage.value = page
       loading.value = false
@@ -198,10 +197,6 @@ function sortByField(col: string) {
   currentPage.value = 1
   getTableInfos(currentPage.value, sortConfig.value)
 };
-
-// A tabular API failure is (most often) transient: when metadata gives no
-// diagnosis, describe a failure rather than claiming the file can't be previewed.
-const errorType = computed(() => getTransientErrorType(props.resource))
 
 onMounted(() => {
   getTableInfos(currentPage.value)

@@ -23,6 +23,9 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   timeout: 60_000,
+  /* udata runs its tasks within the request (CELERY_TASK_ALWAYS_EAGER), and shares the runner with
+     every Playwright worker: a dataset save can take several seconds before its toast shows. */
+  expect: { timeout: 10_000 },
   /* Retry on CI to absorb transient failures (flaky externals, network blips); flakes still surface in the report. */
   retries: process.env.CI ? 2 : 0,
   /* Each CI shard has its own backend and runner: use all of its cores. */

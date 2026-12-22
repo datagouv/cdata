@@ -2,6 +2,8 @@ import type { Component } from 'vue'
 import { RiBankLine, RiBuilding2Line, RiCommunityLine, RiGovernmentLine, RiUserLine } from '@remixicon/vue'
 import { useComponentsConfig } from '../config'
 import type { Organization, OrganizationReference } from '../types/organizations'
+import type { Dataset, DatasetV2 } from '../types/datasets'
+import { isCommunityResource, type Resource } from '../types/resources'
 import { useTranslation } from '../composables/useTranslation'
 
 export const CERTIFIED = 'certified'
@@ -89,6 +91,10 @@ export function getOrganizationType(organization: Organization | OrganizationRef
 export function isOrganizationCertified(organization: Organization | OrganizationReference | null): boolean {
   if (!organization) return false
   return hasBadge(organization, CERTIFIED) && (isType(organization, PUBLIC_SERVICE) || isType(organization, LOCAL_AUTHORITY))
+}
+
+export function isResourceProducerCertified(resource: Resource, dataset: Dataset | DatasetV2): boolean {
+  return isOrganizationCertified(isCommunityResource(resource) ? resource.organization : dataset.organization)
 }
 
 export function getOrganizationOEmbedHtml(type: string, id: string): string {

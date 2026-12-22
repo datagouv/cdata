@@ -32,8 +32,8 @@
           />
           <template #accordion>
             <HelpAccordion :title="$t('Importer un fichier')">
-              <div class="prose prose-neutral fr-m-0">
-                <p class="fr-m-0 fr-mb-1w">
+              <div class="form-help">
+                <p>
                   {{ $t("Vous pouvez importer un fichier existant aux formats suivants :") }}
                 </p>
                 <ul>
@@ -75,8 +75,8 @@
           </PaddedContainer>
           <template #accordion>
             <HelpAccordion :title="$t(`Utiliser l'outil tableur`)">
-              <div class="prose prose-neutral fr-m-0">
-                <p class="fr-m-0 fr-mb-1w">
+              <div class="form-help">
+                <p>
                   {{ $t("L'outil tableur vous permet de créer vos données directement en ligne, utiliser les colonnes du schéma sélectionné et valider vos données avant publication") }}
                 </p>
               </div>
@@ -85,30 +85,10 @@
         </FieldsetElement>
       </FormFieldset>
 
-      <SimpleBanner
-        v-if="customErrors.length"
-        type="danger"
+      <FormErrorsBanner
+        :errors="customErrors"
         class="my-4"
-      >
-        <p class="mb-0">
-          {{ $t("Une erreur est survenue | Des erreurs sont survenues", customErrors.length) }}
-        </p>
-        <ul v-if="customErrors.length > 1">
-          <li
-            v-for="error in customErrors"
-            :key="error"
-            class="text-sm"
-          >
-            {{ error }}
-          </li>
-        </ul>
-        <p
-          v-else
-          class="mb-0 text-sm"
-        >
-          {{ customErrors[0] }}
-        </p>
-      </SimpleBanner>
+      />
 
       <div class="fr-grid-row justify-between fr-mt-4w">
         <BrandedButton
@@ -130,7 +110,7 @@
 </template>
 
 <script setup lang="ts">
-import { BrandedButton, getSchemaVersion, PaddedContainer, SchemaCard, SimpleBanner, type RegisteredSchema, type SchemaPublicationMode } from '@datagouv/components-next'
+import { BrandedButton, getSchemaVersion, PaddedContainer, SchemaCard, type RegisteredSchema, type SchemaPublicationMode } from '@datagouv/components-next'
 import { RiTableLine } from '@remixicon/vue'
 import FieldsetElement from '~/components/Form/FieldsetElement.vue'
 import HelpAccordion from '~/components/Form/HelpAccordion.vue'

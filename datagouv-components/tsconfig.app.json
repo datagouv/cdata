@@ -4,5 +4,9 @@
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    // No longer in the base config since @vue/tsconfig 0.9
+    "noUncheckedIndexedAccess": true,
+    // ES2023.Intl for the number format options of indicatorValueParts
+    "lib": ["ES2022", "ES2023.Intl", "DOM", "DOM.Iterable"],
   }
 }

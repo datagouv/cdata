@@ -25,14 +25,15 @@
         v-if="createdToken"
         type="warning"
       >
-        <div class="font-bold mb-1">
-          {{ $t("Copiez ce token maintenant, il ne sera plus affiché.") }}
-        </div>
+        <p>
+          {{ $t("Copiez ce token maintenant : il ne sera plus affiché.") }}
+        </p>
         <div class="flex items-center gap-2">
           <code class="text-sm break-all">{{ createdToken }}</code>
           <CopyButton
             :label="$t('Copier le token')"
-            :copied-label="$t('Token copié')"
+            :copied-label="$t('Token copié !')"
+            variant="label"
             :text="createdToken"
           />
         </div>

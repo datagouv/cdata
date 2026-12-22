@@ -16,7 +16,7 @@
       v-bind="buttonProps"
       :class="[
         buttonClass ?? 'border-transparent -outline-offset-2 inline-flex items-center justify-center hover:bg-gray-some',
-        { 'w-8 h-8 rounded-full bg-transparent': styledButton && !buttonClass },
+        { 'w-8 h-8 rounded-full bg-transparent': styledButton && buttonClass === undefined },
       ]"
     >
       <slot>
@@ -48,18 +48,22 @@
 </template>
 
 <script setup lang="ts">
-import { autoPlacement, autoUpdate, offset, shift, useFloating } from '@floating-ui/vue'
+import { autoPlacement, autoUpdate, flip, offset, shift, useFloating, type Placement } from '@floating-ui/vue'
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/vue'
-import { nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, toRef, useTemplateRef } from 'vue'
 import { RiInformationLine } from '@remixicon/vue'
 import ClientOnly from './ClientOnly.vue'
 import ValueWatcher from './ValueWatcher.vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   buttonProps?: object
+  // Replaces the whole default button, even empty: the caller styles it (a Tag passed with `as`)
   buttonClass?: string
   noMargin?: boolean
+  // Without buttonClass, keeps the default classes but drops the round icon size
   styledButton?: boolean
+  /** Kept unless it lacks room, instead of the side with the most room. */
+  placement?: Placement
 }>(), {
   styledButton: true,
 })
@@ -72,14 +76,17 @@ const popoverRef = useTemplateRef<InstanceType<typeof Popover>>('popover')
 const panelRef = useTemplateRef<InstanceType<typeof PopoverPanel>>('panel')
 
 const { floatingStyles, update } = useFloating(popoverRef, panelRef, {
-  middleware: [
+  placement: toRef(props, 'placement'),
+  middleware: computed(() => [
     offset(8),
-    autoPlacement({
-      alignment: 'end',
-      crossAxis: true,
-    }),
+    props.placement
+      ? flip()
+      : autoPlacement({
+          alignment: 'end',
+          crossAxis: true,
+        }),
     shift({ padding: 16 }),
-  ],
+  ]),
   whileElementsMounted: autoUpdate,
 })
 

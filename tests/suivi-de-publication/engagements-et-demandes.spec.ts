@@ -167,7 +167,7 @@ test.skip('shows the empty state when no record matches the filters', async ({ p
   // Zèbre is INSEE/Disponible and Abeille is DGFiP/En cours: nothing matches both.
   await page.goto('/suivi-de-publication/engagements-et-demandes?organisation=INSEE&statut=En cours')
 
-  await expect(page.getByText('Aucun résultat ne correspond aux filtres sélectionnés')).toBeVisible()
+  await expect(page.getByText('Aucun résultat ne correspond aux filtres sélectionnés.')).toBeVisible()
   await expect(page.locator('.grist-table-viewer table')).toHaveCount(0)
 })
 
@@ -178,8 +178,8 @@ testWithoutConsoleCheck('shows an error instead of "no data" when the Grist fetc
   await page.route(GRIST_TABLE_ROUTE, route => route.fulfill({ status: 500, json: { error: 'boom' } }))
   await page.goto('/suivi-de-publication/engagements-et-demandes')
 
-  const alert = page.locator('.fr-alert--error')
+  const alert = page.getByRole('alert')
   await expect(alert).toBeVisible()
-  await expect(alert).toContainText('Erreur lors du chargement des données')
+  await expect(alert).toContainText('Les données n\'ont pas pu être chargées.')
   await expect(page.getByText('Aucune donnée disponible')).toHaveCount(0)
 })

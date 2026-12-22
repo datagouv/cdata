@@ -4,14 +4,13 @@
     :resource="resource"
     :max-size="config.maxPdfPreviewByteSize"
     :load="load"
-    :fill="fill"
-    :can-edit="canEdit"
+    :fill="frame.fullscreen"
     @loaded="renderAllPages"
   >
     <!-- While pdfjs downloads/parses the document, show the A4 skeleton instead of a
          bare "loading" line — it matches the reader framing below seamlessly. -->
     <template #loading>
-      <PdfSkeleton :fill="fill" />
+      <PdfSkeleton :fill="frame.fullscreen" />
     </template>
 
     <!-- Cap the page width (A4 never needs more) and center on a light backdrop so
@@ -23,7 +22,7 @@
     <template #default="{ data }">
       <div
         class="overflow-y-auto bg-gray-100"
-        :class="fill ? 'min-h-0 flex-1' : 'max-h-[80vh]'"
+        :class="frame.fullscreen ? 'min-h-0 flex-1' : 'max-h-[80vh]'"
       >
         <div class="flex justify-center p-4 pb-16">
           <div
@@ -54,30 +53,54 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
-import * as pdfjsLib from 'pdfjs-dist'
-import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import type { PDFDocumentProxy } from 'pdfjs-dist'
+// The legacy build polyfills recent APIs (`Map.prototype.getOrInsertComputed`…) that the
+// modern one calls directly, which would break the preview on browsers a few versions old.
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
+import pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+import jbig2Wasm from 'pdfjs-dist/wasm/jbig2.wasm?url'
+import openjpegWasm from 'pdfjs-dist/wasm/openjpeg.wasm?url'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import PreviewWrapper from './PreviewWrapper.vue'
 import PdfSkeleton from './PdfSkeleton.vue'
 import BrandedButton from '../BrandedButton.vue'
 import { useComponentsConfig } from '../../config'
+import { useResourceViewFrame } from '../../composables/useResourceViewFrame'
 import { useTranslation } from '../../composables/useTranslation'
 import type { Resource } from '../../types/resources'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker
 
+// pdf.js decodes JBIG2 and JPEG 2000 images (most scanned documents) with WebAssembly
+// modules it requests by file name under a `wasmUrl` folder. Vite hashes asset names, so
+// no such folder exists: the worker asks this page for the files instead.
+const wasmFiles: Record<string, string> = {
+  'jbig2.wasm': jbig2Wasm,
+  'openjpeg.wasm': openjpegWasm,
+}
+
+class BinaryDataFactory {
+  async fetch({ kind, filename }: { kind: string, filename: string }): Promise<Uint8Array> {
+    const url = kind === 'wasmUrl' ? wasmFiles[filename] : undefined
+    if (!url) throw new Error(`No ${kind} file bundled for ${filename}`)
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`Unable to load ${url}: HTTP ${response.status}`)
+    return new Uint8Array(await response.arrayBuffer())
+  }
+}
+
 const props = defineProps<{
   resource: Resource
-  // Fill the available height (fullscreen) instead of the default capped height.
-  fill?: boolean
-  canEdit?: boolean
 }>()
+
+// Fullscreen, the reader fills the available height instead of the default capped one.
+const frame = useResourceViewFrame()
 
 const config = useComponentsConfig()
 
 const { t } = useTranslation()
 
 const containerRef = ref<HTMLElement | null>(null)
+let loadingTask: PDFDocumentLoadingTask | null = null
 let pdfDoc: PDFDocumentProxy | null = null
 const canvasRefs = new Map<number, HTMLCanvasElement>()
 
@@ -104,20 +127,15 @@ async function renderPage(pageNum: number) {
   canvas.style.width = `${viewport.width}px`
   canvas.style.height = `${viewport.height}px`
 
-  const context = canvas.getContext('2d')!
-  context.scale(dpr, dpr)
-
   await page.render({
-    canvasContext: context,
+    canvas,
     viewport,
+    transform: [dpr, 0, 0, dpr, 0, 0],
   }).promise
 }
 
 const load = async () => {
-  const loadingTask = pdfjsLib.getDocument({
-    url: props.resource.url,
-    isEvalSupported: false,
-  })
+  loadingTask = pdfjsLib.getDocument({ url: props.resource.url, BinaryDataFactory })
   pdfDoc = await loadingTask.promise
   return pdfDoc
 }
@@ -130,6 +148,6 @@ const renderAllPages = async () => {
 }
 
 onBeforeUnmount(() => {
-  pdfDoc?.destroy()
+  loadingTask?.destroy()
 })
 </script>

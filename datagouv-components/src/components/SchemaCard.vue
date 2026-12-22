@@ -54,9 +54,9 @@
       <AppLink
         class="link"
         target="_blank"
-        :to="`${config.baseUrl}/datasets/search?schema=${schema.name}`"
+        :to="`${config.baseUrl}/datasets/search?schema=${encodeURIComponent(schema.name)}`"
       >
-        {{ t('Explorer les fichiers sur data.gouv.fr') }}
+        {{ t('Explorer les jeux de données sur {site}', { site: config.name }) }}
       </AppLink>
     </p>
     <RiCheckLine

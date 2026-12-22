@@ -1,27 +1,34 @@
 <template>
   <ModalWithButton
     v-model="isOpen"
-    :title="$t('Êtes-vous sûrs de vouloir supprimer ce compte utilisateur ?')"
+    :title="$t('Êtes-vous sûr de vouloir supprimer ce compte utilisateur ?')"
     size="lg"
   >
+    <!-- The default suits a banner, which styles its buttons; elsewhere the page brings its own -->
     <template #button="{ attrs, listeners }">
-      <BrandedButton
-        color="danger"
-        size="xs"
-        :icon="RiDeleteBin6Line"
-        v-bind="attrs"
-        v-on="listeners"
+      <slot
+        name="button"
+        :attrs
+        :listeners
       >
-        {{ $t('Supprimer') }}
-      </BrandedButton>
+        <BrandedButton
+          v-bind="attrs"
+          v-on="listeners"
+        >
+          {{ $t('Supprimer') }}
+        </BrandedButton>
+      </slot>
     </template>
     <template #default>
       <template v-if="!deleted">
         <p class="fr-text--bold">
-          {{ $t("Cette action est irréversible.") }}
+          {{ $t("Cette action est définitive.") }}
         </p>
         <p>{{ $t("Tous les contenus publiés en votre nom resteront en ligne, aux mêmes URL, mais sous forme anonyme, c'est-à-dire sans être rattachés à un producteur de données.") }}</p>
         <p>{{ $t("Si vous souhaitez aussi supprimer les contenus publiées que vous avez publiés, commencez par supprimer les contenus avant de supprimer votre compte.") }}</p>
+        <p v-if="isAdmin && user.id !== me.id">
+          {{ $t("Supprimer comme spam : aucun mail n'est envoyé et les discussions de l'utilisateur sont supprimées.") }}
+        </p>
 
         <div
           v-if="showMailOptions"
@@ -55,7 +62,7 @@
       </template>
     </template>
     <template #footer>
-      <div class="w-full flex justify-end space-x-4">
+      <div class="w-full flex flex-wrap justify-end gap-4">
         <template v-if="!deleted">
           <div v-if="isAdmin && user.id !== me.id">
             <BrandedButton
@@ -63,7 +70,7 @@
               :disabled="loading || (!!showMailOptions && !mailOption)"
               @click="() => deleteUser({ spam: true })"
             >
-              {{ $t("Supprimer comme spam (pas d'envoi de mail et suppression des discussions)") }}
+              {{ $t("Supprimer comme spam") }}
             </BrandedButton>
           </div>
           <div>
@@ -93,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiCheckLine, RiDeleteBin6Line } from '@remixicon/vue'
+import { RiCheckLine } from '@remixicon/vue'
 import { BrandedButton, type User, toast } from '@datagouv/components-next'
 import { isMeAdmin, useLogout } from '~/utils/auth'
 import { useDeleteMailto } from '~/composables/useDeleteMailto'

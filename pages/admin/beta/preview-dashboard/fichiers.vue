@@ -5,12 +5,10 @@
       :initial-filters="initialFilters"
     >
       <TabularToolbar class="py-3" />
-      <div class="hidden md:block">
-        <TabularActiveFilters
-          with-clear
-          class="pb-3"
-        />
-      </div>
+      <TabularActiveFilters
+        with-clear
+        class="pb-3"
+      />
       <TabularTable />
       <TabularMobileFilters />
     </TabularExplorer>
@@ -23,7 +21,7 @@
     class="mt-2"
     type="warning"
   >
-    {{ t('Liste des fichiers non disponible.') }}
+    {{ t('La liste des fichiers n\'est pas disponible.') }}
   </SimpleBanner>
 </template>
 

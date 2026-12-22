@@ -61,13 +61,13 @@
             class="size-4 shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <span>{{ truncationWarning(displayedChart.x_axis.column_x, displayedChart.x_axis.sort_x_by, t) }}</span>
+          <span>{{ truncationWarning(displayedChart.content.x_axis.column_x, displayedChart.content.x_axis.sort_x_by, t) }}</span>
         </p>
       </div>
     </div>
     <div role="status">
       <p
-        v-if="blockStatus === 'success' && someSeriesFailed"
+        v-if="blockStatus === 'success' && failedSeriesLabels.length > 0"
         class="flex items-start gap-1.5 px-4 pb-3 mt-1 mb-0 text-xs text-gray-medium"
         data-testid="chart-series-error"
       >
@@ -82,19 +82,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, reactive, ref, shallowRef } from 'vue'
 import { RiAlertLine, RiErrorWarningLine, RiRefreshLine } from '@remixicon/vue'
 import BrandedButton from '../BrandedButton.vue'
 import ChartLoader from './ChartLoader.vue'
 import ChartViewer from './ChartViewer.vue'
 import LoadingBlock from '../../components/LoadingBlock.vue'
 import { useComponentsConfig } from '../../config'
-import { fetchTabularData, TabularApiError, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions } from '../../functions/tabularApi'
-import type { Chart, ChartForApi, ColumnDefinition, ColumnsDefinition } from '../../types/visualizations'
+import { canRetryTabularError, fetchTabularData, tabularErrorMessage, useGetProfile, type FetchTabularDataOptions, type TabularDataResponse } from '../../functions/tabularApi'
+import type { Chart, ChartForApi, ChartSeriesData, ColumnDefinition, ColumnsDefinition } from '../../types/visualizations'
+import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { until, watchDebounced } from '@vueuse/shared'
-import { buildColumnsFromProfile } from '../../functions/charts'
-import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage, truncationWarning } from '../../functions/chartData'
+import { buildColumnsFromProfile, seriesNames } from '../../functions/charts'
+import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage, requestedSeriesOf, seriesColumnX, truncationWarning } from '../../functions/chartData'
+import { humanJoin } from '../../functions/helpers'
 
 const props = defineProps<{
   chart: Chart | ChartForApi
@@ -106,43 +108,28 @@ const chartViewerRef = ref<InstanceType<typeof ChartViewer> | null>(null)
 const config = useComponentsConfig()
 const getProfile = useGetProfile()
 
-const status = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
+const status = ref<LoadStatus>('idle')
 const error = ref<Error | null>(null)
 const errorMessage = computed(() => tabularErrorMessage(error.value, t))
-// Retrying a query tabular-api refused would only get the same refusal.
-const canRetry = computed(() => !(error.value instanceof TabularApiError) || error.value.retryable)
+const canRetry = computed(() => canRetryTabularError(error.value))
 
-// The full loader only covers the first load: reloads are short (debounced
-// form edits), so hiding the chart each time would flicker. A reload slower
-// than RELOAD_VEIL_DELAY dims the current chart instead.
-const RELOAD_VEIL_DELAY = 300
-const hasRendered = ref(false)
-const veiled = ref(false)
-let veilTimer: ReturnType<typeof setTimeout> | undefined
+const { hasRendered, veiled } = useReloadVeil(status)
 const blockStatus = computed(() => {
   if (status.value === 'error') return 'error'
   return hasRendered.value ? 'success' : 'pending'
 })
-watch(status, (value) => {
-  clearTimeout(veilTimer)
-  veiled.value = false
-  if (value === 'success') hasRendered.value = true
-  if (value === 'pending' && hasRendered.value) {
-    veilTimer = setTimeout(() => {
-      veiled.value = true
-    }, RELOAD_VEIL_DELAY)
-  }
-})
-onBeforeUnmount(() => clearTimeout(veilTimer))
 
 const moreGroups = ref(false)
-const someSeriesFailed = ref(false)
+const failedSeriesLabels = ref<Array<string>>([])
 const seriesFailureMessage = ref<string | null>(null)
-const seriesFailureNote = computed(() => [t('Une série n’a pas pu être chargée.'), seriesFailureMessage.value].filter(Boolean).join(' '))
+const seriesFailureNote = computed(() => [
+  t('La série {names} n’a pas pu être chargée. | Les séries {names} n’ont pas pu être chargées.', { names: humanJoin(failedSeriesLabels.value), count: failedSeriesLabels.value.length }),
+  seriesFailureMessage.value,
+].filter(Boolean).join(' '))
 
 function resetNotes() {
   moreGroups.value = false
-  someSeriesFailed.value = false
+  failedSeriesLabels.value = []
   seriesFailureMessage.value = null
 }
 
@@ -163,7 +150,8 @@ const requestedChartFailed = computed(() => status.value === 'error' && failedCh
 const captureSettled = computed(() => showsRequestedChart.value || requestedChartFailed.value)
 async function capture(): Promise<string | null> {
   await until(captureSettled).toBe(true, { timeout: CAPTURE_TIMEOUT })
-  if (!showsRequestedChart.value) return null
+  // A series that failed is left out: a thumbnail without it would replace the saved one.
+  if (!showsRequestedChart.value || failedSeriesLabels.value.length > 0) return null
   await nextTick()
   return chartViewerRef.value?.capture() ?? null
 }
@@ -174,41 +162,66 @@ defineExpose({ capture })
 // which are right; a Y order ranks only that extract, so it still warns.
 const truncated = computed(() => {
   if (blockStatus.value !== 'success') return false
-  const { limit, sort_x_by } = displayedChart.value.x_axis
+  const { limit, sort_x_by } = displayedChart.value.content.x_axis
   if (sort_x_by !== 'axis_y' && limit != null && limit <= CHART_PAGE_SIZE) return false
   return moreGroups.value
 })
 
-// `data` is keyed by series index (several series can read the same
-// resource), `columns` by resource id.
+// `data` follows the series, not the resources: several series can read the same one.
 const series = reactive<{
-  data: Record<string, Array<Record<string, unknown>>>
+  data: ChartSeriesData
   columns: ColumnsDefinition
 }>({
-  data: {},
+  data: [],
   columns: {},
 })
 
-// Columns by resource id, kept across reloads: a new title or sort needs no new profile.
-// The request is kept, so overlapping loads share it; a failed one is dropped for the next load.
-const profileCache = new Map<string, Promise<Array<ColumnDefinition>>>()
+const REQUEST_CACHE_SIZE = 32
 
-function profileColumns(id: string): Promise<Array<ColumnDefinition>> {
-  let request = profileCache.get(id)
-  if (!request) {
-    request = getProfile(id).then(buildColumnsFromProfile)
-    profileCache.set(id, request)
-    request.catch(() => {
-      if (profileCache.get(id) === request) profileCache.delete(id)
-    })
+// Overlapping loads share a request, a failed one is dropped for the next load, and the least recently used goes first.
+function requestCache<T>() {
+  const cache = new Map<string, Promise<T>>()
+  return (key: string, request: () => Promise<T>): Promise<T> => {
+    let cached = cache.get(key)
+    if (!cached) {
+      const created = request()
+      created.catch(() => {
+        if (cache.get(key) === created) cache.delete(key)
+      })
+      cached = created
+    }
+    // Re-inserted so that the first key is always the least recently used one.
+    cache.delete(key)
+    cache.set(key, cached)
+    if (cache.size > REQUEST_CACHE_SIZE) cache.delete(cache.keys().next().value!)
+    return cached
   }
-  return request
 }
 
+// Columns by resource id, kept across reloads: a new title or sort needs no new profile.
+const profileRequests = requestCache<Array<ColumnDefinition>>()
+
 async function loadColumns(chart: Chart | ChartForApi): Promise<ColumnsDefinition> {
-  const ids = [...new Set(chart.series.map(serie => serie.resource_id).filter(Boolean))]
-  const settled = await Promise.allSettled(ids.map(async id => [id, await profileColumns(id)] as const))
+  const ids = [...new Set(chart.content.series.map(serie => serie.resource_id).filter(Boolean))]
+  const settled = await Promise.allSettled(ids.map(async id => [id, await profileRequests(id, () => getProfile(id).then(buildColumnsFromProfile))] as const))
   return Object.fromEntries(settled.filter(r => r.status === 'fulfilled').map(r => r.value))
+}
+
+type SeriesResult = { rows: TabularDataResponse['data'], moreGroups: boolean }
+
+// So that an edit refetches only its own series.
+const seriesRequests = requestCache<SeriesResult>()
+
+function seriesData(options: FetchTabularDataOptions): Promise<SeriesResult> {
+  return seriesRequests(JSON.stringify(options), () => fetchTabularData(config, options).then(response => ({
+    rows: response.data,
+    moreGroups: groupsBeyondPage({
+      rowCount: response.data.length,
+      aggregated: !!options.aggregation,
+      total: response.meta.total,
+      next: response.links.next,
+    }),
+  })))
 }
 
 let latestRequest = 0
@@ -224,26 +237,22 @@ async function fetchSeriesData() {
     // The viewer looks the columns of a series up by its resource: they come with the
     // data, or the previous chart would be drawn with the new resources' columns.
     const columnsPromise = loadColumns(requestedChart)
-    if (props.chart.series.length === 0 || !props.chart.x_axis.column_x) {
+    if (props.chart.content.series.length === 0 || !props.chart.content.x_axis.column_x) {
       const columns = await columnsPromise
       if (isStale()) return
       loadedChart.value = requestedChart
       series.columns = columns
-      series.data = {}
+      series.data = requestedChart.content.series.map(() => null)
       resetNotes()
       status.value = 'success'
       return
     }
 
     const sortDirection = chartRequestSortDirection(props.chart)
-    const fetchPromises = props.chart.series
-      .map((serie, index) => ({ serie, index }))
-      .filter(({ serie }) => {
-        const xColumn = serie.column_x_name_override ?? props.chart.x_axis.column_x
-        return xColumn && serie.resource_id && serie.column_y
-      })
+    const requested = requestedSeriesOf(props.chart.content)
+    const fetchPromises = requested
       .map(async ({ serie, index }) => {
-        const xColumn = serie.column_x_name_override ?? props.chart.x_axis.column_x
+        const xColumn = seriesColumnX(serie, props.chart.content.x_axis.column_x)
         const options: FetchTabularDataOptions = {
           columns: serie.aggregate_y ? undefined : [xColumn, serie.column_y],
           resourceId: serie.resource_id,
@@ -251,7 +260,7 @@ async function fetchSeriesData() {
           pageSize: CHART_PAGE_SIZE,
           sort: { column: xColumn, direction: sortDirection },
           groupBy: xColumn,
-          aggregation: serie.column_y && serie.aggregate_y
+          aggregation: serie.aggregate_y
             ? {
                 column: serie.column_y,
                 type: serie.aggregate_y,
@@ -259,17 +268,7 @@ async function fetchSeriesData() {
             : undefined,
           filters: serie.filters ?? undefined,
         }
-        const response = await fetchTabularData(config, options)
-        return {
-          key: String(index),
-          rows: response.data,
-          moreGroups: groupsBeyondPage({
-            rowCount: response.data.length,
-            aggregated: !!options.aggregation,
-            total: response.meta.total,
-            next: response.links.next,
-          }),
-        }
+        return { index, ...await seriesData(options) }
       })
 
     const [settled, columns] = await Promise.all([Promise.allSettled(fetchPromises), columnsPromise])
@@ -279,12 +278,16 @@ async function fetchSeriesData() {
     if (results.length === 0 && failures.length > 0) throw failures[0]!.reason
     loadedChart.value = requestedChart
     series.columns = columns
-    series.data = Object.fromEntries(results.map(result => [
-      result.key,
-      result.rows,
-    ]))
-    someSeriesFailed.value = failures.length > 0
-    seriesFailureMessage.value = failures.length > 0 ? tabularErrorMessage(failures[0]!.reason, t) : null
+    const rowsByIndex = new Map(results.map(result => [result.index, result.rows]))
+    series.data = requestedChart.content.series.map((_, index) => rowsByIndex.get(index) ?? null)
+    // Named as in the legend, so that two series of the same name are told apart.
+    const names = seriesNames(requestedChart.content.series, t)
+    // A series whose resource has no columns (failed profile) is not drawn either.
+    const drawn = new Set(requestedSeriesOf(requestedChart.content, id => id in columns).map(({ index }) => index))
+    failedSeriesLabels.value = requested.filter(({ index }, position) => settled[position]!.status === 'rejected' || !drawn.has(index)).map(({ index }) => names[index]!)
+    // Each reason once: two series refused for the same column read one sentence.
+    const reasons = new Set(failures.map(({ reason }) => tabularErrorMessage(reason, t)).filter(message => message !== null))
+    seriesFailureMessage.value = [...reasons].join(' ') || null
     moreGroups.value = results.some(result => result.moreGroups)
     status.value = 'success'
   }
@@ -293,7 +296,7 @@ async function fetchSeriesData() {
     error.value = err instanceof Error ? err : new Error('Failed to fetch series data')
     status.value = 'error'
     failedChartKey.value = chartDataKey(requestedChart)
-    series.data = {}
+    series.data = []
     resetNotes()
   }
 }

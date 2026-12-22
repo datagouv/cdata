@@ -1,7 +1,8 @@
 <template>
   <ObjectCard
-    :url="organization.page"
+    :url="organizationUrl || organization.page"
     :stacked="!horizontal"
+    :title-tag
   >
     <template
       v-if="!horizontal"
@@ -85,8 +86,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RiDatabase2Line, RiLineChartLine, RiStarLine, RiTerminalLine } from '@remixicon/vue'
+import type { RouteLocationRaw } from 'vue-router'
 import { getOrganizationType, OTHER } from '../functions/organizations'
 import type { Organization, OrganizationReference } from '../types/organizations'
+import type { TitleTag } from '../types/ui'
 import { useTranslation } from '../composables/useTranslation'
 import ObjectCard from './ObjectCard.vue'
 import ObjectCardMeta from './ObjectCardMeta.vue'
@@ -99,11 +102,13 @@ import OrganizationTypeBadge from './OrganizationTypeBadge.vue'
 
 const props = defineProps<{
   organization: Organization | OrganizationReference
+  organizationUrl?: RouteLocationRaw
   /**
    * Puts the logo beside the content, without the banner, for full-width lists.
    * The card falls back to the vertical layout when it gets too narrow.
    */
   horizontal?: boolean
+  titleTag?: TitleTag
 }>()
 
 const { t } = useTranslation()

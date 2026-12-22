@@ -21,7 +21,7 @@ const SUBJECT_CONFIGS = [
     type: 'Dataset' as const,
     publicBase: 'datasets',
     adminBase: 'admin/datasets',
-    deepLinkBanner: 'Vous consultez une discussion spécifique sur ce jeu de données.',
+    deepLinkBanner: 'Les autres discussions sur ce jeu de données sont masquées.',
     create: async (request: APIRequestContext, uniqueId: number): Promise<Subject> => {
       const dataset = await createDataset(request, `Test discussions ${uniqueId}`, 'Dataset pour tester les discussions')
       createdDatasets.push(dataset.id)
@@ -32,7 +32,7 @@ const SUBJECT_CONFIGS = [
     type: 'Dataservice' as const,
     publicBase: 'dataservices',
     adminBase: 'admin/dataservices',
-    deepLinkBanner: 'Vous consultez une discussion spécifique sur cette API.',
+    deepLinkBanner: 'Les autres discussions sur cette API sont masquées.',
     create: async (request: APIRequestContext, uniqueId: number): Promise<Subject> => {
       const response = await request.post(`${API_BASE}/api/1/dataservices/`, {
         data: {

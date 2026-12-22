@@ -4,6 +4,7 @@
     v-if="config.appLink"
     :to
     :replace
+    :external
   >
     <slot />
   </component>
@@ -36,10 +37,14 @@ const { locale } = useTranslation()
 const props = defineProps<{
   to: string | RouteLocationRaw | null | undefined
   replace?: boolean
+  // A URL to follow as is (a file, an API), even on the site's own host or with another scheme
+  // than http (`ftp://`): the browser loads it instead of the router.
+  external?: boolean
 }>()
 
 const isExternal = computed(() => {
   if (typeof props.to !== 'string') return false
+  if (props.external) return true
   return props.to && props.to.startsWith('http')
 })
 const to = computed(() => {
