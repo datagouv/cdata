@@ -113,7 +113,7 @@ const scope = computed(() => {
 })
 const kinds = computed(() => {
   if (!catalogue.value) return []
-  return (props.owner ? catalogue.value.key_scopes : Object.keys(catalogue.value.scopes))
+  return Object.keys(catalogue.value.scopes)
     .filter(type => !(type === 'platform' && props.organizationId))
 })
 async function suggest(q: string): Promise<Target[]> {
@@ -175,8 +175,7 @@ const available = computed(() => {
   const data = catalogue.value
   if (!data) return []
   return data.scopes[kind.value].filter(action =>
-    (!props.owner || data.key_permissions.includes(action))
-    && (props.owner !== 'personal' || effective.value?.includes(action))
+    (props.owner !== 'personal' || effective.value?.includes(action))
     && (props.organizationId ? data.member_permissions.includes(action) : action !== 'discussion:speak_as_organization')
     && !selected.value.some(grant => grant.permission === action))
 })
