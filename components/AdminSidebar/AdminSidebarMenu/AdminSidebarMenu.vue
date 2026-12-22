@@ -172,6 +172,11 @@
               to="/admin/site/users"
             />
             <AdminSidebarLink
+              :icon="RiKeyLine"
+              :label="$t('Clés d’API')"
+              to="/admin/site/api-tokens"
+            />
+            <AdminSidebarLink
               :icon="RiServerLine"
               :label="$t('Moissonneurs')"
               to="/admin/site/harvesters"
@@ -210,9 +215,9 @@
 
 <script setup lang="ts">
 import { Avatar, OrganizationLogo } from '@datagouv/components-next'
+import { RiKeyLine, RiAlarmWarningLine, RiArticleLine, RiAwardLine, RiBarChartBoxLine, RiBookShelfLine, RiBuilding2Line, RiChat3Line, RiDatabase2Line, RiGitPullRequestLine, RiGroup3Line, RiLineChartLine, RiNotification3Line, RiParentLine, RiPieChartLine, RiPlanetLine, RiTerminalLine, RiServerLine, RiUserLine } from '@remixicon/vue'
 import type { OrganizationReference, User } from '@datagouv/components-next'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
-import { RiAlarmWarningLine, RiArticleLine, RiAwardLine, RiBarChartBoxLine, RiBookShelfLine, RiBuilding2Line, RiChat3Line, RiDatabase2Line, RiGitPullRequestLine, RiGroup3Line, RiLineChartLine, RiNotification3Line, RiParentLine, RiPieChartLine, RiPlanetLine, RiTerminalLine, RiServerLine, RiUserLine } from '@remixicon/vue'
 import { key, type AccordionRegister } from '~/components/Accordion/injectionKey'
 import AdminSidebarLink from '~/components/AdminSidebar/AdminSidebarLink/AdminSidebarLink.vue'
 

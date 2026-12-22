@@ -97,11 +97,20 @@
         </BannerAction>
       </template>
     </DescribeOrganizationFrom>
+    <template v-if="organization?.permissions.manage_tokens && !organization.deleted">
+      <h2 class="uppercase !text-sm !my-5">
+        {{ t("Clés d’API de l’organisation") }}
+      </h2>
+      <PaddedContainer class="!p-5">
+        <ApiTokensSection :organization-id="organization.id" />
+      </PaddedContainer>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AnimatedLoader, BannerAction, BrandedButton, toast } from '@datagouv/components-next'
+import { AnimatedLoader, BannerAction, BrandedButton, PaddedContainer, toast } from '@datagouv/components-next'
+import ApiTokensSection from '~/components/User/ApiTokensSection.vue'
 import type { Organization, Badge } from '@datagouv/components-next'
 import DescribeOrganizationFrom from '~/components/Organization/New/Step2DescribeOrganization.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'

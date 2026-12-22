@@ -58,12 +58,16 @@
         v-if="isMeAdmin()"
         v-model="form.roles"
         class="fr-input-group"
-        :label="$t('Rôles')"
+        :label="$t('Rôles du compte')"
         :options="allRolesAsString"
         :placeholder="t('Sélectionnez un rôle')"
         :display-value="(option) => humanJoin(option)"
         :get-option-id="(option) => option"
         :multiple="true"
+      />
+      <GrantsModal
+        v-if="isMeAdmin()"
+        :user
       />
       <div class="flex justify-end">
         <BrandedButton
@@ -240,6 +244,7 @@ import RotatePasswordModal from './RotatePasswordModal.vue'
 import TwoFactorSetupModal from './TwoFactorSetupModal.vue'
 import ProConnectOnlyModal from './ProConnectOnlyModal.vue'
 import ApiTokensSection from './ApiTokensSection.vue'
+import GrantsModal from '~/components/Permissions/GrantsModal.vue'
 import { uploadProfilePicture } from '~/api/users'
 
 const props = defineProps<{
@@ -288,7 +293,7 @@ const accountSecurity = computed(() => {
 const profilePicture = ref<File | null>(null)
 
 const { data: allRoles } = await useAPI<Array<{ name: string }>>('/api/1/users/roles/')
-const allRolesAsString = computed(() => (allRoles.value || []).map(r => r.name))
+const allRolesAsString = computed(() => (allRoles.value || []).map(r => r.name).filter(name => !['editor', 'moderator'].includes(name)))
 
 const { form } = useForm(props.user, {}, {})
 watchEffect(() => {
