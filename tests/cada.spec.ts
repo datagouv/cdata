@@ -191,11 +191,10 @@ test('going back before the advice is loaded shows the list again, not a 404', a
   releaseAdvice()
 })
 
-test('the Numéro de dossier column keeps its digits unformatted', async ({ page }) => {
+test('an int column keeps its digits unformatted', async ({ page }) => {
   await gotoExplore(page)
 
-  // It is an int column, but an identifier: it must not be grouped in thousands
-  // the way a quantity would be (20 112 327).
+  // An identifier: grouped in thousands (20 112 327), it can no longer be copied or searched.
   const dossier = await dataTable(page).locator('a.link').first().innerText()
   expect(dossier).toMatch(/^\d+$/)
 })
@@ -203,8 +202,6 @@ test('the Numéro de dossier column keeps its digits unformatted', async ({ page
 test('a year column keeps its digits unformatted too', async ({ page }) => {
   await gotoExplore(page)
 
-  // Same as above but driven by the column type rather than by a prop: any
-  // resource with a `year` column gets 2011, never 2 011.
   const index = await columnIndex(page, 'Année')
   const year = await dataTable(page).locator('tbody tr').first().locator('td').nth(index).innerText()
   expect(year).toMatch(/^\d{4}$/)

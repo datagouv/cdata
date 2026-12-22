@@ -279,9 +279,6 @@ const props = defineProps<{
   // When set, renders <a> tags inside the specified column cells for native
   // browser UX (hover URL, ctrl+click, middle-click).
   rowHref?: { columns: string[], href: (row: TabularRow) => string }
-  // Columns listed here render their values raw (no number formatting).
-  // Useful for identifier columns.
-  noFormatColumns?: string[]
 }>()
 
 const { t } = useTranslation()
@@ -321,7 +318,6 @@ function cellProps(col: string, row: TabularRow) {
   return {
     value: row[col],
     columnType: getColumnType(col),
-    noNumberFormat: props.noFormatColumns?.includes(col),
   }
 }
 

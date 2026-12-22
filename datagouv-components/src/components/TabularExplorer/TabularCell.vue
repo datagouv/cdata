@@ -22,7 +22,7 @@
   <span
     v-else-if="columnType === 'number' || columnType === 'year'"
     :class="compact ? 'font-mono tabular-nums text-xs' : ''"
-  >{{ columnType === 'year' || noNumberFormat ? value : formatNumber(value) }}</span>
+  >{{ value }}</span>
   <span
     v-else-if="columnType === 'date'"
     :class="compact ? 'font-mono tabular-nums text-xs' : ''"
@@ -42,9 +42,8 @@ defineProps<{
   value: unknown
   columnType: ColumnType
   compact?: boolean
-  noNumberFormat?: boolean
 }>()
 
 const { t } = useTranslation()
-const { formatNumber, formatCellDate } = useFormatTabular()
+const { formatCellDate } = useFormatTabular()
 </script>
