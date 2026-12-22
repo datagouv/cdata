@@ -187,7 +187,7 @@
         :icon="RiAddLine"
         :disabled="!resourceColumns || seriesFull"
         :aria-describedby="seriesFull ? seriesLimitId : undefined"
-        @click="addSeries"
+        @click="onAddSeries"
       >
         {{ $t('Ajouter une série') }}
       </BrandedButton>
@@ -273,10 +273,10 @@ import { RiAddLine, RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine, RiDeleteBi
 import type { Component, ComponentPublicInstance } from 'vue'
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnsTakenByOthers, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnsTakenByOthers, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
-import { removeSeries, setColumnX } from '~/utils/visualizationDrafts'
+import { addSeries, removeSeries, setColumnX } from '~/utils/visualizationDrafts'
 
 type SortOption = {
   value: CombinedSort
@@ -396,8 +396,8 @@ function focusCalculation(index: number) {
   seriesFieldset.value?.querySelector<HTMLSelectElement>(`[id="${calculationId}-${index}"]`)?.focus()
 }
 
-async function addSeries() {
-  form.value.series.push(newSeriesForm(form.value, props.resourceId, resourceColumns.value!))
+async function onAddSeries() {
+  addSeries(form.value, props.resourceId, resourceColumns.value!)
   await nextTick()
   focusCalculation(form.value.series.length - 1)
 }

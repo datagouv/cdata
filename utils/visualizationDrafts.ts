@@ -1,7 +1,7 @@
 import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, hasMixedSeries, indicatorDraftToForm, isChart, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
 import type { Chart, ChartDraftForm, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorDraftForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
 import { toAssistantVisualization } from '~/utils/assistant'
-import { columnsTakenByOthers, fillSeriesColumnY, serieRequiresColumnY } from '~/utils/charts'
+import { columnsTakenByOthers, fillSeriesColumnY, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf } from '~/utils/charts'
 import type { AssistantVisualization, ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 import { keepIndicatorColumn } from '~/utils/indicators'
@@ -105,11 +105,11 @@ export function draftForApi(drafts: VisualizationDrafts): VisualizationForApi {
 function ensureDefaultSeries(drafts: VisualizationDrafts) {
   if (!drafts.resourceId || drafts.chart.series.length > 0) return
   drafts.chart.series.push({
-    type: 'histogram',
+    type: drafts.chart.chart_type ?? 'histogram',
     column_y: '',
     aggregate_y: 'count',
     resource_id: drafts.resourceId,
-    filters: null,
+    filters: copyFilter(drafts.chart.filter),
     column_x_name_override: null,
   })
 }
@@ -130,11 +130,22 @@ export function chooseResource(drafts: VisualizationDrafts, id: string) {
   ensureDefaultSeries(drafts)
 }
 
+// The series of a chart that is not mixed take the type and filter of the form, edited meanwhile, like the new one.
+export function addSeries(chart: ChartDraftForm, resourceId: string, columns: Array<ColumnDefinition>) {
+  if (!hasMixedSeries(chart)) {
+    for (const serie of chart.series) {
+      serie.type = chart.chart_type ?? serie.type
+      serie.filters = copyFilter(chart.filter)
+    }
+  }
+  chart.series.push(newSeriesForm(chart, resourceId, columns))
+}
+
 // The form read its type and filter from the first series: once those left agree, it takes theirs, which the save keeps.
 export function removeSeries(chart: ChartDraftForm, index: number) {
   const wasMixed = hasMixedSeries(chart)
   chart.series.splice(index, 1)
-  const kept = chart.series.find(serie => serie.type)
+  const kept = chart.series[0]
   if (wasMixed && kept && !hasMixedSeries(chart)) {
     chart.chart_type = kept.type
     chart.filter = copyFilter(kept.filters)

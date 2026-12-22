@@ -1,4 +1,4 @@
-import { aggregateNeedsColumn, TABULAR_AGGREGATES } from '@datagouv/components-next'
+import { aggregateNeedsColumn, copyFilter, TABULAR_AGGREGATES } from '@datagouv/components-next'
 import type { ChartForm, ColumnDefinition, DataSeriesForm, TabularAggregateType, TranslationFunction } from '@datagouv/components-next'
 
 /**
@@ -89,15 +89,14 @@ export function fillSeriesColumnY(serie: DataSeriesForm, columnX: string, column
   }
 }
 
-// No type or filter of its own: on save every series takes those of the form.
-export function newSeriesForm(form: Pick<ChartForm, 'x_axis' | 'series'>, resourceId: string, columns: Array<ColumnDefinition>): DataSeriesForm {
+export function newSeriesForm(form: Pick<ChartForm, 'x_axis' | 'series' | 'chart_type' | 'filter'>, resourceId: string, columns: Array<ColumnDefinition>): DataSeriesForm {
   const serie: DataSeriesForm = {
-    type: null,
+    type: form.chart_type ?? null,
     column_y: '',
     aggregate_y: 'sum',
     resource_id: resourceId,
     column_x_name_override: null,
-    filters: null,
+    filters: copyFilter(form.filter),
   }
   fillSeriesColumnY(serie, form.x_axis.column_x, columns, columnsTakenByOthers(form.series, serie))
   return serie

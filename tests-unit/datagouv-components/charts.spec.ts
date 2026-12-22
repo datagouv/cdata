@@ -248,11 +248,6 @@ describe('hasMixedSeries', () => {
     expect(hasMixedSeries({ series: [serie, { ...serie, filters: { ...filter, value: 'Normandie' } }] })).toBe(true)
   })
 
-  it('leaves out a series without type, added in the form', () => {
-    expect(hasMixedSeries({ series: [serie, { type: null, filters: null }] })).toBe(false)
-    expect(hasMixedSeries({ series: [{ type: null, filters: null }, serie, { ...serie, type: 'histogram' }] })).toBe(true)
-  })
-
   it('reads the series of a loaded form, which keep their own', () => {
     const chart = withContent({ series: [{ ...serie, column_y: 'm' }, { ...serie, column_y: 'n', type: 'histogram' }] })
     expect(hasMixedSeries(chartDraftToForm(chart))).toBe(true)

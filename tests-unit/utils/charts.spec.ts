@@ -315,9 +315,10 @@ describe('newSeriesForm', () => {
     expect(newSeriesForm(existing, 'r1', textOnly)).toMatchObject({ aggregate_y: 'count', column_y: 'dep' })
   })
 
-  // toChartApi gives every series the type and the filter of the form.
-  it('has no type or filter of its own, on the given resource, without X override', () => {
-    const created = newSeriesForm(chartForm([serie()], { chart_type: 'line', filter: chartFilter }), 'r2', RESOURCE_COLUMNS)
-    expect(created).toMatchObject({ type: null, filters: null, resource_id: 'r2', column_x_name_override: null })
+  it('takes the type and a copy of the filter of the form, on the given resource, without X override', () => {
+    const form = chartForm([serie()], { chart_type: 'line', filter: chartFilter })
+    const created = newSeriesForm(form, 'r2', RESOURCE_COLUMNS)
+    expect(created).toMatchObject({ type: 'line', filters: chartFilter, resource_id: 'r2', column_x_name_override: null })
+    expect(created.filters).not.toBe(form.filter)
   })
 })

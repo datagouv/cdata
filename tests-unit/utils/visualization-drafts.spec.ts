@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Chart, ChartDraft, ChartForApi, ColumnDefinition, DataSeriesForm, Filter, Indicator, IndicatorDraft, TranslationFunction } from '@datagouv/components-next'
 import { defaultXColumn, hasMixedSeries } from '~/datagouv-components/src/functions/charts'
-import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, removeSeries, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, addSeries, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, removeSeries, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { ChartChanges, VisualizationToolResult } from '~/utils/assistant'
-import { newSeriesForm } from '~/utils/charts'
 
 const t: TranslationFunction = key => key
 
@@ -652,7 +651,7 @@ describe('a mixed chart, by hasMixedSeries', () => {
   it('stays false when a series is added after a switch to a line chart', () => {
     const drafts = draftsFrom(storedChart(typed('histogram')), t)
     drafts.chart.chart_type = 'line'
-    drafts.chart.series.push(newSeriesForm(drafts.chart, drafts.resourceId, COLUMNS))
+    addSeries(drafts.chart, drafts.resourceId, COLUMNS)
     expect(hasMixedSeries(drafts.chart)).toBe(false)
     expect(savedSeries(drafts).map(({ type }) => type)).toEqual(['line', 'line'])
   })
@@ -660,9 +659,17 @@ describe('a mixed chart, by hasMixedSeries', () => {
   it('stays false when a series is added after the form filter changed', () => {
     const drafts = draftsFrom(storedChart(typed('histogram')), t)
     drafts.chart.filter = structuredClone(bretagne)
-    drafts.chart.series.push(newSeriesForm(drafts.chart, drafts.resourceId, COLUMNS))
+    addSeries(drafts.chart, drafts.resourceId, COLUMNS)
     expect(hasMixedSeries(drafts.chart)).toBe(false)
     expect(savedSeries(drafts).map(({ filters }) => filters)).toEqual([bretagne, bretagne])
+  })
+
+  it('stays false when the assistant switches a filtered chart with an added series to lines', () => {
+    const drafts = draftsFrom(storedChart(typed('histogram').map(serie => ({ ...serie, filters: bretagne }))), t)
+    addSeries(drafts.chart, drafts.resourceId, COLUMNS)
+    applyAssistantResult(drafts, update({ content: { type: 'line' } }), true)
+    expect(hasMixedSeries(drafts.chart)).toBe(false)
+    expect(savedSeries(drafts).map(({ type, filters }) => ({ type, filters }))).toEqual([{ type: 'line', filters: bretagne }, { type: 'line', filters: bretagne }])
   })
 
   it('survives a round trip through Indicator', () => {
