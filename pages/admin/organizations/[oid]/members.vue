@@ -436,6 +436,11 @@ const editInitialDatasetIds = ref<Set<string>>(new Set())
 // mounted before the member's current assignments are known.
 const editAssignmentsLoaded = ref(false)
 
+async function memberSubjects(member: Member) {
+  const assignments = await $api<Array<Assignment>>(`/api/1/organizations/${currentOrganization.value!.id}/assignments/`)
+  return assignments.filter(a => a.user.id === member.user.id).map(a => a.subject)
+}
+
 const openEditModal = async (member: Member) => {
   newRole.value = member.role
   editSelectedDatasetIds.value = new Set()
@@ -443,10 +448,8 @@ const openEditModal = async (member: Member) => {
   editAssignmentsLoaded.value = false
 
   if (member.role === 'partial_editor' && currentOrganization.value) {
-    const assignments = await $api<Array<Assignment>>(`/api/1/organizations/${currentOrganization.value.id}/assignments/`)
-    const userDatasetIds = assignments
-      .filter(a => a.user.id === member.user.id && a.subject.class === 'Dataset')
-      .map(a => a.subject.id)
+    const subjects = await memberSubjects(member)
+    const userDatasetIds = subjects.filter(s => s.class === 'Dataset').map(s => s.id)
     editSelectedDatasetIds.value = new Set(userDatasetIds)
     editInitialDatasetIds.value = new Set(userDatasetIds)
   }
@@ -467,11 +470,14 @@ const removeMemberFromOrganization = async (member: Member, close: () => void) =
 
 const syncAssignments = async (member: Member) => {
   const orgId = currentOrganization.value!.id
+  // PUT replaces every assignment. Pages can be auto-assigned while the dataset picker is open.
+  const subjects = await memberSubjects(member)
   await $api(`/api/1/organizations/${orgId}/member/${member.user.id}/assignments/`, {
     method: 'PUT',
-    body: JSON.stringify(
-      [...editSelectedDatasetIds.value].map(id => ({ class: 'Dataset', id })),
-    ),
+    body: [
+      ...subjects.filter(s => s.class !== 'Dataset'),
+      ...Array.from(editSelectedDatasetIds.value, id => ({ class: 'Dataset', id })),
+    ],
   })
 }
 

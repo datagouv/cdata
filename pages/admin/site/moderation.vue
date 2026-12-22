@@ -295,7 +295,7 @@
                   </div>
                   <AdminDeleteModal
                     v-if="report.subject"
-                    :title="report.subject_embed_id ? $t('Êtes-vous sûr de vouloir supprimer ce commentaire ?') : $t('Êtes-vous sûr de vouloir supprimer cet objet ?')"
+                    :title="report.subject.class === 'Discussion' && report.subject_embed_id ? $t('Êtes-vous sûr de vouloir supprimer ce commentaire ?') : $t('Êtes-vous sûr de vouloir supprimer cet objet ?')"
                     :delete-url="getDeleteUrl(report.subject, report.subject_embed_id)"
                     :delete-button-label="$t('Supprimer')"
                     :deletable-object="subjects[report.id].value!"
@@ -345,7 +345,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Report, ReportReason, ReportSubject, Activity, Dataservice, DatasetV2, Organization, Reuse, User, UserReference } from '@datagouv/components-next'
+import type { Report, ReportReason, ReportSubject, Activity, Dataservice, DatasetV2, Organization, Post, Reuse, User, UserReference } from '@datagouv/components-next'
 import { ActivityActor, AvatarWithName, FilterChip, FormattedDate, LoadingBlock, Pagination, SearchableSelect, BrandedButton, TranslationT, Badge, DatasetBadge, DataserviceBadge, ReuseBadge } from '@datagouv/components-next'
 import { computed, ref } from 'vue'
 import { RiCheckLine, RiDeleteBinLine, RiEyeOffLine } from '@remixicon/vue'
@@ -379,6 +379,7 @@ const subjectTypeTabs = [
   { href: `${basePath}?type=Dataservice`, label: t('API') },
   { href: `${basePath}?type=Reuse`, label: t('Réutilisations') },
   { href: `${basePath}?type=Organization`, label: t('Organisations') },
+  { href: `${basePath}?type=Post`, label: t('Pages') },
   { href: `${basePath}?type=Discussion`, label: t('Discussions') },
   { href: `${basePath}?type=User`, label: t('Utilisateurs') },
 ]
@@ -386,7 +387,7 @@ const subjectTypeTabs = [
 const route = useRoute()
 const subjectType = computed(() => {
   const type = route.query.type
-  if (typeof type === 'string' && ['Dataset', 'Dataservice', 'Reuse', 'Organization', 'Discussion', 'User'].includes(type)) {
+  if (typeof type === 'string' && ['Dataset', 'Dataservice', 'Reuse', 'Organization', 'Post', 'Discussion', 'User'].includes(type)) {
     return type
   }
   return undefined
@@ -431,6 +432,7 @@ const getSubjectUrl = (subject: ReportSubject) => {
     Dataservice: `/api/1/dataservices/${subject.id}/`,
     Reuse: `/api/1/reuses/${subject.id}/`,
     Organization: `/api/1/organizations/${subject.id}/`,
+    Post: `/api/1/posts/${subject.id}/`,
     Discussion: `/api/1/discussions/${subject.id}/`,
     User: `/api/1/users/${subject.id}/`,
   }[subject.class]
@@ -440,6 +442,7 @@ type RecordSubjectFullObject = { type: 'Dataset', value: null | DatasetV2 }
   | { type: 'Dataservice', value: null | Dataservice }
   | { type: 'Reuse', value: null | Reuse }
   | { type: 'Organization', value: null | Organization }
+  | { type: 'Post', value: null | Post }
   | { type: 'Discussion', value: null | Thread }
   | { type: 'User', value: null | User }
 
@@ -512,6 +515,7 @@ const getSubjectCreatedDate = (report: Report, subject: RecordSubjectFullObject)
   if (subject.type === 'Dataset' && subject.value) return subject.value.created_at
   if (subject.type === 'Dataservice' && subject.value) return subject.value.created_at
   if (subject.type === 'Organization' && subject.value) return subject.value.created_at
+  if (subject.type === 'Post' && subject.value) return subject.value.created_at
   if (subject.type === 'Reuse' && subject.value) return subject.value.created_at
   if (subject.type === 'Discussion' && subject.value) return subject.value.created
   if (subject.type === 'User' && subject.value?.since) return subject.value.since

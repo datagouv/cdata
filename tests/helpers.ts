@@ -267,6 +267,7 @@ export async function createReuse(request: APIRequestContext, title: string, url
 
 export async function createPost(request: APIRequestContext, data: {
   name: string
+  organization?: string
   kind: Post['kind']
   slug?: string
   headline?: string

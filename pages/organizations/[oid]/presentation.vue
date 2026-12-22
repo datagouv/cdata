@@ -67,15 +67,7 @@ const canEdit = computed(() => isUserOrgAdmin(me.value, props.organization))
 // swaps the object on banner changes — a snapshot would send stale values.
 const { blocs, isPublished, saveBlocs } = await useOrganizationBlocs(() => props.organization)
 
-const isEditing = computed(() => route.query.edit === 'true')
-
-const router = useRouter()
-const mode = computed({
-  get: () => (isEditing.value ? 'edit' : 'preview'),
-  set: (value: string) => {
-    router.push({ query: { ...route.query, edit: value === 'edit' ? 'true' : undefined } })
-  },
-})
+const { isEditing, mode } = useBlocEditorMode()
 
 // On an unconfigured presentation: non-admins have nothing to read, so they are
 // sent back to the datasets tab (the tab is hidden from them anyway); admins are
