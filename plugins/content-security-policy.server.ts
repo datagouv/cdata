@@ -48,15 +48,16 @@ export default defineNuxtPlugin(() => {
   const reportingEndpoints = useResponseHeader('Reporting-Endpoints')
   // Only matomo.js on the Matomo host: its other URLs include a JSONP API, which would run as
   // a script any callback an injected `<script src>` passes it.
+  const cdnOrigin = config.app.cdnURL ? new URL(config.app.cdnURL).origin : undefined
   const sources = [
-    config.app.cdnURL && new URL(config.app.cdnURL).origin,
+    // Browsers refuse to start a worker from another origin, so pdf.js and maplibre wrap theirs
+    // in a `blob:` one when the assets are on the CDN. Such a worker follows the policy of the
+    // page, unlike one loaded from a URL: pdf.js needs it to allow WebAssembly.
+    ...(cdnOrigin ? [cdnOrigin, '\'wasm-unsafe-eval\''] : []),
     config.public.matomo.host && new URL('/matomo.js', config.public.matomo.host).href,
   ].filter(Boolean)
-  // A browser refuses to start a worker from another origin, so pdf.js and maplibre wrap theirs
-  // in a `blob:` one when the assets are on the CDN. Such a worker follows the policy of the
-  // page, unlike one loaded from a URL: pdf.js needs it to allow WebAssembly.
-  const workerSources = config.app.cdnURL ? ['worker-src \'self\' blob:'] : []
-  if (config.app.cdnURL) sources.push('\'wasm-unsafe-eval\'')
+  // The origin too: the static `import` in the `blob:` of maplibre is checked against `worker-src`
+  const workerSources = cdnOrigin ? [`worker-src 'self' blob: ${cdnOrigin}`] : []
   const reportUri = config.public.sentry.dsn
     ? sentrySecurityEndpoint(config.public.sentry.dsn, config.public.apiBase)
     : undefined
