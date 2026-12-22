@@ -3,37 +3,36 @@
     class="fr-input-group"
     :class="{ 'fr-input-group--error': errorText, 'fr-input-group--warning': !errorText && warningText, 'fr-input-group--valid': validText }"
   >
-    <label
-      :for="id"
-      :title="explanation"
-      class="fr-label"
-      :class="{ 'sr-only': hideLabel }"
-    >
-      {{ label }}
-      <!-- $props needed: in generic components, vue-tsc resolves `required` to the Nuxt auto-imported function instead of the prop -->
-      <span
-        v-if="$props.required"
-        class="text-new-primary"
-      >*</span>
-      <span
-        v-if="explanation"
-        class="fr-icon-information-line"
-        aria-hidden="true"
-      />
-      <span
-        v-if="hintText"
-        class="fr-hint-text"
-      >{{ hintText }}</span>
-    </label>
     <Combobox
       v-slot="{ open, activeOption }"
       v-model="model"
       :multiple
       :by="compareTwoOptions"
-      :aria-describedby="ariaDescribedBy"
       :disabled="loading"
       nullable
     >
+      <ComboboxLabel
+        :for="id"
+        :title="explanation"
+        class="fr-label"
+        :class="{ 'sr-only': hideLabel }"
+      >
+        {{ label }}
+        <!-- $props needed: in generic components, vue-tsc resolves `required` to the Nuxt auto-imported function instead of the prop -->
+        <span
+          v-if="$props.required"
+          class="text-new-primary"
+        >*</span>
+        <span
+          v-if="explanation"
+          class="fr-icon-information-line"
+          aria-hidden="true"
+        />
+        <span
+          v-if="hintText"
+          class="fr-hint-text"
+        >{{ hintText }}</span>
+      </ComboboxLabel>
       <div class="relative mt-1">
         <div
           ref="floatingReference"
@@ -41,6 +40,7 @@
         >
           <ComboboxInput
             :id
+            :aria-describedby="ariaDescribedBy"
             class="input shadow-input group-data-[input-color=blue]/form:shadow-input-blue !pr-10"
             :class="showClearButton ? '!pr-[4.5rem]' : '!pr-10'"
             :display-value="(option: unknown) => option ? displayValue(option as ModelType) : ''"
@@ -158,6 +158,7 @@ import { useFloating, autoUpdate, autoPlacement } from '@floating-ui/vue'
 import { watchDebounced } from '@vueuse/core'
 import {
   Combobox,
+  ComboboxLabel,
   ComboboxInput,
   ComboboxButton,
   ComboboxOptions,

@@ -1,3 +1,5 @@
+import type { Grant } from './permissions'
+
 export type ApiTokenScope = 'sysadmin'
 
 export type ApiToken = {
@@ -5,6 +7,8 @@ export type ApiToken = {
   token_prefix: string
   name: string | null
   scopes: ApiTokenScope[]
+  grants: Grant[]
+  restricted: boolean
   kind: 'api_key'
   created_at: string
   last_used_at: string | null

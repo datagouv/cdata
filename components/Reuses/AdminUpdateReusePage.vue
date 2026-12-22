@@ -1,11 +1,10 @@
 <template>
   <LoadingBlock
-    v-slot="{ data: reuse }"
     :status
     :data="reuse"
   >
     <DescribeReuse
-      v-if="reuseForm"
+      v-if="reuse && reuseForm"
       v-model="reuseForm"
       type="update"
       :can-edit="reuse.permissions.edit"
@@ -38,7 +37,7 @@
           </template>
         </SimpleBanner>
         <BannerAction
-          v-if="reuse.permissions.edit && !reuse.deleted && !reuse.archived"
+          v-if="reuse.permissions.change_visibility && !reuse.deleted && !reuse.archived"
           class="mb-4"
           type="neutral"
           :icon="reuse.private ? RiEyeOffLine : RiEyeLine"
@@ -57,7 +56,7 @@
           </template>
         </BannerAction>
         <BannerAction
-          v-if="reuse.permissions.edit && reuse.deleted"
+          v-if="reuse.permissions.restore && reuse.deleted"
           class="mb-4"
           type="warning"
           :title="$t('Restaurer la réutilisation')"
@@ -93,14 +92,16 @@
           </BrandedButton>
         </div>
       </template>
-      <template v-if="reuse.permissions.edit">
+      <template v-if="!reuse.deleted">
         <div class="mt-4 space-y-4">
           <TransferBanner
+            v-if="reuse.permissions.transfer"
             type="Reuse"
             :subject="reuse"
             :label="$t('Transférer la réutilisation')"
           />
           <BannerAction
+            v-if="reuse.permissions.archive"
             type="warning"
             :title="reuse.archived ? $t('Désarchiver la réutilisation') : $t('Archiver la réutilisation')"
           >
@@ -117,7 +118,7 @@
             </template>
           </BannerAction>
           <BannerAction
-            v-if="!reuse.deleted"
+            v-if="reuse.permissions.delete"
             type="danger"
             :title="$t('Supprimer la réutilisation')"
           >

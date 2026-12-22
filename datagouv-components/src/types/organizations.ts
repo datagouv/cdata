@@ -35,7 +35,7 @@ export type OrganizationReference = {
   logo: string
   logo_thumbnail: string
   badges: Badges
-  permissions: { delete: boolean, edit: boolean, harvest: boolean, members: boolean, private: boolean }
+  permissions: { delete: boolean, restore?: boolean, edit: boolean, harvest: boolean, members: boolean, roles?: boolean, manage_tokens?: boolean, private: boolean }
 }
 
 export type Organization = {

@@ -1,28 +1,16 @@
 import { test, expect } from '@playwright/test'
 import { API_BASE, createDataset, createOrganization, deleteDatasets, deleteOrganizations, joinOrganization, withAccount } from '../helpers'
 
-const ORG_ID = '6461fa1f4e1de2ee027048b7'
-const MEMBERS_URL = `/admin/organizations/${ORG_ID}/members`
-
 test.describe('Partial editor', () => {
-  test.describe.configure({ mode: 'serial' })
-
   test('can invite a partial editor with dataset selection', async ({ page }) => {
     const uniqueId = Date.now()
     const uniqueEmail = `partial-${uniqueId}@example.com`
 
-    const datasetResponse = await page.request.post(`${API_BASE}/api/1/datasets/`, {
-      data: {
-        title: `Test partial editor ${uniqueId}`,
-        description: 'Dataset for partial editor test',
-        frequency: 'unknown',
-        organization: ORG_ID,
-      },
-    })
-    const dataset = await datasetResponse.json()
+    const organization = await createOrganization(page.request, `Invitation test ${uniqueId}`)
+    const dataset = await createDataset(page.request, `Test partial editor ${uniqueId}`, 'Dataset for partial editor test', { organization: organization.id })
 
     try {
-      await page.goto(MEMBERS_URL)
+      await page.goto(`/admin/organizations/${organization.id}/members`)
       await page.waitForLoadState('networkidle')
 
       await page.getByRole('button', { name: 'Inviter un membre' }).click()
@@ -70,7 +58,8 @@ test.describe('Partial editor', () => {
       await expect(page.getByText(uniqueEmail)).not.toBeVisible()
     }
     finally {
-      await page.request.delete(`${API_BASE}/api/1/datasets/${dataset.id}/`)
+      await deleteDatasets(page.request, [dataset.id])
+      await deleteOrganizations(page.request, [organization.id])
     }
   })
 

@@ -33,9 +33,7 @@
                   :key="organization.id"
                   :organization="organization as OrganizationReference"
                 />
-                <AdminSidebarMenu
-                  v-if="isSiteAdmin"
-                />
+                <AdminSidebarMenu v-if="isAdmin(me) || me.platform_permissions?.length" />
               </AccordionGroup>
             </DisclosurePanel>
           </Disclosure>
@@ -78,7 +76,6 @@ const me = useMe()
 useSeoMeta({ title: 'Admin' })
 
 const { organizations, users } = useCurrentOwned()
-const isSiteAdmin = computed(() => me.value.roles?.includes('admin') || false)
 
 // Stable reference: NuxtPage compares page-key by reference, so an inline function here
 // would re-trigger the loading indicator on every render of this component.

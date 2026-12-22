@@ -395,6 +395,17 @@ const RESOURCE_LABELS: Record<string, string> = {
 }
 
 const rows = computed<Array<Row>>(() => {
+  const { added, removed, token_id, grants } = first.value.extras
+  if (added || removed || token_id) {
+    const details: Row[] = []
+    if (token_id) details.push({ label: t('Identifiant de la clé'), changes: [token_id] })
+    for (const [label, items] of [[t('Droits ajoutés'), added], [t('Droits retirés'), removed], [t('Droits de la clé'), grants]] as const) {
+      if (items?.length) {
+        details.push({ label, changes: items.map(item => `${'role' in item ? item.role : item.permission} · ${item.scope}`) })
+      }
+    }
+    return details
+  }
   // Named in the sentence above, the resource only leaves its fields to detail.
   const named = headlineResource.value ?? (isSession.value ? null : resources.value[0])
   if (named || !isSession.value) {

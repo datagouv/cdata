@@ -122,7 +122,7 @@
 
     <template #buttons>
       <BrandedButton
-        v-if="showActions"
+        v-if="showActions && !disableAccept"
         color="primary"
         size="xs"
         :icon="RiCheckLine"
@@ -209,6 +209,7 @@ const props = defineProps<{
   oid: string
   request: PendingMembershipRequest
   showActions: boolean
+  disableAccept?: boolean
 }>()
 const emits = defineEmits<{
   (e: 'refresh'): void
