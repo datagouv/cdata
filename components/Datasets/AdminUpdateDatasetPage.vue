@@ -1,11 +1,10 @@
 <template>
   <LoadingBlock
-    v-slot="{ data: dataset }"
     :status
     :data="dataset"
   >
     <DescribeDataset
-      v-if="datasetForm"
+      v-if="dataset && datasetForm"
       v-model="datasetForm"
       type="update"
       :badges="dataset.badges"
@@ -43,7 +42,7 @@
           </template>
         </SimpleBanner>
         <BannerAction
-          v-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived && !isDatasetLockedByDoi(dataset)"
+          v-if="dataset.permissions.change_visibility && !dataset.deleted && !dataset.archived && !isDatasetLockedByDoi(dataset)"
           class="mb-4"
           type="neutral"
           :icon="dataset.private ? RiEyeOffLine : RiEyeLine"
@@ -63,7 +62,7 @@
         </BannerAction>
         <!-- Locked by a DOI: the state only, the DOI banner says why it cannot change -->
         <SimpleBanner
-          v-else-if="dataset.permissions.edit && !dataset.deleted && !dataset.archived"
+          v-else-if="dataset.permissions.change_visibility && !dataset.deleted && !dataset.archived"
           class="mb-4"
           type="neutral"
           :icon="RiEyeLine"
@@ -71,7 +70,7 @@
           {{ $t("Ce jeu de données est public : n'importe qui sur Internet peut le voir.") }}
         </SimpleBanner>
         <BannerAction
-          v-if="dataset.permissions.edit && dataset.deleted"
+          v-if="dataset.permissions.restore && dataset.deleted"
           class="mb-4"
           type="warning"
           :title="$t('Restaurer le jeu de données')"
@@ -89,9 +88,10 @@
           </template>
         </BannerAction>
       </template>
-      <template v-if="dataset.permissions.edit">
+      <template v-if="!dataset.deleted">
         <div class="mt-4 space-y-4">
           <TransferBanner
+            v-if="dataset.permissions.transfer"
             type="Dataset"
             :subject="dataset"
             :label="$t('Transférer le jeu de données')"
@@ -179,6 +179,7 @@
             </template>
           </BannerAction>
           <BannerAction
+            v-if="dataset.permissions.archive"
             type="warning"
             :title="dataset.archived ? $t('Désarchiver le jeu de données') : $t('Archiver le jeu de données')"
           >
@@ -195,7 +196,7 @@
             </template>
           </BannerAction>
           <BannerAction
-            v-if="!dataset.deleted && !isDatasetLockedByDoi(dataset)"
+            v-if="dataset.permissions.delete && !isDatasetLockedByDoi(dataset)"
             type="danger"
             :title="$t('Supprimer le jeu de données')"
           >

@@ -1,11 +1,10 @@
 <template>
   <LoadingBlock
-    v-slot="{ data: dataservice }"
     :status
     :data="dataservice"
   >
     <DescribeDataservice
-      v-if="dataserviceForm"
+      v-if="dataservice && dataserviceForm"
       v-model="dataserviceForm"
       type="update"
       :can-edit="dataservice.permissions.edit"
@@ -38,7 +37,7 @@
           </template>
         </SimpleBanner>
         <BannerAction
-          v-if="dataservice.permissions.edit && !dataservice.deleted_at && !dataservice.archived_at"
+          v-if="dataservice.permissions.change_visibility && !dataservice.deleted_at && !dataservice.archived_at"
           class="mb-4"
           type="neutral"
           :icon="dataservice.private ? RiEyeOffLine : RiEyeLine"
@@ -57,7 +56,7 @@
           </template>
         </BannerAction>
         <BannerAction
-          v-if="dataservice.permissions.edit && dataservice.deleted_at"
+          v-if="dataservice.permissions.restore && dataservice.deleted_at"
           class="mb-4"
           type="warning"
           :title="$t(`Restaurer l'API`)"
@@ -93,14 +92,16 @@
           </BrandedButton>
         </div>
       </template>
-      <template v-if="dataservice.permissions.edit">
+      <template v-if="!dataservice.deleted_at">
         <div class="mt-4 space-y-4">
           <TransferBanner
+            v-if="dataservice.permissions.transfer"
             type="Dataservice"
             :subject="dataservice"
             :label="$t(`Transférer l'API`)"
           />
           <BannerAction
+            v-if="dataservice.permissions.archive"
             type="warning"
             :title="dataservice.archived_at ? $t(`Désarchiver l'API`) : $t(`Archiver l'API`)"
           >
@@ -117,7 +118,7 @@
             </template>
           </BannerAction>
           <BannerAction
-            v-if="!dataservice.deleted_at"
+            v-if="dataservice.permissions.delete"
             type="danger"
             :title="$t(`Supprimer l'API`)"
           >

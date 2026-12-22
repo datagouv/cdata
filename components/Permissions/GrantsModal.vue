@@ -52,6 +52,7 @@
 <script setup lang="ts">
 import { BrandedButton, toast } from '@datagouv/components-next'
 import { RiShieldKeyholeLine } from '@remixicon/vue'
+import { FetchError } from 'ofetch'
 import type { Grant } from '~/types/permissions'
 import GrantEditor from './GrantEditor.vue'
 
@@ -60,6 +61,7 @@ const fullName = computed(() => `${props.user.first_name} ${props.user.last_name
 const { $api } = useNuxtApp()
 const { t } = useTranslation()
 const grants = ref<Grant[]>([])
+const previous = ref<Grant[]>([])
 const saving = ref(false)
 const url = computed(() => props.organizationId
   ? `/api/1/permissions/organizations/${props.organizationId}/members/${props.user.id}/`
@@ -67,7 +69,8 @@ const url = computed(() => props.organizationId
 const { isOpen, pending } = useFreshSessionModal('permissions', props.user.id, async () => {
   await $api('/api/1/me/fresh/')
   try {
-    grants.value = (await $api<{ grants: Grant[] }>(url.value)).grants
+    previous.value = (await $api<{ grants: Grant[] }>(url.value)).grants
+    grants.value = previous.value.map(grant => ({ ...grant }))
   }
   catch (error) {
     toast.error(t('Impossible de charger les droits.'))
@@ -77,11 +80,16 @@ const { isOpen, pending } = useFreshSessionModal('permissions', props.user.id, a
 async function save() {
   saving.value = true
   try {
-    await $api(url.value, { method: 'PUT', body: { grants: grants.value } })
+    await $api(url.value, { method: 'PUT', body: { grants: grants.value, previous_grants: previous.value } })
     toast.success(t('Droits enregistrés.'))
     isOpen.value = false
   }
-  catch {
+  catch (error) {
+    if (error instanceof FetchError && error.statusCode === 409) {
+      isOpen.value = false
+      toast.error(t('Les droits ont changé. Rouvrez la fenêtre pour consulter les nouveaux droits.'))
+      return
+    }
     toast.error(t('Impossible d’enregistrer les droits. Vérifiez le périmètre sélectionné.'))
   }
   finally {

@@ -62,6 +62,34 @@ test('a grant on a selected organization does not require membership', async ({ 
   }
 })
 
+test.describe('concurrent permission changes', () => {
+  test.use({ allowedConsoleMessages: ['the server responded with a status of 409'] })
+
+  test('a stale dialog cannot overwrite another administrator’s changes', async ({ page }) => {
+    const created = await page.request.post(`${API_BASE}/api/1/users/`, {
+      data: { first_name: 'Alice', last_name: 'Martin', email: `concurrent-${Date.now()}@example.com` },
+    })
+    expect(created.ok()).toBeTruthy()
+    const { id } = await created.json()
+    try {
+      await gotoHydrated(page, `/admin/users/${id}/profile`)
+      await page.getByTitle('Gérer les droits de Alice Martin').click()
+      const dialog = page.getByRole('dialog', { name: 'Droits de Alice Martin' })
+      await addRight(dialog, 'Modérateur')
+      const url = `${API_BASE}/api/1/permissions/users/${id}/`
+      const grants = [{ scope: 'platform', permission: 'dataset:update' }]
+      expect((await page.request.put(url, { data: { grants } })).ok()).toBeTruthy()
+      await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(page.getByText(/Les droits ont changé/)).toBeVisible()
+      expect(await (await page.request.get(url)).json()).toEqual({ grants })
+    }
+    finally {
+      await page.request.delete(`${API_BASE}/api/1/users/${id}/`)
+    }
+  })
+})
+
 test('organization permissions supplement a partial editor role', async ({ page, browser }) => {
   const org = await createOrganization(page.request, `Permissions ${Date.now()}`)
   try {

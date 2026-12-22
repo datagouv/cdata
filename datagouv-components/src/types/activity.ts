@@ -5,6 +5,8 @@ export type ActivityKey = 'dataset:created' | 'dataset:updated' | 'dataset:delet
   | 'dataset:resource:added' | 'dataset:resource:updated' | 'dataset:resource:deleted'
   | 'dataservice:created' | 'dataservice:updated' | 'dataservice:deleted' | 'dataservice:discussed' | 'dataservice:followed'
   | 'organization:created' | 'organization:updated' | 'organization:followed'
+  | 'organization:member_permissions' | 'organization:assignments' | 'user:permissions'
+  | 'api_token:created' | 'api_token:revoked'
   | 'reuse:created' | 'reuse:updated' | 'reuse:deleted' | 'reuse:discussed' | 'reuse:followed'
   | 'user:followed' | 'topic:created' | 'topic:updated'
   | 'topic:element:created' | 'topic:element:updated' | 'topic:element:deleted'
@@ -38,7 +40,13 @@ export type ActivityActor
       client: { class: 'OAuth2Client', id: string, name: string }
     }
 
+type ActivityGrant = { scope: string } & ({ permission: string } | { role: string })
+
 export type ActivityExtras = {
+  added?: ActivityGrant[]
+  removed?: ActivityGrant[]
+  token_id?: string
+  grants?: ActivityGrant[]
   /** Set on the `dataset:resource:*` keys. */
   resource_id?: string
   /**

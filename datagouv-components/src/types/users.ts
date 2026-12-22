@@ -33,6 +33,7 @@ export type User = {
   about: string
   website?: string
   roles?: Array<string>
+  platform_permissions?: string[]
   organizations: Array<OrganizationReference>
   last_login_at: string | null
   password_rotation_demanded: string | null
