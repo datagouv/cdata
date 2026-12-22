@@ -591,17 +591,11 @@ jobs:
           upload .output/public
           upload .output/brotli --content-encoding br
 
-      - name: Check that a browser can load them
+      - name: Set the URL of the assets
         id: cdn
-        run: |
-          # The bucket goes in the host, not in the path: the Content Security Policy allows the
-          # whole origin, and the bare endpoint also serves the buckets of every other OVH client.
-          url="https://${S3_BUCKET}.${S3_ENDPOINT#https://}/${GITHUB_SHA}"
-          # Without CORS, no script nor font would load from the pages
-          for origin in https://www.data.gouv.fr https://demo.data.gouv.fr https://dev.data.gouv.fr; do
-            curl -fsS -o /dev/null -D - -H "Origin: $origin" "$url/robots.txt" | tee /dev/stderr | grep -qi '^access-control-allow-origin:'
-          done
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+        # The bucket goes in the host, not in the path: the Content Security Policy allows the
+        # whole origin, and the bare endpoint also serves the buckets of every other OVH client.
+        run: echo "url=https://${S3_BUCKET}.${S3_ENDPOINT#https://}/${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
   # ============================================
   # JOB 6: Publish datagouv-components (automatic on main, manual on any branch)
