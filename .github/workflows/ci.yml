@@ -378,7 +378,7 @@ jobs:
           NUXT_PUBLIC_TABULAR_API_PREVIEW_STATS_ID: 33cf9a65-3f77-4d88-acd1-bca420d83e60
           NUXT_PUBLIC_EXPLORER_FEEDBACK_URL: https://example.com/feedback
         run: |
-          pnpm dlx http-server@14.1.1 .output/public -p 3001 --cors --silent &
+          pnpm dlx http-server@14.1.1 .output/public -p 3001 --cors > assets.log 2>&1 &
           timeout 90 bash -c 'until curl -sf http://localhost:3001/robots.txt; do sleep 1; done'
 
           # Start cdata server in background using pre-built artifacts
