@@ -366,6 +366,9 @@ jobs:
           NUXT_APP_SECRET: ci-only-secret-of-at-least-32-characters
           # Enforced so that any script the policy would block fails the tests on a console error
           NUXT_CONTENT_SECURITY_POLICY: enforce
+          # Assets on another origin, as in production where they are on S3: whatever the policy or
+          # CORS would block there fails here
+          NUXT_APP_CDN_URL: http://localhost:3001
           NUXT_PUBLIC_CHARTS_API_BASE: http://localhost:7000
           NUXT_PUBLIC_CADA_RESOURCE_ID: 3a6d6fe3-8548-43ed-ad09-72052771447c
           NUXT_PUBLIC_GEOPF_ENABLED: "true"
@@ -375,6 +378,9 @@ jobs:
           NUXT_PUBLIC_TABULAR_API_PREVIEW_STATS_ID: 33cf9a65-3f77-4d88-acd1-bca420d83e60
           NUXT_PUBLIC_EXPLORER_FEEDBACK_URL: https://example.com/feedback
         run: |
+          pnpm dlx http-server@14.1.1 .output/public -p 3001 --cors > assets.log 2>&1 &
+          timeout 90 bash -c 'until curl -sf http://localhost:3001/robots.txt; do sleep 1; done'
+
           # Start cdata server in background using pre-built artifacts
           PORT=3000 node .output/server/index.mjs > cdata.log 2>&1 &
 
@@ -477,8 +483,9 @@ jobs:
   # ============================================
   # JOB 4: Docker - build & push Docker image (automatic on main, manual on any branch)
   # ============================================
+  # After `upload-assets`: an image only exists once the assets it points to are on the bucket.
   docker:
-    needs: [quality_and_test, e2e]
+    needs: [upload-assets]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     permissions:
@@ -527,9 +534,71 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NUXT_APP_CDN_URL=${{ needs.upload-assets.outputs.cdn-url }}
 
   # ============================================
-  # JOB 5: Publish datagouv-components (automatic on main, manual on any branch)
+  # JOB 5: Assets - push static assets to the OVH S3 bucket (automatic on main, manual on any branch)
+  # ============================================
+  # Every commit gets a folder of its own, which the Docker image of that commit points to. Files
+  # without a hash in their name (`nuxt_images/`, `illustrations/`…) would otherwise be overwritten
+  # by a push on `main`, and reach production before the deployment.
+  upload-assets:
+    needs: [quality_and_test, e2e]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    outputs:
+      cdn-url: ${{ steps.cdn.outputs.url }}
+    env:
+      # Bucket itself (CORS, lifecycle) is configured at the infra level. Public readability
+      # is carried by the per-object `public-read` ACL set below, not by a bucket policy.
+      AWS_ACCESS_KEY_ID: ${{ secrets.ASSETS_S3_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.ASSETS_S3_SECRET_KEY }}
+      AWS_DEFAULT_REGION: ${{ vars.ASSETS_S3_REGION }}
+      S3_ENDPOINT: ${{ vars.ASSETS_S3_ENDPOINT }}
+      S3_BUCKET: ${{ vars.ASSETS_S3_BUCKET }}
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: build-output
+          path: .output
+
+      - name: Move the compressed files apart
+        working-directory: .output/public
+        run: |
+          # S3 does not compress: the brotli file of the build is uploaded in place of the plain
+          # one, under its name. The source maps are shipped to Sentry instead.
+          find . \( -name '*.gz' -o -name '*.map' \) -delete
+          find . -name '*.br' | while read -r file; do
+            mkdir -p "../brotli/$(dirname "$file")"
+            mv "$file" "../brotli/${file%.br}"
+            rm "${file%.br}"
+          done
+
+      - name: Push the assets to S3
+        run: |
+          # The folder never changes once uploaded, so everything in it can be cached forever.
+          upload() {
+            aws s3 cp "$1" "s3://${S3_BUCKET}/${GITHUB_SHA}" --recursive \
+              --endpoint-url "$S3_ENDPOINT" \
+              --acl public-read \
+              --cache-control "public, max-age=31536000, immutable" \
+              --no-progress "${@:2}"
+          }
+          upload .output/public
+          upload .output/brotli --content-encoding br
+
+      - name: Set the URL of the assets
+        id: cdn
+        # The bucket goes in the host, not in the path: the Content Security Policy allows the
+        # whole origin, and the bare endpoint also serves the buckets of every other OVH client.
+        run: echo "url=https://${S3_BUCKET}.${S3_ENDPOINT#https://}/${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+  # ============================================
+  # JOB 6: Publish datagouv-components (automatic on main, manual on any branch)
   # ============================================
   publish-datagouv-components:
     needs: [quality_and_test, e2e]
