@@ -39,6 +39,9 @@ export type FetchTabularDataOptions = {
   filters?: GenericFilter | undefined
 }
 
+// A request tabular-api never answers would otherwise leave its caller loading forever.
+const TABULAR_REQUEST_TIMEOUT = 30_000
+
 /**
  * Call Tabular-api to get table content with options object
  */
@@ -64,7 +67,7 @@ export async function fetchTabularData(config: PluginConfig, options: FetchTabul
     }
   }
   try {
-    return await ofetch<TabularDataResponse>(url)
+    return await ofetch<TabularDataResponse>(url, { timeout: TABULAR_REQUEST_TIMEOUT })
   }
   catch (error) {
     throw decodeTabularError(error)
@@ -279,5 +282,5 @@ export async function getData(config: PluginConfig, id: string, page: number, so
  */
 export function useGetProfile() {
   const config = useComponentsConfig()
-  return (id: string) => ofetch<TabularProfileResponse>(`${config.tabularApiUrl}/api/resources/${id}/profile/`)
+  return (id: string) => ofetch<TabularProfileResponse>(`${config.tabularApiUrl}/api/resources/${id}/profile/`, { timeout: TABULAR_REQUEST_TIMEOUT })
 }

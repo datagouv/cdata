@@ -313,8 +313,38 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     const data = wrapper.findComponent(ChartViewerStub).props('series').data
-    expect(data[0]).toEqual([{ dep: 'a', n__max: 1 }])
-    expect(data[1]).toEqual([{ dep: 'a', m__max: 2 }])
+    expect(data).toEqual([[{ dep: 'a', n__max: 1 }], [{ dep: 'a', m__max: 2 }]])
+  })
+
+  it('gives the series left its own rows once the first of two series on one resource is removed', async () => {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (url.includes('m__max')) return tabularResponse([{ dep: 'a', m__max: 2 }])
+      return tabularResponse([{ dep: 'a', n__max: 1 }])
+    })
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    const next = structuredClone(chart)
+    next.content.series.shift()
+    await wrapper.setProps({ chart: next })
+    await settle()
+    expect(wrapper.findComponent(ChartViewerStub).props('series').data).toEqual([[{ dep: 'a', m__max: 2 }]])
+  })
+
+  it('does not refetch when only the type of a series changes', async () => {
+    mockApi(3, false)
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm', type: 'histogram' })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    const count = dataCalls().length
+    const next = structuredClone(chart)
+    next.content.series[1]!.type = 'line'
+    await wrapper.setProps({ chart: next })
+    await settle()
+    expect(dataCalls()).toHaveLength(count)
   })
 
   it('keeps the newest chart when a stale response resolves last', async () => {
@@ -382,7 +412,7 @@ describe('ChartViewerWrapper data fetching', () => {
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(false)
   })
 
-  it('shows the series that loaded and a note when another series fails', async () => {
+  it('gives a null slot to the series that failed, and a note', async () => {
     ofetchMock.mockImplementation(async (url: string) => {
       if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
       if (url.includes('m__max')) throw new Error('400 Bad Request')
@@ -393,8 +423,137 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     expect(loaderStatus(wrapper)).toBe('success')
-    expect(wrapper.findComponent(ChartViewerStub).props('series').data).toEqual({ 0: [{ dep: 'a', n__max: 1 }] })
-    expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('Une série n’a pas pu être chargée.')
+    expect(wrapper.findComponent(ChartViewerStub).props('series').data).toEqual([[{ dep: 'a', n__max: 1 }], null])
+    expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('La série Maximum de m n’a pas pu être chargée.')
+  })
+
+  it('names every series that failed in its note', async () => {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (url.includes('m__max') || url.includes('p__sum')) throw new Error('400 Bad Request')
+      return tabularResponse([{ dep: 'a', n__max: 1 }])
+    })
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' }, { ...chart.content.series[0]!, column_y: 'p', aggregate_y: 'sum' })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('Les séries Maximum de m et Somme de p n’ont pas pu être chargées.')
+  })
+
+  it('gives no image while a series failed to load, whatever the reason', async () => {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (url.includes('m__max')) throw tabularError(503)
+      return tabularResponse([{ dep: 'a', n__max: 1 }])
+    })
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(loaderStatus(wrapper)).toBe('success')
+    await expect((wrapper.vm as unknown as { capture: () => Promise<string | null> }).capture()).resolves.toBeNull()
+  })
+
+  // The editor and a reader alike are told what api-tabular answers.
+  describe('with tabular-api refusing a column the resource lacks', () => {
+    beforeEach(() => {
+      ofetchMock.mockImplementation(async (url: string) => {
+        if (url.includes('/profile/')) return { profile: { header: ['dep', 'n'], columns: {}, profile: {} } }
+        if (url.includes('gone')) throw tabularError(400, databaseError('42703', 'column "gone" does not exist'))
+        return tabularResponse([{ dep: 'a', n__max: 1 }])
+      })
+    })
+
+    it('names the column in the error of a single series, without a retry or an image', async () => {
+      const chart = chartFixture()
+      chart.content.series[0]!.column_y = 'gone'
+      const wrapper = mountWrapper(chart)
+      await settle()
+      expect(loaderStatus(wrapper)).toBe('error')
+      expect(wrapper.find('[role="alert"]').text()).toBe('La colonne gone n’existe pas dans cette ressource.')
+      expect(wrapper.find('[data-testid="chart-retry"]').exists()).toBe(false)
+      await expect((wrapper.vm as unknown as { capture: () => Promise<string | null> }).capture()).resolves.toBeNull()
+    })
+
+    it('draws the other series and names the failed one in its note', async () => {
+      const chart = chartFixture()
+      chart.content.series.push({ ...chart.content.series[0]!, column_y: 'gone' })
+      const wrapper = mountWrapper(chart)
+      await settle()
+      expect(loaderStatus(wrapper)).toBe('success')
+      expect(wrapper.findComponent(ChartViewerStub).props('series').data).toEqual([[{ dep: 'a', n__max: 1 }], null])
+      expect(wrapper.find('[data-testid="chart-series-error"]').text())
+        .toBe('La série Maximum de gone n’a pas pu être chargée. La colonne gone n’existe pas dans cette ressource.')
+    })
+
+    it('gives no image while a series reads a refused column, an image once it does not', async () => {
+      const chart = chartFixture()
+      chart.content.series.push({ ...chart.content.series[0]!, column_y: 'gone' })
+      const wrapper = mountWrapper(chart)
+      await settle()
+      const vm = wrapper.vm as unknown as { capture: () => Promise<string | null> }
+      await expect(vm.capture()).resolves.toBeNull()
+
+      const next = structuredClone(chart)
+      next.content.series[1]!.column_y = 'n'
+      await wrapper.setProps({ chart: next })
+      const capture = vm.capture()
+      await settle()
+      await expect(capture).resolves.toBe('image of max')
+    })
+
+    it('names each refused column when the series fail for different reasons', async () => {
+      ofetchMock.mockImplementation(async (url: string) => {
+        if (url.includes('/profile/')) return { profile: { header: ['dep', 'n'], columns: {}, profile: {} } }
+        if (url.includes('m__max')) throw new Error('The operation was aborted due to timeout')
+        if (url.includes('gone') || url.includes('lost')) throw tabularError(400, databaseError('42703', `column "${url.includes('gone') ? 'gone' : 'lost'}" does not exist`))
+        return tabularResponse([{ dep: 'a', n__max: 1 }])
+      })
+      const chart = chartFixture()
+      chart.content.series.push(...['m', 'gone', 'lost'].map(column_y => ({ ...chart.content.series[0]!, column_y })))
+      const wrapper = mountWrapper(chart)
+      await settle()
+      expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe(
+        'Les séries Maximum de m, Maximum de gone et Maximum de lost n’ont pas pu être chargées. La colonne gone n’existe pas dans cette ressource. La colonne lost n’existe pas dans cette ressource.',
+      )
+    })
+
+    it('names a missing X column override the same way', async () => {
+      const chart = chartFixture()
+      chart.content.series[0]!.column_x_name_override = 'gone'
+      const wrapper = mountWrapper(chart)
+      await settle()
+      expect(wrapper.find('[role="alert"]').text()).toBe('La colonne gone n’existe pas dans cette ressource.')
+    })
+  })
+
+  it('names a series whose profile failed among the failed ones, and gives no image', async () => {
+    const OTHER_ID = '11111111-2222-4333-8444-555555555555'
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes(`${OTHER_ID}/profile/`)) throw tabularError(500)
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      return tabularResponse([{ dep: 'a', n__max: 1, m__max: 2 }])
+    })
+    const chart = chartFixture()
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm', resource_id: OTHER_ID })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('La série Maximum de m n’a pas pu être chargée.')
+    await expect((wrapper.vm as unknown as { capture: () => Promise<string | null> }).capture()).resolves.toBeNull()
+  })
+
+  it('numbers a failed series as the legend does when an earlier one has its name', async () => {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (url.includes('m__max')) throw new Error('400 Bad Request')
+      return tabularResponse([{ dep: 'a', n__max: 1 }])
+    })
+    const chart = chartFixture()
+    const filters = { _cls: 'Filter' as const, column: 'dep', condition: 'exact' as const, value: 'a' }
+    chart.content.series.push({ ...chart.content.series[0]!, column_y: 'm' }, { ...chart.content.series[0]!, column_y: 'm', filters })
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(wrapper.find('[data-testid="chart-series-error"]').text()).toBe('Les séries Maximum de m (2) et Maximum de m (3) n’ont pas pu être chargées.')
   })
 
   it('adds the readable reason of the failed series to its note', async () => {
@@ -408,7 +567,23 @@ describe('ChartViewerWrapper data fetching', () => {
     const wrapper = mountWrapper(chart)
     await settle()
     expect(wrapper.find('[data-testid="chart-series-error"]').text())
-      .toBe('Une série n’a pas pu être chargée. Ce calcul n’est pas possible sur cette colonne.')
+      .toBe('La série Maximum de m n’a pas pu être chargée. Ce calcul n’est pas possible sur cette colonne.')
+  })
+
+  it('gives the reason of every failed series, not only of the first one', async () => {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (url.includes('m__max')) throw new Error('The operation was aborted due to timeout')
+      if (url.includes('p__max')) throw tabularError(404, databaseError('42883', 'function max(boolean) does not exist'))
+      if (url.includes('q__max')) throw tabularError(404, databaseError('42883', 'function max(boolean) does not exist'))
+      return tabularResponse([{ dep: 'a', n__max: 1 }])
+    })
+    const chart = chartFixture()
+    chart.content.series.push(...['m', 'p', 'q'].map(column_y => ({ ...chart.content.series[0]!, column_y })))
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(wrapper.find('[data-testid="chart-series-error"]').text())
+      .toBe('Les séries Maximum de m, Maximum de p et Maximum de q n’ont pas pu être chargées. Ce calcul n’est pas possible sur cette colonne.')
   })
 
   it('keeps the previous chart with its data while the data of a new aggregate loads', async () => {
@@ -802,5 +977,176 @@ describe('ChartViewerWrapper truncation note', () => {
     await settle()
     expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(true)
     expect(dataCalls()).toHaveLength(1)
+  })
+})
+
+describe('ChartViewerWrapper series cache', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    ofetchMock.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // Each row carries the URL it answers, so a slot shows which request filled it.
+  function echoApi({ fail = () => false, count = 3 }: { fail?: (url: string) => boolean, count?: number } = {}) {
+    ofetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/profile/')) return { profile: { header: [] }, columns: {} }
+      if (fail(url)) throw tabularError(undefined)
+      return tabularResponse(Array.from({ length: count }, () => ({ url })), { next: count >= 50 ? NEXT : null })
+    })
+  }
+
+  function sixSeriesChart(): ChartForApi {
+    const chart = chartFixture()
+    chart.content.series = Array.from({ length: 6 }, (_, i) => ({ ...chart.content.series[0]!, column_y: `n${i}` }))
+    return chart
+  }
+
+  function slotUrls(wrapper: ReturnType<typeof mountWrapper>): Array<string | null> {
+    const data = wrapper.findComponent(ChartViewerStub).props('series').data as Array<Array<{ url: string }> | null>
+    return data.map(rows => rows?.[0]?.url ?? null)
+  }
+
+  async function update(wrapper: ReturnType<typeof mountWrapper>, chart: ChartForApi) {
+    await wrapper.setProps({ chart })
+    await settle()
+  }
+
+  it('fetches only the series whose calculation changed', async () => {
+    echoApi()
+    const chart = sixSeriesChart()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(dataCalls()).toHaveLength(6)
+    const next = structuredClone(chart)
+    next.content.series[2]!.aggregate_y = 'sum'
+    await update(wrapper, next)
+    expect(dataCalls()).toHaveLength(7)
+    expect(dataCalls()[6]).toContain('n2__sum')
+    expect(slotUrls(wrapper).map(url => url?.match(/n\d__\w+/)?.[0])).toEqual(['n0__max', 'n1__max', 'n2__sum', 'n3__max', 'n4__max', 'n5__max'])
+  })
+
+  it('fetches only an added series', async () => {
+    echoApi()
+    const chart = sixSeriesChart()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    const next = structuredClone(chart)
+    next.content.series.push({ ...next.content.series[0]!, column_y: 'n6' })
+    await update(wrapper, next)
+    expect(dataCalls()).toHaveLength(7)
+    expect(slotUrls(wrapper)[6]).toContain('n6__max')
+  })
+
+  it('fetches nothing when a series is removed, and keeps each slot on its series', async () => {
+    echoApi()
+    const chart = sixSeriesChart()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    const next = structuredClone(chart)
+    next.content.series.splice(1, 1)
+    await update(wrapper, next)
+    expect(dataCalls()).toHaveLength(6)
+    expect(slotUrls(wrapper).map(url => url?.match(/n\d__\w+/)?.[0])).toEqual(['n0__max', 'n2__max', 'n3__max', 'n4__max', 'n5__max'])
+  })
+
+  it('fetches every series again when the X column changes', async () => {
+    echoApi()
+    const chart = sixSeriesChart()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    const next = structuredClone(chart)
+    next.content.x_axis.column_x = 'reg'
+    await update(wrapper, next)
+    expect(dataCalls()).toHaveLength(12)
+    expect(dataCalls().slice(6).every(url => url.includes('reg__groupby'))).toBe(true)
+  })
+
+  it('fetches a failed series again on the next update', async () => {
+    let failing = true
+    echoApi({ fail: url => failing && url.includes('n1__max') })
+    const chart = sixSeriesChart()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(slotUrls(wrapper)[1]).toBeNull()
+    expect(wrapper.find('[data-testid="chart-series-error"]').exists()).toBe(true)
+
+    failing = false
+    const next = structuredClone(chart)
+    next.content.series[0]!.aggregate_y = 'sum'
+    await update(wrapper, next)
+    expect(dataCalls().slice(6).map(url => url.match(/n\d__\w+/)?.[0]).sort()).toEqual(['n0__sum', 'n1__max'])
+    expect(slotUrls(wrapper)[1]).toContain('n1__max')
+    expect(wrapper.find('[data-testid="chart-series-error"]').exists()).toBe(false)
+  })
+
+  it('keeps the truncation warning of a series served from the cache', async () => {
+    echoApi({ count: 50 })
+    const chart = chartFixture()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(true)
+    const next = structuredClone(chart)
+    next.content.series.push({ ...chart.content.series[0]!, column_y: 'm' })
+    echoApi({ count: 3 })
+    await update(wrapper, next)
+    expect(dataCalls()).toHaveLength(2)
+    expect(wrapper.find('[data-testid="chart-truncation-warning"]').exists()).toBe(true)
+  })
+
+  it('reports a series that hangs as failed after 30 s, and fetches it again on the next update', async () => {
+    let hanging = true
+    // Like ofetch, a request given a timeout rejects once it is over; without one it hangs.
+    ofetchMock.mockImplementation((url: string, options?: { timeout?: number }) => {
+      if (url.includes('/profile/')) return Promise.resolve({ profile: { header: [] }, columns: {} })
+      if (hanging && url.includes('n1__max')) return new Promise((_, reject) => {
+        if (options?.timeout) setTimeout(() => reject(tabularError(undefined)), options.timeout)
+      })
+      return Promise.resolve(tabularResponse([{ url }]))
+    })
+    const chart = sixSeriesChart()
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(loaderStatus(wrapper)).toBe('pending')
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    await flushPromises()
+    expect(loaderStatus(wrapper)).toBe('success')
+    expect(slotUrls(wrapper)[1]).toBeNull()
+    expect(wrapper.find('[data-testid="chart-series-error"]').exists()).toBe(true)
+
+    hanging = false
+    const next = structuredClone(chart)
+    next.content.series[0]!.aggregate_y = 'sum'
+    await update(wrapper, next)
+    expect(dataCalls().slice(6).map(url => url.match(/n\d__\w+/)?.[0]).sort()).toEqual(['n0__sum', 'n1__max'])
+    expect(slotUrls(wrapper)[1]).toContain('n1__max')
+    expect(wrapper.find('[data-testid="chart-series-error"]').exists()).toBe(false)
+  })
+
+  it('keeps 32 series requests, dropping the least recently used first', async () => {
+    echoApi()
+    const chart = chartFixture()
+    const withColumn = (column: string) => {
+      const next = structuredClone(chart)
+      next.content.series[0]!.column_y = column
+      return next
+    }
+    const wrapper = mountWrapper(withColumn('c0'))
+    await settle()
+    for (let i = 1; i < 32; i++) await update(wrapper, withColumn(`c${i}`))
+    expect(dataCalls()).toHaveLength(32)
+
+    await update(wrapper, withColumn('c0'))
+    expect(dataCalls()).toHaveLength(32)
+    await update(wrapper, withColumn('c32'))
+    expect(dataCalls()).toHaveLength(33)
+    await update(wrapper, withColumn('c0'))
+    expect(dataCalls()).toHaveLength(33)
+    await update(wrapper, withColumn('c1'))
+    expect(dataCalls()).toHaveLength(34)
   })
 })

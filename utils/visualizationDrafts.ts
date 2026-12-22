@@ -1,7 +1,7 @@
-import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, indicatorDraftToForm, isChart, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
+import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, hasMixedSeries, indicatorDraftToForm, isChart, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
 import type { Chart, ChartDraftForm, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorDraftForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
 import { toAssistantVisualization } from '~/utils/assistant'
-import { serieRequiresColumnY } from '~/utils/charts'
+import { columnsTakenByOthers, fillSeriesColumnY, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf } from '~/utils/charts'
 import type { AssistantVisualization, ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 import { keepIndicatorColumn } from '~/utils/indicators'
@@ -101,14 +101,15 @@ export function draftForApi(drafts: VisualizationDrafts): VisualizationForApi {
   return drafts.class === 'Chart' ? toChartApi({ ...drafts.chart, ...fields }) : toIndicatorApi({ ...drafts.indicator, ...fields })
 }
 
+// A new chart counts the rows of each X value, until the user picks a calculation.
 function ensureDefaultSeries(drafts: VisualizationDrafts) {
   if (!drafts.resourceId || drafts.chart.series.length > 0) return
   drafts.chart.series.push({
-    type: 'histogram',
+    type: drafts.chart.chart_type ?? 'histogram',
     column_y: '',
-    aggregate_y: null,
+    aggregate_y: 'count',
     resource_id: drafts.resourceId,
-    filters: null,
+    filters: copyFilter(drafts.chart.filter),
     column_x_name_override: null,
   })
 }
@@ -127,6 +128,28 @@ export function chooseResource(drafts: VisualizationDrafts, id: string) {
   drafts.resourceId = id
   drafts.indicator.resource_id = id
   ensureDefaultSeries(drafts)
+}
+
+// The series of a chart that is not mixed take the type and filter of the form, edited meanwhile, like the new one.
+export function addSeries(chart: ChartDraftForm, resourceId: string, columns: Array<ColumnDefinition>) {
+  if (!hasMixedSeries(chart)) {
+    for (const serie of chart.series) {
+      serie.type = chart.chart_type ?? serie.type
+      serie.filters = copyFilter(chart.filter)
+    }
+  }
+  chart.series.push(newSeriesForm(chart, resourceId, columns))
+}
+
+// The form read its type and filter from the first series: once those left agree, it takes theirs, which the save keeps.
+export function removeSeries(chart: ChartDraftForm, index: number) {
+  const wasMixed = hasMixedSeries(chart)
+  chart.series.splice(index, 1)
+  const kept = chart.series[0]
+  if (wasMixed && kept && !hasMixedSeries(chart)) {
+    chart.chart_type = kept.type
+    chart.filter = copyFilter(kept.filters)
+  }
 }
 
 export function setProducer(drafts: VisualizationDrafts, producer: Owned | null) {
@@ -170,15 +193,9 @@ function ensureColumnX(chart: ChartDraftForm, columns: Array<ColumnDefinition>) 
 function fillEmptySeriesColumnY(chart: ChartDraftForm, resourceId: string, columns: Array<ColumnDefinition>) {
   for (const serie of chart.series) {
     if (serie.column_y !== '' || serie.resource_id !== resourceId) continue
-    // A sum, average, minimum or maximum needs the user's column: counting X instead would change the calculation.
-    if (serie.aggregate_y && serie.aggregate_y !== 'count') continue
-    if (chart.x_axis.column_x) {
-      serie.column_y = chart.x_axis.column_x
-      serie.aggregate_y = 'count'
-    }
-    else if (columns[0]) {
-      serie.column_y = columns[0].name
-    }
+    // Any other calculation needs the user's column: counting X or guessing a column would change what the series shows.
+    if (serie.aggregate_y !== 'count') continue
+    fillSeriesColumnY(serie, chart.x_axis.column_x, columns, columnsTakenByOthers(chart.series, serie))
   }
 }
 
@@ -286,7 +303,11 @@ export function assistantVisualization(drafts: VisualizationDrafts, saved: boole
 function applyChartChanges(chart: ChartDraftForm, changes: ChartChanges) {
   if (changes.title !== undefined) chart.title = changes.title
   if (changes.description !== undefined) chart.description = changes.description
-  if (changes.content.type !== undefined) chart.chart_type = changes.content.type
+  if (changes.content.type !== undefined) {
+    chart.chart_type = changes.content.type
+    // Saved on every series: a chart mixed by its types alone is no longer.
+    for (const serie of chart.series) serie.type = changes.content.type
+  }
   const y = changes.content.y_axis
   if (y) {
     if ('label' in y) chart.y_axis.label = y.label ?? ''

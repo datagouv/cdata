@@ -33,6 +33,7 @@
       v-if="model === 'Chart'"
       class="m-0 mt-2 min-w-0"
       data-testid="chart-type"
+      :aria-describedby="chartTypeDescribedBy"
     >
       <legend class="sr-only">
         {{ $t('Type de graphique') }}
@@ -41,13 +42,14 @@
         <label
           v-for="option in chartTypeOptions"
           :key="option.value"
-          :class="optionClass(chartType === option.value)"
+          :class="optionClass(chartType === option.value, chartTypeLocked)"
         >
           <input
             v-model="chartType"
             type="radio"
             :name="chartTypeName"
             :value="option.value"
+            :disabled="chartTypeLocked"
             class="sr-only"
           >
           <component
@@ -69,6 +71,11 @@ import { RiBarChartLine, RiLineChartLine } from '@remixicon/vue'
 import type { Component } from 'vue'
 import { useId } from 'vue'
 
+defineProps<{
+  chartTypeLocked?: boolean
+  chartTypeDescribedBy?: string
+}>()
+
 const model = defineModel<VisualizationClass>({ required: true })
 const chartType = defineModel<DataSeriesType | null | undefined>('chartType')
 
@@ -81,12 +88,12 @@ const chartTypeOptions = [
   { value: 'line', label: t('Courbe'), icon: RiLineChartLine },
 ] satisfies Array<{ value: DataSeriesType, label: string, icon: Component }>
 
-function optionClass(selected: boolean) {
+function optionClass(selected: boolean, locked = false) {
   return [
     'inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-2 rounded border px-2 text-[11px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-new-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 motion-reduce:transition-none',
     selected
       ? 'border-new-primary bg-blue-france-contrast font-semibold text-new-primary'
-      : 'border-gray-default bg-white text-new-gray-dark hover:border-new-gray-medium',
+      : ['border-gray-default bg-white text-new-gray-dark', !locked && 'hover:border-new-gray-medium'],
   ]
 }
 </script>

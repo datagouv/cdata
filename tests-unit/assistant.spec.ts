@@ -500,7 +500,7 @@ describe('useStarterQuestions', () => {
     ])
   })
 
-  // buildColumnsFromProfile types a year column as a number.
+  // buildColumnsFromProfile types a year column stored as an integer as a number.
   it('skips identifier, code, year and free-text columns', () => {
     const questions = starterQuestions([
       { name: 'code_insee', type: 'number' },

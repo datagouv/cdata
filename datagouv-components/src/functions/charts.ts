@@ -2,6 +2,7 @@ import type { Chart, ChartDraftForm, ChartForm, ChartForApi, DataSeries, ColumnD
 import type { ColumnType, TabularProfile } from '../components/TabularExplorer/types'
 import type { TranslationFunction } from '../composables/useTranslation'
 import { CHART_PAGE_SIZE } from './chartData'
+import { numberAlike } from './chartStyle'
 import { resolveColumnType } from './tabular'
 import { TABULAR_ROW_ID_COLUMN } from './tabularApi'
 import { copyFilter, normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualizations'
@@ -11,6 +12,9 @@ import { copyFilter, normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualiz
 // on screen does not matter.
 export const CHART_IMAGE_WIDTH = 448
 export const CHART_IMAGE_HEIGHT = 320
+
+// Same limit as udata's MAX_CHART_SERIES (udata/core/visualizations/constants.py).
+export const MAX_CHART_SERIES = 8
 
 /** A chart without its owner, privacy or extras: what the assistant creates too. */
 export type ChartDraft = Pick<Chart, 'title' | 'description' | 'content'>
@@ -110,11 +114,8 @@ export function buildColumnsFromProfile(profile: { profile: TabularProfile }): A
   return profile.profile.header.filter(name => name !== TABULAR_ROW_ID_COLUMN).map((name) => {
     const colInfo = profile.profile.columns[name]
     const isCategorical = profile.profile.categorical?.includes(name) ?? false
-    // The chart stack only branches on 'number' and 'date' (continuous axis,
-    // aggregatable series, time formatting): it has no notion of a year column,
-    // and on an axis a year is a number.
-    const resolvedType = resolveColumnType(colInfo ?? { python_type: 'unknown', format: undefined }, isCategorical)
-    const colType = resolvedType === 'year' ? 'number' : resolvedType
+    // api-tabular only sums or averages a column stored as a number, whatever its year format.
+    const colType = resolveColumnType({ python_type: colInfo?.python_type ?? 'unknown' }, isCategorical)
     const colProfile = profile.profile.profile?.[name]
     return {
       name,
@@ -171,4 +172,10 @@ export function seriesLabel(serie: Pick<DataSeries, 'column_y' | 'aggregate_y'>,
     case 'count': return t('Nombre de lignes')
     default: return column
   }
+}
+
+/** The label of each series, numbered by its place in the chart as the legend numbers cut labels: ECharts merges same-named series. */
+export function seriesNames(series: Array<Pick<DataSeries, 'column_y' | 'aggregate_y'>>, t: TranslationFunction): Array<string> {
+  const labels = series.map(serie => seriesLabel(serie, t))
+  return numberAlike(labels, index => `${labels[index]} (${index + 1})`)
 }
