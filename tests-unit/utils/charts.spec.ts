@@ -117,6 +117,12 @@ describe('applySerieCalculation sends the same series as the former column + agg
       expect(sentSerie(s)).toEqual({ aggregate_y: null, column_y: 'annee' })
     })
 
+    it.each(['sum', 'avg', 'min', 'max'] as const)('%s after count keeps the calculation without a Y column when X is the only numeric column', (calculation) => {
+      const s = serie({ column_y: 'annee', aggregate_y: 'count' })
+      applySerieCalculation(s, calculation, 'annee', [{ name: 'annee', type: 'number' }, { name: 'region', type: 'text' }], [])
+      expect(sentSerie(s)).toEqual({ aggregate_y: calculation, column_y: '' })
+    })
+
     it('keeps the X column when it was chosen as Y column of another calculation', () => {
       const s = serie({ column_y: 'annee', aggregate_y: 'avg' })
       applySerieCalculation(s, 'sum', 'annee', NUMERIC_X_COLUMNS, [])

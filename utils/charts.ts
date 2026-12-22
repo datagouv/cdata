@@ -69,19 +69,22 @@ export function applySerieCalculation(serie: DataSeriesForm, calculation: SerieC
   const leavesCountForAggregate = wasCount && calculation !== 'none'
   const storedColumnMissing = serie.column_y !== '' && !columns.some(column => column.name === serie.column_y)
   if (leavesCountForAggregate || (!storedColumnMissing && !getSerieColumnYOptions(calculation, columns).some(column => column.name === serie.column_y))) {
-    fillSeriesColumnY(serie, columnX, columns, taken)
+    // Without a column for it, the calculation stays: the field error asks for one.
+    serie.column_y = defaultColumnY(calculation, columnX, columns, taken) ?? ''
   }
 }
 
-export function fillSeriesColumnY(serie: DataSeriesForm, columnX: string, columns: Array<ColumnDefinition>, taken: Array<string>) {
-  const calculation = getSerieCalculation(serie)
+function defaultColumnY(calculation: SerieCalculation, columnX: string, columns: Array<ColumnDefinition>, taken: Array<string>): string | undefined {
+  if (calculation === 'count') return undefined
   // The X column as Y only draws X against itself, so it is never a default.
-  const options = calculation === 'count'
-    ? []
-    : getSerieColumnYOptions(calculation, columns).filter(column => column.name !== columnX)
-  const column = options.find(column => !taken.includes(column.name)) ?? options[0]
+  const options = getSerieColumnYOptions(calculation, columns).filter(column => column.name !== columnX)
+  return (options.find(column => !taken.includes(column.name)) ?? options[0])?.name
+}
+
+export function fillSeriesColumnY(serie: DataSeriesForm, columnX: string, columns: Array<ColumnDefinition>, taken: Array<string>) {
+  const column = defaultColumnY(getSerieCalculation(serie), columnX, columns, taken)
   if (column) {
-    serie.column_y = column.name
+    serie.column_y = column
   }
   else if (columnX) {
     serie.column_y = columnX
