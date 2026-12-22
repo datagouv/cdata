@@ -1326,7 +1326,7 @@ describe('ChatPanel', () => {
       expect(html).not.toContain('Lien vers la section')
     })
 
-    it('copies the title and description of the visualization a turn created without text', async () => {
+    it('copies the title, value and description of the indicator a turn created without text', async () => {
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
       chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
         { type: 'tool-create_indicator', toolCallId: 'i1', state: 'output-available', input: {}, output: { status: 'ok', visualization: INDICATOR_DRAFT, value: 12 } },
@@ -1337,7 +1337,20 @@ describe('ChatPanel', () => {
       await button.trigger('click')
       await flushPromises()
 
-      expect(writeText).toHaveBeenCalledExactlyOnceWith('Indicateur : Logements au total\n\nSomme des logements')
+      expect(writeText).toHaveBeenCalledExactlyOnceWith('Indicateur : Logements au total\n\n12\n\nSomme des logements')
+    })
+
+    it('copies the chart a turn created without text, as its later update left it', async () => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
+        { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', visualization: { ...CHART_DRAFT, description: 'Par région' } } },
+        { type: 'tool-update_chart', toolCallId: 'u1', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Population par région', content: { class: 'Chart' } } } },
+      ] }]
+
+      await copyButtons(mountPanel('resource-1'))[0]!.trigger('click')
+      await flushPromises()
+
+      expect(writeText).toHaveBeenCalledExactlyOnceWith('Graphique : Population par région\n\nPar région')
     })
 
     it('describes each copy button by the text of its own answer', () => {

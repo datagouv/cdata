@@ -16,7 +16,6 @@ export type ToolTrace = {
   output: string | null
 }
 
-/** What the copy button copies: `html` only for an answer with texts. */
 export type CopiedAnswer = { text: string, html?: string }
 
 export type ChatMessageDisplay = {
@@ -151,19 +150,25 @@ export function useMessageDisplay() {
     summary: () => t('Je poursuis l’analyse'),
   }
 
-  // The texts as the answer shows them, without our own controls (streaming: no code or heading buttons),
-  // as text/html and as the text a browser copies from them. Without texts, the visualization it created.
-  function buildCopied(texts: string[], calls: ToolCall[]): CopiedAnswer | null {
+  function buildCopied(texts: string[], parts: unknown[]): CopiedAnswer | null {
     if (texts.length) {
-      const html = texts.map(text => formatMarkdown(text, { minDepth: 3, noHeadings: false, generated: true, streaming: true })).join('\n')
+      const html = texts.map(text => formatMarkdown(text, { minDepth: 3, noHeadings: false, generated: true, controls: false })).join('\n')
       return { html, text: toText(fromHtml(html, { fragment: true })) }
     }
-    const created = calls.findLast(call => call.status === 'succeeded' && (call.type === 'tool-create_chart' || call.type === 'tool-create_indicator'))
-    const result = created && visualizationToolResult(created.part)
-    if (result?.kind !== 'create') return null
-    const { title, description } = result.visualization
-    const heading = isIndicator(result.visualization) ? t('Indicateur : {title}', { title }) : t('Graphique : {title}', { title })
-    return { text: [heading, description].filter(Boolean).join('\n\n') }
+    const results = parts.flatMap(part => visualizationToolResult(part) ?? [])
+    const createdAt = results.findLastIndex(result => result.kind === 'create')
+    const created = results[createdAt]
+    if (created?.kind !== 'create') return null
+    let { title, description } = created.visualization
+    for (const result of results.slice(createdAt + 1)) {
+      if (result.kind !== 'update') continue
+      title = result.patch.title ?? title
+      description = result.patch.description ?? description
+    }
+    if (!isIndicator(created.visualization)) return { text: [t('Graphique : {title}', { title }), description].filter(Boolean).join('\n\n') }
+    const { unit, unit_position } = created.visualization.content
+    const value = created.value === null ? null : indicatorValueParts(created.value, locale, unit, unit_position).join(UNIT_SEPARATOR)
+    return { text: [t('Indicateur : {title}', { title }), value, description].filter(Boolean).join('\n\n') }
   }
 
   function buildToolTrace({ type, part, status }: ToolCall): ToolTrace {
@@ -189,9 +194,8 @@ export function useMessageDisplay() {
     let copied: CopiedAnswer | null | undefined
     return {
       texts,
-      // Built on first read only: the live message gets a new display on each chunk and is never copied.
       get copied() {
-        if (copied === undefined) copied = buildCopied(texts, calls)
+        if (copied === undefined) copied = buildCopied(texts, parts)
         return copied
       },
       // The AI SDK emits one part per tool call and updates it in place: no merging is needed.
