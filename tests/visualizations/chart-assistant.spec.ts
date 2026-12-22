@@ -118,7 +118,7 @@ test('the assistant shows its progress while it answers, then its reasoning', as
   await expect(lastReply(page).getByRole('button', { name: 'Raisonnement' })).toBeVisible()
 })
 
-test('the copy button under an answer copies its Markdown into the clipboard', async ({ page }) => {
+test('the copy button under an answer copies it as shown, in text and in HTML', async ({ page }) => {
   await routeAssistantStream(page, textAnswerStream('Les **5 régions** les plus dotées :\n\n- Île-de-France\n- Occitanie'))
   await setupChart(page)
   await allowClipboard(page)
@@ -129,7 +129,12 @@ test('the copy button under an answer copies its Markdown into the clipboard', a
   await lastReply(page).getByRole('button', { name: 'Copier la réponse' }).click()
 
   await expect(lastReply(page).getByRole('button', { name: 'Réponse copiée' })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Les **5 régions** les plus dotées :\n\n- Île-de-France\n- Occitanie')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Les 5 régions les plus dotées :\n\nÎle-de-France\nOccitanie')
+  const html = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read()
+    return (await item!.getType('text/html')).text()
+  })
+  expect(html).toContain('<strong>5 régions</strong>')
 })
 
 test('the assistant answers with the chosen model, in a new conversation', async ({ page }) => {

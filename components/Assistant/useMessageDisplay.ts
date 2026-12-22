@@ -1,4 +1,6 @@
-import { humanJoin, indicatorValueParts, isIndicator, isRecord, replaceMarkdownImagesWithAlt, UNIT_SEPARATOR, useTranslation } from '@datagouv/components-next'
+import { formatMarkdown, humanJoin, indicatorValueParts, isIndicator, isRecord, UNIT_SEPARATOR, useTranslation } from '@datagouv/components-next'
+import { fromHtml } from 'hast-util-from-html'
+import { toText } from 'hast-util-to-text'
 import type { TranslationFunction } from '@datagouv/components-next'
 import { capitalizeFirstLetter } from '~/utils/helpers'
 import { displayedToolCalls, nonBlankTexts, queryRowCount, toolCalls, type ToolCall } from './toolCalls'
@@ -14,10 +16,12 @@ export type ToolTrace = {
   output: string | null
 }
 
+/** What the copy button copies: `html` only for an answer with texts. */
+export type CopiedAnswer = { text: string, html?: string }
+
 export type ChatMessageDisplay = {
   texts: string[]
-  /** The texts as the copy button copies them: one Markdown, images replaced by their alt text. */
-  readonly copiedText: string
+  readonly copied: CopiedAnswer | null
   traces: ToolTrace[]
   toolsRunning: boolean
   reasoning: string[]
@@ -147,6 +151,21 @@ export function useMessageDisplay() {
     summary: () => t('Je poursuis l’analyse'),
   }
 
+  // The texts as the answer shows them, without our own controls (streaming: no code or heading buttons),
+  // as text/html and as the text a browser copies from them. Without texts, the visualization it created.
+  function buildCopied(texts: string[], calls: ToolCall[]): CopiedAnswer | null {
+    if (texts.length) {
+      const html = texts.map(text => formatMarkdown(text, { minDepth: 3, noHeadings: false, generated: true, streaming: true })).join('\n')
+      return { html, text: toText(fromHtml(html, { fragment: true })) }
+    }
+    const created = calls.findLast(call => call.status === 'succeeded' && (call.type === 'tool-create_chart' || call.type === 'tool-create_indicator'))
+    const result = created && visualizationToolResult(created.part)
+    if (result?.kind !== 'create') return null
+    const { title, description } = result.visualization
+    const heading = isIndicator(result.visualization) ? t('Indicateur : {title}', { title }) : t('Graphique : {title}', { title })
+    return { text: [heading, description].filter(Boolean).join('\n\n') }
+  }
+
   function buildToolTrace({ type, part, status }: ToolCall): ToolTrace {
     const tool = tools[type] ?? otherTool
     // A tool refusal is a failure too, but its summary already carries the errors: only the SDK's own error has an errorText.
@@ -167,12 +186,13 @@ export function useMessageDisplay() {
   return function buildMessageDisplay(parts: unknown[]): ChatMessageDisplay {
     const calls = displayedToolCalls(toolCalls(parts))
     const texts = nonBlankTexts(parts)
-    let copiedText: string | undefined
+    let copied: CopiedAnswer | null | undefined
     return {
       texts,
-      // Parsed on first read only: the live message gets a new display on each chunk and is never copied.
-      get copiedText() {
-        return copiedText ??= replaceMarkdownImagesWithAlt(texts.join('\n\n'))
+      // Built on first read only: the live message gets a new display on each chunk and is never copied.
+      get copied() {
+        if (copied === undefined) copied = buildCopied(texts, calls)
+        return copied
       },
       // The AI SDK emits one part per tool call and updates it in place: no merging is needed.
       traces: calls.map(buildToolTrace),

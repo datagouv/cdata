@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { formatMarkdown, removeMarkdownAsync, removeMarkdownSync, replaceMarkdownImagesWithAlt, type FormatMarkdownOptions } from '~/datagouv-components/src/functions/markdown'
+import { formatMarkdown, removeMarkdownAsync, removeMarkdownSync, type FormatMarkdownOptions } from '~/datagouv-components/src/functions/markdown'
 
 // Targeted property assertions, no full HTML snapshots: snapshots would break
 // on every remark/rehype upgrade without telling us anything.
@@ -230,49 +230,5 @@ describe('removeMarkdown', () => {
 
   it('strips the markup and keeps the text', () => {
     expect(removeMarkdownSync('**bold** and [a link](https://example.com)').trim()).toEqual('bold and a link')
-  })
-})
-
-describe('replaceMarkdownImagesWithAlt', () => {
-  it('replaces an inline image with its alt text and keeps the rest of the Markdown as written', () => {
-    expect(replaceMarkdownImagesWithAlt('- Voir **le** ![le graphe](https://evil.example/?d=secret) ici')).toBe('- Voir **le** le graphe ici')
-  })
-
-  it('keeps the link around an image, its content becoming the alt text', () => {
-    expect(replaceMarkdownImagesWithAlt('[![logo](https://evil.example/l.png)](https://example.com)')).toBe('[logo](https://example.com)')
-  })
-
-  it('replaces a reference image with its alt text, leaving its definition', () => {
-    expect(replaceMarkdownImagesWithAlt('Voir ![le graphe][g] et ![g]\n\n[g]: https://evil.example/?d=secret')).toBe('Voir le graphe et g\n\n[g]: https://evil.example/?d=secret')
-  })
-
-  it('leaves the image syntax of code untouched', () => {
-    const md = 'Écrivez `![alt](url)` ou :\n\n```md\n![alt](https://example.com/a.png)\n```'
-    expect(replaceMarkdownImagesWithAlt(md)).toBe(md)
-  })
-
-  it('escapes an alt text that would become an image or HTML once pasted', () => {
-    const copied = replaceMarkdownImagesWithAlt('![\\!\\[x\\](https://evil.example/?d=1) \\<img src="https://evil.example/?d=2">](https://example.com/a.png)')
-    expect(copied).toBe('!\\[x\\](https://evil.example/?d=1) \\<img src="https://evil.example/?d=2">')
-    expect(formatMarkdown(copied)).not.toContain('<img')
-  })
-
-  it('keeps the table intact when the alt text of an image in a cell has a pipe', () => {
-    const copied = replaceMarkdownImagesWithAlt('| a | b |\n| - | - |\n| ![x\\|y](https://e/p) | z |')
-    expect(copied).toBe('| a | b |\n| - | - |\n| x\\|y | z |')
-    expect(formatMarkdown(copied)).toContain('<td>x|y</td>')
-  })
-
-  it('replaces an inline HTML image with its alt text, read as Markdown', () => {
-    expect(replaceMarkdownImagesWithAlt('Voir <img src="https://evil.example/x" alt="[le] graphe"> ici')).toBe('Voir \\[le\\] graphe ici')
-  })
-
-  it('replaces an image in an HTML block with its alt text, read as HTML, and keeps the rest of the block', () => {
-    const md = 'Avant\n\n<div>\n<img src="https://evil.example/x" alt="a &lt;b&gt; &amp; c">\n<b>gras</b><br>\n</div>'
-    expect(replaceMarkdownImagesWithAlt(md)).toBe('Avant\n\n<div>\na &lt;b> &amp; c\n<b>gras</b><br>\n</div>')
-  })
-
-  it('replaces the image of a footnote written before the text that cites it', () => {
-    expect(replaceMarkdownImagesWithAlt('[^1]: ![b](https://e/b)\n\nVoir ![a](https://e/a)[^1]')).toBe('[^1]: b\n\nVoir a[^1]')
   })
 })

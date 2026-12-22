@@ -18,6 +18,8 @@ export type CopyButtonVariant = 'reveal' | 'label' | 'icon' | 'inline'
 
 const props = withDefaults(defineProps<{
   text: string
+  // Copied as text/html along with `text` as text/plain: a rich editor keeps the formatting.
+  html?: string
   label: string
   copiedLabel: string
   variant?: CopyButtonVariant
@@ -54,7 +56,12 @@ onBeforeUnmount(() => clearTimeout(timeout))
 
 async function copy() {
   try {
-    await navigator.clipboard.writeText(props.text)
+    await (props.html
+      ? navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([props.text], { type: 'text/plain' }),
+          'text/html': new Blob([props.html], { type: 'text/html' }),
+        })])
+      : navigator.clipboard.writeText(props.text))
     copied.value = true
     clearTimeout(timeout)
     timeout = setTimeout(() => {

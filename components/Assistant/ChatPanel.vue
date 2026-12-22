@@ -130,15 +130,16 @@
             />
           </div>
           <div
-            v-if="message !== liveMessage && messageDisplay(message).texts.length"
+            v-if="message !== liveMessage && messageDisplay(message).copied"
             class="mt-2 flex pb-1 pl-1"
             aria-live="off"
           >
             <CopyButton
-              :text="messageDisplay(message).copiedText"
+              :text="messageDisplay(message).copied!.text"
+              :html="messageDisplay(message).copied!.html"
               :label="$t('Copier la réponse')"
               :copied-label="$t('Réponse copiée')"
-              :aria-describedby="answerId(message)"
+              :aria-describedby="messageDisplay(message).texts.length ? answerId(message) : undefined"
               variant="icon"
               tooltip-placement="bottom-start"
             />
