@@ -241,6 +241,17 @@ export async function gotoLegacyExplorer(page: Page, url: string): Promise<void>
   await expect(page.getByRole('button', { name: 'Utiliser la nouvelle navigation' })).toBeVisible({ timeout: 30000 })
 }
 
+/** Lets the page read and write the clipboard, or skips the test where it cannot. */
+export async function allowClipboard(page: Page): Promise<void> {
+  // navigator.clipboard only exists in secure contexts: CI runs on localhost
+  // (secure), but local runs on http://dev.local are not
+  test.skip(!await page.evaluate(() => window.isSecureContext), 'navigator.clipboard requires a secure context')
+  // Firefox reads the clipboard without permission and rejects granting one.
+  if (page.context().browser()?.browserType().name() === 'chromium') {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  }
+}
+
 export async function deleteDatasets(request: APIRequestContext, ids: Array<string>): Promise<void> {
   for (const id of ids.splice(0)) {
     await request.delete(`${API_BASE}/api/1/datasets/${id}/`)

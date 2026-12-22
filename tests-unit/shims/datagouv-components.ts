@@ -30,3 +30,5 @@ export { default as TabGroup } from '~/datagouv-components/src/components/Tabs/T
 export { default as TabList } from '~/datagouv-components/src/components/Tabs/TabList.vue'
 export { default as TabPanel } from '~/datagouv-components/src/components/Tabs/TabPanel.vue'
 export { default as TabPanels } from '~/datagouv-components/src/components/Tabs/TabPanels.vue'
+export { default as CopyButton } from '~/datagouv-components/src/components/CopyButton.vue'
+export { formatMarkdown } from '~/datagouv-components/src/functions/markdown'

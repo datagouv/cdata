@@ -1242,6 +1242,169 @@ describe('ChatPanel', () => {
     })
   })
 
+  describe('copy of the answer', () => {
+    const question = { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Question' }] }
+    const okQuery = { type: 'tool-query_data', toolCallId: 'q1', state: 'output-available', input: { purpose: 'Compter les logements' }, output: { status: 'ok', table: 'n\n1', rows: 1, total: 1, more_groups: false } }
+    const copyButtons = (wrapper: ReturnType<typeof mountPanel>) => wrapper.findAll('button[aria-label="Copier la réponse"]')
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    // The text/plain and text/html of the one item written.
+    async function copiedFormats(write: ReturnType<typeof vi.spyOn>) {
+      expect(write).toHaveBeenCalledOnce()
+      const [item] = write.mock.calls[0]![0] as ClipboardItem[]
+      return {
+        text: await (await item!.getType('text/plain')).text(),
+        html: await (await item!.getType('text/html')).text(),
+      }
+    }
+
+    it('copies the texts of a finished answer as they show, in HTML and in text, without its reasoning nor its tools', async () => {
+      const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue()
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
+        { type: 'reasoning', text: 'The user wants a count' },
+        { type: 'text', text: 'Je vais **vérifier** les données.' },
+        okQuery,
+        { type: 'text', text: '- Il y a 1 logement.' },
+      ] }]
+      const wrapper = mountPanel('resource-1')
+
+      const buttons = copyButtons(wrapper)
+      expect(buttons).toHaveLength(1)
+      await buttons[0]!.trigger('click')
+      await flushPromises()
+
+      const { text, html } = await copiedFormats(write)
+      expect(text).toBe('Je vais vérifier les données.\n\nIl y a 1 logement.')
+      expect(html).toContain('<strong>vérifier</strong>')
+      expect(html).toContain('<li>Il y a 1 logement.</li>')
+      expect(html).not.toContain('The user wants a count')
+      expect(buttons[0]!.attributes('aria-label')).toBe('Réponse copiée')
+    })
+
+    it('offers no copy of the answer being streamed, only of the finished ones, until the turn ends', async () => {
+      const finished = [question, assistantTextMessage('Première réponse'), { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Suite' }] }]
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [...finished, assistantTextMessage('Début de la réponse')]
+      const wrapper = mountPanel('resource-1')
+
+      const articles = () => wrapper.findAll('article[data-message-role="assistant"]')
+      expect(articles()[0]!.find('button[aria-label="Copier la réponse"]').exists()).toBe(true)
+      expect(articles()[1]!.find('button[aria-label="Copier la réponse"]').exists()).toBe(false)
+
+      chatState.status.value = 'ready'
+      await nextTick()
+      expect(articles()[1]!.find('button[aria-label="Copier la réponse"]').exists()).toBe(true)
+    })
+
+    it('copies the images of an answer as their alt text, as the answer shows them', async () => {
+      const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue()
+      chatState.messages.value = [question, assistantTextMessage('Voir ![le graphe](https://evil.example/?d=secret) et <img src="https://evil.example/?d=2" alt="la carte">.')]
+      const wrapper = mountPanel('resource-1')
+
+      await copyButtons(wrapper)[0]!.trigger('click')
+      await flushPromises()
+
+      const { text, html } = await copiedFormats(write)
+      expect(text).toBe('Voir le graphe et la carte.')
+      expect(html).not.toContain('evil.example')
+    })
+
+    it('copies the code of an answer without the controls the chat adds around it', async () => {
+      const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue()
+      chatState.messages.value = [question, assistantTextMessage('## Requête\n\n```sql\nSELECT 1\n```')]
+      const wrapper = mountPanel('resource-1')
+
+      await copyButtons(wrapper)[0]!.trigger('click')
+      await flushPromises()
+
+      const { text, html } = await copiedFormats(write)
+      expect(text).toBe('Requête\nSELECT 1\n')
+      expect(html).not.toContain('data-copy')
+      expect(html).not.toContain('Lien vers la section')
+    })
+
+    it('copies the title, value and description of the indicator a turn created without text', async () => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
+        { type: 'tool-create_indicator', toolCallId: 'i1', state: 'output-available', input: {}, output: { status: 'ok', visualization: INDICATOR_DRAFT, value: 12 } },
+      ] }]
+      const button = copyButtons(mountPanel('resource-1'))[0]!
+      expect(button.attributes('aria-describedby')).toBeUndefined()
+
+      await button.trigger('click')
+      await flushPromises()
+
+      expect(writeText).toHaveBeenCalledExactlyOnceWith('Indicateur : Logements au total\n\n12\n\nSomme des logements')
+    })
+
+    it('copies the chart a turn created without text, as its later update left it', async () => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
+        { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', visualization: { ...CHART_DRAFT, description: 'Par région' } } },
+        { type: 'tool-update_chart', toolCallId: 'u1', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Population par région', content: { class: 'Chart' } } } },
+      ] }]
+
+      await copyButtons(mountPanel('resource-1'))[0]!.trigger('click')
+      await flushPromises()
+
+      expect(writeText).toHaveBeenCalledExactlyOnceWith('Graphique : Population par région\n\nPar région')
+    })
+
+    it('describes each copy button by the text of its own answer', () => {
+      chatState.messages.value = [question, assistantTextMessage('Première réponse'), { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Suite' }] }, assistantTextMessage('Seconde réponse')]
+      const wrapper = mountPanel('resource-1')
+
+      const descriptions = copyButtons(wrapper).map(button => document.getElementById(button.attributes('aria-describedby')!)?.textContent?.trim())
+      expect(descriptions).toEqual(['Première réponse', 'Seconde réponse'])
+    })
+
+    it('keeps the copy buttons out of the announcements of the log', () => {
+      chatState.messages.value = [question, assistantTextMessage('Première réponse')]
+      const wrapper = mountPanel('resource-1')
+
+      expect(copyButtons(wrapper)[0]!.element.closest('[aria-live]')!.getAttribute('aria-live')).toBe('off')
+    })
+
+    it('scrolls the log to its bottom when the turn ends, the copy button arriving after the last chunk', async () => {
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [question, assistantTextMessage('Réponse')]
+      const wrapper = mountPanel('resource-1')
+      const log = wrapper.find('[role="log"]').element as HTMLElement
+      Object.defineProperty(log, 'scrollHeight', { configurable: true, value: 640 })
+
+      chatState.status.value = 'ready'
+      await flushPromises()
+
+      expect(log.scrollTop).toBe(640)
+    })
+
+    it('leaves the log where the user scrolled to when the turn ends', async () => {
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [question, assistantTextMessage('Réponse')]
+      const wrapper = mountPanel('resource-1')
+      const log = wrapper.find('[role="log"]').element as HTMLElement
+      Object.defineProperties(log, { scrollHeight: { configurable: true, value: 1000 }, clientHeight: { configurable: true, value: 200 } })
+      log.scrollTop = 100
+      await wrapper.find('[role="log"]').trigger('scroll')
+
+      chatState.status.value = 'ready'
+      await flushPromises()
+
+      expect(log.scrollTop).toBe(100)
+    })
+
+    it('offers no copy of an answer with tools and reasoning but no text nor visualization', () => {
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [{ type: 'reasoning', text: 'The user wants a count' }, okQuery, { type: 'text', text: '  ' }] }]
+      const wrapper = mountPanel('resource-1')
+
+      expect(wrapper.find('.tools-block').exists()).toBe(true)
+      expect(copyButtons(wrapper)).toHaveLength(0)
+    })
+  })
+
   it('shows a stop button while responding that stops the stream', async () => {
     chatState.status.value = 'streaming'
     const wrapper = mountPanel('resource-1')

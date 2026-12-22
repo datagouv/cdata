@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Placement } from '@floating-ui/vue'
 import { RiCheckLine, RiFileCopyLine } from '@remixicon/vue'
 import { computed, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { toast } from 'vue-sonner'
@@ -17,6 +18,8 @@ export type CopyButtonVariant = 'reveal' | 'label' | 'icon' | 'inline'
 
 const props = withDefaults(defineProps<{
   text: string
+  // Copied as text/html along with `text` as text/plain: a rich editor keeps the formatting.
+  html?: string
   label: string
   copiedLabel: string
   variant?: CopyButtonVariant
@@ -25,6 +28,8 @@ const props = withDefaults(defineProps<{
   // Only for the `icon` variant: when what the button copies is already said nearby (the term of
   // a description list), the tooltip would only repeat it.
   hideTooltip?: boolean
+  // Only for the `icon` variant.
+  tooltipPlacement?: Placement
 }>(), {
   variant: 'reveal',
   size: 'md',
@@ -51,7 +56,12 @@ onBeforeUnmount(() => clearTimeout(timeout))
 
 async function copy() {
   try {
-    await navigator.clipboard.writeText(props.text)
+    await (props.html
+      ? navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([props.text], { type: 'text/plain' }),
+          'text/html': new Blob([props.html], { type: 'text/html' }),
+        })])
+      : navigator.clipboard.writeText(props.text))
     copied.value = true
     clearTimeout(timeout)
     timeout = setTimeout(() => {
@@ -94,7 +104,7 @@ const revealClasses = computed(() => copied.value
   >
     <component
       :is="hasTooltip ? Tooltip : 'span'"
-      v-bind="hasTooltip ? { as: 'span' } : {}"
+      v-bind="hasTooltip ? { as: 'span', placement: tooltipPlacement } : {}"
       class="inline-flex max-w-full min-w-0"
     >
       <button

@@ -1,6 +1,7 @@
 import { test, expect } from '../base'
-import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantModels, routeAssistantRefusal, routeAssistantStream } from '../assistantApi'
+import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantModels, routeAssistantRefusal, routeAssistantStream, textAnswerStream } from '../assistantApi'
 import type { AssistantChatBody, AssistantUsage } from '../assistantApi'
+import { allowClipboard } from '../helpers'
 import { lastReply, RESOURCE_ID, sendAssistantMessage, setupChart } from './fixtures'
 
 const X_COLUMN = 'nom_region'
@@ -75,13 +76,15 @@ test('opening the reasoning of an answer in a scrolled conversation keeps it whe
   await page.getByRole('tab', { name: 'Assistant' }).click()
   await sendAssistantMessage(page, 'Logements par région, top 5')
   await expect(lastReply(page)).toContainText('Graphique créé.')
-  // A second turn makes the conversation taller than its box, scrolled to its end.
+  // A second turn makes the conversation taller than its box: the log scrolls.
   await sendAssistantMessage(page, 'Ajoute l’unité « doses »')
   await expect(lastReply(page)).toContainText('Unité ajoutée.')
   const conversation = page.getByRole('log')
   expect(await conversation.evaluate(log => log.scrollTop)).toBeGreaterThan(0)
 
   const reasoning = lastReply(page).getByRole('button', { name: 'Raisonnement' })
+  // The copy button under the answer pushes it above the top of the log: brought into view as the click would, before measuring.
+  await reasoning.scrollIntoViewIfNeeded()
   const before = (await reasoning.boundingBox())!.y
   await reasoning.click()
   await expect(reasoning).toHaveAttribute('aria-expanded', 'true')
@@ -113,6 +116,25 @@ test('the assistant shows its progress while it answers, then its reasoning', as
   await expect(lastReply(page)).toContainText('Graphique créé.')
   await expect(timeline).toHaveCount(0)
   await expect(lastReply(page).getByRole('button', { name: 'Raisonnement' })).toBeVisible()
+})
+
+test('the copy button under an answer copies it as shown, in text and in HTML', async ({ page }) => {
+  await routeAssistantStream(page, textAnswerStream('Les **5 régions** les plus dotées :\n\n- Île-de-France\n- Occitanie'))
+  await setupChart(page)
+  await allowClipboard(page)
+  await page.getByRole('tab', { name: 'Assistant' }).click()
+  await sendAssistantMessage(page, 'Quelles régions ont le plus de logements ?')
+  await expect(lastReply(page)).toContainText('Occitanie')
+
+  await lastReply(page).getByRole('button', { name: 'Copier la réponse' }).click()
+
+  await expect(lastReply(page).getByRole('button', { name: 'Réponse copiée' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Les 5 régions les plus dotées :\n\nÎle-de-France\nOccitanie')
+  const html = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read()
+    return (await item!.getType('text/html')).text()
+  })
+  expect(html).toContain('<strong>5 régions</strong>')
 })
 
 test('the assistant answers with the chosen model, in a new conversation', async ({ page }) => {
