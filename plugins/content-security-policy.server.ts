@@ -52,6 +52,11 @@ export default defineNuxtPlugin(() => {
     config.app.cdnURL && new URL(config.app.cdnURL).origin,
     config.public.matomo.host && new URL('/matomo.js', config.public.matomo.host).href,
   ].filter(Boolean)
+  // A browser refuses to start a worker from another origin, so pdf.js and maplibre wrap theirs
+  // in a `blob:` one when the assets are on the CDN. Such a worker follows the policy of the
+  // page, unlike one loaded from a URL: pdf.js needs it to allow WebAssembly.
+  const workerSources = config.app.cdnURL ? ['worker-src \'self\' blob:'] : []
+  if (config.app.cdnURL) sources.push('\'wasm-unsafe-eval\'')
   const reportUri = config.public.sentry.dsn
     ? sentrySecurityEndpoint(config.public.sentry.dsn, config.public.apiBase)
     : undefined
@@ -62,6 +67,7 @@ export default defineNuxtPlugin(() => {
     const hashes = tags.filter(isNuxtInlineScript).map(hash)
     policy.value = [
       ['script-src', '\'self\'', ...sources, ...hashes].join(' '),
+      ...workerSources,
       'object-src \'none\'',
       'base-uri \'self\'',
       ...reporting,

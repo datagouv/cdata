@@ -366,6 +366,9 @@ jobs:
           NUXT_APP_SECRET: ci-only-secret-of-at-least-32-characters
           # Enforced so that any script the policy would block fails the tests on a console error
           NUXT_CONTENT_SECURITY_POLICY: enforce
+          # Assets on another origin, as in production where they are on S3: whatever the policy or
+          # CORS would block there fails here
+          NUXT_APP_CDN_URL: http://localhost:3001
           NUXT_PUBLIC_CHARTS_API_BASE: http://localhost:7000
           NUXT_PUBLIC_CADA_RESOURCE_ID: 3a6d6fe3-8548-43ed-ad09-72052771447c
           NUXT_PUBLIC_GEOPF_ENABLED: "true"
@@ -375,6 +378,9 @@ jobs:
           NUXT_PUBLIC_TABULAR_API_PREVIEW_STATS_ID: 33cf9a65-3f77-4d88-acd1-bca420d83e60
           NUXT_PUBLIC_EXPLORER_FEEDBACK_URL: https://example.com/feedback
         run: |
+          pnpm dlx http-server@14.1.1 .output/public -p 3001 --cors --silent &
+          timeout 90 bash -c 'until curl -sf http://localhost:3001/robots.txt; do sleep 1; done'
+
           # Start cdata server in background using pre-built artifacts
           PORT=3000 node .output/server/index.mjs > cdata.log 2>&1 &
 
@@ -477,8 +483,9 @@ jobs:
   # ============================================
   # JOB 4: Docker - build & push Docker image (automatic on main, manual on any branch)
   # ============================================
+  # After `upload-assets`: an image only exists once the assets it points to are on the bucket.
   docker:
-    needs: [quality_and_test, e2e]
+    needs: [upload-assets]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     permissions:
@@ -527,19 +534,23 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NUXT_APP_CDN_URL=${{ needs.upload-assets.outputs.cdn-url }}
 
   # ============================================
   # JOB 5: Assets - push static assets to the OVH S3 bucket (automatic on main, manual on any branch)
   # ============================================
-  # Runs alongside the Docker build, reusing the same `build-output` artifact. Nothing here orders
-  # the two: the image can be pushed before, or without, its assets reaching the bucket, so a
-  # deploy must wait for this job to succeed on the commit it ships.
+  # Every commit gets a folder of its own, which the Docker image of that commit points to. Files
+  # without a hash in their name (`nuxt_images/`, `illustrations/`…) would otherwise be overwritten
+  # by a push on `main`, and reach production before the deployment.
   upload-assets:
     needs: [quality_and_test, e2e]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
+    outputs:
+      cdn-url: ${{ steps.cdn.outputs.url }}
     env:
       # Bucket itself (CORS, lifecycle) is configured at the infra level. Public readability
       # is carried by the per-object `public-read` ACL set below, not by a bucket policy.
@@ -555,37 +566,42 @@ jobs:
           name: build-output
           path: .output
 
-      - name: Push hashed build assets to S3
+      - name: Move the compressed files apart
+        working-directory: .output/public
         run: |
-          # `_nuxt/` and `_fonts/` filenames are content-hashed, so they are immutable: cache
-          # them forever. No `--delete`: old chunks must stay available for clients still on the
-          # previous version during a rolling deploy; stale assets are purged by an infra
-          # lifecycle rule. `.map` files stay out of the bucket (they are shipped to Sentry
-          # instead), and so do `.br`/`.gz`: S3 has no content negotiation, so a browser asking
-          # for `foo.js` always gets the plain object and the compressed variants are dead weight.
-          aws s3 sync .output/public/_nuxt "s3://${S3_BUCKET}/_nuxt" \
-            --endpoint-url "$S3_ENDPOINT" \
-            --acl public-read \
-            --cache-control "public, max-age=31536000, immutable" \
-            --exclude "*.map" --exclude "*.br" --exclude "*.gz" \
-            --no-progress
+          # S3 does not compress: the brotli file of the build is uploaded in place of the plain
+          # one, under its name. The source maps are shipped to Sentry instead.
+          find . \( -name '*.gz' -o -name '*.map' \) -delete
+          find . -name '*.br' | while read -r file; do
+            mkdir -p "../brotli/$(dirname "$file")"
+            mv "$file" "../brotli/${file%.br}"
+            rm "${file%.br}"
+          done
 
-          aws s3 sync .output/public/_fonts "s3://${S3_BUCKET}/_fonts" \
-            --endpoint-url "$S3_ENDPOINT" \
-            --acl public-read \
-            --cache-control "public, max-age=31536000, immutable" \
-            --no-progress
-
-      - name: Push remaining public files to S3
+      - name: Push the assets to S3
         run: |
-          # Non-hashed files (favicon, nuxt_images, ...) get a short TTL so they can be updated.
-          aws s3 sync .output/public "s3://${S3_BUCKET}" \
-            --endpoint-url "$S3_ENDPOINT" \
-            --acl public-read \
-            --cache-control "public, max-age=3600" \
-            --exclude "_nuxt/*" --exclude "_fonts/*" \
-            --exclude "*.map" --exclude "*.br" --exclude "*.gz" \
-            --no-progress
+          # The folder never changes once uploaded, so everything in it can be cached forever.
+          upload() {
+            aws s3 cp "$1" "s3://${S3_BUCKET}/${GITHUB_SHA}" --recursive \
+              --endpoint-url "$S3_ENDPOINT" \
+              --acl public-read \
+              --cache-control "public, max-age=31536000, immutable" \
+              --no-progress "${@:2}"
+          }
+          upload .output/public
+          upload .output/brotli --content-encoding br
+
+      - name: Check that a browser can load them
+        id: cdn
+        run: |
+          # The bucket goes in the host, not in the path: the Content Security Policy allows the
+          # whole origin, and the bare endpoint also serves the buckets of every other OVH client.
+          url="https://${S3_BUCKET}.${S3_ENDPOINT#https://}/${GITHUB_SHA}"
+          # Without CORS, no script nor font would load from the pages
+          for origin in https://www.data.gouv.fr https://demo.data.gouv.fr https://dev.data.gouv.fr; do
+            curl -fsS -o /dev/null -D - -H "Origin: $origin" "$url/robots.txt" | tee /dev/stderr | grep -qi '^access-control-allow-origin:'
+          done
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
   # ============================================
   # JOB 6: Publish datagouv-components (automatic on main, manual on any branch)
