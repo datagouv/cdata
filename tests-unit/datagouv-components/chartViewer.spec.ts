@@ -3,7 +3,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ChartViewer from '~/datagouv-components/src/components/Chart/ChartViewer.vue'
 import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, MAX_CHART_SERIES } from '~/datagouv-components/src/functions/charts'
-import { CHART_COLORS, LEGEND_GAP, LEGEND_ITEM_HEIGHT, LEGEND_ITEM_WIDTH, LEGEND_PADDING } from '~/datagouv-components/src/functions/chartStyle'
+import { CHART_COLORS, LEGEND_GAP, LEGEND_ITEM_HEIGHT, LEGEND_ITEM_WIDTH, LEGEND_PADDING, LEGEND_ROW_STEP, legendHeight, legendRows, pieSliceDecal } from '~/datagouv-components/src/functions/chartStyle'
+import { useFormatDate } from '~/datagouv-components/src/functions/dates'
+import { useTranslation } from '~/datagouv-components/src/composables/useTranslation'
 import type { ChartForApi, ColumnsDefinition, DataSeriesType } from '~/datagouv-components/src/types/visualizations'
 
 const setOptionMock = vi.hoisted(() => vi.fn())
@@ -250,7 +252,7 @@ describe('ChartViewer rendering', () => {
     const { wrapper } = await mountViewer(long.map(column_y => ({ column_y, type: 'line' as const })), {}, DATA, columns)
     resizeContainer(390)
     await flushPromises()
-    const container = wrapper.element as HTMLElement
+    const container = wrapper.get('[role="img"]').element as HTMLElement
     // 3 legend rows at 390 px: 384 + 2 × 22.
     expect(container.style.height).toBe('428px')
     const { resize } = initMock.mock.results.at(-1)!.value as ReturnType<typeof fakeInstance>
@@ -360,6 +362,17 @@ describe('ChartViewer rendering', () => {
     expect(html).toBe('<strong>2020</strong><br>Somme de nb: <strong>3</strong><br>Maximum de nb: <strong>2</strong><br>')
   })
 
+  it('shows the unit of the Y axis in the tooltip of an axis, escaped', async () => {
+    const chart = chartConfig([{ column_y: 'nb', type: 'histogram' }])
+    chart.content.y_axis = { label: null, min: null, max: null, unit: '<€>', unit_position: 'suffix' }
+    const wrapper = mount(ChartViewer, { props: { chart, series: { data: perSeries(1, DATA), columns: COLUMNS } } })
+    await flushPromises()
+
+    const html = drawnOption().tooltip.formatter([{ value: { year: 2020, nb: 3 }, axisValueLabel: '2020', seriesName: 'nb', seriesIndex: 0 }])
+    expect(html).toContain('nb: <strong>3\u00A0&lt;€&gt;</strong>')
+    wrapper.unmount()
+  })
+
   // RGAA 3.3: a series color reaches 3:1 against the white background
   it('only uses series colors that reach a 3:1 contrast on white', async () => {
     const luminance = (hex: string) => {
@@ -381,6 +394,19 @@ describe('ChartViewer rendering', () => {
     const bars = await capture(Array.from({ length: MAX_CHART_SERIES }, () => ({ column_y: 'nb', type: 'histogram' as const })))
     const decals = bars.series.map((serie: { itemStyle?: { decal?: unknown } }) => JSON.stringify(serie.itemStyle?.decal ?? null))
     expect(new Set(decals).size).toBe(MAX_CHART_SERIES)
+  })
+
+  it('draws an area series as a filled line with the markers and dashes of a line', async () => {
+    const option = await capture([{ column_y: 'nb', type: 'area' }])
+
+    expect(option.series[0]).toMatchObject({ type: 'line', areaStyle: { opacity: 0.3 }, lineStyle: { color: CHART_COLORS[0] } })
+    expect(option.series[0].symbol).toBeDefined()
+  })
+
+  it('describes an area chart as in areas', async () => {
+    const { wrapper } = await mountViewer([{ column_y: 'nb', type: 'area' }])
+    expect(wrapper.find('[role="img"]').attributes('aria-label')).toMatch(/^Graphique en aires : year en abscisse/)
+    wrapper.unmount()
   })
 
   // RGAA 1.1: the canvas gets a text alternative summing up the chart
@@ -636,5 +662,181 @@ describe('ChartViewer capture', () => {
 
     expect(image.legend.show).toBe(false)
     expect(image.grid).toEqual(single.grid)
+  })
+})
+
+describe('ChartViewer pie and donut', () => {
+  beforeEach(() => {
+    setOptionMock.mockClear()
+    initMock.mockClear()
+  })
+
+  const { locale } = useTranslation()
+  const pie: Array<SerieSpec> = [{ column_y: 'nb', type: 'pie' }]
+  const signedRows = { [RESOURCE_ID]: [2020, 2021, 2022, 2023, 2024].map((year, i) => ({ year, nb: [1, 3, null, 0, -2][i] })) }
+  // The test locale is not French: the spaces of a share are left out.
+  const spaceless = (text: string) => text.replace(/\s/g, '')
+  const sliceNames = (option: { series: Array<{ data: Array<{ name: string }> }> }) => option.series[0]!.data.map(slice => slice.name)
+
+  it('draws a pie without axes, one legend entry per category', async () => {
+    const option = await capture(pie)
+
+    expect(option.series[0]).toMatchObject({ type: 'pie', radius: [0, '65%'] })
+    for (const key of ['xAxis', 'yAxis', 'grid', 'dataset']) expect(option).not.toHaveProperty(key)
+    expect(option.legend.show).toBe(true)
+    expect(option.tooltip.trigger).toBe('item')
+    expect(sliceNames(option)).toEqual(['2020', '2021'])
+  })
+
+  it('draws a donut with an inner radius', async () => {
+    const option = await capture([{ column_y: 'nb', type: 'donut' }])
+
+    expect(option.series[0]).toMatchObject({ type: 'pie', radius: ['40%', '65%'] })
+  })
+
+  it('keeps the sort and the limit on the slices', async () => {
+    const data = { [RESOURCE_ID]: [{ year: 2020, nb: 3 }, { year: 2021, nb: 9 }, { year: 2022, nb: 1 }, { year: 2023, nb: 7 }] }
+    const option = await capture(pie, { sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 2 }, data)
+
+    expect(sliceNames(option)).toEqual(['2021', '2023'])
+  })
+
+  it('labels each slice with its share', async () => {
+    const option = await capture(pie)
+
+    expect(spaceless(option.series[0].label.formatter({ percent: 25, value: 1 }))).toBe('25%')
+  })
+
+  it('labels a slice ECharts rounds to 0 % with the share it is below', async () => {
+    const data = { [RESOURCE_ID]: [{ year: 2020, nb: 1 }, { year: 2021, nb: 9999 }] }
+    const option = await capture(pie, {}, data)
+
+    expect(spaceless(option.series[0].label.formatter({ percent: 0, value: 1 }))).toBe('<1%')
+    expect(spaceless(option.tooltip.formatter({ name: '2020', value: 1, percent: 0, seriesName: 'nb' }))).toContain('(<1%)')
+  })
+
+  it('leaves out the rows without a positive value', async () => {
+    const option = await capture(pie, {}, signedRows)
+
+    expect(option.series[0].data.map((slice: { value: number }) => slice.value)).toEqual([1, 3])
+  })
+
+  it('keeps two slices of the same category apart', async () => {
+    const data = { [RESOURCE_ID]: [{ year: 2020, nb: 3 }, { year: 2020, nb: 5 }] }
+    const { wrapper } = await mountViewer(pie, {}, data)
+    resizeContainer(600)
+    await flushPromises()
+    const option = drawnOption()
+    wrapper.unmount()
+
+    expect(sliceNames(option)).toEqual(['2020 (1)', '2020 (2)'])
+    expect(sliceNames(option).map(name => option.legend.formatter(name))).toEqual(['2020 (1)', '2020 (2)'])
+  })
+
+  it('gives each slice its colour and pattern', async () => {
+    const option = await capture(pie, {}, { [RESOURCE_ID]: Array.from({ length: 10 }, (_, i) => ({ year: 2000 + i, nb: i + 1 })) })
+
+    option.series[0].data.forEach((slice: { itemStyle: unknown }, i: number) => {
+      expect(slice.itemStyle).toEqual({ color: CHART_COLORS[i % CHART_COLORS.length], decal: pieSliceDecal(i) })
+    })
+  })
+
+  it('shows the category, the value and the share in a tooltip kept inside the chart', async () => {
+    const option = await capture(pie)
+
+    expect(option.tooltip.confine).toBe(true)
+    const tooltip = option.tooltip.formatter({ name: '<2020>', value: 1234, percent: 25, seriesName: 'nb' })
+    expect(tooltip).toContain(`<strong>&lt;2020&gt;</strong><br>nb: <strong>${new Intl.NumberFormat(locale).format(1234)}</strong>`)
+    expect(spaceless(tooltip)).toContain('(25%)')
+  })
+
+  it('formats the date categories like the X labels', async () => {
+    const { formatDate } = useFormatDate()
+    const data = { [RESOURCE_ID]: [{ year: '2020-01-01', nb: 3 }, { year: '2021-06-15', nb: 5 }] }
+    const columns: ColumnsDefinition = { [RESOURCE_ID]: [{ name: 'year', type: 'date' }, { name: 'nb', type: 'number' }] }
+    const option = await capture(pie, {}, data, columns)
+
+    expect(sliceNames(option)).toEqual(['2020-01-01', '2021-06-15'].map(date => formatDate(new Date(date), { dateStyle: 'short' })))
+    expect(option.tooltip.formatter({ name: sliceNames(option)[1], dataIndex: 1, value: 5, percent: 62.5, seriesName: 'nb' }))
+      .toContain(`<strong>${formatDate(new Date('2021-06-15'), { dateStyle: 'medium' })}</strong>`)
+  })
+
+  it('leaves room under the pie for every row of the legend, without scrolling', async () => {
+    const data = { [RESOURCE_ID]: Array.from({ length: 30 }, (_, i) => ({ year: 2000 + i, nb: i + 1 })) }
+    const { wrapper } = await mountViewer(pie, {}, data)
+    resizeContainer(600)
+    await flushPromises()
+    const option = drawnOption()
+    const rows = legendRows(sliceNames(option).map(name => name.length * 7), 600)
+
+    expect(rows).toBeGreaterThan(1)
+    expect(option.series[0].bottom).toBe(20 + legendHeight(rows))
+    expect(option).not.toHaveProperty('grid')
+    expect(option.legend.type).toBeUndefined()
+    expect((wrapper.get('[role="img"]').element as HTMLElement).style.height).toBe(`${384 + (rows - 1) * LEGEND_ROW_STEP}px`)
+    wrapper.unmount()
+  })
+
+  it('cuts the category labels in the middle, keeping them distinct', async () => {
+    const long = ['OPH', 'ESH'].map(kind => `Nombre de logements sociaux gérés par les ${kind}`)
+    const data = { [RESOURCE_ID]: long.map((year, i) => ({ year, nb: i + 1 })) }
+    const { wrapper } = await mountViewer(pie, {}, data)
+    resizeContainer(390)
+    await flushPromises()
+    const option = drawnOption()
+    wrapper.unmount()
+
+    const labels = sliceNames(option).map(name => option.legend.formatter(name) as string)
+    expect(labels[0]).toMatch(/^Nombre.*….*les OPH$/)
+    expect(labels[1]).toMatch(/^Nombre.*….*les ESH$/)
+  })
+
+  it('labels the slices of the image with their category and share, without a legend', async () => {
+    const { wrapper } = await mountViewer(pie)
+    ;(wrapper.vm as unknown as { capture: () => string | null }).capture()
+    const image = setOptionMock.mock.calls.at(-1)![0]
+    wrapper.unmount()
+
+    expect(image.legend.show).toBe(false)
+    // ECharts truncates each line on its own: the share keeps a line of its own.
+    expect(image.series[0].label).toMatchObject({ overflow: 'truncate', alignTo: 'none' })
+    expect(spaceless(image.series[0].label.formatter({ name: '2020', percent: 25, value: 1 }))).toBe('2020:25%')
+  })
+
+  it('says how many values the pie leaves out, and nothing when it leaves none out', async () => {
+    const { wrapper } = await mountViewer(pie, {}, signedRows)
+    expect(wrapper.text()).toContain('3 valeurs négatives, nulles ou absentes ne sont pas représentées.')
+    wrapper.unmount()
+
+    const whole = await mountViewer(pie)
+    expect(whole.wrapper.text()).toBe('')
+    whole.wrapper.unmount()
+  })
+
+  it('shows the unit of the Y axis in the tooltip of a slice', async () => {
+    const chart = chartConfig(pie)
+    chart.content.y_axis = { label: null, min: null, max: null, unit: '€', unit_position: 'suffix' }
+    const wrapper = mount(ChartViewer, { props: { chart, series: { data: perSeries(1, DATA), columns: COLUMNS } } })
+    await flushPromises()
+
+    expect(drawnOption().tooltip.formatter({ name: '2020', value: 3, percent: 25, seriesName: 'nb' })).toContain('<strong>3\u00A0€</strong>')
+    wrapper.unmount()
+  })
+
+  it('says the shares are of the values drawn when the limit cuts the rows, not when a filter does', async () => {
+    const rows = { [RESOURCE_ID]: [2020, 2021, 2022].map(year => ({ year, nb: 1 })) }
+    const { wrapper } = await mountViewer(pie, { limit: 2 }, rows)
+    expect(wrapper.text()).toContain('Les parts portent sur les 2 valeurs représentées.')
+    wrapper.unmount()
+
+    const filtered = await mountViewer(pie, {}, rows, COLUMNS, true)
+    expect(filtered.wrapper.text()).toBe('')
+    filtered.wrapper.unmount()
+  })
+
+  it('describes a donut by its parts', async () => {
+    const { wrapper } = await mountViewer([{ column_y: 'nb', type: 'donut' }])
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Graphique en donut : nb par year, 2 parts.')
+    wrapper.unmount()
   })
 })
