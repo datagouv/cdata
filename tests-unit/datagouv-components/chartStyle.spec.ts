@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_CHART_SERIES } from '~/datagouv-components/src/functions/charts'
-import { BAR_DECALS, CHART_COLORS, LINE_SYMBOLS, legendHeight, legendLabelMaxWidth, legendLabels, legendRows } from '~/datagouv-components/src/functions/chartStyle'
+import { BAR_DECALS, CHART_COLORS, LINE_SYMBOLS, legendHeight, legendLabelMaxWidth, legendLabels, legendRows, pieSliceDecal } from '~/datagouv-components/src/functions/chartStyle'
 
 // The palette is a constraint of the limit: past it, two series would share a cue.
 it('has a colour, a marker and a bar pattern for each series up to the limit', () => {
@@ -104,5 +104,16 @@ describe('legendLabels', () => {
     const cut = legendLabels(labels, 18, measure, [1, 2])
     expect(new Set(cut).size).toBe(2)
     expect(cut.every(label => measure(label) <= 18)).toBe(true)
+  })
+})
+
+describe('pieSliceDecal', () => {
+  it('gives up to 64 pie slices a distinct colour and pattern pair', () => {
+    const pairs = Array.from({ length: 64 }, (_, i) => `${CHART_COLORS[i % CHART_COLORS.length]}|${JSON.stringify(pieSliceDecal(i) ?? null)}`)
+    expect(new Set(pairs).size).toBe(64)
+  })
+
+  it('gives the first eight pie slices eight patterns', () => {
+    expect(new Set(Array.from({ length: 8 }, (_, i) => JSON.stringify(pieSliceDecal(i) ?? null))).size).toBe(8)
   })
 })

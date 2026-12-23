@@ -80,3 +80,11 @@ export const humanJoin = (items: Array<string>): string => {
   const { t } = useTranslation()
   return `${items.slice(0, -1).join(', ')} ${t('et')} ${items.at(-1)}`
 }
+
+export function formatPercent(ratio: number, locale: string): string {
+  // A few values out of thousands are not "0 %".
+  if (ratio > 0 && ratio < 0.01) return `< ${(0.01).toLocaleString(locale, { style: 'percent' })}`
+  // Nor is one missing value out of thousands "100 %".
+  if (ratio > 0.999 && ratio < 1) return `> ${(0.999).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 })}`
+  return ratio.toLocaleString(locale, { style: 'percent', maximumFractionDigits: ratio > 0.99 && ratio < 1 ? 1 : 0 })
+}
