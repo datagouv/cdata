@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chart, ChartDraft, ChartForApi, ColumnDefinition, DataSeriesForm, Filter, Indicator, IndicatorDraft, TranslationFunction } from '@datagouv/components-next'
 import { defaultXColumn, hasMixedSeries } from '~/datagouv-components/src/functions/charts'
-import { activeForm, addSeries, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, removeSeries, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, addSeries, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, draftsFrom, fitDraftToColumns, newDrafts, removeSeries, setChartType, setColumnX, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 
@@ -552,7 +552,7 @@ describe('applyAssistantResult', () => {
   it('switches to indicator when the assistant creates one, and keeps the chart', () => {
     const drafts = chartDrafts([serie()])
     const chartBefore = structuredClone(drafts.chart)
-    expect(applyAssistantResult(drafts, create(createdIndicator), false)).toBe('applied')
+    expect(applyAssistantResult(drafts, create(createdIndicator), false, COLUMNS)).toBe('applied')
     expect(drafts.class).toBe('Indicator')
     expect(drafts.indicator).toMatchObject({ title: 'Logements au total', column: 'Nombre de logements', aggregate: 'sum', unit: 'logements' })
     expect(drafts.indicator.filters).toEqual(bretagne)
@@ -563,7 +563,7 @@ describe('applyAssistantResult', () => {
   it('switches to chart when the assistant creates one, and keeps the indicator', () => {
     const drafts = indicatorDrafts({ title: 'Mon chiffre' })
     const indicatorBefore = structuredClone(drafts.indicator)
-    expect(applyAssistantResult(drafts, create(createdChart), false)).toBe('applied')
+    expect(applyAssistantResult(drafts, create(createdChart), false, COLUMNS)).toBe('applied')
     expect(drafts.class).toBe('Chart')
     expect(drafts.chart.title).toBe('New')
     expect(drafts.chart.series[0]!.column_y).toBe('amount')
@@ -573,30 +573,30 @@ describe('applyAssistantResult', () => {
   it('switches the type both ways before the first save, keeping its producer and privacy', () => {
     const drafts = indicatorDrafts()
     drafts.private = true
-    expect(applyAssistantResult(drafts, create(createdChart), false)).toBe('applied')
+    expect(applyAssistantResult(drafts, create(createdChart), false, COLUMNS)).toBe('applied')
     expect(draftForApi(drafts)).toMatchObject({ owner: 'u', private: true, title: 'New', content: { class: 'Chart' } })
-    expect(applyAssistantResult(drafts, create(createdIndicator), false)).toBe('applied')
+    expect(applyAssistantResult(drafts, create(createdIndicator), false, COLUMNS)).toBe('applied')
     expect(draftForApi(drafts)).toMatchObject({ owner: 'u', private: true, title: 'Logements au total', content: { class: 'Indicator', aggregate: 'sum' } })
   })
 
   it('leaves a saved visualization unchanged when the assistant creates one of the other class', () => {
     for (const [drafts, visualization] of [[draftsFrom(storedIndicator(), t), createdChart], [draftsFrom(storedChart([{ type: 'histogram', column_y: 'Nombre de logements', aggregate_y: 'sum', resource_id: 'r1', filters: null, column_x_name_override: null }]), t), createdIndicator]] as const) {
       const before = structuredClone(drafts)
-      expect(applyAssistantResult(drafts, create(visualization), true)).toBe('other-class')
+      expect(applyAssistantResult(drafts, create(visualization), true, COLUMNS)).toBe('other-class')
       expect(drafts).toEqual(before)
     }
   })
 
   it('replaces a saved visualization by an assistant creation of its own class', () => {
     const drafts = draftsFrom(storedIndicator(), t)
-    expect(applyAssistantResult(drafts, create(createdIndicator), true)).toBe('applied')
+    expect(applyAssistantResult(drafts, create(createdIndicator), true, COLUMNS)).toBe('applied')
     expect(drafts.indicator).toMatchObject({ title: 'Logements au total', aggregate: 'sum' })
   })
 
   it('replaces the chart content on create, but not the owner, privacy and extras', () => {
     const drafts = chartDrafts([serie()])
     Object.assign(drafts, { private: true, extras: { keep: 'me' } })
-    applyAssistantResult(drafts, create(createdChart), false)
+    applyAssistantResult(drafts, create(createdChart), false, COLUMNS)
     expect(drafts.chart.title).toBe('New')
     expect(drafts.chart.series[0]!.resource_id).toBe('r1')
     expect(draftForApi(drafts)).toMatchObject({ owner: 'u', organization: null, private: true, extras: { keep: 'me' } })
@@ -605,7 +605,7 @@ describe('applyAssistantResult', () => {
   it('forgets a pending resource move once the assistant replaces the series', () => {
     const drafts = chartDrafts([serie({ resource_id: 'r0' })])
     chooseResource(drafts, 'r1')
-    applyAssistantResult(drafts, create({ ...createdChart, content: { ...createdChart.content, x_axis: { ...createdChart.content.x_axis, column_x: 'x_absente' } } }), false)
+    applyAssistantResult(drafts, create({ ...createdChart, content: { ...createdChart.content, x_axis: { ...createdChart.content.x_axis, column_x: 'x_absente' } } }), false, COLUMNS)
     fitDraftToColumns(drafts, COLUMNS)
     expect(drafts.chart.x_axis.column_x).toBe('x_absente')
     expect(drafts.chart.series[0]!.column_y).toBe('amount')
@@ -616,7 +616,7 @@ describe('applyAssistantResult', () => {
       const drafts = chartDrafts([serie()])
       drafts.resourceId = 'r2'
       const before = structuredClone(drafts)
-      expect(applyAssistantResult(drafts, create(visualization), false)).toBe('other-resource')
+      expect(applyAssistantResult(drafts, create(visualization), false, COLUMNS)).toBe('other-resource')
       expect(drafts).toEqual(before)
     }
   })
@@ -624,20 +624,20 @@ describe('applyAssistantResult', () => {
   it('ignores update_chart on an indicator', () => {
     const drafts = indicatorDrafts()
     const before = structuredClone(drafts)
-    expect(applyAssistantResult(drafts, update({ title: 'T' }), false)).toBe('not-a-chart')
+    expect(applyAssistantResult(drafts, update({ title: 'T' }), false, COLUMNS)).toBe('not-a-chart')
     expect(drafts).toEqual(before)
   })
 
   it('patches only the given fields on update, its type applying to every series', () => {
     const drafts = chartDrafts([serie(), serie({ column_y: 'nom_region', aggregate_y: 'count' })])
     Object.assign(drafts.chart.y_axis, { label: 'old label', min: 1, max: 9, unit: 'kg', unit_position: 'prefix' })
-    expect(applyAssistantResult(drafts, update({ title: 'Patched', content: { type: 'histogram', y_axis: { unit: '%', max: null } } }), false)).toBe('applied')
+    expect(applyAssistantResult(drafts, update({ title: 'Patched', content: { type: 'histogram', y_axis: { unit: '%', max: null } } }), false, COLUMNS)).toBe('applied')
     expect(drafts.chart.title).toBe('Patched')
     expect(drafts.chart.description).toBe('Par région')
     expect(drafts.chart.y_axis).toEqual({ label: 'old label', min: 1, max: null, unit: '%', unit_position: 'prefix' })
     expect(drafts.chart.x_axis.column_x).toBe('nom_region')
     expect(draftForApi(drafts).content).toMatchObject({ series: [{ type: 'histogram' }, { type: 'histogram' }] })
-    applyAssistantResult(drafts, update({ content: { y_axis: { label: null, unit: null } } }), false)
+    applyAssistantResult(drafts, update({ content: { y_axis: { label: null, unit: null } } }), false, COLUMNS)
     expect(drafts.chart.y_axis.label).toBe('')
     expect(drafts.chart.y_axis.unit).toBe('')
   })
@@ -667,7 +667,7 @@ describe('a mixed chart, by hasMixedSeries', () => {
   it('stays false when the assistant switches a filtered chart with an added series to lines', () => {
     const drafts = draftsFrom(storedChart(typed('histogram').map(serie => ({ ...serie, filters: bretagne }))), t)
     addSeries(drafts.chart, drafts.resourceId, COLUMNS)
-    applyAssistantResult(drafts, update({ content: { type: 'line' } }), true)
+    applyAssistantResult(drafts, update({ content: { type: 'line' } }), true, COLUMNS)
     expect(hasMixedSeries(drafts.chart)).toBe(false)
     expect(savedSeries(drafts).map(({ type, filters }) => ({ type, filters }))).toEqual([{ type: 'line', filters: bretagne }, { type: 'line', filters: bretagne }])
   })
@@ -683,20 +683,20 @@ describe('a mixed chart, by hasMixedSeries', () => {
     const drafts = chartDrafts([serie()])
     const [first] = createdChart.content.series
     const mixedChart = { ...createdChart, content: { ...createdChart.content, series: [first!, { ...first!, type: 'line' as const }] } }
-    applyAssistantResult(drafts, create(mixedChart), false)
+    applyAssistantResult(drafts, create(mixedChart), false, COLUMNS)
     expect(hasMixedSeries(drafts.chart)).toBe(true)
-    applyAssistantResult(drafts, create(createdChart), false)
+    applyAssistantResult(drafts, create(createdChart), false, COLUMNS)
     expect(hasMixedSeries(drafts.chart)).toBe(false)
   })
 
   it('stops once the assistant gives the chart one type, unless the filters still differ', () => {
     const byType = draftsFrom(storedChart(typed('histogram', 'line')), t)
-    applyAssistantResult(byType, update({ content: { type: 'line' } }), true)
+    applyAssistantResult(byType, update({ content: { type: 'line' } }), true, COLUMNS)
     expect(hasMixedSeries(byType.chart)).toBe(false)
     expect(savedSeries(byType).map(({ type }) => type)).toEqual(['line', 'line'])
 
     const byFilter = draftsFrom(storedChart([...typed('histogram'), { ...typed('line')[0]!, filters: bretagne }]), t)
-    applyAssistantResult(byFilter, update({ content: { type: 'line' } }), true)
+    applyAssistantResult(byFilter, update({ content: { type: 'line' } }), true, COLUMNS)
     expect(hasMixedSeries(byFilter.chart)).toBe(true)
   })
 })
@@ -770,5 +770,134 @@ describe('assistantVisualization', () => {
   // udata refuses update_chart on an indicator only when the context names its class.
   it('sends an indicator still missing its column', () => {
     expect(assistantVisualization(indicatorDrafts({ aggregate: 'sum', column: null }), true, () => COLUMNS)).toMatchObject({ content: { class: 'Indicator', aggregate: 'sum', column: null } })
+  })
+})
+
+describe('a pie or a donut', () => {
+  const sum = () => serie({ aggregate_y: 'sum' })
+
+  it('makes the X axis of a pie discrete', () => {
+    const drafts = chartDrafts([sum()])
+    drafts.chart.x_axis.type = 'continuous'
+
+    expect(setChartType(drafts.chart, 'pie', COLUMNS)).toBe(true)
+    expect(drafts.chart.chart_type).toBe('pie')
+    expect(drafts.chart.x_axis.type).toBe('discrete')
+  })
+
+  it('refuses a pie to a chart of two series', () => {
+    const drafts = chartDrafts([sum(), sum()])
+
+    expect(setChartType(drafts.chart, 'donut', COLUMNS)).toBe(false)
+    expect(drafts.chart.chart_type).toBe('line')
+  })
+
+  it('refuses a pie to a series of maximums', () => {
+    const drafts = chartDrafts([serie({ aggregate_y: 'max' })])
+
+    expect(setChartType(drafts.chart, 'pie', COLUMNS)).toBe(false)
+    expect(drafts.chart.chart_type).toBe('line')
+  })
+
+  it('gives the X axis back its column type when a pie becomes a line chart', () => {
+    const drafts = chartDrafts([sum()])
+    const columns = [{ name: 'jour', type: 'date' as const }]
+    drafts.chart.x_axis = { ...drafts.chart.x_axis, column_x: 'jour', type: 'continuous' }
+    setChartType(drafts.chart, 'pie', columns)
+
+    setChartType(drafts.chart, 'line', columns)
+
+    expect(drafts.chart.x_axis.type).toBe('continuous')
+  })
+
+  it('keeps the X axis of a pie left before its columns are known', () => {
+    const drafts = chartDrafts([sum()])
+    setChartType(drafts.chart, 'pie', COLUMNS)
+
+    setChartType(drafts.chart, 'line', null)
+
+    expect(drafts.chart.x_axis.type).toBe('discrete')
+    expect(drafts.chart.chart_type).toBe('line')
+  })
+
+  it('keeps the X axis chosen by hand from a line to a bar chart', () => {
+    const drafts = chartDrafts([sum()])
+    drafts.chart.x_axis = { ...drafts.chart.x_axis, column_x: 'jour', type: 'discrete' }
+
+    setChartType(drafts.chart, 'histogram', [{ name: 'jour', type: 'date' }])
+
+    expect(drafts.chart.x_axis.type).toBe('discrete')
+  })
+
+  it('keeps a pie on a discrete X when a date column is chosen', () => {
+    const drafts = chartDrafts([sum()])
+    setChartType(drafts.chart, 'pie', COLUMNS)
+
+    setColumnX(drafts.chart, { name: 'jour', type: 'date' })
+
+    expect(drafts.chart.chart_type).toBe('pie')
+    expect(drafts.chart.x_axis).toMatchObject({ column_x: 'jour', type: 'discrete', sort_combined: 'axis_x-asc' })
+  })
+
+  it('keeps a pie on a discrete X when a numeric default X is filled in', () => {
+    const drafts = chartDrafts([sum()])
+    setChartType(drafts.chart, 'pie', COLUMNS)
+    drafts.chart.x_axis.column_x = ''
+
+    fitDraftToColumns(drafts, [{ name: 'annee', type: 'number', values: 10 }, ...COLUMNS])
+
+    expect(drafts.chart.x_axis).toMatchObject({ column_x: 'annee', type: 'discrete' })
+  })
+
+  it('still turns a bar chart on a date column into a line chart', () => {
+    const drafts = chartDrafts([sum()])
+    setChartType(drafts.chart, 'histogram', COLUMNS)
+
+    setColumnX(drafts.chart, { name: 'jour', type: 'date' })
+
+    expect(drafts.chart.chart_type).toBe('line')
+    expect(drafts.chart.x_axis.type).toBe('continuous')
+  })
+
+  it('applies a pie the assistant creates', () => {
+    const drafts = chartDrafts([sum()])
+    const pie: ChartDraft = { ...createdChart, content: { ...createdChart.content, x_axis: { ...createdChart.content.x_axis, type: 'discrete' }, series: [{ ...createdChart.content.series[0]!, type: 'pie' }] } }
+
+    expect(applyAssistantResult(drafts, create(pie), false, COLUMNS)).toBe('applied')
+    expect(drafts.chart.chart_type).toBe('pie')
+    expect(drafts.chart.x_axis.type).toBe('discrete')
+    expect(hasMixedSeries(drafts.chart)).toBe(false)
+  })
+
+  it('turns a single series chart into a donut at the assistant’s request', () => {
+    const drafts = chartDrafts([sum()])
+    drafts.chart.x_axis.type = 'continuous'
+
+    expect(applyAssistantResult(drafts, update({ content: { type: 'donut' } }), false, COLUMNS)).toBe('applied')
+    expect(drafts.chart.chart_type).toBe('donut')
+    expect(drafts.chart.x_axis.type).toBe('discrete')
+    expect(savedSeries(drafts).map(s => s.type)).toEqual(['donut'])
+  })
+
+  it('tells the type the assistant asks for is refused to a chart of two series, and applies the rest', () => {
+    const drafts = chartDrafts([sum(), sum()])
+
+    expect(applyAssistantResult(drafts, update({ title: 'T', content: { type: 'pie' } }), false, COLUMNS)).toBe('type-refused')
+    expect(drafts.chart.chart_type).toBe('line')
+    expect(drafts.chart.title).toBe('T')
+    expect(drafts.chart.series.map(s => s.type)).toEqual(['histogram', 'histogram'])
+  })
+
+  it('turns a pie into a bar chart when its series comes back from an indicator of averages', () => {
+    const drafts = chartDrafts([sum()])
+    setChartType(drafts.chart, 'pie', COLUMNS)
+    switchClass(drafts, 'Indicator', COLUMNS, t)
+    drafts.indicator.aggregate = 'avg'
+
+    switchClass(drafts, 'Chart', COLUMNS, t)
+
+    expect(drafts.chart.series[0]!.aggregate_y).toBe('avg')
+    expect(drafts.chart.chart_type).toBe('histogram')
+    expect(drafts.chart.x_axis.type).toBe('discrete')
   })
 })

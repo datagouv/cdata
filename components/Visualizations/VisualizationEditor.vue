@@ -533,9 +533,10 @@ function applyResult(result: VisualizationToolResult) {
       ? t('Le résultat de l’assistant n’a pas été appliqué : il propose un indicateur, alors que la visualisation enregistrée est un graphique.')
       : t('Le résultat de l’assistant n’a pas été appliqué : il propose un graphique, alors que la visualisation enregistrée est un indicateur.'),
     'other-resource': t('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.'),
+    'type-refused': t('Le type de graphique proposé par l’assistant n’a pas été appliqué : les séries du graphique ne le permettent plus.'),
   }
   const shown = drafts.value.class
-  const outcome = applyAssistantResult(drafts.value, result, isSaved.value)
+  const outcome = applyAssistantResult(drafts.value, result, isSaved.value, columnsOf(drafts.value.resourceId))
   if (outcome !== 'applied') toast.warning(reasons[outcome])
   else if (drafts.value.class !== shown) forgetPublishAttempt()
 }

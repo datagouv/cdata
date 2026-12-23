@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChartForm, ColumnDefinition, DataSeriesForm, GenericFilter, TranslationFunction } from '@datagouv/components-next'
 import { toChartApi } from '~/datagouv-components/src/functions/charts'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnsTakenByOthers, columnYMessage, fillSeriesColumnY, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, canAddSeries, chartTypeEnabled, columnsTakenByOthers, columnYMessage, fillSeriesColumnY, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
 
 describe('keepValidSortCombined', () => {
   it('returns empty string when current sort is empty', () => {
@@ -326,5 +326,33 @@ describe('newSeriesForm', () => {
     const created = newSeriesForm(form, 'r2', RESOURCE_COLUMNS)
     expect(created).toMatchObject({ type: 'line', filters: chartFilter, resource_id: 'r2', column_x_name_override: null })
     expect(created.filters).not.toBe(form.filter)
+  })
+})
+
+describe('chartTypeEnabled', () => {
+  it('offers pie and donut to a single series of raw values, a sum or a count only', () => {
+    for (const type of ['pie', 'donut'] as const) {
+      for (const aggregate_y of [null, '', 'sum', 'count'] as const) expect(chartTypeEnabled(type, [serie({ aggregate_y })])).toBe(true)
+      expect(chartTypeEnabled(type, [])).toBe(true)
+      expect(chartTypeEnabled(type, [serie(), serie()])).toBe(false)
+    }
+    expect(chartTypeEnabled('area', Array.from({ length: 8 }, () => serie()))).toBe(true)
+  })
+
+  it('does not offer a pie of averages, minimums or maximums', () => {
+    for (const aggregate_y of ['avg', 'min', 'max'] as const) {
+      expect(chartTypeEnabled('pie', [serie({ aggregate_y })])).toBe(false)
+      expect(chartTypeEnabled('donut', [serie({ aggregate_y })])).toBe(false)
+      expect(chartTypeEnabled('area', [serie({ aggregate_y })])).toBe(true)
+    }
+  })
+})
+
+describe('canAddSeries', () => {
+  it('adds no series to a pie, and none past eight', () => {
+    expect(canAddSeries({ series: [serie()], chart_type: 'pie' })).toBe(false)
+    expect(canAddSeries({ series: [serie()], chart_type: 'donut' })).toBe(false)
+    expect(canAddSeries({ series: [serie()], chart_type: 'histogram' })).toBe(true)
+    expect(canAddSeries({ series: Array.from({ length: 8 }, () => serie()), chart_type: 'histogram' })).toBe(false)
   })
 })

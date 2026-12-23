@@ -718,6 +718,18 @@ describe('VisualizationEditor', () => {
     expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : la visualisation affichée n’est pas un graphique.')
   })
 
+  it('warns that the type the assistant asks for was not applied to a chart of averages, and applies the title', async () => {
+    const drafts = draftsOn('r1')
+    drafts.chart.series[0]!.aggregate_y = 'avg'
+    const wrapper = await mountEditor(drafts)
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'update', patch: { title: 'Autre', content: { class: 'Chart', type: 'pie' } } })
+
+    expect(drafts.chart.chart_type).not.toBe('pie')
+    expect(drafts.chart.title).toBe('Autre')
+    expect(mocks.toast.warning).toHaveBeenCalledWith('Le type de graphique proposé par l’assistant n’a pas été appliqué : les séries du graphique ne le permettent plus.')
+  })
+
   it('warns that a result for another resource was not applied', async () => {
     const drafts = draftsOn('r1')
     const wrapper = await mountEditor(drafts)

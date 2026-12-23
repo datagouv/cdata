@@ -1,7 +1,7 @@
-import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, hasMixedSeries, indicatorDraftToForm, isChart, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
-import type { Chart, ChartDraftForm, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, Indicator, IndicatorDraftForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
+import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, hasMixedSeries, indicatorDraftToForm, isChart, isCircularType, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
+import type { Chart, ChartDraftForm, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, DataSeriesType, Indicator, IndicatorDraftForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
 import { toAssistantVisualization } from '~/utils/assistant'
-import { columnsTakenByOthers, fillSeriesColumnY, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
+import { chartTypeEnabled, columnsTakenByOthers, fillSeriesColumnY, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf } from '~/utils/charts'
 import type { AssistantVisualization, ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 import { keepIndicatorColumn } from '~/utils/indicators'
@@ -157,20 +157,36 @@ export function setProducer(drafts: VisualizationDrafts, producer: Owned | null)
   drafts.owned = toOwnedForm(producer)
 }
 
-function getDefaultXAxisType(columnType: ColumnType | undefined): XAxisType {
-  if (columnType === 'number' || columnType === 'date') {
+// A pie or a donut has a slice per X value: its X axis is discrete whatever the column.
+function xAxisTypeFor(chart: Pick<ChartForm, 'chart_type'>, columnType: ColumnType | undefined): XAxisType {
+  if (!isCircularType(chart.chart_type) && (columnType === 'number' || columnType === 'date')) {
     return 'continuous'
   }
   return 'discrete'
 }
 
+// The one writer of a chosen type: a type the series do not allow is refused.
+export function setChartType(chart: ChartDraftForm, type: DataSeriesType, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null): boolean {
+  if (!chartTypeEnabled(type, chart.series)) return false
+  const wasCircular = isCircularType(chart.chart_type)
+  chart.chart_type = type
+  if (isCircularType(type) || wasCircular) fitXAxisType(chart, columns)
+  return true
+}
+
+// Columns not known yet: only a pie decides the X axis without them.
+function fitXAxisType(chart: ChartDraftForm, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null) {
+  if (!columns && !isCircularType(chart.chart_type)) return
+  chart.x_axis.type = xAxisTypeFor(chart, columns?.find(column => column.name === chart.x_axis.column_x)?.type)
+}
+
 // A count series counts the X column by convention: every one of them follows it.
 export function setColumnX(chart: ChartDraftForm, column: Pick<ColumnDefinition, 'name' | 'type'> | null) {
   chart.x_axis.column_x = column?.name ?? ''
-  chart.x_axis.type = getDefaultXAxisType(column?.type)
+  chart.x_axis.type = xAxisTypeFor(chart, column?.type)
   if (column?.type === 'date') {
     chart.x_axis.sort_combined = 'axis_x-asc'
-    chart.chart_type = 'line'
+    if (!isCircularType(chart.chart_type)) chart.chart_type = 'line'
   }
   for (const serie of chart.series) {
     if (serie.aggregate_y === 'count') serie.column_y = chart.x_axis.column_x
@@ -182,7 +198,7 @@ function ensureColumnX(chart: ChartDraftForm, columns: Array<ColumnDefinition>) 
   const column = defaultXColumn(columns)
   if (!column) return
   chart.x_axis.column_x = column.name
-  chart.x_axis.type = getDefaultXAxisType(column.type)
+  chart.x_axis.type = xAxisTypeFor(chart, column.type)
   // Too many values for one chart: its first ones in X order are exact, hence no truncation warning
   if (!fitsInChart(column) && chart.x_axis.limit == null && !chart.x_axis.sort_combined) {
     chart.x_axis.sort_combined = 'axis_x-asc'
@@ -264,7 +280,7 @@ function chartToIndicator(drafts: VisualizationDrafts, t: TranslationFunction) {
   indicator.unit_position = chart.y_axis.unit_position
 }
 
-function indicatorToChart(drafts: VisualizationDrafts, t: TranslationFunction) {
+function indicatorToChart(drafts: VisualizationDrafts, columns: Array<ColumnDefinition> | null, t: TranslationFunction) {
   const { chart, indicator } = drafts
   chart.title = indicator.title === defaultTitle('Indicator', t) ? defaultTitle('Chart', t) : indicator.title
   chart.description = indicator.description
@@ -274,6 +290,11 @@ function indicatorToChart(drafts: VisualizationDrafts, t: TranslationFunction) {
   if (serie && !isIndicatorFromChart(drafts)) {
     serie.aggregate_y = indicator.aggregate
     serie.column_y = indicator.aggregate === 'count' ? chart.x_axis.column_x : indicator.column ?? ''
+  }
+  // An indicator of averages, minimums or maximums makes no pie: its series is drawn as bars.
+  if (chart.chart_type && !chartTypeEnabled(chart.chart_type, chart.series)) {
+    chart.chart_type = 'histogram'
+    fitXAxisType(chart, columns)
   }
   chart.y_axis.unit = indicator.unit
   chart.y_axis.unit_position = indicator.unit_position
@@ -287,7 +308,7 @@ export function switchClass(drafts: VisualizationDrafts, to: VisualizationClass,
     drafts.indicatorColumnUnchecked = true
   }
   else {
-    indicatorToChart(drafts, t)
+    indicatorToChart(drafts, columns, t)
     drafts.indicatorFromChart = null
   }
   drafts.class = to
@@ -300,11 +321,13 @@ export function assistantVisualization(drafts: VisualizationDrafts, saved: boole
   return toAssistantVisualization(draftForApi(drafts), saved)
 }
 
-function applyChartChanges(chart: ChartDraftForm, changes: ChartChanges) {
+// Tells whether the type was refused.
+function applyChartChanges(chart: ChartDraftForm, changes: ChartChanges, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null): boolean {
   if (changes.title !== undefined) chart.title = changes.title
   if (changes.description !== undefined) chart.description = changes.description
-  if (changes.content.type !== undefined) {
-    chart.chart_type = changes.content.type
+  // The form may have gained a series since the context the assistant read: a type it no longer allows is left out.
+  const typeRefused = changes.content.type !== undefined && !setChartType(chart, changes.content.type, columns)
+  if (changes.content.type !== undefined && !typeRefused) {
     // Saved on every series: a chart mixed by its types alone is no longer.
     for (const serie of chart.series) serie.type = changes.content.type
   }
@@ -316,16 +339,16 @@ function applyChartChanges(chart: ChartDraftForm, changes: ChartChanges) {
     if ('min' in y) chart.y_axis.min = y.min ?? null
     if ('max' in y) chart.y_axis.max = y.max ?? null
   }
+  return typeRefused
 }
 
-export type AssistantResultOutcome = 'applied' | 'not-a-chart' | 'other-class' | 'other-resource'
+export type AssistantResultOutcome = 'applied' | 'type-refused' | 'not-a-chart' | 'other-class' | 'other-resource'
 
 // Until the first save, a result of the other class switches the type; the draft left keeps its settings.
-export function applyAssistantResult(drafts: VisualizationDrafts, result: VisualizationToolResult, saved: boolean): AssistantResultOutcome {
+export function applyAssistantResult(drafts: VisualizationDrafts, result: VisualizationToolResult, saved: boolean, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null): AssistantResultOutcome {
   if (result.kind === 'update') {
     if (drafts.class !== 'Chart') return 'not-a-chart'
-    applyChartChanges(drafts.chart, result.patch)
-    return 'applied'
+    return applyChartChanges(drafts.chart, result.patch, columns) ? 'type-refused' : 'applied'
   }
   const { visualization } = result
   const resourceId = isChart(visualization) ? visualization.content.series[0]?.resource_id : visualization.content.resource_id
