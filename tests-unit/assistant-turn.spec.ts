@@ -221,7 +221,10 @@ describe('useTurnReasoning', () => {
   it.each([
     ['line', 'J’ai choisi un graphique en courbes pour rendre ces résultats plus faciles à comparer.'],
     ['histogram', 'J’ai choisi un histogramme pour rendre ces résultats plus faciles à comparer.'],
-    ['pie', 'J’ai choisi un graphique pour rendre ces résultats plus faciles à comparer.'],
+    ['area', 'J’ai choisi un graphique en aires pour rendre ces résultats plus faciles à comparer.'],
+    ['pie', 'J’ai choisi un camembert pour montrer la part de chaque valeur dans le total.'],
+    ['donut', 'J’ai choisi un donut pour montrer la part de chaque valeur dans le total.'],
+    ['scatter', 'J’ai choisi un graphique pour rendre ces résultats plus faciles à comparer.'],
   ])('names the %s chart type', (type, sentence) => {
     expect(buildReasoning([chart(type)]).at(-1)).toBe(sentence)
   })
