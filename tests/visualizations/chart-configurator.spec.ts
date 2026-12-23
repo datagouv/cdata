@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../base'
 import { clickOutside, holdRequests } from '../helpers'
 import { ASSISTANT_CHAT_PATH, assistantChatStream, createChartOutput, createChartStream, errorStream, routeAssistantStream } from '../assistantApi'
-import { API_BASE_URL, chooseResource, createChart, deleteVisualization, lastReply, mockIndicatorData, mockTabular, RESOURCE_ID, sendAssistantMessage, setupChart, waitForEditPage } from './fixtures'
+import { API_BASE_URL, CHART_TYPE_LABELS, chooseResource, createChart, deleteVisualization, lastReply, mockIndicatorData, mockTabular, RESOURCE_ID, sendAssistantMessage, setupAndSaveChart, setupChart, waitForEditPage } from './fixtures'
 import data from './data.json' with { type: 'json' }
 import profile from './profile.json' with { type: 'json' }
 
@@ -64,9 +64,10 @@ test('description input updates form value without debounce', async ({ page }) =
   expect(await page.getByRole('textbox', { name: 'Description' }).inputValue()).toBe('Nouvelle description de graphique')
 })
 
-test('chart type button group defaults to histogram', async ({ page }) => {
+test('the type row offers five chart types, histogram first', async ({ page }) => {
   await setupChart(page)
 
+  await expect(page.getByTestId('chart-type').locator('label')).toHaveText(['Histogramme', 'Courbe', 'Aire', 'Camembert', 'Donut'])
   await expect(page.getByRole('radio', { name: 'Histogramme' })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'Courbe' })).not.toBeChecked()
   // The selected option is tinted with the DSFR blue-france contrast (#ececfe).
@@ -82,6 +83,74 @@ test('chart type button group can switch to line chart', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Courbe' })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'Histogramme' })).not.toBeChecked()
 })
+
+test('pie and donut take a single series', async ({ page }) => {
+  await setupChart(page)
+  const chartTypes = page.getByTestId('chart-type')
+  const circularNote = 'Un camembert ou un donut n’a qu’une seule série, en valeurs brutes, somme ou comptage.'
+  const add = page.getByRole('button', { name: 'Ajouter une série' })
+
+  await add.click()
+  for (const name of ['Camembert', 'Donut']) {
+    await expect(page.getByRole('radio', { name })).toBeDisabled()
+    await expect(page.getByRole('radio', { name })).toHaveAccessibleDescription(circularNote)
+  }
+  await expect(chartTypes.getByText(circularNote)).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Aire' })).toBeEnabled()
+
+  await page.getByRole('button', { name: 'Supprimer la série 2' }).click()
+  for (const name of ['Camembert', 'Donut']) await expect(page.getByRole('radio', { name })).toBeEnabled()
+  await expect(chartTypes.getByText(circularNote)).toHaveCount(0)
+
+  const xAxisType = page.getByLabel('Type', { exact: true })
+  await expect(xAxisType).toHaveValue('continuous')
+  await chartTypes.getByText('Camembert', { exact: true }).click()
+  await expect(xAxisType).toHaveValue('discrete')
+  await expect(xAxisType.locator('option[value="continuous"]')).toBeDisabled()
+  await expect(add).toHaveAttribute('aria-disabled', 'true')
+  await expect(add).toHaveAccessibleDescription('Un camembert ou un donut n’a qu’une seule série.')
+
+  await page.getByTestId('searchable-select-choisir-quoi-afficher').click()
+  await page.getByRole('option', { name: 'jour', exact: true }).click()
+  await clickOutside(page)
+  await expect(page.getByRole('radio', { name: 'Camembert' })).toBeChecked()
+  await expect(xAxisType).toHaveValue('discrete')
+})
+
+test('the Y axis label and bounds have no effect on a pie, its unit has', async ({ page }) => {
+  await setupChart(page)
+  const yLabel = page.getByLabel('Label de l’axe Y')
+  await yLabel.fill('Logements')
+
+  await page.getByTestId('chart-type').getByText('Camembert', { exact: true }).click()
+  await expect(yLabel).toBeDisabled()
+  await expect(page.getByLabel('Unité', { exact: true })).toBeEnabled()
+  await expect(page.getByTestId('chart-styles').getByText('Le label et les bornes de l’axe Y sont sans effet sur un camembert ou un donut.')).toBeVisible()
+
+  await page.getByTestId('chart-type').getByText('Histogramme', { exact: true }).click()
+  await expect(yLabel).toBeEnabled()
+  await expect(yLabel).toHaveValue('Logements')
+  await expect(page.getByTestId('chart-styles').getByText('Le label et les bornes de l’axe Y sont sans effet sur un camembert ou un donut.')).toHaveCount(0)
+})
+
+for (const [type, description] of [['area', 'en aires'], ['pie', 'en camembert'], ['donut', 'en donut']] as const) {
+  test(`publishes and reopens a ${type} chart`, async ({ page }) => {
+    // setupAndSaveChart waits for the image upload.
+    const chart = await setupAndSaveChart(page, { type })
+    try {
+      expect(chart.content.series.map(serie => serie.type)).toEqual([type])
+      if (type !== 'area') expect(chart.content.x_axis.type).toBe('discrete')
+
+      await page.reload()
+      await expect(page.getByLabel('Titre')).toHaveValue(chart.title)
+      await expect(page.getByRole('radio', { name: CHART_TYPE_LABELS[type] })).toBeChecked()
+      await expect(page.getByTestId('chart-preview-block').locator('[role="img"]')).toHaveAttribute('aria-label', new RegExp(`^Graphique ${description} :`))
+    }
+    finally {
+      await deleteVisualization(page.request, chart.id)
+    }
+  })
+}
 
 test('x-axis column selector shows available columns', async ({ page }) => {
   await setupChart(page)

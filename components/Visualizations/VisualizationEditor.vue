@@ -304,7 +304,8 @@
                     <div class="min-w-0 border-t border-new-gray-light py-4">
                       <VisualizationTypeChooser
                         v-model="visualizationClass"
-                        v-model:chart-type="drafts.chart.chart_type"
+                        v-model:chart-type="chartType"
+                        :series="drafts.chart.series"
                         :chart-type-locked="mixedSeries"
                         :chart-type-described-by="showPublish && mixedSeries ? mixedSeriesId : undefined"
                       />
@@ -359,7 +360,7 @@ import { required, ruleIf, useForm } from '~/composables/useForm'
 import { columnYMessage, serieRequiresColumnY } from '~/utils/charts'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
-import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setChartType, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { AssistantResultOutcome, VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationToolResult } from '~/utils/assistant'
 
@@ -432,6 +433,10 @@ const chartLacksColumnY = computed(() => !!serieRequiringColumnY.value)
 const hasVisualization = computed(() => drafts.value.class === 'Indicator' || hasChart.value)
 // A chart created through the API may have them; the assistant gives every series one type and one filter.
 const mixedSeries = computed(() => drafts.value.class === 'Chart' && hasMixedSeries(drafts.value.chart))
+const chartType = computed({
+  get: () => drafts.value.chart.chart_type,
+  set: type => type && setChartType(drafts.value.chart, type, columnsOf(drafts.value.resourceId)),
+})
 
 const isSaved = computed(() => !!savedVisualization.value)
 const assistantContext = computed(() => assistantVisualization(drafts.value, isSaved.value, columnsOf))
@@ -533,9 +538,10 @@ function applyResult(result: VisualizationToolResult) {
       ? t('Le résultat de l’assistant n’a pas été appliqué : il propose un indicateur, alors que la visualisation enregistrée est un graphique.')
       : t('Le résultat de l’assistant n’a pas été appliqué : il propose un graphique, alors que la visualisation enregistrée est un indicateur.'),
     'other-resource': t('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.'),
+    'type-refused': t('Le type de graphique proposé par l’assistant n’a pas été appliqué : les séries du graphique ne le permettent plus.'),
   }
   const shown = drafts.value.class
-  const outcome = applyAssistantResult(drafts.value, result, isSaved.value)
+  const outcome = applyAssistantResult(drafts.value, result, isSaved.value, columnsOf(drafts.value.resourceId))
   if (outcome !== 'applied') toast.warning(reasons[outcome])
   else if (drafts.value.class !== shown) forgetPublishAttempt()
 }

@@ -1,10 +1,12 @@
-import type { Chart, ChartDraftForm, ChartForm, ChartForApi, DataSeries, ColumnDefinition, YAxis } from '../types/visualizations'
+import type { Chart, ChartDraftForm, ChartForm, ChartForApi, DataSeries, DataSeriesType, ColumnDefinition, YAxis } from '../types/visualizations'
 import type { ColumnType, TabularProfile } from '../components/TabularExplorer/types'
 import type { TranslationFunction } from '../composables/useTranslation'
+import { RiAreaChartLine, RiBarChartLine, RiDonutChartLine, RiLineChartLine, RiPieChartLine } from '@remixicon/vue'
+import type { Component } from 'vue'
 import { CHART_PAGE_SIZE } from './chartData'
 import { numberAlike } from './chartStyle'
 import { resolveColumnType } from './tabular'
-import { TABULAR_ROW_ID_COLUMN } from './tabularApi'
+import { TABULAR_ROW_ID_COLUMN, type TabularAggregateType } from './tabularApi'
 import { copyFilter, normalizeUnit, UNIT_SEPARATOR, unitParts } from './visualizations'
 
 // Size of the saved chart image: twice the 224×160 media box of VisualizationCard (ObjectCard
@@ -15,6 +17,34 @@ export const CHART_IMAGE_HEIGHT = 320
 
 // Same limit as udata's MAX_CHART_SERIES (udata/core/visualizations/constants.py).
 export const MAX_CHART_SERIES = 8
+
+export const CHART_TYPE_ICONS: Record<DataSeriesType, Component> = {
+  histogram: RiBarChartLine,
+  line: RiLineChartLine,
+  area: RiAreaChartLine,
+  pie: RiPieChartLine,
+  donut: RiDonutChartLine,
+}
+
+// Same types as udata's CIRCULAR_SERIES_TYPES (udata/core/visualizations/models.py).
+export const CIRCULAR_SERIES_TYPES: ReadonlyArray<DataSeriesType> = ['pie', 'donut']
+
+// Same aggregates as udata's CIRCULAR_AGGREGATES: a share of a total only exists for values that add up.
+export const CIRCULAR_AGGREGATES: ReadonlyArray<TabularAggregateType> = ['sum', 'count']
+
+export function isCircularType(type: DataSeriesType | null | undefined): boolean {
+  return !!type && CIRCULAR_SERIES_TYPES.includes(type)
+}
+
+export function chartTypeDescription(type: DataSeriesType, t: TranslationFunction): string {
+  switch (type) {
+    case 'line': return t('en courbes')
+    case 'histogram': return t('en barres')
+    case 'area': return t('en aires')
+    case 'pie': return t('en camembert')
+    case 'donut': return t('en donut')
+  }
+}
 
 /** A chart without its owner, privacy or extras: what the assistant creates too. */
 export type ChartDraft = Pick<Chart, 'title' | 'description' | 'content'>

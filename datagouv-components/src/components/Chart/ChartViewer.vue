@@ -1,30 +1,45 @@
 <template>
-  <div
-    ref="chartContainer"
-    role="img"
-    :aria-label="description"
-    class="w-full"
-    :style="{ height: `${previewHeight}px` }"
-  />
+  <div>
+    <div
+      ref="chartContainer"
+      role="img"
+      :aria-label="description"
+      class="w-full"
+      :style="{ height: `${previewHeight}px` }"
+    />
+    <p
+      v-if="drawnChart?.leftOut"
+      class="px-4 mt-1 mb-0 text-xs text-gray-medium"
+    >
+      {{ t('{n} valeur négative, nulle ou absente n’est pas représentée. | {n} valeurs négatives, nulles ou absentes ne sont pas représentées.', { n: drawnChart.leftOut }) }}
+    </p>
+    <p
+      v-if="drawnChart?.cutSlices"
+      class="px-4 mt-1 mb-0 text-xs text-gray-medium"
+    >
+      {{ t('La part porte sur la seule valeur représentée. | Les parts portent sur les {n} valeurs représentées.', { n: drawnChart.cutSlices }) }}
+    </p>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { format, use, type ComposeOption } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { LineChart, BarChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts'
+import { LineChart, BarChart, PieChart, type BarSeriesOption, type LineSeriesOption, type PieSeriesOption } from 'echarts/charts'
 import { TitleComponent, TooltipComponent, LegendComponent, GridComponent, DatasetComponent } from 'echarts/components'
 import { init, type ECharts as EChartsType } from 'echarts'
 import { useElementSize } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, formatYAxisValue, seriesLabel, seriesNames } from '../../functions/charts'
+import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, chartTypeDescription, formatYAxisValue, isCircularType, seriesLabel, seriesNames } from '../../functions/charts'
 import { CHART_PAGE_SIZE, requestedSeriesOf, seriesColumnX } from '../../functions/chartData'
-import { BAR_DECALS, CHART_COLORS, LEGEND_FONT, LEGEND_GAP, LEGEND_ITEM_HEIGHT, LEGEND_ITEM_WIDTH, LEGEND_PADDING, LEGEND_ROW_STEP, LINE_SYMBOLS, LINE_TYPES, legendHeight, legendLabelMaxWidth, legendLabels, legendRows } from '../../functions/chartStyle'
+import { BAR_DECALS, CHART_COLORS, LEGEND_FONT, LEGEND_GAP, LEGEND_ITEM_HEIGHT, LEGEND_ITEM_WIDTH, LEGEND_PADDING, LEGEND_ROW_STEP, LINE_SYMBOLS, LINE_TYPES, legendHeight, legendLabelMaxWidth, legendLabels, legendRows, numberAlike, pieSliceDecal } from '../../functions/chartStyle'
 import { useFormatDate } from '../../functions/dates'
-import { humanJoin } from '../../functions/helpers'
-import type { Chart, ChartSeriesData, ColumnDefinition, ColumnsDefinition, XAxis, XAxisForm, ChartForApi } from '../../types/visualizations'
+import { formatPercent, humanJoin } from '../../functions/helpers'
+import { UNIT_SEPARATOR, unitParts } from '../../functions/visualizations'
+import type { Chart, ChartSeriesData, ColumnDefinition, ColumnsDefinition, DataSeriesType, XAxis, XAxisForm, ChartForApi } from '../../types/visualizations'
 import { useTranslation } from '../../composables/useTranslation'
 
-use([CanvasRenderer, LineChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent, DatasetComponent])
+use([CanvasRenderer, LineChart, BarChart, PieChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent, DatasetComponent])
 
 const props = defineProps<{
   chart: Chart | ChartForApi
@@ -56,6 +71,23 @@ const CATEGORY_LABEL_WIDTH = 80
 // overlapping series do not stack their markers on the same x positions.
 const MAX_LINE_SYMBOLS = 12
 const LINE_SYMBOL_SIZE = 8
+// Room around the pie for its outside labels; the legend adds its rows below.
+const PIE_MARGIN = 20
+const PIE_LABEL_EDGE_DISTANCE = 10
+const TEXT_STYLE = { fontFamily: 'Marianne, arial, sans-serif' }
+const LEGEND = {
+  bottom: 0,
+  itemGap: LEGEND_GAP,
+  itemWidth: LEGEND_ITEM_WIDTH,
+  itemHeight: LEGEND_ITEM_HEIGHT,
+  padding: LEGEND_PADDING,
+  // A click would hide a series, which no keyboard control can do (RGAA 7.3).
+  selectedMode: false,
+  // A cut label reads whole on hover.
+  tooltip: { show: true },
+}
+// Areas are overlaid: ECharts' default 0.7 would hide the ones behind.
+const AREA_OPACITY = 0.3
 
 function lineSymbolSize(pointCount: number, seriesIndex: number, seriesCount: number) {
   const step = Math.max(1, Math.ceil(pointCount / MAX_LINE_SYMBOLS))
@@ -67,11 +99,12 @@ function lineSymbolSize(pointCount: number, seriesIndex: number, seriesCount: nu
 // Rendered off screen: the preview is wide on desktop and tall on mobile.
 // No legend: at the image size its rows would take the room of the plot.
 function capture(): string | null {
-  const option = echartsOption.value
-  if (!echartsInstance || !option) return null
+  const drawn = drawnChart.value
+  if (!echartsInstance || !drawn) return null
+  const { option, imageSeries } = drawn
   const offscreen = init(document.createElement('div'), null, { width: CHART_IMAGE_WIDTH, height: CHART_IMAGE_HEIGHT })
   try {
-    offscreen.setOption({ ...option, legend: { ...option.legend, show: false }, animation: false })
+    offscreen.setOption({ ...option, series: imageSeries, legend: { ...option.legend, show: false }, animation: false })
     return offscreen.getDataURL({ type: 'png', pixelRatio: 1, backgroundColor: '#fff' })
   }
   finally {
@@ -170,6 +203,8 @@ const drawnChart = computed(() => {
   // The profile bounds span the whole column: once values are left out (filter,
   // limit, truncation), they would stretch the axis over values that are not drawn.
   let valuesLeftOut = false
+  // Cut by the limit or the page size, not by a filter: the shares of a pie are then of what is drawn.
+  let valuesCut = false
 
   const xAxisType = mapXAxisType(props.chart.content.x_axis)
   const isTimeAxis = xAxisType === 'time'
@@ -250,7 +285,8 @@ const drawnChart = computed(() => {
     // aligned. When it failed, no other series ranks X in its place.
     const limit = props.chart.content.x_axis.limit
     const limited = limit != null && limit < sortedData.length
-    if (s.filters || rawData.length >= CHART_PAGE_SIZE || limited) valuesLeftOut = true
+    if (rawData.length >= CHART_PAGE_SIZE || limited) valuesCut = true
+    if (s.filters || valuesCut) valuesLeftOut = true
     let limitedData = limited ? sortedData.slice(0, limit) : sortedData
     if (isReference) {
       referenceXs = limitedData.map(row => row[xColumn])
@@ -273,6 +309,7 @@ const drawnChart = computed(() => {
           symbol: LINE_SYMBOLS[seriesIndex % LINE_SYMBOLS.length],
           symbolSize: lineSymbolSize(limitedData.length, seriesIndex, seriesCount),
           lineStyle: { type: LINE_TYPES[seriesIndex % LINE_TYPES.length], color },
+          ...(s.type === 'area' ? { areaStyle: { opacity: AREA_OPACITY } } : {}),
         }
 
     return {
@@ -280,6 +317,7 @@ const drawnChart = computed(() => {
       yColumn,
       name: names[seriesIndex]!,
       number: seriesIndex + 1,
+      type: s.type,
       series: {
         type: s.type === 'histogram' ? 'bar' : 'line',
         ...lineOptions,
@@ -304,6 +342,7 @@ const drawnChart = computed(() => {
   const plotted: Array<PlottedSeries> = []
   // A failed series leaves its number unused, as in the form's « Série N ».
   const seriesNumbers: Array<number> = []
+  const seriesTypes: Array<DataSeriesType> = []
 
   for (const curr of seriesArray) {
     if (!curr) continue
@@ -311,6 +350,14 @@ const drawnChart = computed(() => {
     seriesData.data.push(curr.data)
     plotted.push({ xColumn: curr.xColumn, yColumn: curr.yColumn, rows: curr.data.source })
     seriesNumbers.push(curr.number)
+    seriesTypes.push(curr.type)
+  }
+
+  const firstType = props.chart.content.series[0]?.type
+  if (firstType && isCircularType(firstType)) {
+    // udata keeps a pie to one series: the others, if any, are left out.
+    const drawn = seriesArray.find(curr => curr !== null)
+    return drawnPie(firstType, names[0]!, drawn ? { xColumn: drawn.xColumn, yColumn: drawn.yColumn, rows: drawn.data.source } : undefined, valuesCut)
   }
 
   const shownBounds = xAxisBounds(plotted)
@@ -321,13 +368,12 @@ const drawnChart = computed(() => {
 
   const option = {
     dataset: [...seriesData.data],
-    textStyle: {
-      fontFamily: 'Marianne, arial, sans-serif',
-    },
+    textStyle: TEXT_STYLE,
     tooltip: {
       trigger: 'axis' as const,
       formatter: (params: Array<{ value: Record<string, unknown>, axisValue: unknown, axisValueLabel: string, seriesName: string, seriesIndex: number }>) => {
         const valueFormatter = new Intl.NumberFormat(locale)
+        const { y_axis } = props.chart.content
         const xAxisFormatter = buildXAxisFormatter(xAxisColumn.value, { dateStyle: 'medium' })
         const first = params[0]
         if (!first) return ''
@@ -338,24 +384,13 @@ const drawnChart = computed(() => {
         for (const param of params) {
           const yColumn = plotted[param.seriesIndex]?.yColumn
           const value = yColumn === undefined ? undefined : param.value[yColumn]
-          const formatted = value === null || value === undefined ? '–' : valueFormatter.format(Number(value))
-          tooltip += `${format.encodeHTML(param.seriesName)}: <strong>${formatted}</strong><br>`
+          const formatted = value === null || value === undefined ? '–' : unitParts(valueFormatter.format(Number(value)), y_axis?.unit ?? null, y_axis?.unit_position ?? null).join(UNIT_SEPARATOR)
+          tooltip += `${format.encodeHTML(param.seriesName)}: <strong>${format.encodeHTML(formatted)}</strong><br>`
         }
         return tooltip
       },
     },
-    legend: {
-      show: seriesCount > 1,
-      bottom: 0,
-      itemGap: LEGEND_GAP,
-      itemWidth: LEGEND_ITEM_WIDTH,
-      itemHeight: LEGEND_ITEM_HEIGHT,
-      padding: LEGEND_PADDING,
-      // A click would hide a series, which no keyboard control can do (RGAA 7.3).
-      selectedMode: false,
-      // A cut label reads whole on hover.
-      tooltip: { show: true },
-    },
+    legend: { show: seriesCount > 1, ...LEGEND },
     grid: {
       top: 60,
       bottom: GRID_BOTTOM,
@@ -403,8 +438,75 @@ const drawnChart = computed(() => {
     | BarSeriesOption
     | LineSeriesOption
   >
-  return { option, seriesNumbers }
+  return { option, imageSeries: option.series, legendNames: seriesData.series.map(serie => String(serie.name)), legendNumbers: seriesNumbers, seriesTypes, leftOut: 0, cutSlices: 0 }
 })
+
+// A share only exists for a positive value: the other rows are left out, and counted in a note.
+function drawnPie(type: DataSeriesType, name: string, drawn: PlottedSeries | undefined, cut: boolean) {
+  const rows = drawn?.rows ?? []
+  const slices = drawn
+    ? rows.filter((row) => {
+        const value = Number(row[drawn.yColumn])
+        return Number.isFinite(value) && value > 0
+      })
+    : []
+  const category = (row: Record<string, unknown>, formatX: ReturnType<typeof buildXAxisFormatter>) => {
+    const value = row[drawn!.xColumn]
+    if (value === null || value === undefined) return '–'
+    return formatX ? formatX(value as string | number) : String(value)
+  }
+  const categories = slices.map(row => category(row, buildXAxisFormatter(xAxisColumn.value)))
+  // The tooltip gives the whole date, like the tooltip of an axis.
+  const tooltipFormatX = buildXAxisFormatter(xAxisColumn.value, { dateStyle: 'medium' })
+  const tooltipNames = tooltipFormatX ? slices.map(row => category(row, tooltipFormatX)) : null
+  const total = slices.reduce((sum, row) => sum + Number(row[drawn!.yColumn]), 0)
+  // ECharts rounds a slice under 0.05 % to 0: its share is told from its value.
+  const share = (percent: number | undefined, value: number) => formatPercent((percent || value / total * 100) / 100, locale)
+  // ECharts merges the legend entries of same-named slices.
+  const sliceNames = numberAlike(categories, index => `${categories[index]} (${index + 1})`)
+  const valueFormatter = new Intl.NumberFormat(locale)
+  const { y_axis } = props.chart.content
+  const option = {
+    textStyle: TEXT_STYLE,
+    tooltip: {
+      trigger: 'item' as const,
+      // Next to a slice on the left, the tooltip would leave the preview.
+      confine: true,
+      formatter: ({ name, dataIndex, value, percent, seriesName }: { name: string, dataIndex: number, value: number, percent?: number, seriesName: string }) =>
+        `<strong>${format.encodeHTML(tooltipNames?.[dataIndex] ?? name)}</strong><br>${format.encodeHTML(seriesName)}: <strong>${format.encodeHTML(unitParts(valueFormatter.format(value), y_axis?.unit ?? null, y_axis?.unit_position ?? null).join(UNIT_SEPARATOR))}</strong> (${share(percent, value)})`,
+    },
+    legend: { show: true, ...LEGEND },
+    series: [{
+      type: 'pie' as const,
+      name,
+      radius: type === 'donut' ? ['40%', '65%'] : [0, '65%'],
+      // ECharts rounds the shares so that they add up to 100 %.
+      percentPrecision: 1,
+      top: PIE_MARGIN,
+      bottom: PIE_MARGIN,
+      data: slices.map((row, index) => ({
+        name: sliceNames[index]!,
+        value: Number(row[drawn!.yColumn]),
+        itemStyle: { color: CHART_COLORS[index % CHART_COLORS.length], decal: pieSliceDecal(index) },
+      })),
+      label: {
+        show: true,
+        position: 'outside' as const,
+        // Not truncated, the share would read « 1,… »; laid from the edge, it stays within the chart however many slices.
+        overflow: 'none' as const,
+        alignTo: 'edge' as const,
+        edgeDistance: PIE_LABEL_EDGE_DISTANCE,
+        formatter: ({ percent, value }: { percent?: number, value?: unknown }) => share(percent, Number(value)),
+      },
+    }],
+  } satisfies ComposeOption<PieSeriesOption>
+  const imageSeries = option.series.map(serie => ({
+    ...serie,
+    // ECharts truncates each line on its own: the share keeps a line of its own.
+    label: { ...serie.label, overflow: 'truncate' as const, alignTo: 'none' as const, formatter: ({ name, percent, value }: { name: string, percent?: number, value?: unknown }) => t('{category} :\n{share}', { category: name, share: share(percent, Number(value)) }) },
+  }))
+  return { option, imageSeries, legendNames: sliceNames, legendNumbers: sliceNames.map((_, index) => index + 1), seriesTypes: [type], leftOut: rows.length - slices.length, cutSlices: cut ? slices.length : 0 }
+}
 
 const echartsOption = computed(() => drawnChart.value?.option)
 
@@ -416,31 +518,29 @@ function measureLabel(label: string): number {
   return measureContext.measureText(label).width
 }
 
-type ChartOption = NonNullable<typeof echartsOption.value>
+type DrawnChart = NonNullable<typeof drawnChart.value>
 type LegendLayout = { labels: Array<string>, rows: number }
 
 // Cut here, not by ECharts' truncation: it keeps the start, and series differing by their end would read the same.
-function legendLayoutAt(option: ChartOption, seriesNumbers: Array<number>, width: number): LegendLayout {
-  const names = option.series.map(serie => String(serie.name))
-  if (!option.legend.show) return { labels: names, rows: 0 }
+function legendLayoutAt({ option, legendNames, legendNumbers }: DrawnChart, width: number): LegendLayout {
+  if (!option.legend.show) return { labels: legendNames, rows: 0 }
   // Before the container is laid out its width is 0: nothing to cut the labels to yet.
-  if (width <= 0) return { labels: names, rows: 1 }
-  const labels = legendLabels(names, legendLabelMaxWidth(width), measureLabel, seriesNumbers)
+  if (width <= 0) return { labels: legendNames, rows: 1 }
+  const labels = legendLabels(legendNames, legendLabelMaxWidth(width), measureLabel, legendNumbers)
   return { labels, rows: legendRows(labels.map(measureLabel), width) }
 }
 
-// ECharts lays the grid out without its wrapped legend, which at several rows would cover the X axis.
-function legendOption(option: ChartOption, layout: LegendLayout) {
+// ECharts lays the grid or the pie out without its wrapped legend, which at several rows would cover the X axis or the labels.
+function legendOption({ option, legendNames }: DrawnChart, layout: LegendLayout) {
   if (!option.legend.show) return {}
-  const labels = new Map(option.series.map((serie, index) => [String(serie.name), layout.labels[index]!]))
-  return {
-    legend: { ...option.legend, formatter: (name: string) => labels.get(name) ?? name },
-    grid: { ...option.grid, bottom: AXIS_NAME_ROOM + legendHeight(layout.rows) },
-  }
+  const labels = new Map(legendNames.map((name, index) => [name, layout.labels[index]!]))
+  const legend = { ...option.legend, formatter: (name: string) => labels.get(name) ?? name }
+  if ('grid' in option) return { legend, grid: { ...option.grid, bottom: AXIS_NAME_ROOM + legendHeight(layout.rows) } }
+  return { legend, series: option.series.map(serie => ({ ...serie, bottom: PIE_MARGIN + legendHeight(layout.rows) })) }
 }
 
 const { width: containerWidth } = useElementSize(chartContainer)
-const legendLayout = computed(() => drawnChart.value && legendLayoutAt(drawnChart.value.option, drawnChart.value.seriesNumbers, containerWidth.value))
+const legendLayout = computed(() => drawnChart.value && legendLayoutAt(drawnChart.value, containerWidth.value))
 // The preview grows by the legend rows after the first: the plot keeps its height.
 const previewHeight = computed(() => PREVIEW_HEIGHT + Math.max(0, (legendLayout.value?.rows ?? 0) - 1) * LEGEND_ROW_STEP)
 
@@ -448,16 +548,26 @@ const previewHeight = computed(() => PREVIEW_HEIGHT + Math.max(0, (legendLayout.
 // kept by the limit and by the alignment on the first series.
 const description = computed(() => {
   const option = echartsOption.value
+  if (option && !('grid' in option)) {
+    const pie = option.series[0]!
+    return t('Graphique {type} : {y} par {x}, aucune part. | Graphique {type} : {y} par {x}, {n} part. | Graphique {type} : {y} par {x}, {n} parts.', {
+      type: chartTypeDescription(drawnChart.value!.seriesTypes[0]!, t),
+      y: pie.name,
+      x: props.chart.content.x_axis.column_x ?? '',
+      n: pie.data.length,
+    })
+  }
   const drawn = option?.series ?? []
   const sources = (option?.dataset ?? []).map(dataset => (dataset.source as Array<unknown>).length)
-  const types = drawn.length > 0
-    ? drawn.map(s => s.type === 'bar' ? t('en barres') : t('en courbes'))
-    : props.chart.content.series.filter(s => s.type).map(s => s.type === 'histogram' ? t('en barres') : t('en courbes'))
+  const drawnTypes = drawnChart.value?.seriesTypes ?? []
+  const types = drawnTypes.length > 0
+    ? drawnTypes
+    : props.chart.content.series.flatMap(s => s.type ? [s.type] : [])
   const labels = drawn.length > 0
     ? drawn.map(s => String(s.name))
     : props.chart.content.series.filter(s => s.type).map(s => seriesLabel(s, t))
   return t('Graphique {types} : {x} en abscisse, {y} en ordonnée, aucune valeur. | Graphique {types} : {x} en abscisse, {y} en ordonnée, {n} valeur. | Graphique {types} : {x} en abscisse, {y} en ordonnée, {n} valeurs.', {
-    types: humanJoin([...new Set(types)]),
+    types: humanJoin([...new Set(types.map(type => chartTypeDescription(type, t)))]),
     x: props.chart.content.x_axis.column_x ?? '',
     y: humanJoin(labels),
     n: Math.max(0, ...sources),
@@ -487,16 +597,16 @@ watch([containerWidth, previewHeight], async () => {
   await nextTick()
   echartsInstance?.resize()
   // Merged into the drawn chart: a full update would replay its animation at every step of the resize.
-  const option = echartsOption.value
+  const drawn = drawnChart.value
   const layout = legendLayout.value
-  if (echartsInstance && option && layout) echartsInstance.setOption(legendOption(option, layout))
+  if (echartsInstance && drawn && layout) echartsInstance.setOption(legendOption(drawn, layout))
 })
 
 function updateChart() {
-  const option = echartsOption.value
+  const drawn = drawnChart.value
   const layout = legendLayout.value
-  if (echartsInstance && option && layout) {
-    echartsInstance.setOption({ ...option, ...legendOption(option, layout) }, { notMerge: true })
+  if (echartsInstance && drawn && layout) {
+    echartsInstance.setOption({ ...drawn.option, ...legendOption(drawn, layout) }, { notMerge: true })
   }
 }
 </script>

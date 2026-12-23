@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { RiBarChartBoxLine, RiLineChartLine, RiNumbersLine } from '@remixicon/vue'
+import { RiAreaChartLine, RiBarChartBoxLine, RiDonutChartLine, RiLineChartLine, RiNumbersLine, RiPieChartLine } from '@remixicon/vue'
 import { describe, expect, it } from 'vitest'
 import CardMedia from '~/datagouv-components/src/components/CardMedia.vue'
 import VisualizationCard from '~/datagouv-components/src/components/VisualizationCard.vue'
@@ -35,6 +35,17 @@ describe('VisualizationCard', () => {
     const wrapper = mountCard(chart)
     expect(wrapper.text()).toContain('Mon graphique')
     expect(wrapper.findComponent(RiLineChartLine).exists()).toBe(true)
+  })
+
+  it.each([
+    ['line', RiLineChartLine],
+    ['histogram', RiBarChartBoxLine],
+    ['area', RiAreaChartLine],
+    ['pie', RiPieChartLine],
+    ['donut', RiDonutChartLine],
+  ])('gives a %s chart its icon', (type, icon) => {
+    const wrapper = mountCard({ ...chart, content: { class: 'Chart', series: [{ type }] } } as unknown as Visualization)
+    expect(wrapper.findComponent(icon).exists()).toBe(true)
   })
 
   it('links to the visualization page, or to the URL it is given', () => {
