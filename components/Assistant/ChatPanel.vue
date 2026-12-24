@@ -114,6 +114,23 @@
               size="2xs"
               tooltip-placement="bottom-end"
             />
+            <Tooltip
+              v-if="canEdit(message)"
+              as="span"
+              placement="bottom-end"
+            >
+              <BrandedButton
+                color="tertiary"
+                size="2xs"
+                icon-only
+                :icon="RiEditLine"
+                :aria-label="$t('Modifier la question')"
+                @click="startEdit(message)"
+              />
+              <template #tooltip>
+                {{ $t('Modifier la question') }}
+              </template>
+            </Tooltip>
           </div>
         </template>
         <template v-else>
@@ -237,6 +254,33 @@
             </li>
           </ul>
         </div>
+        <div
+          v-if="editedQuestion"
+          class="flex items-start gap-2 border-b border-gray-default px-2 py-1.5"
+          data-testid="assistant-edit-banner"
+        >
+          <RiEditLine
+            class="mt-0.5 size-4 shrink-0 text-new-primary"
+            aria-hidden="true"
+          />
+          <p
+            :id="editBannerId"
+            class="m-0 mr-auto text-[11px] leading-5 text-new-gray-medium"
+          >
+            {{ $t('Modification de la question') }}
+            <template v-if="replacedVisualization">
+              <br>{{ replacedVisualization === 'indicator' ? $t('L’indicateur garde les modifications de la réponse précédente.') : $t('Le graphique garde les modifications de la réponse précédente.') }}
+            </template>
+          </p>
+          <button
+            type="button"
+            class="shrink-0 rounded-md px-1.5 text-[11px] leading-5 text-new-gray-dark underline hover:no-underline"
+            :aria-describedby="editBannerId"
+            @click="cancelEdit"
+          >
+            {{ $t('Annuler') }}
+          </button>
+        </div>
         <div class="flex h-28 flex-col px-2 py-2">
           <textarea
             id="assistant-input"
@@ -246,7 +290,7 @@
             :maxlength="MAX_INPUT_LENGTH"
             class="min-h-0 w-full flex-1 resize-none border-0 bg-transparent text-[11px] leading-5 text-new-gray-dark outline-none placeholder:text-gray-medium"
             :aria-label="$t('Votre demande')"
-            :aria-describedby="input.length >= COUNTER_THRESHOLD ? counterId : undefined"
+            :aria-describedby="inputDescription"
             :disabled="composerDisabled"
             :placeholder="$t('Décrivez le graphique souhaité…')"
             @keydown.enter="handleEnter"
@@ -345,9 +389,9 @@
 </template>
 
 <script setup lang="ts">
-import { RiAddLine, RiArrowUpLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
+import { RiAddLine, RiArrowUpLine, RiEditLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
 import { computed, nextTick, ref, toRef, useId, watch } from 'vue'
-import { BrandedButton, CopyButton, FormattedDate, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
+import { BrandedButton, CopyButton, FormattedDate, MarkdownViewer, Tag, Tooltip, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
 import AssistantTimeline from './AssistantTimeline.vue'
 import ModelSelector from './ModelSelector.vue'
 import ReasoningBlock from './ReasoningBlock.vue'
@@ -560,40 +604,94 @@ function applySuggestion(suggestion: string) {
   textareaRef.value?.focus()
 }
 
+const lastQuestion = computed(() => messages.value.findLast(message => message.role === 'user') ?? null)
+
+// udata refuses to replace an older question it still holds.
+function canEdit(message: ChatMessage): boolean {
+  return message === lastQuestion.value && !editedQuestion.value && !composerDisabled.value && !dailyLimitReached.value
+}
+
+const editedQuestionId = ref<string | null>(null)
+const editedQuestion = computed(() => editedQuestionId.value === lastQuestion.value?.id ? lastQuestion.value : null)
+// A new conversation drops the edited question: leave the edit as Cancel does.
+watch(editedQuestion, (question) => {
+  if (question || !editedQuestionId.value) return
+  editedQuestionId.value = null
+  input.value = draft
+  draft = ''
+})
+const editBannerId = useId()
+const inputDescription = computed(() => [editedQuestion.value && editBannerId, input.value.length >= COUNTER_THRESHOLD && counterId].filter(Boolean).join(' ') || undefined)
+
+// The new answer does not undo a visualization the replaced one changed: the banner says so.
+const replacedVisualization = computed<'chart' | 'indicator' | null>(() => {
+  if (!editedQuestion.value) return null
+  const replaced = messages.value.slice(messages.value.indexOf(editedQuestion.value) + 1)
+  const last = visualizationToolResults(replaced).at(-1)
+  if (!last) return null
+  return last.kind === 'create' && last.visualization.content.class === 'Indicator' ? 'indicator' : 'chart'
+})
+
+// What the user was typing when the edit started, given back when it is left unsent.
+let draft = ''
+
+function startEdit(message: ChatMessage) {
+  draft = input.value
+  editedQuestionId.value = message.id
+  input.value = userMessageText(message.parts)
+  textareaRef.value?.focus()
+}
+
+// The Cancel button leaves the DOM with the banner (RGAA 12.8).
+function cancelEdit() {
+  editedQuestionId.value = null
+  input.value = draft
+  draft = ''
+  textareaRef.value?.focus()
+}
+
+// Put back if its turn fails or stops; for an edit, the replaced exchange too, which udata keeps until the turn completes.
+let sentTurn: { text: string, edit: { id: string, before: ChatMessage[] } | null } | null = null
+
 // A double click or a repeated Enter finds the composer already emptied.
 function submit() {
   const text = input.value.trim()
   if (!text || composerDisabled.value || dailyLimitReached.value) return
-  lastSentText = text
-  sendMessage({ text, metadata: { createdAt: new Date().toISOString() } })
+  const editedId = editedQuestion.value?.id ?? null
+  const metadata = { createdAt: new Date().toISOString() }
+  sentTurn = { text, edit: editedId ? { id: editedId, before: [...messages.value] } : null }
+  editedQuestionId.value = null
+  sendMessage(editedId ? { text, messageId: editedId, metadata } : { text, metadata })
   input.value = ''
 }
 
-// Text of the in-flight request, restored in the composer if it fails so a
-// network error never loses the user's message.
-let lastSentText: string | null = null
-
 // udata does not keep a failed or stopped turn: the screen must not show it either.
-function dropLastTurn(text: string) {
-  const lastTurn = messages.value.findLastIndex(message => message.role === 'user')
-  if (lastTurn !== -1) messages.value = messages.value.slice(0, lastTurn)
+function restoreTurn({ text, edit }: NonNullable<typeof sentTurn>) {
+  if (edit) {
+    messages.value = edit.before
+    editedQuestionId.value = edit.id
+  }
+  else {
+    const lastTurn = messages.value.findLastIndex(message => message.role === 'user')
+    if (lastTurn !== -1) messages.value = messages.value.slice(0, lastTurn)
+  }
   input.value = text
 }
 
 // The status cannot tell a stopped turn from a finished one: stopping drops it here.
 async function stopTurn() {
-  const text = lastSentText
-  lastSentText = null
+  const turn = sentTurn
+  sentTurn = null
   await stop()
-  if (text !== null) dropLastTurn(text)
+  if (turn !== null) restoreTurn(turn)
 }
 
 // The composer stays disabled for the whole request, so give the focus back
 // once the status settles (error included, to make retrying immediate).
 watch(status, async (value) => {
   if (value !== 'ready' && value !== 'error') return
-  if (value === 'error' && lastSentText !== null) dropLastTurn(lastSentText)
-  lastSentText = null
+  if (value === 'error' && sentTurn !== null) restoreTurn(sentTurn)
+  sentTurn = null
   await nextTick()
   // The user may have moved to another control while waiting, such as the token usage.
   const active = document.activeElement
