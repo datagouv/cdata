@@ -106,6 +106,10 @@ function assistantTextMessage(text: string) {
   }
 }
 
+function sentQuestion(text: string) {
+  return { text, metadata: { createdAt: expect.any(String) } }
+}
+
 type PanelResource = { title: string, format: string | null }
 
 const GUIDE_URL = 'https://guides.example/assistant-mistakes'
@@ -1000,7 +1004,7 @@ describe('ChatPanel', () => {
     await wrapper.find('textarea#assistant-input').setValue('Montre-moi un graphique')
     await wrapper.find('button[aria-label="Envoyer"]').trigger('click')
 
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Montre-moi un graphique' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Montre-moi un graphique'))
     expect((wrapper.find('textarea#assistant-input').element as HTMLTextAreaElement).value).toBe('')
   })
 
@@ -1014,7 +1018,7 @@ describe('ChatPanel', () => {
     expect(sendMessageMock).not.toHaveBeenCalled()
 
     await textarea.trigger('keydown.enter')
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Bonjour' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Bonjour'))
   })
 
   it('cannot send while locked by its host, and sends again once unlocked', async () => {
@@ -1031,7 +1035,7 @@ describe('ChatPanel', () => {
     await wrapper.setProps({ locked: false })
     expect(wrapper.find('textarea#assistant-input').attributes('disabled')).toBeUndefined()
     await wrapper.find('form').trigger('submit')
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Passe en courbe'))
   })
 
   it('cannot send while the daily limit holds, described by its message, and sends again once it resets', async () => {
@@ -1053,7 +1057,7 @@ describe('ChatPanel', () => {
     expect(send().attributes('disabled')).toBeUndefined()
     expect(send().attributes('aria-describedby')).toBeUndefined()
     await wrapper.find('textarea#assistant-input').trigger('keydown.enter')
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Passe en courbe'))
   })
 
   it('caps the composer at 4000 characters', () => {
@@ -1405,6 +1409,68 @@ describe('ChatPanel', () => {
     })
   })
 
+  describe('actions of a question', () => {
+    const SENT_AT = new Date(2026, 11, 24, 9, 5).toISOString()
+    const question = (id: string, text: string) => ({ id, role: 'user', parts: [{ type: 'text', text }], metadata: { createdAt: SENT_AT } })
+    const answer = (id: string, ...parts: Array<Record<string, unknown>>) => ({ id, role: 'assistant', parts: parts.length ? parts : [{ type: 'text', text: `Réponse ${id}` }] })
+    const firstTurn = [question('u1', 'Combien de communes ?'), answer('a1')]
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    })
+
+    it('sends a new question with its sending time', async () => {
+      const before = Date.now()
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea#assistant-input').setValue('Bonjour')
+      await wrapper.find('form').trigger('submit')
+
+      const [{ metadata }] = sendMessageMock.mock.calls[0]!
+      expect(Date.parse(metadata.createdAt)).toBeGreaterThanOrEqual(before)
+      expect(Date.parse(metadata.createdAt)).toBeLessThanOrEqual(Date.now())
+    })
+
+    it('shows the hour and minute a question was sent today, the full date on hover, and no time for a question without one', () => {
+      vi.setSystemTime(new Date(2026, 11, 24, 18, 0))
+      chatState.messages.value = [...firstTurn, { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Sans heure' }] }]
+      const wrapper = mountPanel('resource-1')
+
+      const times = wrapper.findAll('article[data-message-role="user"]').map(article => article.find('time'))
+      expect(times[0]!.attributes('datetime')).toBe(SENT_AT)
+      expect(times[0]!.text()).toBe('09:05')
+      expect(times[0]!.attributes('title')).toBe('24 décembre 2026 à 09:05')
+      expect(times[1]!.exists()).toBe(false)
+    })
+
+    it('describes each question copy button by the text of its own question', () => {
+      chatState.messages.value = [...firstTurn, question('u2', 'Fais un histogramme par région'), answer('a2')]
+      const wrapper = mountPanel('resource-1')
+
+      const descriptions = wrapper.findAll('button[aria-label="Copier la question"]').map(button => document.getElementById(button.attributes('aria-describedby')!)?.textContent?.trim())
+      expect(descriptions).toEqual(['Combien de communes ?', 'Fais un histogramme par région'])
+    })
+
+    it('shows the day too for a question sent before today', () => {
+      vi.setSystemTime(new Date(2026, 11, 25, 8, 0))
+      chatState.messages.value = [...firstTurn]
+      const wrapper = mountPanel('resource-1')
+
+      expect(wrapper.find('article[data-message-role="user"] time').text()).toBe('24/12/2026 09:05')
+    })
+
+    it('copies the text of a question', async () => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      chatState.messages.value = [question('u1', 'Ligne 1\nLigne 2'), answer('a1')]
+      const wrapper = mountPanel('resource-1')
+
+      await wrapper.find('button[aria-label="Copier la question"]').trigger('click')
+      await flushPromises()
+
+      expect(writeText).toHaveBeenCalledWith('Ligne 1\nLigne 2')
+    })
+  })
+
   it('shows a stop button while responding that stops the stream', async () => {
     chatState.status.value = 'streaming'
     const wrapper = mountPanel('resource-1')
@@ -1474,7 +1540,7 @@ describe('ChatPanel', () => {
     await send.trigger('click')
 
     expect(sendMessageMock).toHaveBeenCalledTimes(1)
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'premier' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('premier'))
   })
 
   it('sends a retry right after a fast failure', async () => {
@@ -1488,7 +1554,7 @@ describe('ChatPanel', () => {
     await wrapper.find('button[aria-label="Envoyer"]').trigger('click')
 
     expect(sendMessageMock).toHaveBeenCalledTimes(2)
-    expect(sendMessageMock).toHaveBeenLastCalledWith({ text: 'premier' })
+    expect(sendMessageMock).toHaveBeenLastCalledWith(sentQuestion('premier'))
   })
 
   it('renders assistant text as markdown', () => {
@@ -1839,7 +1905,7 @@ describe('ChatPanel', () => {
     await textarea.setValue('On réessaie ?')
     await wrapper.find('button[aria-label="Envoyer"]').trigger('click')
 
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'On réessaie ?' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('On réessaie ?'))
   })
 
   it('still disables the composer while a request is in flight', () => {

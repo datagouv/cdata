@@ -85,15 +85,37 @@
         :key="message.id"
         :data-message-role="message.role"
         :class="message.role === 'user'
-          ? 'ml-auto flex max-w-[88%] flex-col items-end'
+          ? 'group ml-auto flex max-w-[88%] flex-col items-end'
           : undefined"
       >
-        <div
-          v-if="message.role === 'user'"
-          class="whitespace-pre-wrap rounded-md bg-gray-lower px-3 py-2 text-sm"
-        >
-          {{ userMessageText(message.parts) }}
-        </div>
+        <template v-if="message.role === 'user'">
+          <div
+            :id="questionId(message)"
+            class="whitespace-pre-wrap rounded-md bg-gray-lower px-3 py-2 text-sm"
+          >
+            {{ userMessageText(message.parts) }}
+          </div>
+          <div
+            class="flex h-7 items-center justify-end gap-0.5 opacity-0 transition-opacity motion-reduce:transition-none group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+            aria-live="off"
+          >
+            <FormattedDate
+              v-if="messageCreatedAt(message.metadata)"
+              :date="messageCreatedAt(message.metadata)"
+              :options="{ dateStyle: sentToday(messageCreatedAt(message.metadata)!) ? undefined : 'short', timeStyle: 'short' }"
+              class="mr-1 text-[11px] tabular-nums text-new-gray-medium"
+            />
+            <CopyButton
+              :text="userMessageText(message.parts)"
+              :label="$t('Copier la question')"
+              :copied-label="$t('Question copiée')"
+              :aria-describedby="questionId(message)"
+              variant="icon"
+              size="2xs"
+              tooltip-placement="bottom-end"
+            />
+          </div>
+        </template>
         <template v-else>
           <div
             v-if="hasTurnBlocks(message)"
@@ -325,7 +347,7 @@
 <script setup lang="ts">
 import { RiAddLine, RiArrowUpLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
 import { computed, nextTick, ref, toRef, useId, watch } from 'vue'
-import { BrandedButton, CopyButton, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
+import { BrandedButton, CopyButton, FormattedDate, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
 import AssistantTimeline from './AssistantTimeline.vue'
 import ModelSelector from './ModelSelector.vue'
 import ReasoningBlock from './ReasoningBlock.vue'
@@ -333,7 +355,7 @@ import TokenUsage from './TokenUsage.vue'
 import ToolsBlock from './ToolsBlock.vue'
 import { useAssistantChat } from './useAssistantChat'
 import { useAssistantModels } from './useAssistantModels'
-import { isNearChatBottom, visualizationToolResults } from '~/utils/assistant'
+import { isNearChatBottom, messageCreatedAt, visualizationToolResults } from '~/utils/assistant'
 import { errorStatusCode, useAssistantErrorMessage } from './useAssistantErrorMessage'
 import { useMessageDisplay, type ChatMessageDisplay } from './useMessageDisplay'
 import { useStarterQuestions } from './useStarterQuestions'
@@ -422,10 +444,19 @@ function messageDisplay(message: ChatMessage): ChatMessageDisplay {
   return display
 }
 
-const answerIdPrefix = useId()
+const messageIdPrefix = useId()
 
 function answerId(message: ChatMessage): string {
-  return `${answerIdPrefix}-answer-${message.id}`
+  return `${messageIdPrefix}-answer-${message.id}`
+}
+
+// A tab can stay open overnight: an older question shows its day too.
+function sentToday(createdAt: string): boolean {
+  return new Date(createdAt).toDateString() === new Date().toDateString()
+}
+
+function questionId(message: ChatMessage): string {
+  return `${messageIdPrefix}-question-${message.id}`
 }
 
 const buildTimeline = useTurnTimeline()
@@ -534,7 +565,7 @@ function submit() {
   const text = input.value.trim()
   if (!text || composerDisabled.value || dailyLimitReached.value) return
   lastSentText = text
-  sendMessage({ text })
+  sendMessage({ text, metadata: { createdAt: new Date().toISOString() } })
   input.value = ''
 }
 
