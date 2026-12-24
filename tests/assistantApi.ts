@@ -17,7 +17,7 @@ export type AssistantChatBody = {
   id?: string
   model?: string | null
   resource_id?: string | null
-  messages?: Array<{ role?: string }>
+  messages?: Array<{ id?: string, role?: string, parts?: Array<{ text?: string }> }>
 }
 
 type Chunk = Record<string, unknown>
