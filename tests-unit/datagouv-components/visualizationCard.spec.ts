@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { RiAreaChartLine, RiBarChartBoxLine, RiDonutChartLine, RiLineChartLine, RiNumbersLine, RiPieChartLine } from '@remixicon/vue'
+import { RiAreaChartLine, RiBarChartBoxLine, RiBarChartLine, RiDonutChartLine, RiLineChartLine, RiNumbersLine, RiPieChartLine } from '@remixicon/vue'
 import { describe, expect, it } from 'vitest'
 import CardMedia from '~/datagouv-components/src/components/CardMedia.vue'
+import ObjectCard from '~/datagouv-components/src/components/ObjectCard.vue'
 import VisualizationCard from '~/datagouv-components/src/components/VisualizationCard.vue'
 import IndicatorViewer from '~/datagouv-components/src/components/Visualization/IndicatorViewer.vue'
 import { configKey } from '~/datagouv-components/src/config'
@@ -30,22 +31,27 @@ function mountCard(visualization: Visualization, visualizationUrl?: string) {
   })
 }
 
+// The icon next to the title: CardMedia draws an icon of its own as the image placeholder.
+function cardIcon(wrapper: ReturnType<typeof mountCard>) {
+  return wrapper.findComponent(ObjectCard).props('icon')
+}
+
 describe('VisualizationCard', () => {
   it('renders a line chart with its title and the line icon', () => {
     const wrapper = mountCard(chart)
     expect(wrapper.text()).toContain('Mon graphique')
-    expect(wrapper.findComponent(RiLineChartLine).exists()).toBe(true)
+    expect(cardIcon(wrapper)).toBe(RiLineChartLine)
   })
 
   it.each([
     ['line', RiLineChartLine],
-    ['histogram', RiBarChartBoxLine],
+    ['histogram', RiBarChartLine],
     ['area', RiAreaChartLine],
     ['pie', RiPieChartLine],
     ['donut', RiDonutChartLine],
   ])('gives a %s chart its icon', (type, icon) => {
     const wrapper = mountCard({ ...chart, content: { class: 'Chart', series: [{ type }] } } as unknown as Visualization)
-    expect(wrapper.findComponent(icon).exists()).toBe(true)
+    expect(cardIcon(wrapper)).toBe(icon)
   })
 
   it('links to the visualization page, or to the URL it is given', () => {
@@ -56,13 +62,12 @@ describe('VisualizationCard', () => {
   it('renders a visualization of an unknown class, which has no series, with the bar icon', () => {
     const wrapper = mountCard({ ...chart, title: 'Ma carte', content: { class: 'Map' } } as unknown as Visualization)
     expect(wrapper.text()).toContain('Ma carte')
-    expect(wrapper.findComponent(RiBarChartBoxLine).exists()).toBe(true)
+    expect(cardIcon(wrapper)).toBe(RiBarChartBoxLine)
   })
 
   it('gives the bar icon to an unknown class whatever its series', () => {
     const wrapper = mountCard({ ...chart, content: { class: 'Map', series: [{ type: 'line' }] } } as unknown as Visualization)
-    expect(wrapper.findComponent(RiBarChartBoxLine).exists()).toBe(true)
-    expect(wrapper.findComponent(RiLineChartLine).exists()).toBe(false)
+    expect(cardIcon(wrapper)).toBe(RiBarChartBoxLine)
   })
 
   it('renders an indicator with IndicatorViewer and the numbers icon, not an image', () => {
@@ -77,7 +82,7 @@ describe('VisualizationCard', () => {
     expect(viewer.exists()).toBe(true)
     expect(viewer.props('size')).toBe('card')
     expect(viewer.props('indicator')).toMatchObject({ id: 'chart-1', content: { class: 'Indicator' } })
-    expect(wrapper.findComponent(RiNumbersLine).exists()).toBe(true)
+    expect(cardIcon(wrapper)).toBe(RiNumbersLine)
     expect(wrapper.findComponent(CardMedia).exists()).toBe(false)
   })
 
