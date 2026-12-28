@@ -17,7 +17,7 @@
       v-if="drawnChart?.cutSlices && !truncated"
       class="px-4 mt-1 mb-0 text-xs text-gray-medium"
     >
-      {{ t('La part porte sur la seule valeur représentée. | Les parts portent sur les {n} valeurs représentées.', { n: drawnChart.cutSlices }) }}
+      {{ cutSlicesNote(drawnChart.cutSlices) }}
     </p>
   </div>
 </template>
@@ -76,6 +76,9 @@ const LINE_SYMBOL_SIZE = 8
 // Room around the pie for its outside labels; the legend adds its rows below.
 const PIE_MARGIN = 20
 const PIE_LABEL_EDGE_DISTANCE = 10
+// The note the card cannot show under the image, written at its bottom.
+const IMAGE_NOTE_FONT_SIZE = 12
+const IMAGE_NOTE_ROOM = 20
 const TEXT_STYLE = { fontFamily: 'Marianne, arial, sans-serif' }
 const LEGEND = {
   bottom: 0,
@@ -103,10 +106,16 @@ function lineSymbolSize(pointCount: number, seriesIndex: number, seriesCount: nu
 function capture(): string | null {
   const drawn = drawnChart.value
   if (!echartsInstance || !drawn) return null
-  const { option, imageSeries } = drawn
+  const { option, imageSeries, cutSlices } = drawn
   const offscreen = init(document.createElement('div'), null, { width: CHART_IMAGE_WIDTH, height: CHART_IMAGE_HEIGHT })
+  const note = cutSlices
+    ? {
+        title: { text: cutSlicesNote(cutSlices), left: 'center', bottom: 0, textStyle: { ...TEXT_STYLE, fontSize: IMAGE_NOTE_FONT_SIZE, fontWeight: 'normal' as const, color: '#666' } },
+        series: imageSeries.map(serie => ({ ...serie, bottom: PIE_MARGIN + IMAGE_NOTE_ROOM })),
+      }
+    : {}
   try {
-    offscreen.setOption({ ...option, series: imageSeries, legend: { ...option.legend, show: false }, animation: false })
+    offscreen.setOption({ ...option, series: imageSeries, legend: { ...option.legend, show: false }, ...note, animation: false })
     return offscreen.getDataURL({ type: 'png', pixelRatio: 1, backgroundColor: '#fff' })
   }
   finally {
@@ -444,6 +453,10 @@ const drawnChart = computed(() => {
   >
   return { option, imageSeries: option.series, legendNames: seriesData.series.map(serie => String(serie.name)), legendNumbers: seriesNumbers, seriesTypes, leftOut: 0, cutSlices: 0 }
 })
+
+function cutSlicesNote(slices: number) {
+  return t('La part porte sur la seule valeur représentée. | Les parts portent sur les {n} valeurs représentées.', { n: slices })
+}
 
 // A share only exists for a positive value: the other rows are left out, and counted in a note.
 function drawnPie(type: DataSeriesType, name: string, drawn: PlottedSeries | undefined, cut: boolean) {

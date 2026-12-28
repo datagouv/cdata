@@ -820,6 +820,27 @@ describe('ChartViewer pie and donut', () => {
     expect(spaceless(image.series[0].label.formatter({ name: '2020', value: 2 }))).toBe('2020:25%')
   })
 
+  it('writes in the image that the shares are of the values drawn when the rows are cut, and nothing otherwise', async () => {
+    const rows = { [RESOURCE_ID]: [2020, 2021, 2022].map(year => ({ year, nb: 1 })) }
+    const imageOf = async (...args: Parameters<typeof mountViewer>) => {
+      const { wrapper } = await mountViewer(...args)
+      ;(wrapper.vm as unknown as { capture: () => string | null }).capture()
+      wrapper.unmount()
+      return setOptionMock.mock.calls.at(-1)![0]
+    }
+
+    const cut = await imageOf(pie, { limit: 2 }, rows)
+    expect(cut.title.text).toBe('Les parts portent sur les 2 valeurs représentées.')
+    expect(cut.series[0].bottom).toBe(40)
+
+    const veiled = await imageOf(pie, { sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 2 }, rows, COLUMNS, false, true)
+    expect(veiled.title.text).toBe('Les parts portent sur les 2 valeurs représentées.')
+
+    const whole = await imageOf(pie, {}, rows)
+    expect(whole).not.toHaveProperty('title')
+    expect(whole.series[0].bottom).toBe(20)
+  })
+
   it('says how many values the pie leaves out, and nothing when it leaves none out', async () => {
     const { wrapper } = await mountViewer(pie, {}, signedRows)
     expect(wrapper.text()).toContain('3 valeurs négatives, nulles ou absentes ne sont pas représentées.')
