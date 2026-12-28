@@ -1574,6 +1574,24 @@ describe('ChatPanel', () => {
       expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(false)
     })
 
+    it('gives the draft back once the edited turn completes', async () => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea#assistant-input').setValue('Et pour la Bretagne ?')
+      await editButtons(wrapper)[0]!.trigger('click')
+      await wrapper.find('textarea#assistant-input').setValue('Par département')
+      await wrapper.find('form').trigger('submit')
+      chatState.status.value = 'streaming'
+      await nextTick()
+
+      chatState.messages.value = [...firstTurn, question('u2', 'Par département'), answer('a3')]
+      chatState.status.value = 'ready'
+      await nextTick()
+
+      expect(textarea(wrapper).value).toBe('Et pour la Bretagne ?')
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(false)
+    })
+
     const interruptions: Array<[string, (wrapper: ReturnType<typeof mountPanel>) => Promise<void>]> = [
       ['fails', async () => {
         chatState.status.value = 'error'

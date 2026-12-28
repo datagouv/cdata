@@ -632,7 +632,7 @@ const replacedVisualization = computed<'chart' | 'indicator' | null>(() => {
   return last.kind === 'create' && last.visualization.content.class === 'Indicator' ? 'indicator' : 'chart'
 })
 
-// What the user was typing when the edit started, given back when it is left unsent.
+// What the user was typing when the edit started, given back once the edit is left or its turn completes.
 let draft = ''
 
 function startEdit(message: ChatMessage) {
@@ -685,6 +685,10 @@ async function stopTurn() {
 watch(status, async (value) => {
   if (value !== 'ready' && value !== 'error') return
   if (value === 'error' && sentTurn !== null) restoreTurn(sentTurn)
+  else if (sentTurn?.editedId) {
+    input.value = draft
+    draft = ''
+  }
   sentTurn = null
   await nextTick()
   // The user may have moved to another control while waiting, such as the token usage.
