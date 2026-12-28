@@ -460,8 +460,7 @@ function drawnPie(type: DataSeriesType, name: string, drawn: PlottedSeries | und
   const tooltipFormatX = buildXAxisFormatter(xAxisColumn.value, { dateStyle: 'medium' })
   const tooltipNames = tooltipFormatX ? slices.map(row => category(row, tooltipFormatX)) : null
   const total = slices.reduce((sum, row) => sum + Number(row[drawn!.yColumn]), 0)
-  // ECharts rounds a slice under 0.05 % to 0: its share is told from its value.
-  const share = (percent: number | undefined, value: number) => formatPercent((percent || value / total * 100) / 100, locale)
+  const share = (value: number) => formatPercent(value / total, locale)
   // ECharts merges the legend entries of same-named slices.
   const sliceNames = numberAlike(categories, index => `${categories[index]} (${index + 1})`)
   const valueFormatter = new Intl.NumberFormat(locale)
@@ -472,16 +471,14 @@ function drawnPie(type: DataSeriesType, name: string, drawn: PlottedSeries | und
       trigger: 'item' as const,
       // Next to a slice on the left, the tooltip would leave the preview.
       confine: true,
-      formatter: ({ name, dataIndex, value, percent, seriesName }: { name: string, dataIndex: number, value: number, percent?: number, seriesName: string }) =>
-        `<strong>${format.encodeHTML(tooltipNames?.[dataIndex] ?? name)}</strong><br>${format.encodeHTML(seriesName)}: <strong>${format.encodeHTML(unitParts(valueFormatter.format(value), y_axis?.unit ?? null, y_axis?.unit_position ?? null).join(UNIT_SEPARATOR))}</strong> (${share(percent, value)})`,
+      formatter: ({ name, dataIndex, value, seriesName }: { name: string, dataIndex: number, value: number, seriesName: string }) =>
+        `<strong>${format.encodeHTML(tooltipNames?.[dataIndex] ?? name)}</strong><br>${format.encodeHTML(seriesName)}: <strong>${format.encodeHTML(unitParts(valueFormatter.format(value), y_axis?.unit ?? null, y_axis?.unit_position ?? null).join(UNIT_SEPARATOR))}</strong> (${share(value)})`,
     },
     legend: { show: true, ...LEGEND },
     series: [{
       type: 'pie' as const,
       name,
       radius: type === 'donut' ? ['40%', '65%'] : [0, '65%'],
-      // ECharts rounds the shares so that they add up to 100 %.
-      percentPrecision: 1,
       top: PIE_MARGIN,
       bottom: PIE_MARGIN,
       data: slices.map((row, index) => ({
@@ -496,14 +493,14 @@ function drawnPie(type: DataSeriesType, name: string, drawn: PlottedSeries | und
         overflow: 'none' as const,
         alignTo: 'edge' as const,
         edgeDistance: PIE_LABEL_EDGE_DISTANCE,
-        formatter: ({ percent, value }: { percent?: number, value?: unknown }) => share(percent, Number(value)),
+        formatter: ({ value }: { value?: unknown }) => share(Number(value)),
       },
     }],
   } satisfies ComposeOption<PieSeriesOption>
   const imageSeries = option.series.map(serie => ({
     ...serie,
     // ECharts truncates each line on its own: the share keeps a line of its own.
-    label: { ...serie.label, overflow: 'truncate' as const, alignTo: 'none' as const, formatter: ({ name, percent, value }: { name: string, percent?: number, value?: unknown }) => t('{category} :\n{share}', { category: name, share: share(percent, Number(value)) }) },
+    label: { ...serie.label, overflow: 'truncate' as const, alignTo: 'none' as const, formatter: ({ name, value }: { name: string, value?: unknown }) => t('{category} :\n{share}', { category: name, share: share(Number(value)) }) },
   }))
   return { option, imageSeries, legendNames: sliceNames, legendNumbers: sliceNames.map((_, index) => index + 1), seriesTypes: [type], leftOut: rows.length - slices.length, cutSlices: cut ? slices.length : 0 }
 }

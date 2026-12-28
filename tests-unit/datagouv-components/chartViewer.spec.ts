@@ -704,15 +704,23 @@ describe('ChartViewer pie and donut', () => {
   it('labels each slice with its share', async () => {
     const option = await capture(pie)
 
-    expect(spaceless(option.series[0].label.formatter({ percent: 25, value: 1 }))).toBe('25%')
+    expect(spaceless(option.series[0].label.formatter({ value: 2 }))).toBe('25%')
   })
 
-  it('labels a slice ECharts rounds to 0 % with the share it is below', async () => {
+  it('rounds each share once, from its value', async () => {
+    const data = { [RESOURCE_ID]: [{ year: 2020, nb: 1246 }, { year: 2021, nb: 8754 }] }
+    const option = await capture(pie, {}, data)
+
+    expect([1246, 8754].map(value => spaceless(option.series[0].label.formatter({ value })))).toEqual(['12%', '88%'])
+  })
+
+  it('labels a share under 1 % or above 99,9 % with the bound it passes', async () => {
     const data = { [RESOURCE_ID]: [{ year: 2020, nb: 1 }, { year: 2021, nb: 9999 }] }
     const option = await capture(pie, {}, data)
 
-    expect(spaceless(option.series[0].label.formatter({ percent: 0, value: 1 }))).toBe('<1%')
-    expect(spaceless(option.tooltip.formatter({ name: '2020', value: 1, percent: 0, seriesName: 'nb' }))).toContain('(<1%)')
+    expect(spaceless(option.series[0].label.formatter({ value: 1 }))).toBe('<1%')
+    expect(spaceless(option.tooltip.formatter({ name: '2020', value: 1, seriesName: 'nb' }))).toContain('(<1%)')
+    expect(spaceless(option.series[0].label.formatter({ value: 9999 }))).toMatch(/^>99\D9%$/)
   })
 
   it('leaves out the rows without a positive value', async () => {
@@ -745,9 +753,9 @@ describe('ChartViewer pie and donut', () => {
     const option = await capture(pie)
 
     expect(option.tooltip.confine).toBe(true)
-    const tooltip = option.tooltip.formatter({ name: '<2020>', value: 1234, percent: 25, seriesName: 'nb' })
+    const tooltip = option.tooltip.formatter({ name: '<2020>', value: 1234, seriesName: 'nb' })
     expect(tooltip).toContain(`<strong>&lt;2020&gt;</strong><br>nb: <strong>${new Intl.NumberFormat(locale).format(1234)}</strong>`)
-    expect(spaceless(tooltip)).toContain('(25%)')
+    expect(spaceless(option.tooltip.formatter({ name: '2020', value: 2, seriesName: 'nb' }))).toContain('(25%)')
   })
 
   it('formats the date categories like the X labels', async () => {
@@ -757,7 +765,7 @@ describe('ChartViewer pie and donut', () => {
     const option = await capture(pie, {}, data, columns)
 
     expect(sliceNames(option)).toEqual(['2020-01-01', '2021-06-15'].map(date => formatDate(new Date(date), { dateStyle: 'short' })))
-    expect(option.tooltip.formatter({ name: sliceNames(option)[1], dataIndex: 1, value: 5, percent: 62.5, seriesName: 'nb' }))
+    expect(option.tooltip.formatter({ name: sliceNames(option)[1], dataIndex: 1, value: 5, seriesName: 'nb' }))
       .toContain(`<strong>${formatDate(new Date('2021-06-15'), { dateStyle: 'medium' })}</strong>`)
   })
 
@@ -800,7 +808,7 @@ describe('ChartViewer pie and donut', () => {
     expect(image.legend.show).toBe(false)
     // ECharts truncates each line on its own: the share keeps a line of its own.
     expect(image.series[0].label).toMatchObject({ overflow: 'truncate', alignTo: 'none' })
-    expect(spaceless(image.series[0].label.formatter({ name: '2020', percent: 25, value: 1 }))).toBe('2020:25%')
+    expect(spaceless(image.series[0].label.formatter({ name: '2020', value: 2 }))).toBe('2020:25%')
   })
 
   it('says how many values the pie leaves out, and nothing when it leaves none out', async () => {
@@ -819,7 +827,7 @@ describe('ChartViewer pie and donut', () => {
     const wrapper = mount(ChartViewer, { props: { chart, series: { data: perSeries(1, DATA), columns: COLUMNS } } })
     await flushPromises()
 
-    expect(drawnOption().tooltip.formatter({ name: '2020', value: 3, percent: 25, seriesName: 'nb' })).toContain('<strong>3\u00A0€</strong>')
+    expect(drawnOption().tooltip.formatter({ name: '2020', value: 3, seriesName: 'nb' })).toContain('<strong>3\u00A0€</strong>')
     wrapper.unmount()
   })
 
