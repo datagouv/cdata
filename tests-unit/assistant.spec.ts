@@ -1495,6 +1495,15 @@ describe('ChatPanel', () => {
       expect(editButtons(wrapper)).toHaveLength(0)
     })
 
+    it('offers no edit while locked by its host', async () => {
+      chatState.messages.value = [...lastTurn]
+      const wrapper = mountPanel('resource-1')
+
+      await wrapper.setProps({ locked: true })
+
+      expect(editButtons(wrapper)).toHaveLength(0)
+    })
+
     it('offers no edit while the daily limit holds', () => {
       chatState.messages.value = [...lastTurn]
       chatState.dailyLimitReached.value = true
