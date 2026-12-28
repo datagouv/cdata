@@ -1644,6 +1644,29 @@ describe('ChatPanel', () => {
       expect(textarea(wrapper).value).toBe('Et pour la Bretagne ?')
     })
 
+    it('keeps the refused edited question, not the draft, for the new conversation offered after a 409', async () => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea#assistant-input').setValue('Et pour la Bretagne ?')
+      await editButtons(wrapper)[0]!.trigger('click')
+      await wrapper.find('textarea#assistant-input').setValue('Par département')
+      await wrapper.find('form').trigger('submit')
+      chatState.status.value = 'submitted'
+      await nextTick()
+      chatState.error.value = Object.assign(new Error('Conflict'), { statusCode: 409 })
+      chatState.status.value = 'error'
+      await nextTick()
+      newConversationMock.mockImplementationOnce(() => {
+        chatState.messages.value = []
+      })
+
+      await wrapper.find('[role="alert"] button').trigger('click')
+      await flushPromises()
+
+      expect(textarea(wrapper).value).toBe('Par département')
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(false)
+    })
+
     it('leaves the edit and gives the draft back when a new conversation starts', async () => {
       chatState.messages.value = [...lastTurn]
       const wrapper = mountPanel('resource-1')

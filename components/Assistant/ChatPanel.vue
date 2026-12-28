@@ -203,7 +203,7 @@
         v-if="conversationClosed"
         type="button"
         class="ml-1 underline hover:no-underline"
-        @click="startNewConversation"
+        @click="restartConversation"
       >
         {{ $t('Commencer une nouvelle conversation') }}
       </button>
@@ -561,6 +561,13 @@ async function startNewConversation() {
   newConversation()
   await nextTick()
   textareaRef.value?.focus()
+}
+
+// The question udata refused is kept for the new conversation, not swapped for the draft.
+function restartConversation() {
+  editedQuestionId.value = null
+  draft = ''
+  return startNewConversation()
 }
 
 // The server runs its default model, the first of the list, while none is chosen.
