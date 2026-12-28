@@ -185,6 +185,7 @@ test('editing the last question replaces its exchange', async ({ page }) => {
   await question.hover()
   await question.getByRole('button', { name: 'Modifier la question' }).click()
   await expect(page.getByTestId('assistant-edit-banner')).toContainText('Modification de la question')
+  await expect(page.getByTestId('assistant-edit-banner')).toContainText('La visualisation actuelle est conservée.')
   await expect(page.getByLabel('Votre demande')).toHaveValue('Logements par région')
   const edited = await sendAssistantMessage(page, 'Logements par département')
 

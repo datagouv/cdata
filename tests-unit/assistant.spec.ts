@@ -1513,7 +1513,16 @@ describe('ChatPanel', () => {
       expect(document.activeElement).toBe(textarea(wrapper))
       const banner = wrapper.find('[data-testid="assistant-edit-banner"]')
       expect(banner.text()).toContain('Modification de la question')
-      expect(banner.text()).not.toContain('garde les modifications')
+      expect(banner.text()).not.toContain('La visualisation actuelle est conservée.')
+    })
+
+    it('says in the banner that the current visualization stays', async () => {
+      chatState.messages.value = [...lastTurn]
+      const wrapper = mountPanel('resource-1', toAssistantVisualization(CHART_DRAFT as unknown as ChartForApi, false))
+
+      await editButtons(wrapper)[0]!.trigger('click')
+
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').text()).toContain('La visualisation actuelle est conservée.')
     })
 
     it('describes the composer by the banner while the edit lasts, next to the counter', async () => {
@@ -1546,19 +1555,6 @@ describe('ChatPanel', () => {
       expect(document.activeElement).toBe(textarea(wrapper))
       expect(chatState.messages.value).toBe(conversation)
       expect(sendMessageMock).not.toHaveBeenCalled()
-    })
-
-    it.each([
-      ['chart', { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', visualization: CHART_DRAFT } }, 'Le graphique garde les modifications de la réponse précédente.'],
-      ['chart update', { type: 'tool-update_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Nouveau', content: { class: 'Chart' } } } }, 'Le graphique garde les modifications de la réponse précédente.'],
-      ['indicator', { type: 'tool-create_indicator', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', visualization: INDICATOR_DRAFT, value: 12 } }, 'L’indicateur garde les modifications de la réponse précédente.'],
-    ])('warns that the %s the replaced answer applied stays', async (_name, part, notice) => {
-      chatState.messages.value = [question('u1', 'Fais un graphique'), answer('a1', part)]
-      const wrapper = mountPanel('resource-1')
-
-      await editButtons(wrapper)[0]!.trigger('click')
-
-      expect(wrapper.find('[data-testid="assistant-edit-banner"]').text()).toContain(notice)
     })
 
     it('sends the edited question under the id of the original, with its new sending time', async () => {

@@ -268,8 +268,8 @@
             class="m-0 mr-auto text-[11px] leading-5 text-new-gray-medium"
           >
             {{ $t('Modification de la question') }}
-            <template v-if="replacedVisualization">
-              <br>{{ replacedVisualization === 'indicator' ? $t('L’indicateur garde les modifications de la réponse précédente.') : $t('Le graphique garde les modifications de la réponse précédente.') }}
+            <template v-if="visualization">
+              <br>{{ $t('La visualisation actuelle est conservée.') }}
             </template>
           </p>
           <button
@@ -629,15 +629,6 @@ watch(editedQuestion, (question) => {
 })
 const editBannerId = useId()
 const inputDescription = computed(() => [editedQuestion.value && editBannerId, input.value.length >= COUNTER_THRESHOLD && counterId].filter(Boolean).join(' ') || undefined)
-
-// The new answer does not undo a visualization the replaced one changed: the banner says so.
-const replacedVisualization = computed<'chart' | 'indicator' | null>(() => {
-  if (!editedQuestion.value) return null
-  const replaced = messages.value.slice(messages.value.indexOf(editedQuestion.value) + 1)
-  const last = visualizationToolResults(replaced).at(-1)
-  if (!last) return null
-  return last.kind === 'create' && last.visualization.content.class === 'Indicator' ? 'indicator' : 'chart'
-})
 
 // What the user was typing when the edit started, given back once the edit is left or its turn completes.
 let draft = ''
