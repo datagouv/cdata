@@ -790,7 +790,7 @@ describe('a pie or a donut', () => {
     const drafts = chartDrafts([sum()])
     drafts.chart.x_axis.type = 'continuous'
 
-    expect(setChartType(drafts.chart, 'pie', COLUMNS)).toBe(true)
+    expect(setChartType(drafts, 'pie', COLUMNS)).toBe(true)
     expect(drafts.chart.chart_type).toBe('pie')
     expect(drafts.chart.x_axis.type).toBe('discrete')
   })
@@ -798,14 +798,14 @@ describe('a pie or a donut', () => {
   it('refuses a pie to a chart of two series', () => {
     const drafts = chartDrafts([sum(), sum()])
 
-    expect(setChartType(drafts.chart, 'donut', COLUMNS)).toBe(false)
+    expect(setChartType(drafts, 'donut', COLUMNS)).toBe(false)
     expect(drafts.chart.chart_type).toBe('line')
   })
 
   it('refuses a pie to a series of maximums', () => {
     const drafts = chartDrafts([serie({ aggregate_y: 'max' })])
 
-    expect(setChartType(drafts.chart, 'pie', COLUMNS)).toBe(false)
+    expect(setChartType(drafts, 'pie', COLUMNS)).toBe(false)
     expect(drafts.chart.chart_type).toBe('line')
   })
 
@@ -813,18 +813,41 @@ describe('a pie or a donut', () => {
     const drafts = chartDrafts([sum()])
     const columns = [{ name: 'jour', type: 'date' as const }]
     drafts.chart.x_axis = { ...drafts.chart.x_axis, column_x: 'jour', type: 'continuous' }
-    setChartType(drafts.chart, 'pie', columns)
+    setChartType(drafts, 'pie', columns)
 
-    setChartType(drafts.chart, 'line', columns)
+    setChartType(drafts, 'line', columns)
+
+    expect(drafts.chart.x_axis.type).toBe('continuous')
+  })
+
+  it('gives the X axis back the type chosen by hand before the pie', () => {
+    const drafts = chartDrafts([sum()])
+    const columns = [{ name: 'annee', type: 'number' as const }]
+    drafts.chart.x_axis = { ...drafts.chart.x_axis, column_x: 'annee', type: 'discrete' }
+    setChartType(drafts, 'pie', columns)
+    setChartType(drafts, 'donut', columns)
+
+    setChartType(drafts, 'line', columns)
+
+    expect(drafts.chart.x_axis.type).toBe('discrete')
+  })
+
+  it('fits the X axis to the column chosen on the pie when leaving it', () => {
+    const drafts = chartDrafts([sum()])
+    const columns = [{ name: 'jour', type: 'date' as const }]
+    setChartType(drafts, 'pie', columns)
+    setColumnX(drafts.chart, columns[0]!)
+
+    setChartType(drafts, 'line', columns)
 
     expect(drafts.chart.x_axis.type).toBe('continuous')
   })
 
   it('keeps the X axis of a pie left before its columns are known', () => {
     const drafts = chartDrafts([sum()])
-    setChartType(drafts.chart, 'pie', COLUMNS)
+    setChartType(drafts, 'pie', COLUMNS)
 
-    setChartType(drafts.chart, 'line', null)
+    setChartType(drafts, 'line', null)
 
     expect(drafts.chart.x_axis.type).toBe('discrete')
     expect(drafts.chart.chart_type).toBe('line')
@@ -834,14 +857,14 @@ describe('a pie or a donut', () => {
     const drafts = chartDrafts([sum()])
     drafts.chart.x_axis = { ...drafts.chart.x_axis, column_x: 'jour', type: 'discrete' }
 
-    setChartType(drafts.chart, 'histogram', [{ name: 'jour', type: 'date' }])
+    setChartType(drafts, 'histogram', [{ name: 'jour', type: 'date' }])
 
     expect(drafts.chart.x_axis.type).toBe('discrete')
   })
 
   it('keeps a pie on a discrete X when a date column is chosen', () => {
     const drafts = chartDrafts([sum()])
-    setChartType(drafts.chart, 'pie', COLUMNS)
+    setChartType(drafts, 'pie', COLUMNS)
 
     setColumnX(drafts.chart, { name: 'jour', type: 'date' })
 
@@ -851,7 +874,7 @@ describe('a pie or a donut', () => {
 
   it('keeps a pie on a discrete X when a numeric default X is filled in', () => {
     const drafts = chartDrafts([sum()])
-    setChartType(drafts.chart, 'pie', COLUMNS)
+    setChartType(drafts, 'pie', COLUMNS)
     drafts.chart.x_axis.column_x = ''
 
     fitDraftToColumns(drafts, [{ name: 'annee', type: 'number', values: 10 }, ...COLUMNS])
@@ -861,7 +884,7 @@ describe('a pie or a donut', () => {
 
   it('still turns a bar chart on a date column into a line chart', () => {
     const drafts = chartDrafts([sum()])
-    setChartType(drafts.chart, 'histogram', COLUMNS)
+    setChartType(drafts, 'histogram', COLUMNS)
 
     setColumnX(drafts.chart, { name: 'jour', type: 'date' })
 
@@ -900,7 +923,7 @@ describe('a pie or a donut', () => {
 
   it('turns a pie into a bar chart when its series comes back from an indicator of averages', () => {
     const drafts = chartDrafts([sum()])
-    setChartType(drafts.chart, 'pie', COLUMNS)
+    setChartType(drafts, 'pie', COLUMNS)
     switchClass(drafts, 'Indicator', COLUMNS, t)
     drafts.indicator.aggregate = 'avg'
 

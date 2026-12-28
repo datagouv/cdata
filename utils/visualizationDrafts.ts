@@ -22,6 +22,8 @@ export type VisualizationDrafts = Pick<ChartForm, 'owned' | 'private' | 'extras'
   indicatorColumnUnchecked: boolean
   // What the first series became on the way to Indicator: unless the user changes it, the way back leaves that series alone.
   indicatorFromChart: IndicatorCalculation | null
+  // The X axis a pie made discrete: leaving the pie gives its type back, unless its column changed meanwhile.
+  xAxisBeforeCircular: Pick<ChartDraftForm['x_axis'], 'column_x' | 'type'> | null
 }
 
 type IndicatorCalculation = Pick<IndicatorDraftForm, 'aggregate' | 'column'>
@@ -71,6 +73,7 @@ export function newDrafts(owned: OwnedWithId, t: TranslationFunction): Visualiza
     indicatorColumnCheckedOn: null,
     indicatorColumnUnchecked: false,
     indicatorFromChart: null,
+    xAxisBeforeCircular: null,
   }
 }
 
@@ -166,12 +169,27 @@ function xAxisTypeFor(chart: Pick<ChartForm, 'chart_type'>, columnType: ColumnTy
 }
 
 // The one writer of a chosen type: a type the series do not allow is refused.
-export function setChartType(chart: ChartDraftForm, type: DataSeriesType, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null): boolean {
+export function setChartType(drafts: VisualizationDrafts, type: DataSeriesType, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null): boolean {
+  const { chart } = drafts
   if (!chartTypeEnabled(type, chart.series)) return false
   const wasCircular = isCircularType(chart.chart_type)
   chart.chart_type = type
-  if (isCircularType(type) || wasCircular) fitXAxisType(chart, columns)
+  if (isCircularType(type) && !wasCircular) enterCircular(drafts, columns)
+  else if (!isCircularType(type) && wasCircular) leaveCircular(drafts, columns)
   return true
+}
+
+function enterCircular(drafts: VisualizationDrafts, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null) {
+  const { chart } = drafts
+  drafts.xAxisBeforeCircular = { column_x: chart.x_axis.column_x, type: chart.x_axis.type }
+  fitXAxisType(chart, columns)
+}
+
+function leaveCircular(drafts: VisualizationDrafts, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null) {
+  const before = drafts.xAxisBeforeCircular
+  drafts.xAxisBeforeCircular = null
+  if (before && before.column_x === drafts.chart.x_axis.column_x) drafts.chart.x_axis.type = before.type
+  else fitXAxisType(drafts.chart, columns)
 }
 
 // Columns not known yet: only a pie decides the X axis without them.
@@ -294,7 +312,7 @@ function indicatorToChart(drafts: VisualizationDrafts, columns: Array<ColumnDefi
   // An indicator of averages, minimums or maximums makes no pie: its series is drawn as bars.
   if (chart.chart_type && !chartTypeEnabled(chart.chart_type, chart.series)) {
     chart.chart_type = 'histogram'
-    fitXAxisType(chart, columns)
+    leaveCircular(drafts, columns)
   }
   chart.y_axis.unit = indicator.unit
   chart.y_axis.unit_position = indicator.unit_position
@@ -322,11 +340,12 @@ export function assistantVisualization(drafts: VisualizationDrafts, saved: boole
 }
 
 // Tells whether the type was refused.
-function applyChartChanges(chart: ChartDraftForm, changes: ChartChanges, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null): boolean {
+function applyChartChanges(drafts: VisualizationDrafts, changes: ChartChanges, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null): boolean {
+  const { chart } = drafts
   if (changes.title !== undefined) chart.title = changes.title
   if (changes.description !== undefined) chart.description = changes.description
   // The form may have gained a series since the context the assistant read: a type it no longer allows is left out.
-  const typeRefused = changes.content.type !== undefined && !setChartType(chart, changes.content.type, columns)
+  const typeRefused = changes.content.type !== undefined && !setChartType(drafts, changes.content.type, columns)
   if (changes.content.type !== undefined && !typeRefused) {
     // Saved on every series: a chart mixed by its types alone is no longer.
     for (const serie of chart.series) serie.type = changes.content.type
@@ -348,7 +367,7 @@ export type AssistantResultOutcome = 'applied' | 'type-refused' | 'not-a-chart' 
 export function applyAssistantResult(drafts: VisualizationDrafts, result: VisualizationToolResult, saved: boolean, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null): AssistantResultOutcome {
   if (result.kind === 'update') {
     if (drafts.class !== 'Chart') return 'not-a-chart'
-    return applyChartChanges(drafts.chart, result.patch, columns) ? 'type-refused' : 'applied'
+    return applyChartChanges(drafts, result.patch, columns) ? 'type-refused' : 'applied'
   }
   const { visualization } = result
   const resourceId = isChart(visualization) ? visualization.content.series[0]?.resource_id : visualization.content.resource_id
@@ -365,6 +384,7 @@ export function applyAssistantResult(drafts: VisualizationDrafts, result: Visual
     drafts.indicatorColumnUnchecked = false
   }
   drafts.indicatorFromChart = null
+  drafts.xAxisBeforeCircular = null
   drafts.class = visualization.content.class
   return 'applied'
 }

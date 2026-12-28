@@ -435,7 +435,7 @@ const hasVisualization = computed(() => drafts.value.class === 'Indicator' || ha
 const mixedSeries = computed(() => drafts.value.class === 'Chart' && hasMixedSeries(drafts.value.chart))
 const chartType = computed({
   get: () => drafts.value.chart.chart_type,
-  set: type => type && setChartType(drafts.value.chart, type, columnsOf(drafts.value.resourceId)),
+  set: type => type && setChartType(drafts.value, type, columnsOf(drafts.value.resourceId)),
 })
 
 const isSaved = computed(() => !!savedVisualization.value)
