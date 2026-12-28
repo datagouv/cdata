@@ -650,8 +650,8 @@ function cancelEdit() {
   textareaRef.value?.focus()
 }
 
-// Put back if its turn fails or stops; for an edit, the replaced exchange too, which udata keeps until the turn completes.
-let sentTurn: { text: string, edit: { id: string, before: ChatMessage[] } | null } | null = null
+// Put back if the turn fails or stops: udata keeps the conversation as it was until the turn completes.
+let sentTurn: { text: string, before: ChatMessage[], editedId: string | null } | null = null
 
 // A double click or a repeated Enter finds the composer already emptied.
 function submit() {
@@ -659,22 +659,16 @@ function submit() {
   if (!text || composerDisabled.value || dailyLimitReached.value) return
   const editedId = editedQuestion.value?.id ?? null
   const metadata = { createdAt: new Date().toISOString() }
-  sentTurn = { text, edit: editedId ? { id: editedId, before: [...messages.value] } : null }
+  sentTurn = { text, before: [...messages.value], editedId }
   editedQuestionId.value = null
   sendMessage(editedId ? { text, messageId: editedId, metadata } : { text, metadata })
   input.value = ''
 }
 
 // udata does not keep a failed or stopped turn: the screen must not show it either.
-function restoreTurn({ text, edit }: NonNullable<typeof sentTurn>) {
-  if (edit) {
-    messages.value = edit.before
-    editedQuestionId.value = edit.id
-  }
-  else {
-    const lastTurn = messages.value.findLastIndex(message => message.role === 'user')
-    if (lastTurn !== -1) messages.value = messages.value.slice(0, lastTurn)
-  }
+function restoreTurn({ text, before, editedId }: NonNullable<typeof sentTurn>) {
+  messages.value = before
+  editedQuestionId.value = editedId
   input.value = text
 }
 
