@@ -154,7 +154,6 @@ export type DatasetForm = {
   frequency: Frequency | null
   spatial_zones: Array<SpatialZone>
   spatial_granularity: SpatialGranularity | null
-  private: boolean
   featured: boolean
 } & AccessTypeForm
 
@@ -190,7 +189,6 @@ export type ReuseForm = {
   description: string
   tags: Array<Tag>
   image: File | string | null
-  private: boolean
 }
 
 export type NewReuseForApi = {
@@ -221,7 +219,6 @@ export type DataserviceForm = {
   rate_limiting: string
   rate_limiting_url: string | null
   availability: string
-  private: boolean
 } & AccessTypeForm
 
 export type NewDataserviceForApi = {

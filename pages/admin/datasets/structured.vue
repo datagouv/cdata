@@ -111,7 +111,6 @@ const datasetForm = useState(DATASET_FORM_STATE, () => ({
   spatial_zones: [] as Array<SpatialZone>,
   spatial_granularity: null as SpatialGranularity | null,
   contact_points: [],
-  private: true,
   ...defaultAccessTypeForm(),
 } as DatasetForm))
 

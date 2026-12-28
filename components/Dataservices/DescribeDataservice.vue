@@ -721,7 +721,6 @@ const { form, touch, getFirstError, getFirstWarning, validate } = useForm(datase
   machine_documentation_url: [url()],
   business_documentation_url: [url()],
   rate_limiting_url: [url()],
-  private: [],
 }, {
   title: [testNotAllowed(config.public.demoServer?.name)],
   description: [minLength(200, t(`Il est recommandé d'avoir une {property} d'au moins {min} caractères.`, { property: t('description'), min: 200 }))],

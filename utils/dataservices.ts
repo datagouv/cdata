@@ -20,7 +20,6 @@ export function dataserviceToForm(dataservice: Dataservice): DataserviceForm {
     rate_limiting: dataservice.rate_limiting,
     rate_limiting_url: dataservice.rate_limiting_url || '',
     availability: dataservice.availability?.toString() || '',
-    private: dataservice.private,
     featured: dataservice.featured,
   }
 }

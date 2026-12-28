@@ -96,7 +96,6 @@ const dataserviceForm = useState(
       machine_documentation_url: '',
       business_documentation_url: '',
       license: null,
-      private: true,
       rate_limiting: '',
       rate_limiting_url: '',
       contact_points: [],

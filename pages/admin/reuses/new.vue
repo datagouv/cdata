@@ -94,7 +94,6 @@ const reuseForm = useState(
       description: '',
       tags: [],
       image: null,
-      private: true,
       featured: false,
     } as ReuseForm),
 )
