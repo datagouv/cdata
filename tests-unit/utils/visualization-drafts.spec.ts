@@ -843,6 +843,25 @@ describe('a pie or a donut', () => {
     expect(drafts.chart.x_axis.type).toBe('continuous')
   })
 
+  it('sums the raw values of a series turned into a pie, and keeps raw values chosen back on it', () => {
+    const drafts = chartDrafts([serie({ aggregate_y: null })])
+
+    expect(setChartType(drafts, 'donut', COLUMNS)).toBe(true)
+    expect(drafts.chart.series[0]).toMatchObject({ aggregate_y: 'sum', column_y: 'Nombre de logements' })
+
+    drafts.chart.series[0]!.aggregate_y = null
+    setChartType(drafts, 'pie', COLUMNS)
+    expect(drafts.chart.series[0]!.aggregate_y).toBeNull()
+  })
+
+  it('keeps the count of a series turned into a pie', () => {
+    const drafts = chartDrafts([serie({ aggregate_y: 'count', column_y: 'nom_region' })])
+
+    setChartType(drafts, 'pie', COLUMNS)
+
+    expect(drafts.chart.series[0]).toMatchObject({ aggregate_y: 'count', column_y: 'nom_region' })
+  })
+
   it('keeps the X axis of a pie left before its columns are known', () => {
     const drafts = chartDrafts([sum()])
     setChartType(drafts, 'pie', COLUMNS)

@@ -1,7 +1,7 @@
 import { chartDraftToForm, copyFilter, defaultXColumn, fitsInChart, hasMixedSeries, indicatorDraftToForm, isChart, isCircularType, toChartApi, toIndicatorApi, toOwnedForm } from '@datagouv/components-next'
 import type { Chart, ChartDraftForm, ChartForm, ColumnDefinition, ColumnType, DataSeriesForm, DataSeriesType, Indicator, IndicatorDraftForm, Owned, OwnedWithId, TranslationFunction, VisualizationClass, VisualizationForApi, XAxisType } from '@datagouv/components-next'
 import { toAssistantVisualization } from '~/utils/assistant'
-import { chartTypeEnabled, columnsTakenByOthers, fillSeriesColumnY, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
+import { applySerieCalculation, chartTypeEnabled, columnsTakenByOthers, fillSeriesColumnY, newSeriesForm, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf } from '~/utils/charts'
 import type { AssistantVisualization, ChartChanges, VisualizationToolResult } from '~/utils/assistant'
 import { keepIndicatorColumn } from '~/utils/indicators'
@@ -183,6 +183,10 @@ function enterCircular(drafts: VisualizationDrafts, columns: Array<Pick<ColumnDe
   const { chart } = drafts
   drafts.xAxisBeforeCircular = { column_x: chart.x_axis.column_x, type: chart.x_axis.type }
   fitXAxisType(chart, columns)
+  // Summed by tabular-api per X value: raw values would draw one slice per row.
+  for (const serie of chart.series) {
+    if (!serie.aggregate_y) applySerieCalculation(serie, 'sum', chart.x_axis.column_x, columns, columnsTakenByOthers(chart.series, serie))
+  }
 }
 
 function leaveCircular(drafts: VisualizationDrafts, columns: Array<Pick<ColumnDefinition, 'name' | 'type'>> | null) {
