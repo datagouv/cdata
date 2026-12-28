@@ -186,7 +186,7 @@ export function setColumnX(chart: ChartDraftForm, column: Pick<ColumnDefinition,
   chart.x_axis.type = xAxisTypeFor(chart, column?.type)
   if (column?.type === 'date') {
     chart.x_axis.sort_combined = 'axis_x-asc'
-    if (!isCircularType(chart.chart_type)) chart.chart_type = 'line'
+    if (chart.chart_type === 'histogram') chart.chart_type = 'line'
   }
   for (const serie of chart.series) {
     if (serie.aggregate_y === 'count') serie.column_y = chart.x_axis.column_x

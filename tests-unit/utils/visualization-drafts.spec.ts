@@ -430,6 +430,16 @@ describe('setColumnX', () => {
     expect(drafts.chart.chart_type).toBe('line')
   })
 
+  it('keeps an area chart on a date X column', () => {
+    const drafts = chartDrafts([serie()])
+    drafts.chart.chart_type = 'area'
+
+    setColumnX(drafts.chart, { name: 'jour', type: 'date' })
+
+    expect(drafts.chart.chart_type).toBe('area')
+    expect(drafts.chart.x_axis.type).toBe('continuous')
+  })
+
   it('clears the X column of the count series too', () => {
     const drafts = chartDrafts([serie({ aggregate_y: 'count', column_y: 'nom_region' })])
 
