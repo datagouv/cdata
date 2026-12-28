@@ -96,7 +96,7 @@
             {{ userMessageText(message.parts) }}
           </div>
           <div
-            class="flex h-7 items-center justify-end gap-0.5 opacity-0 transition-opacity motion-reduce:transition-none group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+            class="flex h-7 items-center justify-end gap-0.5 pointer-coarse:gap-3 opacity-0 transition-opacity motion-reduce:transition-none group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
             aria-live="off"
           >
             <FormattedDate
