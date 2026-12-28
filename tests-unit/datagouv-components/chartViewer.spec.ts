@@ -730,6 +730,14 @@ describe('ChartViewer pie and donut', () => {
     expect(option.series[0].data.map((slice: { value: number }) => slice.value)).toEqual([1, 3])
   })
 
+  it('draws neither a grey disc nor a legend without any slice', async () => {
+    const option = await capture(pie, {}, { [RESOURCE_ID]: [] })
+
+    expect(option.series[0].data).toEqual([])
+    expect(option.series[0].showEmptyCircle).toBe(false)
+    expect(option.legend.show).toBe(false)
+  })
+
   it('keeps two slices of the same category apart', async () => {
     const data = { [RESOURCE_ID]: [{ year: 2020, nb: 3 }, { year: 2020, nb: 5 }] }
     const { wrapper } = await mountViewer(pie, {}, data)

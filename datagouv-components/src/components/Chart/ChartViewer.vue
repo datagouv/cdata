@@ -478,10 +478,11 @@ function drawnPie(type: DataSeriesType, name: string, drawn: PlottedSeries | und
       formatter: ({ name, dataIndex, value, seriesName }: { name: string, dataIndex: number, value: number, seriesName: string }) =>
         `<strong>${format.encodeHTML(tooltipNames?.[dataIndex] ?? name)}</strong><br>${format.encodeHTML(seriesName)}: <strong>${format.encodeHTML(unitParts(valueFormatter.format(value), y_axis?.unit ?? null, y_axis?.unit_position ?? null).join(UNIT_SEPARATOR))}</strong> (${share(value)})`,
     },
-    legend: { show: true, ...LEGEND },
+    legend: { show: slices.length > 0, ...LEGEND },
     series: [{
       type: 'pie' as const,
       name,
+      showEmptyCircle: false,
       radius: type === 'donut' ? ['40%', '65%'] : [0, '65%'],
       top: PIE_MARGIN,
       bottom: PIE_MARGIN,
