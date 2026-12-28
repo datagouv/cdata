@@ -14,7 +14,7 @@
       {{ t('{n} valeur négative, nulle ou absente n’est pas représentée. | {n} valeurs négatives, nulles ou absentes ne sont pas représentées.', { n: drawnChart.leftOut }) }}
     </p>
     <p
-      v-if="drawnChart?.cutSlices"
+      v-if="drawnChart?.cutSlices && !truncated"
       class="px-4 mt-1 mb-0 text-xs text-gray-medium"
     >
       {{ t('La part porte sur la seule valeur représentée. | Les parts portent sur les {n} valeurs représentées.', { n: drawnChart.cutSlices }) }}
@@ -31,7 +31,7 @@ import { init, type ECharts as EChartsType } from 'echarts'
 import { useElementSize } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { CHART_IMAGE_HEIGHT, CHART_IMAGE_WIDTH, chartTypeDescription, formatYAxisValue, isCircularType, seriesLabel, seriesNames } from '../../functions/charts'
-import { CHART_PAGE_SIZE, requestedSeriesOf, seriesColumnX } from '../../functions/chartData'
+import { chartTruncated, requestedSeriesOf, seriesColumnX } from '../../functions/chartData'
 import { BAR_DECALS, CHART_COLORS, LEGEND_FONT, LEGEND_GAP, LEGEND_ITEM_HEIGHT, LEGEND_ITEM_WIDTH, LEGEND_PADDING, LEGEND_ROW_STEP, LINE_SYMBOLS, LINE_TYPES, legendHeight, legendLabelMaxWidth, legendLabels, legendRows, numberAlike, pieSliceDecal } from '../../functions/chartStyle'
 import { useFormatDate } from '../../functions/dates'
 import { formatPercent, humanJoin } from '../../functions/helpers'
@@ -48,6 +48,8 @@ const props = defineProps<{
     /** Columns of each resource, keyed by resource id. */
     columns: ColumnsDefinition
   }
+  /** Whether tabular-api holds X values beyond the fetched page. */
+  moreGroups?: boolean
 }>()
 
 const { locale, t } = useTranslation()
@@ -173,6 +175,8 @@ const xAxisColumn = computed(() => {
 })
 
 const isDateAxis = computed(() => xAxisColumn.value?.type === 'date')
+// The truncation warning of ChartViewerWrapper veils the chart, and says the shares are of the values drawn.
+const truncated = computed(() => chartTruncated(props.chart.content.x_axis, props.moreGroups ?? false))
 
 type PlottedSeries = { xColumn: string, yColumn: string, rows: Array<Record<string, unknown>> }
 
@@ -285,7 +289,7 @@ const drawnChart = computed(() => {
     // aligned. When it failed, no other series ranks X in its place.
     const limit = props.chart.content.x_axis.limit
     const limited = limit != null && limit < sortedData.length
-    if (rawData.length >= CHART_PAGE_SIZE || limited) valuesCut = true
+    if (props.moreGroups || limited) valuesCut = true
     if (s.filters || valuesCut) valuesLeftOut = true
     let limitedData = limited ? sortedData.slice(0, limit) : sortedData
     if (isReference) {

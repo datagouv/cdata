@@ -32,7 +32,7 @@ function chartFixture(): ChartForApi {
 
 const ChartViewerStub = defineComponent({
   name: 'ChartViewer',
-  props: { chart: { type: Object, required: true }, series: { type: Object, required: true } },
+  props: { chart: { type: Object, required: true }, series: { type: Object, required: true }, moreGroups: { type: Boolean, required: true } },
   setup: (props, { expose }) => {
     expose({ capture: () => `image of ${(props.chart as ChartForApi).content.series[0]?.aggregate_y}` })
     return () => h('div', { class: 'chart-viewer-stub' })
@@ -854,6 +854,28 @@ describe('ChartViewerWrapper data fetching', () => {
     const capture = (wrapper.vm as unknown as { capture: () => Promise<string | null> }).capture()
     await vi.advanceTimersByTimeAsync(10_000)
     await expect(capture).resolves.toBeNull()
+  })
+
+  it('says in the truncation warning of a pie that the shares are of the values drawn', async () => {
+    mockApi(50, true)
+    const chart = chartFixture()
+    chart.content.series[0]!.type = 'pie'
+    chart.content.series[0]!.aggregate_y = 'sum'
+    const wrapper = mountWrapper(chart)
+    await settle()
+    expect(wrapper.find('[data-testid="chart-truncation-warning"]').text()).toMatch(/^Graphique tronqué : .* Les parts portent sur les valeurs représentées\.$/)
+  })
+
+  it('tells the viewer whether values are left beyond the fetched page', async () => {
+    mockApi(50, false)
+    const wrapper = mountWrapper(chartFixture())
+    await settle()
+    expect(wrapper.findComponent({ name: 'ChartViewer' }).props('moreGroups')).toBe(false)
+
+    mockApi(50, true)
+    await wrapper.setProps({ chart: { ...chartFixture(), content: { ...chartFixture().content, x_axis: { ...chartFixture().content.x_axis, column_x: 'n' } } } })
+    await settle()
+    expect(wrapper.findComponent({ name: 'ChartViewer' }).props('moreGroups')).toBe(true)
   })
 
   it('hides the X-sort truncation warning when the limit keeps fewer values than fetched', async () => {

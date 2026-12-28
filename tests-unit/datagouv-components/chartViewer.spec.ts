@@ -97,11 +97,12 @@ async function mountViewer(
   data: Record<string, Array<Record<string, unknown>>> = DATA,
   columns: ColumnsDefinition = COLUMNS,
   filtered = false,
+  moreGroups = false,
 ) {
   const chart = chartConfig(series, xAxis)
   if (filtered) chart.content.series.forEach(serie => serie.filters = { _cls: 'Filter', column: 'nb', condition: 'greater', value: '0' })
   const wrapper = mount(ChartViewer, {
-    props: { chart, series: { data: perSeries(series.length, data), columns } },
+    props: { chart, series: { data: perSeries(series.length, data), columns }, moreGroups },
   })
   await flushPromises()
   expect(setOptionMock).toHaveBeenCalled()
@@ -579,7 +580,7 @@ describe('ChartViewer continuous X bounds', () => {
   })
 
   it('bounds the axis to the fetched values when the groups are truncated', async () => {
-    const option = await capture([{ column_y: 'nb', type: 'line' }], { type: 'continuous' }, manyRows(50), PROFILED)
+    const option = await capture([{ column_y: 'nb', type: 'line' }], { type: 'continuous' }, manyRows(50), PROFILED, false, true)
 
     expect([option.xAxis.min, option.xAxis.max]).toEqual([2000, 2049])
   })
@@ -840,6 +841,24 @@ describe('ChartViewer pie and donut', () => {
     const filtered = await mountViewer(pie, {}, rows, COLUMNS, true)
     expect(filtered.wrapper.text()).toBe('')
     filtered.wrapper.unmount()
+  })
+
+  it('says nothing of the shares of a full page when no value is left beyond it', async () => {
+    const rows = { [RESOURCE_ID]: Array.from({ length: 50 }, (_, i) => ({ year: 2000 + i, nb: 1 })) }
+    const { wrapper } = await mountViewer(pie, {}, rows)
+    expect(wrapper.text()).toBe('')
+    wrapper.unmount()
+
+    const more = await mountViewer(pie, { sort_x_by: 'axis_x', sort_x_direction: 'asc', limit: 50 }, rows, COLUMNS, false, true)
+    expect(more.wrapper.text()).toContain('Les parts portent sur les 50 valeurs représentées.')
+    more.wrapper.unmount()
+  })
+
+  it('leaves the note on the shares to the truncation warning that veils the chart', async () => {
+    const rows = { [RESOURCE_ID]: [2020, 2021, 2022].map(year => ({ year, nb: 1 })) }
+    const { wrapper } = await mountViewer(pie, { sort_x_by: 'axis_y', sort_x_direction: 'desc', limit: 2 }, rows, COLUMNS, false, true)
+    expect(wrapper.text()).toBe('')
+    wrapper.unmount()
   })
 
   it('describes a donut by its parts', async () => {

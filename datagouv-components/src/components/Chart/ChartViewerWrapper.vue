@@ -17,6 +17,7 @@
               ref="chartViewerRef"
               :chart="displayedChart"
               :series="data"
+              :more-groups="moreGroups"
             />
           </div>
         </template>
@@ -61,7 +62,7 @@
             class="size-4 shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <span>{{ truncationWarning(displayedChart.content.x_axis.column_x, displayedChart.content.x_axis.sort_x_by, t) }}</span>
+          <span>{{ truncationWarning(displayedChart.content.x_axis.column_x, displayedChart.content.x_axis.sort_x_by, isCircularType(displayedChart.content.series[0]?.type), t) }}</span>
         </p>
       </div>
     </div>
@@ -94,8 +95,8 @@ import type { Chart, ChartForApi, ChartSeriesData, ColumnDefinition, ColumnsDefi
 import { useReloadVeil, type LoadStatus } from '../../composables/useReloadVeil'
 import { useTranslation } from '../../composables/useTranslation'
 import { until, watchDebounced } from '@vueuse/shared'
-import { buildColumnsFromProfile, seriesNames } from '../../functions/charts'
-import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, groupsBeyondPage, requestedSeriesOf, seriesColumnX, truncationWarning } from '../../functions/chartData'
+import { buildColumnsFromProfile, isCircularType, seriesNames } from '../../functions/charts'
+import { CHART_PAGE_SIZE, chartDataKey, chartRequestSortDirection, chartTruncated, groupsBeyondPage, requestedSeriesOf, seriesColumnX, truncationWarning } from '../../functions/chartData'
 import { humanJoin } from '../../functions/helpers'
 
 const props = defineProps<{
@@ -158,14 +159,7 @@ async function capture(): Promise<string | null> {
 
 defineExpose({ capture })
 
-// With an X order the limit keeps the first values of the fetched extract,
-// which are right; a Y order ranks only that extract, so it still warns.
-const truncated = computed(() => {
-  if (blockStatus.value !== 'success') return false
-  const { limit, sort_x_by } = displayedChart.value.content.x_axis
-  if (sort_x_by !== 'axis_y' && limit != null && limit <= CHART_PAGE_SIZE) return false
-  return moreGroups.value
-})
+const truncated = computed(() => blockStatus.value === 'success' && chartTruncated(displayedChart.value.content.x_axis, moreGroups.value))
 
 // `data` follows the series, not the resources: several series can read the same one.
 const series = reactive<{
