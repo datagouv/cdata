@@ -153,13 +153,7 @@ const assistantEnabled = Boolean(runtimeConfig.public.assistantEnabled)
 const headingId = useId()
 const resourceSelectId = useId()
 
-const $chartsApi = $fetch.create({
-  baseURL: runtimeConfig.public.chartsApiBase as string,
-  onRequest({ options }) {
-    options.headers.set('Content-Type', 'application/json')
-    options.headers.set('Accept', 'application/json')
-  },
-})
+const { $api } = useNuxtApp()
 
 const savedResources = reactive<Record<string, Resource>>({})
 const datasetResourceIds = ref<Array<string>>([])
@@ -179,7 +173,7 @@ async function suggestDataset(q: string): Promise<Array<DatasetSuggest>> {
   if (!isAdmin && producer.value?.organization?.id) {
     query.organization = producer.value.organization.id
   }
-  return await $chartsApi<Array<DatasetSuggest>>('/api/1/datasets/suggest/', { query })
+  return await $api<Array<DatasetSuggest>>('/api/1/datasets/suggest/', { query })
 }
 
 watch(dataset, async (newDataset, oldDataset) => {
@@ -189,7 +183,7 @@ watch(dataset, async (newDataset, oldDataset) => {
   datasetLoading.value = !!newDataset
   if (!newDataset) return
   try {
-    const fetchedResources = await $chartsApi<PaginatedArray<Resource>>(`/api/2/datasets/${newDataset.id}/resources/`)
+    const fetchedResources = await $api<PaginatedArray<Resource>>(`/api/2/datasets/${newDataset.id}/resources/`)
     if (dataset.value !== newDataset) return
     const tabular = fetchedResources.data.filter(resource => hasTabularData(resource))
     for (const resource of tabular) {
@@ -213,10 +207,10 @@ watch(() => savedResources[resourceId.value] ?? null, (selected) => {
 watch(resourceId, async (id) => {
   if (!id || (savedResources[id] && dataset.value)) return
   try {
-    const { resource, dataset_id } = await $chartsApi<{ resource: Resource, dataset_id: string }>(`/api/2/datasets/resources/${id}/`)
+    const { resource, dataset_id } = await $api<{ resource: Resource, dataset_id: string }>(`/api/2/datasets/resources/${id}/`)
     savedResources[id] = resource
     if (dataset.value || !dataset_id) return
-    const resourceDataset = await $chartsApi<DatasetSuggest>(`/api/2/datasets/${dataset_id}/`)
+    const resourceDataset = await $api<DatasetSuggest>(`/api/2/datasets/${dataset_id}/`)
     if (resourceId.value === id && !dataset.value) dataset.value = resourceDataset
   }
   catch (error) {

@@ -92,7 +92,6 @@ export default defineNuxtConfig({
       apiBase: 'http://dev.local:7000',
       // Shows the chart assistant: enable it only where udata has AI_BASE_URL set.
       assistantEnabled: false,
-      chartsApiBase: 'http://dev.local:7000',
       metricsApi: 'https://metric-api.data.gouv.fr',
       metricsSince: '2022-07-01',
       devApiKey: undefined,

@@ -369,7 +369,6 @@ jobs:
           # Assets on another origin, as in production where they are on S3: whatever the policy or
           # CORS would block there fails here
           NUXT_APP_CDN_URL: http://localhost:3001
-          NUXT_PUBLIC_CHARTS_API_BASE: http://localhost:7000
           NUXT_PUBLIC_CADA_RESOURCE_ID: 3a6d6fe3-8548-43ed-ad09-72052771447c
           NUXT_PUBLIC_GEOPF_ENABLED: "true"
           NUXT_PUBLIC_ASSISTANT_ENABLED: "true"

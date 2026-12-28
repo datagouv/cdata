@@ -42,10 +42,8 @@ const DATASET_OF_R1 = { id: 'd1', title: 'Jeu de r1' }
 
 beforeEach(() => {
   pending = []
-  vi.stubGlobal('useRuntimeConfig', () => ({ public: { chartsApiBase: '' } }))
-  vi.stubGlobal('$fetch', {
-    create: () => (url: string) => new Promise(resolve => pending.push({ url, resolve })),
-  })
+  vi.stubGlobal('useRuntimeConfig', () => ({ public: {} }))
+  vi.stubGlobal('useNuxtApp', () => ({ $api: (url: string) => new Promise(resolve => pending.push({ url, resolve })) }))
 })
 
 afterEach(() => {
