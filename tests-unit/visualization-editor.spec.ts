@@ -951,7 +951,7 @@ describe('VisualizationEditor', () => {
     expect(JSON.parse(api.mock.calls[0]![1].body).content.series.map((serie: DataSeries) => serie.type)).toEqual(['line', 'line'])
   })
 
-  it('turns the X axis discrete when the pie is chosen', async () => {
+  it('turns the X axis discrete when the pie is chosen, and says why continuous is disabled', async () => {
     const drafts = draftsOn('r1')
     const wrapper = await mountEditor(drafts)
     await answerProfile('r1', COLUMNS)
@@ -962,6 +962,10 @@ describe('VisualizationEditor', () => {
     const xType = fieldByLabel(wrapper, 'Type')
     expect((xType.element as HTMLSelectElement).value).toBe('discrete')
     expect(xType.get('option[value="continuous"]').element.matches(':disabled')).toBe(true)
+    expect(wrapper.get(`[id="${xType.attributes('aria-describedby')}"]`).text()).toBe('L’axe X d’un camembert ou d’un donut est discret : une part par valeur.')
+
+    await wrapper.get('[data-testid="chart-type"] input[value="line"]').setValue()
+    expect(fieldByLabel(wrapper, 'Type').attributes('aria-describedby')).toBeUndefined()
   })
 
   it('cannot add a series to a donut, and says why', async () => {
@@ -978,7 +982,7 @@ describe('VisualizationEditor', () => {
     expect(drafts.chart.series).toHaveLength(1)
   })
 
-  it('offers no average, minimum or maximum to the series of a pie', async () => {
+  it('offers no average, minimum or maximum to the series of a pie, and says why', async () => {
     const drafts = draftsOn('r1')
     const wrapper = await mountEditor(drafts)
     await answerProfile('r1', COLUMNS)
@@ -988,6 +992,7 @@ describe('VisualizationEditor', () => {
     const calculation = fieldByLabel(wrapper, 'Calcul')
     const disabled = calculation.findAll('option').filter(option => option.element.matches(':disabled')).map(option => option.attributes('value'))
     expect(disabled).toEqual(['avg', 'min', 'max'])
+    expect(wrapper.get(`[id="${calculation.attributes('aria-describedby')}"]`).text()).toBe('Un camembert ou un donut ne montre que des valeurs brutes, une somme ou un comptage.')
   })
 
   it('leaves the Y styles of a pie disabled and kept, but not its unit', async () => {

@@ -107,6 +107,8 @@ test('pie and donut take a single series', async ({ page }) => {
   await chartTypes.getByText('Camembert', { exact: true }).click()
   await expect(xAxisType).toHaveValue('discrete')
   await expect(xAxisType.locator('option[value="continuous"]')).toBeDisabled()
+  await expect(xAxisType).toHaveAccessibleDescription('L’axe X d’un camembert ou d’un donut est discret : une part par valeur.')
+  await expect(page.getByLabel('Calcul')).toHaveAccessibleDescription('Un camembert ou un donut ne montre que des valeurs brutes, une somme ou un comptage.')
   await expect(add).toHaveAttribute('aria-disabled', 'true')
   await expect(add).toHaveAccessibleDescription('Un camembert ou un donut n’a qu’une seule série.')
 

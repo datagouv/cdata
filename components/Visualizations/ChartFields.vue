@@ -34,6 +34,7 @@
           :id="xAxisTypeId"
           v-model="form.x_axis.type"
           class="w-full fr-select"
+          :aria-describedby="circular ? xAxisTypeNoteId : undefined"
         >
           <option value="discrete">
             {{ $t('Discret (catégories)') }}
@@ -45,6 +46,13 @@
             {{ $t('Continu (valeurs)') }}
           </option>
         </select>
+        <p
+          v-if="circular"
+          :id="xAxisTypeNoteId"
+          class="m-0 mt-1 text-xs text-new-gray-medium"
+        >
+          {{ $t('L’axe X d’un camembert ou d’un donut est discret : une part par valeur.') }}
+        </p>
       </div>
       <div class="min-w-0">
         <Listbox
@@ -132,6 +140,7 @@
             :id="`${calculationId}-${index}`"
             :value="getSerieCalculation(serie)"
             class="w-full fr-select"
+            :aria-describedby="circular ? `${calculationNoteId}-${index}` : undefined"
             @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columnsOf(serie.resource_id), columnsTakenByOthers(form.series, serie))"
           >
             <option
@@ -143,6 +152,13 @@
               {{ option.label }}
             </option>
           </select>
+          <p
+            v-if="circular"
+            :id="`${calculationNoteId}-${index}`"
+            class="m-0 mt-1 text-xs text-new-gray-medium"
+          >
+            {{ $t('Un camembert ou un donut ne montre que des valeurs brutes, une somme ou un comptage.') }}
+          </p>
         </div>
 
         <div
@@ -323,6 +339,8 @@ const typeConfig = buildTypeConfig(t)
 const xAxisTypeId = useId()
 const limitId = useId()
 const calculationId = useId()
+const calculationNoteId = useId()
+const xAxisTypeNoteId = useId()
 const yLabelId = useId()
 const yMinId = useId()
 const yMaxId = useId()
