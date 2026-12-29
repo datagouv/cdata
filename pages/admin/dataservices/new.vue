@@ -173,9 +173,7 @@ async function updateDataservice(asPrivate: boolean) {
       loading.value = true
       await $api<Dataservice>(`/api/1/dataservices/${newDataservice.value.id}/`, {
         method: 'PATCH',
-        body: JSON.stringify(dataserviceToApi(dataserviceToForm(newDataservice.value), {
-          private: false,
-        })),
+        body: JSON.stringify({ private: false }),
       })
     }
     finally {

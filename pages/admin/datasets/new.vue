@@ -170,10 +170,9 @@ async function updateDataset(asPrivate: boolean) {
   if (!asPrivate) {
     loading.value = true
     try {
-      newDataset.value.private = false
       await $api<Dataset>(`/api/1/datasets/${newDataset.value.id}`, {
         method: 'PUT',
-        body: JSON.stringify(newDataset.value),
+        body: JSON.stringify({ private: false }),
       })
     }
     finally {
