@@ -173,9 +173,12 @@ const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 
 const url = computed(() => `/api/1/reuses/${route.params.id}`)
 const { data: reuse, status, refresh } = await useAPI<Reuse>(url, { showErrorPage: true })
 
-// Not lazy: the form is built once, with their labels
-const { data: types } = await useAPI<Array<ReuseType>>('/api/1/reuses/types/')
-const { data: topics } = await useAPI<Array<ReuseTopic>>('/api/1/reuses/topics/')
+// Not lazy: the form is built once and needs the labels of both lists. In parallel, to wait
+// for one round trip only.
+const [{ data: types }, { data: topics }] = await Promise.all([
+  useAPI<Array<ReuseType>>('/api/1/reuses/types/'),
+  useAPI<Array<ReuseTopic>>('/api/1/reuses/topics/'),
+])
 
 // Built once, then rebuilt from the server after a save only: the other actions refresh
 // `reuse` too, and must not wipe what is being typed.
