@@ -124,6 +124,12 @@ test.describe('Dataset lifecycle', () => {
     })
     expect(update.ok()).toBe(true)
     const titleInput = page.getByLabel('Titre *', { exact: true })
+    const badgeSelect = page.getByTestId('badge-select')
+    const pickBadge = async () => {
+      await badgeSelect.click()
+      await page.getByRole('option', { name: 'Données de forte valeur' }).click()
+      await clickOutside(page)
+    }
     const expectStored = async (state: { private: boolean, archived: boolean }) => {
       const stored = await (await request.get(`${API_BASE}/api/1/datasets/${dataset.id}/`)).json()
       expect({ private: stored.private, archived: Boolean(stored.archived) }).toEqual(state)
@@ -131,7 +137,9 @@ test.describe('Dataset lifecycle', () => {
       expect(stored.title).toBe(title)
       expect(stored.tags).toEqual(['e2e-archive'])
       expect(stored.temporal_coverage).toEqual({ start: '2024-01-01', end: '2024-01-31' })
+      expect(stored.badges).toEqual([])
       await expect(titleInput).toHaveValue('Titre jamais sauvegardé')
+      await expect(badgeSelect.getByRole('combobox')).toHaveValue('Données de forte valeur')
     }
 
     await gotoHydrated(page, `/admin/datasets/${dataset.id}/`)
@@ -139,6 +147,7 @@ test.describe('Dataset lifecycle', () => {
     // Blur the title input first: its "test" warning disappears on blur and the
     // layout shift would make the click miss the button (see clickOutside doc)
     await clickOutside(page)
+    await pickBadge()
 
     await page.getByRole('button', { name: 'Passer en brouillon' }).click()
     await expect(page.getByText('Jeu de données passé en brouillon !')).toBeVisible()
@@ -156,6 +165,7 @@ test.describe('Dataset lifecycle', () => {
     await gotoHydrated(page, `/admin/datasets/${dataset.id}/`)
     await titleInput.fill('Titre jamais sauvegardé')
     await clickOutside(page)
+    await pickBadge()
     await page.getByRole('button', { name: 'Restaurer' }).click()
     await expect(page.getByText('Jeu de données restauré !')).toBeVisible()
     await expectStored({ private: false, archived: true })

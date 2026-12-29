@@ -747,7 +747,7 @@
         </fieldset>
         <BadgeSelect
           v-if="type === 'update'"
-          v-model="newBadges"
+          v-model="badges"
           entity-type="datasets"
         />
         <div
@@ -797,11 +797,11 @@ import { humanJoin } from '~/utils/helpers'
 import type { DatasetForm, EnrichedLicense, SpatialGranularity, SpatialZone, Tag } from '~/types/types'
 
 const datasetForm = defineModel<DatasetForm>({ required: true })
+const badges = defineModel<Array<Badge>>('badges', { default: () => [] })
 
 const props = withDefaults(defineProps<{
   submitLabel: string
   type: 'create' | 'update'
-  badges?: Array<Badge>
   canEdit?: boolean
   readOnlyMessage?: string
   // The stored state, `null` until the first change: the switch acts at once, without the form
@@ -814,10 +814,9 @@ const props = withDefaults(defineProps<{
   canEdit: true,
 })
 const emit = defineEmits<{
-  'badges-change': [badges: Array<Badge>]
-  'feature': []
-  'previous': []
-  'submit': []
+  feature: []
+  previous: []
+  submit: []
 }>()
 
 const { t } = useTranslation()
@@ -843,12 +842,6 @@ const addSpatialInformationAccordionId = useId()
 const isGeneratingDescriptionShort = ref(false)
 const descriptionShortGenerationError = ref(false)
 const hasReceivedAiShortDescriptionSuggestion = ref(false)
-
-const newBadges = ref(props.badges ?? [])
-watch(() => props.badges, (badges) => {
-  newBadges.value = badges ?? []
-})
-watch(newBadges, badges => emit('badges-change', badges))
 
 const { frequencies, groupFrequency } = await useFrequencies()
 

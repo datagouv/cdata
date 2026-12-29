@@ -8,7 +8,7 @@
       v-if="datasetForm"
       v-model="datasetForm"
       type="update"
-      :badges="dataset.badges"
+      :badges="pendingBadges ?? dataset.badges"
       :submit-label="t('Sauvegarder')"
       :featured="dataset.featured"
       :can-edit="dataset.permissions.edit"
@@ -16,7 +16,7 @@
       :busy="isBusy"
       :saving="pendingAction === 'save'"
       @feature="feature"
-      @badges-change="pendingBadges = $event"
+      @update:badges="pendingBadges = $event"
       @submit="save"
     >
       <template #aside>
@@ -263,6 +263,7 @@ const { data: dataset, status, refresh } = await useAPI<DatasetV2WithFullObject>
 // Built once, then rebuilt from the server after a save only: the other actions refresh
 // `dataset` too, and must not wipe what is being typed.
 const datasetForm = ref<DatasetForm | null>(dataset.value ? datasetToForm(dataset.value) : null)
+// `null` until the selection changes: a save then leaves alone the badges another admin set meanwhile
 const pendingBadges = ref<Array<Badge> | null>(null)
 
 const doiBlockedReason = useDoiBlockedReason()
@@ -314,6 +315,7 @@ function save() {
 
     await refresh()
     if (dataset.value) datasetForm.value = datasetToForm(dataset.value)
+    pendingBadges.value = null
     toast.success(t('Jeu de données mis à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
   })
