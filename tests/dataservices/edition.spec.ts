@@ -125,11 +125,15 @@ test('the actions neither store the unsaved edits nor drop them from the form', 
   await expect(page.getByText('API archivée !')).toBeVisible()
   await expectStored({ private: false, archived: true })
 
+  await page.getByRole('button', { name: 'Désarchiver', exact: true }).click()
+  await expect(page.getByText('API désarchivée !')).toBeVisible()
+  await expectStored({ private: false, archived: false })
+
   await request.delete(`${API_BASE}/api/1/dataservices/${dataservice.id}/`)
   await gotoHydrated(page, `/admin/dataservices/${dataservice.id}/`)
   await titleInput.fill('Nom jamais sauvegardé')
   await clickOutside(page)
   await page.getByRole('button', { name: 'Restaurer' }).click()
   await expect(page.getByText('API restaurée !')).toBeVisible()
-  await expectStored({ private: false, archived: true })
+  await expectStored({ private: false, archived: false })
 })

@@ -139,11 +139,15 @@ test('the actions neither store the unsaved edits nor drop them from the form', 
   await expect(page.getByText('Réutilisation archivée !')).toBeVisible()
   await expectStored({ private: false, archived: true })
 
+  await page.getByRole('button', { name: 'Désarchiver', exact: true }).click()
+  await expect(page.getByText('Réutilisation désarchivée !')).toBeVisible()
+  await expectStored({ private: false, archived: false })
+
   await request.delete(`${API_BASE}/api/1/reuses/${reuse.id}/`)
   await gotoHydrated(page, `/admin/reuses/${reuse.id}/`)
   await titleInput.fill('Nom jamais sauvegardé')
   await clickOutside(page)
   await page.getByRole('button', { name: 'Restaurer' }).click()
   await expect(page.getByText('Réutilisation restaurée !')).toBeVisible()
-  await expectStored({ private: false, archived: true })
+  await expectStored({ private: false, archived: false })
 })
