@@ -1,10 +1,10 @@
 import { test, expect } from '../base'
 import * as path from 'path'
-import { clickOutside } from '../helpers'
+import { API_BASE, clickOutside } from '../helpers'
 
 const __dirname = import.meta.dirname
 
-test('can create a reuse', async ({ page }) => {
+test('can create a reuse', async ({ page, request }) => {
   const uniqueId = Date.now()
 
   await page.goto('/')
@@ -43,13 +43,25 @@ test('can create a reuse', async ({ page }) => {
   await page.getByRole('button', { name: 'Suivant' }).click()
 
   // Step 2: Link datasets (skip)
+  const created = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/1/reuses/')
   await page.getByRole('button', { name: 'Suivant' }).click()
+  const { id } = await (await created).json()
+  await expect(page.getByRole('button', { name: 'Publier la réutilisation' })).toBeVisible()
+
+  // Another tab, or another member of the organization, edits the draft meanwhile
+  const url = `${API_BASE}/api/1/reuses/${id}/`
+  const edited = await request.put(url, { data: { description: 'Une description corrigée ailleurs' } })
+  expect(edited.ok()).toBe(true)
 
   // Step 3: Publish
   await page.getByRole('button', { name: 'Publier la réutilisation' }).click()
 
   // Verify
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`Visualisation des données ${uniqueId}`)
+
+  const published = await (await request.get(url)).json()
+  expect(published.private).toBe(false)
+  expect(published.description).toBe('Une description corrigée ailleurs')
 
   // Cleanup: delete the created reuse
   await page.getByRole('link', { name: 'Modifier' }).click()

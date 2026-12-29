@@ -134,7 +134,7 @@ test.afterEach(async ({ request }) => {
 function collectCreatedDatasets(page: Page) {
   page.on('response', async (response) => {
     if (response.request().method() !== 'POST') return
-    if (!/\/api\/1\/datasets\/$/.test(response.url()) || !response.ok()) return
+    if (new URL(response.url()).pathname !== '/api/1/datasets/' || !response.ok()) return
 
     createdDatasets.push((await response.json()).id)
   })
@@ -591,7 +591,7 @@ test.describe('navigation', () => {
     await expect(page.getByRole('group', { name: 'Saisir vos données' }).getByRole('button', { name: `Utiliser l'outil tableur` })).toBeVisible()
   })
 
-  test('l’étape finale reste affichée après la publication', async ({ page }) => {
+  test('l’étape finale reste affichée après la création, et publie le brouillon tel qu’il est en base', async ({ page, request }) => {
     const apis = await stubPublicationApis(page)
     apis.validation = VALID_REPORT
     collectCreatedDatasets(page)
@@ -613,6 +613,18 @@ test.describe('navigation', () => {
     // dataset just created.
     await expect(page).toHaveURL(/step=4/, PUBLISHED)
     await expect(page.getByRole('button', { name: 'Publier le jeu de données' })).toBeVisible()
+
+    // Another tab, or another member of the organization, edits the draft meanwhile
+    const url = `${API_BASE}/api/1/datasets/${createdDatasets[0]}/`
+    const edited = await request.put(url, { data: { description: 'Une description corrigée ailleurs' } })
+    expect(edited.ok()).toBe(true)
+
+    await page.getByRole('button', { name: 'Publier le jeu de données' }).click()
+    await expect(page).toHaveURL(/\/datasets\/(?!structured)/, PUBLISHED)
+    const published = await (await request.get(url)).json()
+    expect(published.private).toBe(false)
+    expect(published.description).toBe('Une description corrigée ailleurs')
+    expect(published.resources).toHaveLength(1)
   })
 
   test('l’ajout à un jeu de données existant aboutit sur sa page', async ({ page, request }) => {
