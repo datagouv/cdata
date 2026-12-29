@@ -190,13 +190,11 @@ function save() {
         }
       }
     }
-    await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
+    dataservice.value = await $api<Dataservice>(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value)),
     })
-
-    await refresh()
-    if (dataservice.value) dataserviceForm.value = dataserviceToForm(dataservice.value)
+    dataserviceForm.value = dataserviceToForm(dataservice.value)
     toast.success(t('Fiche API mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
   })

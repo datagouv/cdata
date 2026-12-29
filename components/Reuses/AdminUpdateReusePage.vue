@@ -189,7 +189,7 @@ function save() {
     if (!reuseForm.value) throw new Error('No reuse form')
     if (!reuse.value) return
 
-    await $api(`/api/1/reuses/${reuse.value.id}/`, {
+    reuse.value = await $api<Reuse>(`/api/1/reuses/${reuse.value.id}/`, {
       method: 'PUT',
       body: JSON.stringify(reuseToApi(reuseForm.value)),
     })
@@ -201,9 +201,9 @@ function save() {
         method: 'POST',
         body: formData,
       })
+      await refresh()
     }
 
-    await refresh()
     if (reuse.value) reuseForm.value = reuseToForm(reuse.value, types.value || [], topics.value || [])
     toast.success(t('Réutilisation mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
