@@ -117,6 +117,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useTranslation()
+const { $api } = useNuxtApp()
 const isLoading = ref(false)
 
 const form = ref<InstanceType<typeof DescribeOrganizationFrom> | null>(null)
@@ -142,9 +143,9 @@ function onOrganizationDeleted() {
 async function restoreOrganization() {
   isLoading.value = true
   try {
-    await updateOrganization({
-      ...organizationForm.value,
-      deleted: null,
+    await $api(`/api/1/organizations/${props.organization.id}/`, {
+      method: 'PUT',
+      body: JSON.stringify({ deleted: null }),
     })
     toast.success(t('Organisation restaurée !'))
     emit('refresh')
