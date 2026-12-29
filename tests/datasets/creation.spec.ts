@@ -40,10 +40,8 @@ test('can create a minimal dataset', async ({ page }) => {
 })
 
 test('publishing at the end of the creation keeps what was changed meanwhile', async ({ page, request }) => {
-  const created = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/1/datasets/')
   await page.goto('/')
-  await createDraftDataset(page, 'Titre du formulaire')
-  const { id } = await (await created).json()
+  const id = await createDraftDataset(page, 'Titre du formulaire')
   await expect(page.getByRole('button', { name: 'Publier le jeu de données' })).toBeVisible()
 
   // Another tab, or another member of the organization, edits the draft meanwhile
@@ -89,8 +87,8 @@ async function createMinimalDataset(page: Page, title: string) {
   await page.getByRole('button', { name: 'Publier le jeu de données' }).click()
 }
 
-// Up to the last step, which offers to publish the draft
-async function createDraftDataset(page: Page, title: string) {
+// Up to the last step, which offers to publish the draft. Returns its id.
+async function createDraftDataset(page: Page, title: string): Promise<string> {
   await page.getByRole('button', { name: 'Publier sur data.gouv.fr' }).click()
   await page.getByRole('link', { name: 'Un jeu de données' }).click()
   await page.getByRole('button', { name: 'Commencer la publication' }).click()
@@ -114,7 +112,9 @@ async function createDraftDataset(page: Page, title: string) {
   const fileChooser = await fileChooserPromise
   await fileChooser.setFiles(path.join(__dirname, '../../public/illustrations/administration.svg'))
   await page.getByRole('button', { name: 'Envoyer' }).click()
+  const created = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/1/datasets/')
   await page.getByRole('button', { name: 'Suivant' }).click()
+  return (await (await created).json()).id
 }
 
 test('creating a second dataset in the same session does not reuse the first one', async ({ page }) => {
