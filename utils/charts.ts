@@ -1,5 +1,5 @@
-import { aggregateNeedsColumn, copyFilter, TABULAR_AGGREGATES } from '@datagouv/components-next'
-import type { ChartForm, ColumnDefinition, DataSeriesForm, TabularAggregateType, TranslationFunction } from '@datagouv/components-next'
+import { aggregateNeedsColumn, CIRCULAR_AGGREGATES, copyFilter, isCircularType, MAX_CHART_SERIES, TABULAR_AGGREGATES } from '@datagouv/components-next'
+import type { ChartForm, ColumnDefinition, DataSeriesForm, DataSeriesType, TabularAggregateType, TranslationFunction } from '@datagouv/components-next'
 
 /**
  * Keep a combined sort value only if it still exists among the available options.
@@ -90,6 +90,18 @@ export function fillSeriesColumnY(serie: DataSeriesForm, columnX: string, column
     serie.column_y = columnX
     serie.aggregate_y = 'count'
   }
+}
+
+// The rules of udata's circular_chart_error that the series decide.
+export function chartTypeEnabled(type: DataSeriesType, series: Array<Pick<DataSeriesForm, 'aggregate_y'>>): boolean {
+  if (!isCircularType(type)) return true
+  if (series.length > 1) return false
+  const aggregate = series[0]?.aggregate_y
+  return !aggregate || CIRCULAR_AGGREGATES.includes(aggregate)
+}
+
+export function canAddSeries(chart: Pick<ChartForm, 'series' | 'chart_type'>): boolean {
+  return chart.series.length < MAX_CHART_SERIES && !isCircularType(chart.chart_type)
 }
 
 export function newSeriesForm(form: Pick<ChartForm, 'x_axis' | 'series' | 'chart_type' | 'filter'>, resourceId: string, columns: Array<ColumnDefinition>): DataSeriesForm {

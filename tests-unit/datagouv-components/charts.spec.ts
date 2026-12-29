@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildColumnsFromProfile, chartDraftToForm, defaultXColumn, formatYAxisValue, hasMixedSeries, toChartApi } from '~/datagouv-components/src/functions/charts'
+import { buildColumnsFromProfile, chartDraftToForm, chartTypeDescription, defaultXColumn, formatYAxisValue, hasMixedSeries, isCircularType, toChartApi } from '~/datagouv-components/src/functions/charts'
 import type { ChartDraft } from '~/datagouv-components/src/functions/charts'
 import type { Chart, ChartForm, GenericFilter } from '~/datagouv-components/src/types/visualizations'
 import type { TabularProfile } from '~/datagouv-components/src/components/TabularExplorer/types'
+import type { TranslationFunction } from '~/datagouv-components/src/composables/useTranslation'
 
 const baseChart = {
   title: 'Mon graphique',
@@ -447,5 +448,19 @@ describe('defaultXColumn', () => {
       { name: 'id', type: 'categorical', values: 1806 },
       { name: 'label', type: 'categorical' },
     ])?.name).toBe('id')
+  })
+})
+
+describe('chart types', () => {
+  it('tells the circular chart types apart', () => {
+    expect(isCircularType('pie')).toBe(true)
+    expect(isCircularType('donut')).toBe(true)
+    for (const type of ['line', 'histogram', 'area', null, undefined] as const) expect(isCircularType(type)).toBe(false)
+  })
+
+  it('describes each chart type', () => {
+    const t: TranslationFunction = key => key
+    expect((['line', 'histogram', 'area', 'pie', 'donut'] as const).map(type => chartTypeDescription(type, t)))
+      .toEqual(['en courbes', 'en barres', 'en aires', 'en camembert', 'en donut'])
   })
 })

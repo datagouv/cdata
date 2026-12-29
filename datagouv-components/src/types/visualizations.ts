@@ -52,7 +52,7 @@ export type YAxis = {
   unit_position: UnitPosition | null
 }
 
-export type DataSeriesType = 'line' | 'histogram'
+export type DataSeriesType = 'line' | 'histogram' | 'area' | 'pie' | 'donut'
 
 export type DataSeries = {
   type?: DataSeriesType | null

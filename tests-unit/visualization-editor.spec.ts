@@ -718,6 +718,18 @@ describe('VisualizationEditor', () => {
     expect(mocks.toast.warning).toHaveBeenCalledWith('Le résultat de l’assistant n’a pas été appliqué : la visualisation affichée n’est pas un graphique.')
   })
 
+  it('warns that the type the assistant asks for was not applied to a chart of averages, and applies the title', async () => {
+    const drafts = draftsOn('r1')
+    drafts.chart.series[0]!.aggregate_y = 'avg'
+    const wrapper = await mountEditor(drafts)
+
+    await sendAssistantResult(wrapper, { toolCallId: 't', kind: 'update', patch: { title: 'Autre', content: { class: 'Chart', type: 'pie' } } })
+
+    expect(drafts.chart.chart_type).not.toBe('pie')
+    expect(drafts.chart.title).toBe('Autre')
+    expect(mocks.toast.warning).toHaveBeenCalledWith('Le type de graphique proposé par l’assistant n’a pas été appliqué : les séries du graphique ne le permettent plus.')
+  })
+
   it('warns that a result for another resource was not applied', async () => {
     const drafts = draftsOn('r1')
     const wrapper = await mountEditor(drafts)
@@ -939,6 +951,86 @@ describe('VisualizationEditor', () => {
     expect(JSON.parse(api.mock.calls[0]![1].body).content.series.map((serie: DataSeries) => serie.type)).toEqual(['line', 'line'])
   })
 
+  it('turns the X axis discrete when the pie is chosen, and says why continuous is disabled', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    await fieldByLabel(wrapper, 'Type').setValue('continuous')
+
+    await wrapper.get('[data-testid="chart-type"] input[value="pie"]').setValue()
+
+    const xType = fieldByLabel(wrapper, 'Type')
+    expect((xType.element as HTMLSelectElement).value).toBe('discrete')
+    expect(xType.get('option[value="continuous"]').element.matches(':disabled')).toBe(true)
+    expect(wrapper.get(`[id="${xType.attributes('aria-describedby')}"]`).text()).toBe('L’axe X d’un camembert ou d’un donut est discret : une part par valeur.')
+
+    await wrapper.get('[data-testid="chart-type"] input[value="line"]').setValue()
+    expect(fieldByLabel(wrapper, 'Type').attributes('aria-describedby')).toBeUndefined()
+  })
+
+  it('cannot add a series to a donut, and says why', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+
+    await wrapper.get('[data-testid="chart-type"] input[value="donut"]').setValue()
+
+    const add = button(wrapper, 'Ajouter une série')
+    expect(add.attributes('aria-disabled')).toBe('true')
+    expect(wrapper.get(`[id="${add.attributes('aria-describedby')}"]`).text()).toBe('Un camembert ou un donut n’a qu’une seule série.')
+    await addSeriesByHand(wrapper)
+    expect(drafts.chart.series).toHaveLength(1)
+  })
+
+  it('offers no average, minimum or maximum to the series of a pie, and says why', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+
+    await wrapper.get('[data-testid="chart-type"] input[value="pie"]').setValue()
+
+    const calculation = fieldByLabel(wrapper, 'Calcul')
+    const disabled = calculation.findAll('option').filter(option => option.element.matches(':disabled')).map(option => option.attributes('value'))
+    expect(disabled).toEqual(['avg', 'min', 'max'])
+    expect(wrapper.get(`[id="${calculation.attributes('aria-describedby')}"]`).text()).toBe('Un camembert ou un donut ne montre que des valeurs brutes, une somme ou un comptage.')
+  })
+
+  it('leaves the Y styles of a pie disabled and kept, but not its unit', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    await fieldByLabel(wrapper, 'Label de l’axe Y').setValue('Logements')
+
+    await wrapper.get('[data-testid="chart-type"] input[value="pie"]').setValue()
+
+    // happy-dom does not disable the controls of a disabled fieldset: its own state is checked.
+    const styles = () => fieldByLabel(wrapper, 'Label de l’axe Y').element.closest('fieldset')!
+    expect(styles().disabled).toBe(true)
+    // A slice's value shows its unit in the tooltip.
+    expect(fieldByLabel(wrapper, 'Unité').element.closest('fieldset')?.disabled ?? false).toBe(false)
+    expect(wrapper.get(`[id="${styles().getAttribute('aria-describedby')}"]`).text()).toBe('Le label et les bornes de l’axe Y sont sans effet sur un camembert ou un donut.')
+
+    await wrapper.get('[data-testid="chart-type"] input[value="histogram"]').setValue()
+
+    expect(styles().disabled).toBe(false)
+    expect((fieldByLabel(wrapper, 'Label de l’axe Y').element as HTMLInputElement).value).toBe('Logements')
+    expect(wrapper.text()).not.toContain('Le label et les bornes de l’axe Y sont sans effet sur un camembert ou un donut.')
+  })
+
+  it('publishes a pie with every series of type pie on a discrete X axis', async () => {
+    const drafts = draftsOn('r1')
+    const wrapper = await mountEditor(drafts)
+    await answerProfile('r1', COLUMNS)
+    drafts.chart.description = 'Par région'
+
+    await wrapper.get('[data-testid="chart-type"] input[value="pie"]').setValue()
+    await publish(wrapper)
+
+    const { content } = JSON.parse(api.mock.calls[0]![1].body)
+    expect(content.series.map((serie: DataSeries) => serie.type)).toEqual(['pie'])
+    expect(content.x_axis.type).toBe('discrete')
+  })
+
   it('previews a stored mixed chart as saved and locks its chart types and its filter', async () => {
     const opened = chart([{ resource_id: 'r1' }, { resource_id: 'r1', type: 'line' }])
     const drafts = reactive(draftsFrom(opened, t))
@@ -951,7 +1043,7 @@ describe('VisualizationEditor', () => {
     const banner = wrapper.get('[data-testid="chart-publish-warnings"] [data-testid="chart-mixed-series"]')
     expect(wrapper.getComponent({ name: 'VisualizationViewer' }).props('visualization')).toEqual(opened)
     expect(banner.text()).toContain('L’aperçu montre la visualisation enregistrée : vos modifications n’y apparaissent pas.')
-    expect(wrapper.findAll('[data-testid="chart-type"] input').map(input => input.attributes('disabled'))).toEqual(['', ''])
+    expect(wrapper.findAll('[data-testid="chart-type"] input').map(input => input.attributes('disabled'))).toEqual(['', '', '', '', ''])
     expect(wrapper.get('[data-testid="chart-type"]').attributes('aria-describedby')).toBe(banner.attributes('id'))
     const filters = wrapper.getComponent(VisualizationFilters)
     expect(filters.attributes('disabled')).toBe('')
@@ -969,7 +1061,7 @@ describe('VisualizationEditor', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="chart-mixed-series"]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-testid="chart-type"] input').map(input => input.attributes('disabled'))).toEqual([undefined, undefined])
+    expect(wrapper.findAll('[data-testid="chart-type"] input').map(input => input.attributes('disabled'))).toEqual([undefined, undefined, undefined, undefined, undefined])
     expect(wrapper.getComponent(VisualizationFilters).attributes('disabled')).toBeUndefined()
     expect((wrapper.get('[data-testid="chart-type"] input[value="line"]').element as HTMLInputElement).checked).toBe(true)
     expect(wrapper.getComponent({ name: 'VisualizationViewer' }).props('visualization')).not.toEqual(opened)

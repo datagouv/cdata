@@ -16,6 +16,11 @@ export const BAR_DECALS = [
   { symbol: 'diamond', symbolSize: 0.8, dashArrayX: [[6, 6], [0, 6, 6, 0]], dashArrayY: [6, 0], color: DECAL_COLOR },
 ]
 
+// Shifts the pattern once per round of colours, so that no two of 64 slices look the same.
+export function pieSliceDecal(index: number) {
+  return BAR_DECALS[(index + Math.floor(index / CHART_COLORS.length)) % BAR_DECALS.length]
+}
+
 // Set on the legend option too: ECharts' default gap (8) would not draw the rows legendRows computes.
 export const LEGEND_ITEM_WIDTH = 25
 export const LEGEND_GAP = 10

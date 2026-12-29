@@ -1,5 +1,5 @@
 import type { TranslationFunction } from '../composables/useTranslation'
-import type { Chart, ChartForApi, DataSeries, SortDirection, XAxisSortBy } from '../types/visualizations'
+import type { Chart, ChartForApi, DataSeries, SortDirection, XAxis, XAxisSortBy } from '../types/visualizations'
 
 /** Maximum number of groups (X values) fetched and plotted for a chart. */
 export const CHART_PAGE_SIZE = 50
@@ -75,9 +75,16 @@ export function groupsBeyondPage({ rowCount, aggregated, total, next }: {
   return !!next
 }
 
-export function truncationWarning(xColumn: string, sortBy: XAxisSortBy | null, t: TranslationFunction): string {
-  if (sortBy === 'axis_y') {
-    return t('Graphique tronqué : seules les {n} premières valeurs de {x} sont prises en compte, le tri et la sélection portent sur cet extrait. Ajoutez un filtre pour réduire le nombre de valeurs.', { n: CHART_PAGE_SIZE, x: xColumn })
-  }
-  return t('Graphique tronqué : seules les {n} premières valeurs de {x} sont affichées. Ajoutez un filtre pour voir les autres valeurs.', { n: CHART_PAGE_SIZE, x: xColumn })
+// With an X order the limit keeps the first values of the fetched extract,
+// which are right; a Y order ranks only that extract, so it still warns.
+export function chartTruncated({ limit, sort_x_by }: Pick<XAxis, 'limit' | 'sort_x_by'>, moreGroups: boolean): boolean {
+  if (sort_x_by !== 'axis_y' && limit != null && limit <= CHART_PAGE_SIZE) return false
+  return moreGroups
+}
+
+export function truncationWarning(xColumn: string, sortBy: XAxisSortBy | null, circular: boolean, t: TranslationFunction): string {
+  const warning = sortBy === 'axis_y'
+    ? t('Graphique tronqué : seules les {n} premières valeurs de {x} sont prises en compte, le tri et la sélection portent sur cet extrait. Ajoutez un filtre pour réduire le nombre de valeurs.', { n: CHART_PAGE_SIZE, x: xColumn })
+    : t('Graphique tronqué : seules les {n} premières valeurs de {x} sont affichées. Ajoutez un filtre pour voir les autres valeurs.', { n: CHART_PAGE_SIZE, x: xColumn })
+  return circular ? `${warning} ${t('Les parts portent sur les valeurs représentées.')}` : warning
 }

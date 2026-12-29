@@ -34,14 +34,25 @@
           :id="xAxisTypeId"
           v-model="form.x_axis.type"
           class="w-full fr-select"
+          :aria-describedby="circular ? xAxisTypeNoteId : undefined"
         >
           <option value="discrete">
             {{ $t('Discret (catégories)') }}
           </option>
-          <option value="continuous">
+          <option
+            value="continuous"
+            :disabled="circular"
+          >
             {{ $t('Continu (valeurs)') }}
           </option>
         </select>
+        <p
+          v-if="circular"
+          :id="xAxisTypeNoteId"
+          class="m-0 mt-1 text-xs text-new-gray-medium"
+        >
+          {{ $t('L’axe X d’un camembert ou d’un donut est discret : une part par valeur.') }}
+        </p>
       </div>
       <div class="min-w-0">
         <Listbox
@@ -129,6 +140,7 @@
             :id="`${calculationId}-${index}`"
             :value="getSerieCalculation(serie)"
             class="w-full fr-select"
+            :aria-describedby="circular ? `${calculationNoteId}-${index}` : undefined"
             @change="(event) => applySerieCalculation(serie, (event.target as HTMLSelectElement).value as SerieCalculation, form.x_axis.column_x, columnsOf(serie.resource_id), columnsTakenByOthers(form.series, serie))"
           >
             <option
@@ -140,6 +152,13 @@
               {{ option.label }}
             </option>
           </select>
+          <p
+            v-if="circular"
+            :id="`${calculationNoteId}-${index}`"
+            class="m-0 mt-1 text-xs text-new-gray-medium"
+          >
+            {{ $t('Un camembert ou un donut ne montre que des valeurs brutes, une somme ou un comptage.') }}
+          </p>
         </div>
 
         <div
@@ -185,18 +204,18 @@
         color="tertiary"
         size="xs"
         :icon="RiAddLine"
-        :disabled="!resourceColumns || seriesFull"
-        :aria-describedby="seriesFull ? seriesLimitId : undefined"
+        :disabled="!resourceColumns || !seriesAddable"
+        :aria-describedby="seriesAddable ? undefined : seriesLimitId"
         @click="onAddSeries"
       >
         {{ $t('Ajouter une série') }}
       </BrandedButton>
       <p
-        v-if="seriesFull"
+        v-if="!seriesAddable"
         :id="seriesLimitId"
         class="m-0 text-xs text-new-gray-medium"
       >
-        {{ $t('{n} séries au plus', { n: MAX_CHART_SERIES }) }}
+        {{ circular ? $t('Un camembert ou un donut n’a qu’une seule série.') : $t('{n} séries au plus', { n: MAX_CHART_SERIES }) }}
       </p>
     </fieldset>
   </div>
@@ -217,46 +236,63 @@
       {{ $t('Styles') }}
     </DisclosureButton>
     <DisclosurePanel class="mt-4 space-y-4">
-      <div>
-        <label
-          :for="yLabelId"
-          class="fr-label"
-        >{{ $t('Label de l’axe Y') }}</label>
-        <input
-          :id="yLabelId"
-          v-model="form.y_axis.label"
-          type="text"
-          class="w-full fr-input"
-        >
-      </div>
-      <div class="grid grid-cols-2 gap-4">
+      <p
+        v-if="circular"
+        :id="yStylesNoteId"
+        class="m-0 text-xs text-new-gray-medium"
+      >
+        {{ $t('Le label et les bornes de l’axe Y sont sans effet sur un camembert ou un donut.') }}
+      </p>
+      <!-- Disabled, not cleared: the Y axis is kept and saved as it is. -->
+      <fieldset
+        :disabled="circular"
+        :aria-describedby="circular ? yStylesNoteId : undefined"
+        class="m-0 min-w-0 space-y-4 border-0 p-0"
+      >
+        <legend class="sr-only">
+          {{ $t('Axe Y') }}
+        </legend>
         <div>
           <label
-            :for="yMinId"
+            :for="yLabelId"
             class="fr-label"
-          >{{ $t('Minimum') }}</label>
+          >{{ $t('Label de l’axe Y') }}</label>
           <input
-            :id="yMinId"
-            v-model.number="form.y_axis.min"
-            type="number"
-            step="any"
+            :id="yLabelId"
+            v-model="form.y_axis.label"
+            type="text"
             class="w-full fr-input"
           >
         </div>
-        <div>
-          <label
-            :for="yMaxId"
-            class="fr-label"
-          >{{ $t('Maximum') }}</label>
-          <input
-            :id="yMaxId"
-            v-model.number="form.y_axis.max"
-            type="number"
-            step="any"
-            class="w-full fr-input"
-          >
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label
+              :for="yMinId"
+              class="fr-label"
+            >{{ $t('Minimum') }}</label>
+            <input
+              :id="yMinId"
+              v-model.number="form.y_axis.min"
+              type="number"
+              step="any"
+              class="w-full fr-input"
+            >
+          </div>
+          <div>
+            <label
+              :for="yMaxId"
+              class="fr-label"
+            >{{ $t('Maximum') }}</label>
+            <input
+              :id="yMaxId"
+              v-model.number="form.y_axis.max"
+              type="number"
+              step="any"
+              class="w-full fr-input"
+            >
+          </div>
         </div>
-      </div>
+      </fieldset>
       <VisualizationUnitFields
         v-model:unit="form.y_axis.unit"
         v-model:position="form.y_axis.unit_position"
@@ -267,13 +303,13 @@
 
 <script setup lang="ts">
 import type { ChartDraftForm, ColumnDefinition, CombinedSort, DataSeriesForm } from '@datagouv/components-next'
-import { BrandedButton, CHART_PAGE_SIZE, Listbox, MAX_CHART_SERIES, SearchableSelect, buildTypeConfig, firstDrawnSeriesIndex, useTranslation } from '@datagouv/components-next'
+import { BrandedButton, CHART_PAGE_SIZE, CIRCULAR_AGGREGATES, Listbox, MAX_CHART_SERIES, SearchableSelect, buildTypeConfig, firstDrawnSeriesIndex, isCircularType, useTranslation } from '@datagouv/components-next'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { RiAddLine, RiArrowDownLine, RiArrowDownSLine, RiArrowUpLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { Component, ComponentPublicInstance } from 'vue'
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import VisualizationUnitFields from './VisualizationUnitFields.vue'
-import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, columnsTakenByOthers, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
+import { aggregateOptions, applySerieCalculation, calculationNeedsColumn, canAddSeries, columnsTakenByOthers, columnYMessage, getSerieCalculation, getSerieColumnYOptions, keepValidSortCombined, serieRequiresColumnY } from '~/utils/charts'
 import type { ColumnsOf, SerieCalculation } from '~/utils/charts'
 import { columnTypeIcon, columnTypeLabel, columnValue } from '~/utils/columns'
 import { addSeries, removeSeries, setColumnX } from '~/utils/visualizationDrafts'
@@ -303,15 +339,19 @@ const typeConfig = buildTypeConfig(t)
 const xAxisTypeId = useId()
 const limitId = useId()
 const calculationId = useId()
+const calculationNoteId = useId()
+const xAxisTypeNoteId = useId()
 const yLabelId = useId()
 const yMinId = useId()
 const yMaxId = useId()
 const seriesLimitId = useId()
+const yStylesNoteId = useId()
 const seriesFieldset = useTemplateRef('seriesFieldset')
 const addSeriesButton = useTemplateRef('addSeriesButton')
 
 const severalSeries = computed(() => form.value.series.length > 1)
-const seriesFull = computed(() => form.value.series.length >= MAX_CHART_SERIES)
+const circular = computed(() => isCircularType(form.value.chart_type))
+const seriesAddable = computed(() => canAddSeries(form.value))
 // Null while the profile is pending or failed: a new series could pick no column, so the add button waits.
 const resourceColumns = computed(() => props.columnsOf(props.resourceId))
 
@@ -335,7 +375,8 @@ const xAxisColumnProxy = computed<ColumnDefinition | null>({
 
 function calculationOptions(serie: DataSeriesForm): Array<{ value: SerieCalculation, label: string, disabled: boolean }> {
   return [
-    ...aggregateOptions(t, props.columnsOf(serie.resource_id)),
+    // udata refuses a pie of averages, minimums or maximums.
+    ...aggregateOptions(t, props.columnsOf(serie.resource_id)).map(option => ({ ...option, disabled: option.disabled || (circular.value && !CIRCULAR_AGGREGATES.includes(option.value)) })),
     { value: 'none', label: t('Aucun (valeurs brutes)'), disabled: false },
   ]
 }

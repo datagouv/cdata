@@ -66,12 +66,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  RiBarChartBoxLine,
-  RiEyeLine,
-  RiLineChartLine,
-} from '@remixicon/vue'
+import { RiBarChartBoxLine, RiEyeLine } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
+import { CHART_TYPE_ICONS } from '../functions/charts'
 import { getVisualizationStatus } from '../functions/objectStatus'
 import { isChart, isIndicator, visualizationTypeOptions } from '../functions/visualizations'
 import type { Visualization } from '../types/visualizations'
@@ -99,7 +96,10 @@ const typeOptions = visualizationTypeOptions(t)
 // A class unknown to this version gets the default icon.
 const visualizationIcon = computed(() => {
   const { visualization } = props
-  if (isChart(visualization)) return visualization.content.series[0]?.type === 'line' ? RiLineChartLine : RiBarChartBoxLine
+  if (isChart(visualization)) {
+    const type = visualization.content.series[0]?.type
+    return (type && CHART_TYPE_ICONS[type]) || RiBarChartBoxLine
+  }
   return typeOptions.find(option => option.class === visualization.content.class)?.icon ?? RiBarChartBoxLine
 })
 </script>
