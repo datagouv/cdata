@@ -93,6 +93,13 @@ test('can edit a reuse and changes are visible on the public page', async ({ pag
 
   await expect(page.getByText('Réutilisation mise à jour !')).toBeVisible()
 
+  // Coming back from another tab shows what was saved: saving again must not restore the old title
+  const tabs = page.getByRole('navigation').filter({ hasText: 'Métadonnées' })
+  await tabs.getByRole('link', { name: 'Jeux de données' }).click()
+  await expect(page).toHaveURL(/\/datasets\/?$/)
+  await tabs.getByRole('link', { name: 'Métadonnées' }).click()
+  await expect(page.getByLabel('Nom de la réutilisation')).toHaveValue(newTitle)
+
   // The change is persisted and visible on the public page
   await page.goto(`/reuses/${reuse.id}/`)
   await page.waitForLoadState('networkidle')

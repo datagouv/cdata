@@ -177,7 +177,8 @@ const { data: reuse, status, refresh } = await useAPI<Reuse>(url, { showErrorPag
 const { data: types } = await useAPI<Array<ReuseType>>('/api/1/reuses/types/')
 const { data: topics } = await useAPI<Array<ReuseTopic>>('/api/1/reuses/topics/')
 
-// Built once: the other actions refresh `reuse` too, and must not wipe what is being typed.
+// Built once, then rebuilt from the server after a save only: the other actions refresh
+// `reuse` too, and must not wipe what is being typed.
 const reuseForm = ref<ReuseForm | null>(reuse.value ? reuseToForm(reuse.value, types.value || [], topics.value || []) : null)
 
 function save() {
@@ -199,6 +200,8 @@ function save() {
       })
     }
 
+    await refresh()
+    if (reuse.value) reuseForm.value = reuseToForm(reuse.value, types.value || [], topics.value || [])
     toast.success(t('Réutilisation mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
   })

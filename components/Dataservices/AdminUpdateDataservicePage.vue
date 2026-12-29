@@ -172,7 +172,8 @@ const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 
 
 const url = computed(() => `/api/1/dataservices/${route.params.id}`)
 const { data: dataservice, status, refresh } = await useAPI<Dataservice>(url, { showErrorPage: true })
-// Built once: the other actions refresh `dataservice` too, and must not wipe what is being typed.
+// Built once, then rebuilt from the server after a save only: the other actions refresh
+// `dataservice` too, and must not wipe what is being typed.
 const dataserviceForm = ref<DataserviceForm | null>(dataservice.value ? dataserviceToForm(dataservice.value) : null)
 
 function save() {
@@ -194,6 +195,8 @@ function save() {
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value)),
     })
 
+    await refresh()
+    if (dataservice.value) dataserviceForm.value = dataserviceToForm(dataservice.value)
     toast.success(t('Fiche API mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
   })

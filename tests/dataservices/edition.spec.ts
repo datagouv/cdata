@@ -40,6 +40,13 @@ test('can edit a dataservice and changes are visible on the public page', async 
 
   await expect(page.getByText('Fiche API mise à jour !')).toBeVisible()
 
+  // Coming back from another tab shows what was saved: saving again must not restore the old title
+  const tabs = page.getByRole('navigation').filter({ hasText: 'Métadonnées' })
+  await tabs.getByRole('link', { name: 'Jeux de données associés' }).click()
+  await expect(page).toHaveURL(/\/datasets\/?$/)
+  await tabs.getByRole('link', { name: 'Métadonnées' }).click()
+  await expect(page.getByLabel('Nom de l\'API')).toHaveValue(newTitle)
+
   // The change is persisted and visible on the public page
   await page.goto(`/dataservices/${dataservice.id}/`)
   await page.waitForLoadState('networkidle')
