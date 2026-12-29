@@ -8,6 +8,7 @@
       v-if="reuseForm"
       v-model="reuseForm"
       type="update"
+      :featured="reuse.featured"
       :can-edit="reuse.permissions.edit"
       :busy="isBusy"
       @feature="feature"

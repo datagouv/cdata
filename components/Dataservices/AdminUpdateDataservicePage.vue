@@ -8,6 +8,7 @@
       v-if="dataserviceForm"
       v-model="dataserviceForm"
       type="update"
+      :featured="dataservice.featured"
       :can-edit="dataservice.permissions.edit"
       :busy="isBusy"
       @feature="feature"

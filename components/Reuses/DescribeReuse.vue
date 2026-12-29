@@ -134,7 +134,7 @@
             </h2>
           </legend>
           <ToggleSwitch
-            v-model="form.featured"
+            :model-value="featured ?? false"
             :label="$t('Mettre en avant')"
             @update:model-value="$emit('feature')"
           />
@@ -427,6 +427,8 @@ const reuseForm = defineModel<ReuseForm>({ required: true })
 const props = withDefaults(defineProps<{
   type: 'create' | 'update'
   canEdit?: boolean
+  // The stored state, `null` until the first change: the switch acts at once, without the form
+  featured?: boolean | null
   // Another action of the page is running: the featured switch waits for it
   busy?: boolean
 }>(), {
@@ -461,7 +463,6 @@ const tagsGenerationError = ref(false)
 const hasReceivedAiTagsSuggestion = ref(false)
 
 const { form, touch, getFirstError, getFirstWarning, validate } = useForm(reuseForm, {
-  featured: [],
   owned: [required()],
   title: [required()],
   description: [required()],

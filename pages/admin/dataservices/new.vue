@@ -99,7 +99,6 @@ const dataserviceForm = useState(
       rate_limiting: '',
       rate_limiting_url: '',
       contact_points: [],
-      featured: false,
       ...defaultAccessTypeForm(),
     } as DataserviceForm),
 )

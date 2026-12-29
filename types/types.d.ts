@@ -154,7 +154,6 @@ export type DatasetForm = {
   frequency: Frequency | null
   spatial_zones: Array<SpatialZone>
   spatial_granularity: SpatialGranularity | null
-  featured: boolean
 } & AccessTypeForm
 
 export type NewDatasetForApi = {
@@ -180,7 +179,6 @@ export type NewDatasetForApi = {
 export type ReuseSuggest = Pick<Reuse, 'acronym' | 'id' | 'slug' | 'title' | 'page'> & { image_url: string | null }
 
 export type ReuseForm = {
-  featured: boolean
   owned: Owned | null
   title: string
   url: string
@@ -206,7 +204,6 @@ export type NewReuseForApi = {
 }
 
 export type DataserviceForm = {
-  featured: boolean
   owned: Owned | null
   title: string
   acronym: string

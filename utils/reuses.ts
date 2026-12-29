@@ -15,7 +15,6 @@ export function reuseToForm(reuse: Reuse, types: Array<ReuseType>, topics: Array
     topic: { id: reuse.topic, label: topics.find(t => t.id === reuse.topic)?.label || reuse.topic },
     tags: reuse.tags?.map(text => ({ text })) || [],
     image: reuse.image,
-    featured: reuse.featured,
   }
 }
 

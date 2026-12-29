@@ -10,6 +10,7 @@
       type="update"
       :badges="dataset.badges"
       :submit-label="t('Sauvegarder')"
+      :featured="dataset.featured"
       :can-edit="dataset.permissions.edit"
       :read-only-message="t('Vous n\'avez pas la permission de modifier ce jeu de données.')"
       :busy="isBusy"

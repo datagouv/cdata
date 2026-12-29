@@ -194,7 +194,7 @@
             </h2>
           </legend>
           <ToggleSwitch
-            v-model="form.featured"
+            :model-value="featured ?? false"
             :label="$t('Mettre en avant')"
             @update:model-value="$emit('feature')"
           />
@@ -804,6 +804,8 @@ const props = withDefaults(defineProps<{
   badges?: Array<Badge>
   canEdit?: boolean
   readOnlyMessage?: string
+  // The stored state, `null` until the first change: the switch acts at once, without the form
+  featured?: boolean | null
   // An action of the page is running: the featured switch and the submit button wait for it,
   // the submit button spinning when it is the save
   busy?: boolean

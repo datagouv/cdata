@@ -96,7 +96,6 @@ export function datasetToForm(dataset: DatasetV2WithFullObject): DatasetForm {
     temporal_coverage: dataset.temporal_coverage ? { start: dataset.temporal_coverage.start, end: dataset.temporal_coverage.end } : { start: null, end: null }, // TODO fix this type, the API returns an object not a string
     spatial_zones: dataset.spatial?.zones || [],
     spatial_granularity: dataset.spatial?.granularity || null,
-    featured: dataset.featured,
   }
 }
 
