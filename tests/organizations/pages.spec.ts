@@ -92,6 +92,39 @@ test.describe('Organization pages', () => {
     }
   })
 
+  test('a member publishes a page from the save bar', async ({ page, browser }) => {
+    const uniqueId = Date.now()
+    const organization = await createOrganization(page.request, `Save bar ${uniqueId}`)
+    const posts: Array<string> = []
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+    try {
+      const post = await createPost(page.request, {
+        organization: organization.id,
+        name: `Budget ${uniqueId}`,
+        headline: 'Le budget de la commune',
+        kind: 'page',
+        body_type: 'blocs',
+        blocs: [{ class: 'SectionBloc', id: crypto.randomUUID(), color: null, blocs: [{ class: 'TitleBloc', id: crypto.randomUUID(), width: null, title: `Budget ${uniqueId}`, subtitle: null }] }],
+      })
+      posts.push(post.id)
+      const api = `${API_BASE}/api/1/posts/${post.id}/`
+
+      await gotoHydrated(page, `/organizations/${organization.slug}/pages/budget-${uniqueId}?edit=true`)
+      await page.getByRole('switch', { name: 'Visible par le public' }).click()
+      await expect(page.getByText('Sera publiée')).toBeVisible()
+      await page.getByRole('button', { name: 'Sauvegarder' }).click()
+      await expect(page.getByText('Page sauvegardée')).toBeVisible()
+
+      expect((await visitor.request.get(api)).status()).toBe(200)
+      await expect(page.getByText('Brouillon : seuls les membres de l’organisation voient cette page.')).toHaveCount(0)
+    }
+    finally {
+      await visitor.close()
+      await deletePosts(page.request, posts)
+      await deleteOrganizations(page.request, [organization.id])
+    }
+  })
+
   test('a member creates a page, writes it in place and publishes it', async ({ page, browser }) => {
     const uniqueId = Date.now()
     const organization = await createOrganization(page.request, `Pages test ${uniqueId}`)
