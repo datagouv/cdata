@@ -73,7 +73,6 @@ const postForm = useState<PostForm>(POST_FORM_STATE, () => ({
   parent: null,
   published: null,
   sidemenu: false,
-  owner: null,
   tags: [],
   image: null,
 } satisfies PostForm))

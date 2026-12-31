@@ -18,8 +18,11 @@ export function adminPostKey(postId: string): string {
 }
 
 export function postToForm(post: Post): PostForm {
+  // The API rejects any owner on a post. The type alone would not keep it out of the
+  // payload: a spread carries it without any type error.
+  const { owner: _owner, ...fields } = cloneDeep(post)
   return {
-    ...cloneDeep(post),
+    ...fields,
     tags: post.tags.map(text => ({ text })),
     image: post.image as string | File,
   }
