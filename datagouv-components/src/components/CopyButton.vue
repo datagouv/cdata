@@ -23,8 +23,8 @@ const props = withDefaults(defineProps<{
   label: string
   copiedLabel: string
   variant?: CopyButtonVariant
-  // `sm`: no padding, for an icon placed inside a line of text.
-  size?: 'md' | 'sm'
+  // `sm`: no padding, for an icon placed inside a line of text. `2xs`: as high as a `2xs` BrandedButton.
+  size?: 'md' | '2xs' | 'sm'
   // Only for the `icon` variant: when what the button copies is already said nearby (the term of
   // a description list), the tooltip would only repeat it.
   hideTooltip?: boolean
@@ -74,6 +74,8 @@ async function copy() {
   }
 }
 
+const SIZE_CLASSES = { 'md': 'min-h-8 px-2 py-1.5', '2xs': 'min-w-7 min-h-7 p-0', 'sm': 'min-w-4 min-h-4.5 p-0' }
+
 // `inline`: the value is the button, in the technical font, blue on hover.
 const buttonClasses = computed(() => {
   if (props.variant === 'inline') {
@@ -81,7 +83,7 @@ const buttonClasses = computed(() => {
   }
   return [
     'border rounded font-marianne text-sm font-medium hover:bg-gray-some hover:text-gray-title',
-    props.size === 'sm' ? 'min-w-4 min-h-4.5 p-0' : 'min-h-8 px-2 py-1.5',
+    SIZE_CLASSES[props.size],
     'border-transparent bg-transparent',
     copied.value ? 'text-new-success' : 'text-gray-secondary',
   ]

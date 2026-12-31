@@ -127,3 +127,7 @@ export function messageUsage(metadata: unknown): AssistantTokenUsage | null {
   if (!isCount(inputTokens) || !isCount(outputTokens)) return null
   return { inputTokens, outputTokens }
 }
+
+export function messageCreatedAt(metadata: unknown): string | null {
+  return isRecord(metadata) && isString(metadata.createdAt) ? metadata.createdAt : null
+}

@@ -106,6 +106,10 @@ function assistantTextMessage(text: string) {
   }
 }
 
+function sentQuestion(text: string) {
+  return { text, metadata: { createdAt: expect.any(String) } }
+}
+
 type PanelResource = { title: string, format: string | null }
 
 const GUIDE_URL = 'https://guides.example/assistant-mistakes'
@@ -1000,7 +1004,7 @@ describe('ChatPanel', () => {
     await wrapper.find('textarea#assistant-input').setValue('Montre-moi un graphique')
     await wrapper.find('button[aria-label="Envoyer"]').trigger('click')
 
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Montre-moi un graphique' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Montre-moi un graphique'))
     expect((wrapper.find('textarea#assistant-input').element as HTMLTextAreaElement).value).toBe('')
   })
 
@@ -1014,7 +1018,7 @@ describe('ChatPanel', () => {
     expect(sendMessageMock).not.toHaveBeenCalled()
 
     await textarea.trigger('keydown.enter')
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Bonjour' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Bonjour'))
   })
 
   it('cannot send while locked by its host, and sends again once unlocked', async () => {
@@ -1031,7 +1035,7 @@ describe('ChatPanel', () => {
     await wrapper.setProps({ locked: false })
     expect(wrapper.find('textarea#assistant-input').attributes('disabled')).toBeUndefined()
     await wrapper.find('form').trigger('submit')
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Passe en courbe'))
   })
 
   it('cannot send while the daily limit holds, described by its message, and sends again once it resets', async () => {
@@ -1053,7 +1057,7 @@ describe('ChatPanel', () => {
     expect(send().attributes('disabled')).toBeUndefined()
     expect(send().attributes('aria-describedby')).toBeUndefined()
     await wrapper.find('textarea#assistant-input').trigger('keydown.enter')
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Passe en courbe'))
   })
 
   it('caps the composer at 4000 characters', () => {
@@ -1405,6 +1409,288 @@ describe('ChatPanel', () => {
     })
   })
 
+  describe('actions of a question', () => {
+    const SENT_AT = new Date(2026, 11, 24, 9, 5).toISOString()
+    const question = (id: string, text: string) => ({ id, role: 'user', parts: [{ type: 'text', text }], metadata: { createdAt: SENT_AT } })
+    const answer = (id: string, ...parts: Array<Record<string, unknown>>) => ({ id, role: 'assistant', parts: parts.length ? parts : [{ type: 'text', text: `Réponse ${id}` }] })
+    const editButtons = (wrapper: ReturnType<typeof mountPanel>) => wrapper.findAll('button[aria-label="Modifier la question"]')
+    const textarea = (wrapper: ReturnType<typeof mountPanel>) => wrapper.find('textarea#assistant-input').element as HTMLTextAreaElement
+    const firstTurn = [question('u1', 'Combien de communes ?'), answer('a1')]
+    const lastTurn = [question('u2', 'Fais un histogramme par région'), answer('a2')]
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    })
+
+    it('sends a new question with its sending time', async () => {
+      const before = Date.now()
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea#assistant-input').setValue('Bonjour')
+      await wrapper.find('form').trigger('submit')
+
+      const [{ metadata }] = sendMessageMock.mock.calls[0]!
+      expect(Date.parse(metadata.createdAt)).toBeGreaterThanOrEqual(before)
+      expect(Date.parse(metadata.createdAt)).toBeLessThanOrEqual(Date.now())
+    })
+
+    it('shows the hour and minute a question was sent today, the full date on hover, and no time for a question without one', () => {
+      vi.setSystemTime(new Date(2026, 11, 24, 18, 0))
+      chatState.messages.value = [...firstTurn, { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Sans heure' }] }]
+      const wrapper = mountPanel('resource-1')
+
+      const times = wrapper.findAll('article[data-message-role="user"]').map(article => article.find('time'))
+      expect(times[0]!.attributes('datetime')).toBe(SENT_AT)
+      expect(times[0]!.text()).toBe('09:05')
+      expect(times[0]!.attributes('title')).toBe('24 décembre 2026 à 09:05')
+      expect(times[1]!.exists()).toBe(false)
+    })
+
+    it('describes each question copy button by the text of its own question', () => {
+      chatState.messages.value = [...firstTurn, question('u2', 'Fais un histogramme par région'), answer('a2')]
+      const wrapper = mountPanel('resource-1')
+
+      const descriptions = wrapper.findAll('button[aria-label="Copier la question"]').map(button => document.getElementById(button.attributes('aria-describedby')!)?.textContent?.trim())
+      expect(descriptions).toEqual(['Combien de communes ?', 'Fais un histogramme par région'])
+    })
+
+    it('shows the day too for a question sent before today', () => {
+      vi.setSystemTime(new Date(2026, 11, 25, 8, 0))
+      chatState.messages.value = [...firstTurn]
+      const wrapper = mountPanel('resource-1')
+
+      expect(wrapper.find('article[data-message-role="user"] time').text()).toBe('24/12/2026 09:05')
+    })
+
+    it('copies the text of a question', async () => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      chatState.messages.value = [question('u1', 'Ligne 1\nLigne 2'), answer('a1')]
+      const wrapper = mountPanel('resource-1')
+
+      await wrapper.find('button[aria-label="Copier la question"]').trigger('click')
+      await flushPromises()
+
+      expect(writeText).toHaveBeenCalledWith('Ligne 1\nLigne 2')
+    })
+
+    it('offers to edit the last question only, and not while an answer is written', async () => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+
+      const articles = wrapper.findAll('article[data-message-role="user"]')
+      expect(articles[0]!.find('button[aria-label="Modifier la question"]').exists()).toBe(false)
+      expect(articles[1]!.find('button[aria-label="Modifier la question"]').exists()).toBe(true)
+
+      chatState.status.value = 'streaming'
+      await nextTick()
+      expect(editButtons(wrapper)).toHaveLength(0)
+    })
+
+    it('offers no edit while one is open', async () => {
+      chatState.messages.value = [...lastTurn]
+      const wrapper = mountPanel('resource-1')
+
+      await editButtons(wrapper)[0]!.trigger('click')
+
+      expect(editButtons(wrapper)).toHaveLength(0)
+    })
+
+    it('offers no edit while locked by its host', async () => {
+      chatState.messages.value = [...lastTurn]
+      const wrapper = mountPanel('resource-1')
+
+      await wrapper.setProps({ locked: true })
+
+      expect(editButtons(wrapper)).toHaveLength(0)
+    })
+
+    it('offers no edit while the daily limit holds', () => {
+      chatState.messages.value = [...lastTurn]
+      chatState.dailyLimitReached.value = true
+      const wrapper = mountPanel('resource-1')
+
+      expect(editButtons(wrapper)).toHaveLength(0)
+    })
+
+    it('fills the composer with the question and focuses it, under a banner', async () => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+
+      await editButtons(wrapper)[0]!.trigger('click')
+
+      expect(textarea(wrapper).value).toBe('Fais un histogramme par région')
+      expect(document.activeElement).toBe(textarea(wrapper))
+      const banner = wrapper.find('[data-testid="assistant-edit-banner"]')
+      expect(banner.text()).toContain('Modification de la question')
+      expect(banner.text()).not.toContain('La visualisation actuelle est conservée.')
+    })
+
+    it('says in the banner that the current visualization stays', async () => {
+      chatState.messages.value = [...lastTurn]
+      const wrapper = mountPanel('resource-1', toAssistantVisualization(CHART_DRAFT as unknown as ChartForApi, false))
+
+      await editButtons(wrapper)[0]!.trigger('click')
+
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').text()).toContain('La visualisation actuelle est conservée.')
+    })
+
+    it('describes the composer by the banner while the edit lasts, next to the counter', async () => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+      const describedBy = () => wrapper.find('textarea#assistant-input').attributes('aria-describedby')
+
+      await editButtons(wrapper)[0]!.trigger('click')
+      const bannerText = wrapper.find('[data-testid="assistant-edit-banner"] p')
+      expect(describedBy()).toBe(bannerText.attributes('id'))
+      await wrapper.find('textarea#assistant-input').setValue('a'.repeat(3601))
+      const counter = wrapper.find('[data-testid="assistant-input-counter"]')
+      expect(describedBy()).toBe(`${bannerText.attributes('id')} ${counter.attributes('id')}`)
+
+      await wrapper.find('[data-testid="assistant-edit-banner"] button').trigger('click')
+      expect(describedBy()).toBeUndefined()
+    })
+
+    it('cancels the edit without touching the conversation, and gives the draft and the focus back to the composer', async () => {
+      const conversation = [...firstTurn, ...lastTurn]
+      chatState.messages.value = conversation
+      const wrapper = mountPanel('resource-1')
+
+      await wrapper.find('textarea#assistant-input').setValue('Et pour la Bretagne ?')
+      await editButtons(wrapper)[0]!.trigger('click')
+      await wrapper.find('[data-testid="assistant-edit-banner"] button').trigger('click')
+
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(false)
+      expect(textarea(wrapper).value).toBe('Et pour la Bretagne ?')
+      expect(document.activeElement).toBe(textarea(wrapper))
+      expect(chatState.messages.value).toBe(conversation)
+      expect(sendMessageMock).not.toHaveBeenCalled()
+    })
+
+    it('sends the edited question under the id of the original, with its new sending time', async () => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+
+      await editButtons(wrapper)[0]!.trigger('click')
+      await wrapper.find('textarea#assistant-input').setValue('Fais un histogramme par département')
+      await wrapper.find('form').trigger('submit')
+
+      expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Fais un histogramme par département', messageId: 'u2', metadata: { createdAt: expect.any(String) } })
+      expect(textarea(wrapper).value).toBe('')
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(false)
+    })
+
+    it('gives the draft back once the edited turn completes', async () => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea#assistant-input').setValue('Et pour la Bretagne ?')
+      await editButtons(wrapper)[0]!.trigger('click')
+      await wrapper.find('textarea#assistant-input').setValue('Par département')
+      await wrapper.find('form').trigger('submit')
+      chatState.status.value = 'streaming'
+      await nextTick()
+
+      chatState.messages.value = [...firstTurn, question('u2', 'Par département'), answer('a3')]
+      chatState.status.value = 'ready'
+      await nextTick()
+
+      expect(textarea(wrapper).value).toBe('Et pour la Bretagne ?')
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(false)
+    })
+
+    const interruptions: Array<[string, (wrapper: ReturnType<typeof mountPanel>) => Promise<void>]> = [
+      ['fails', async () => {
+        chatState.status.value = 'error'
+        chatState.error.value = new Error('fetch failed')
+        await nextTick()
+      }],
+      ['is stopped', async (wrapper: ReturnType<typeof mountPanel>) => {
+        stopMock.mockImplementationOnce(async () => {
+          chatState.status.value = 'ready'
+        })
+        await wrapper.findAll('button').find(b => b.text() === 'Arrêter')!.trigger('click')
+        await flushPromises()
+      }],
+    ]
+
+    it.each(interruptions)('puts back the original exchange and the edit when the edited turn %s', async (_name, interrupt) => {
+      const conversation = [...firstTurn, ...lastTurn]
+      chatState.messages.value = conversation
+      const wrapper = mountPanel('resource-1')
+      await editButtons(wrapper)[0]!.trigger('click')
+      await wrapper.find('textarea#assistant-input').setValue('Par département')
+      await wrapper.find('form').trigger('submit')
+      chatState.messages.value = [...firstTurn, question('u2', 'Par département'), answer('a3', { type: 'text', text: 'Début' })]
+      chatState.status.value = 'streaming'
+      await nextTick()
+
+      await interrupt(wrapper)
+
+      expect(chatState.messages.value).toEqual(conversation)
+      expect(textarea(wrapper).value).toBe('Par département')
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(true)
+      await wrapper.find('form').trigger('submit')
+      expect(sendMessageMock).toHaveBeenLastCalledWith({ text: 'Par département', messageId: 'u2', metadata: { createdAt: expect.any(String) } })
+    })
+
+    it.each(interruptions)('gives the draft back on cancel when the edited turn %s', async (_name, interrupt) => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea#assistant-input').setValue('Et pour la Bretagne ?')
+      await editButtons(wrapper)[0]!.trigger('click')
+      await wrapper.find('textarea#assistant-input').setValue('Par département')
+      await wrapper.find('form').trigger('submit')
+      chatState.messages.value = [...firstTurn, question('u2', 'Par département'), answer('a3', { type: 'text', text: 'Début' })]
+      chatState.status.value = 'streaming'
+      await nextTick()
+      await interrupt(wrapper)
+
+      await wrapper.find('[data-testid="assistant-edit-banner"] button').trigger('click')
+
+      expect(textarea(wrapper).value).toBe('Et pour la Bretagne ?')
+    })
+
+    it('keeps the refused edited question, not the draft, for the new conversation offered after a 409', async () => {
+      chatState.messages.value = [...firstTurn, ...lastTurn]
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea#assistant-input').setValue('Et pour la Bretagne ?')
+      await editButtons(wrapper)[0]!.trigger('click')
+      await wrapper.find('textarea#assistant-input').setValue('Par département')
+      await wrapper.find('form').trigger('submit')
+      chatState.status.value = 'submitted'
+      await nextTick()
+      chatState.error.value = Object.assign(new Error('Conflict'), { statusCode: 409 })
+      chatState.status.value = 'error'
+      await nextTick()
+      newConversationMock.mockImplementationOnce(() => {
+        chatState.messages.value = []
+      })
+
+      await wrapper.find('[role="alert"] button').trigger('click')
+      await flushPromises()
+
+      expect(textarea(wrapper).value).toBe('Par département')
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(false)
+    })
+
+    it('leaves the edit and gives the draft back when a new conversation starts', async () => {
+      chatState.messages.value = [...lastTurn]
+      const wrapper = mountPanel('resource-1')
+      await wrapper.find('textarea#assistant-input').setValue('Et pour la Bretagne ?')
+      await editButtons(wrapper)[0]!.trigger('click')
+      newConversationMock.mockImplementationOnce(() => {
+        chatState.messages.value = []
+      })
+
+      await wrapper.find('[data-testid="assistant-new-conversation"]').trigger('click')
+      expect(textarea(wrapper).value).toBe('Et pour la Bretagne ?')
+      expect(wrapper.find('[data-testid="assistant-edit-banner"]').exists()).toBe(false)
+      await wrapper.find('textarea#assistant-input').setValue('Nouvelle question')
+      await wrapper.find('form').trigger('submit')
+
+      expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('Nouvelle question'))
+    })
+  })
+
   it('shows a stop button while responding that stops the stream', async () => {
     chatState.status.value = 'streaming'
     const wrapper = mountPanel('resource-1')
@@ -1474,7 +1760,7 @@ describe('ChatPanel', () => {
     await send.trigger('click')
 
     expect(sendMessageMock).toHaveBeenCalledTimes(1)
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'premier' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('premier'))
   })
 
   it('sends a retry right after a fast failure', async () => {
@@ -1488,7 +1774,7 @@ describe('ChatPanel', () => {
     await wrapper.find('button[aria-label="Envoyer"]').trigger('click')
 
     expect(sendMessageMock).toHaveBeenCalledTimes(2)
-    expect(sendMessageMock).toHaveBeenLastCalledWith({ text: 'premier' })
+    expect(sendMessageMock).toHaveBeenLastCalledWith(sentQuestion('premier'))
   })
 
   it('renders assistant text as markdown', () => {
@@ -1839,7 +2125,7 @@ describe('ChatPanel', () => {
     await textarea.setValue('On réessaie ?')
     await wrapper.find('button[aria-label="Envoyer"]').trigger('click')
 
-    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'On réessaie ?' })
+    expect(sendMessageMock).toHaveBeenCalledWith(sentQuestion('On réessaie ?'))
   })
 
   it('still disables the composer while a request is in flight', () => {

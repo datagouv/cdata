@@ -34,12 +34,13 @@ export function useAssistantChat(resourceId: Ref<string | null>, visualization: 
       prepareSendMessagesRequest({ messages, trigger, messageId }) {
         requestConversationId = conversationId
         // udata holds the history: only the new question goes, with the chart as it is now.
+        // Its metadata (the sending time) is for this screen only.
         return {
           body: {
             id: conversationId,
             trigger,
             messageId,
-            messages: messages.slice(-1),
+            messages: messages.slice(-1).map(({ metadata: _metadata, ...message }) => message),
             resource_id: resourceId.value,
             visualization: visualization(),
             model: model(),

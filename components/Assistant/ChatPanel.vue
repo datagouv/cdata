@@ -85,15 +85,54 @@
         :key="message.id"
         :data-message-role="message.role"
         :class="message.role === 'user'
-          ? 'ml-auto flex max-w-[88%] flex-col items-end'
+          ? 'group ml-auto flex max-w-[88%] flex-col items-end'
           : undefined"
       >
-        <div
-          v-if="message.role === 'user'"
-          class="whitespace-pre-wrap rounded-md bg-gray-lower px-3 py-2 text-sm"
-        >
-          {{ userMessageText(message.parts) }}
-        </div>
+        <template v-if="message.role === 'user'">
+          <div
+            :id="questionId(message)"
+            class="whitespace-pre-wrap rounded-md bg-gray-lower px-3 py-2 text-sm"
+          >
+            {{ userMessageText(message.parts) }}
+          </div>
+          <div
+            class="flex h-7 items-center justify-end gap-0.5 pointer-coarse:gap-3 opacity-0 transition-opacity motion-reduce:transition-none group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+            aria-live="off"
+          >
+            <FormattedDate
+              v-if="messageCreatedAt(message.metadata)"
+              :date="messageCreatedAt(message.metadata)"
+              :options="{ dateStyle: sentToday(messageCreatedAt(message.metadata)!) ? undefined : 'short', timeStyle: 'short' }"
+              class="mr-1 text-[11px] tabular-nums text-new-gray-medium"
+            />
+            <CopyButton
+              :text="userMessageText(message.parts)"
+              :label="$t('Copier la question')"
+              :copied-label="$t('Question copiée')"
+              :aria-describedby="questionId(message)"
+              variant="icon"
+              size="2xs"
+              tooltip-placement="bottom-end"
+            />
+            <Tooltip
+              v-if="canEdit(message)"
+              as="span"
+              placement="bottom-end"
+            >
+              <BrandedButton
+                color="tertiary"
+                size="2xs"
+                icon-only
+                :icon="RiEditLine"
+                :aria-label="$t('Modifier la question')"
+                @click="startEdit(message)"
+              />
+              <template #tooltip>
+                {{ $t('Modifier la question') }}
+              </template>
+            </Tooltip>
+          </div>
+        </template>
         <template v-else>
           <div
             v-if="hasTurnBlocks(message)"
@@ -164,7 +203,7 @@
         v-if="conversationClosed"
         type="button"
         class="ml-1 underline hover:no-underline"
-        @click="startNewConversation"
+        @click="restartConversation"
       >
         {{ $t('Commencer une nouvelle conversation') }}
       </button>
@@ -215,6 +254,33 @@
             </li>
           </ul>
         </div>
+        <div
+          v-if="editedQuestion"
+          class="flex items-start gap-2 border-b border-gray-default px-2 py-1.5"
+          data-testid="assistant-edit-banner"
+        >
+          <RiEditLine
+            class="mt-0.5 size-4 shrink-0 text-new-primary"
+            aria-hidden="true"
+          />
+          <p
+            :id="editBannerId"
+            class="m-0 mr-auto text-[11px] leading-5 text-new-gray-medium"
+          >
+            {{ $t('Modification de la question') }}
+            <template v-if="visualization">
+              <br>{{ $t('La visualisation actuelle est conservée.') }}
+            </template>
+          </p>
+          <button
+            type="button"
+            class="shrink-0 rounded-md px-1.5 text-[11px] leading-5 text-new-gray-dark underline hover:no-underline"
+            :aria-describedby="editBannerId"
+            @click="cancelEdit"
+          >
+            {{ $t('Annuler') }}
+          </button>
+        </div>
         <div class="flex h-28 flex-col px-2 py-2">
           <textarea
             id="assistant-input"
@@ -224,7 +290,7 @@
             :maxlength="MAX_INPUT_LENGTH"
             class="min-h-0 w-full flex-1 resize-none border-0 bg-transparent text-[11px] leading-5 text-new-gray-dark outline-none placeholder:text-gray-medium"
             :aria-label="$t('Votre demande')"
-            :aria-describedby="input.length >= COUNTER_THRESHOLD ? counterId : undefined"
+            :aria-describedby="inputDescription"
             :disabled="composerDisabled"
             :placeholder="$t('Décrivez le graphique souhaité…')"
             @keydown.enter="handleEnter"
@@ -323,9 +389,9 @@
 </template>
 
 <script setup lang="ts">
-import { RiAddLine, RiArrowUpLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
+import { RiAddLine, RiArrowUpLine, RiEditLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
 import { computed, nextTick, ref, toRef, useId, watch } from 'vue'
-import { BrandedButton, CopyButton, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
+import { BrandedButton, CopyButton, FormattedDate, MarkdownViewer, Tag, Tooltip, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
 import AssistantTimeline from './AssistantTimeline.vue'
 import ModelSelector from './ModelSelector.vue'
 import ReasoningBlock from './ReasoningBlock.vue'
@@ -333,7 +399,7 @@ import TokenUsage from './TokenUsage.vue'
 import ToolsBlock from './ToolsBlock.vue'
 import { useAssistantChat } from './useAssistantChat'
 import { useAssistantModels } from './useAssistantModels'
-import { isNearChatBottom, visualizationToolResults } from '~/utils/assistant'
+import { isNearChatBottom, messageCreatedAt, visualizationToolResults } from '~/utils/assistant'
 import { errorStatusCode, useAssistantErrorMessage } from './useAssistantErrorMessage'
 import { useMessageDisplay, type ChatMessageDisplay } from './useMessageDisplay'
 import { useStarterQuestions } from './useStarterQuestions'
@@ -422,10 +488,19 @@ function messageDisplay(message: ChatMessage): ChatMessageDisplay {
   return display
 }
 
-const answerIdPrefix = useId()
+const messageIdPrefix = useId()
 
 function answerId(message: ChatMessage): string {
-  return `${answerIdPrefix}-answer-${message.id}`
+  return `${messageIdPrefix}-answer-${message.id}`
+}
+
+// A tab can stay open overnight: an older question shows its day too.
+function sentToday(createdAt: string): boolean {
+  return new Date(createdAt).toDateString() === new Date().toDateString()
+}
+
+function questionId(message: ChatMessage): string {
+  return `${messageIdPrefix}-question-${message.id}`
 }
 
 const buildTimeline = useTurnTimeline()
@@ -488,6 +563,13 @@ async function startNewConversation() {
   textareaRef.value?.focus()
 }
 
+// The question udata refused is kept for the new conversation, not swapped for the draft.
+function restartConversation() {
+  editedQuestionId.value = null
+  draft = ''
+  return startNewConversation()
+}
+
 // The server runs its default model, the first of the list, while none is chosen.
 const currentModelId = computed(() => offeredChoice.value ?? models.value[0]?.id ?? null)
 
@@ -529,40 +611,83 @@ function applySuggestion(suggestion: string) {
   textareaRef.value?.focus()
 }
 
+const lastQuestion = computed(() => messages.value.findLast(message => message.role === 'user') ?? null)
+
+// udata refuses to replace an older question it still holds.
+function canEdit(message: ChatMessage): boolean {
+  return message === lastQuestion.value && !editedQuestion.value && !composerDisabled.value && !dailyLimitReached.value
+}
+
+const editedQuestionId = ref<string | null>(null)
+const editedQuestion = computed(() => editedQuestionId.value === lastQuestion.value?.id ? lastQuestion.value : null)
+// A new conversation drops the edited question: leave the edit as Cancel does.
+watch(editedQuestion, (question) => {
+  if (question || !editedQuestionId.value) return
+  editedQuestionId.value = null
+  input.value = draft
+  draft = ''
+})
+const editBannerId = useId()
+const inputDescription = computed(() => [editedQuestion.value && editBannerId, input.value.length >= COUNTER_THRESHOLD && counterId].filter(Boolean).join(' ') || undefined)
+
+// What the user was typing when the edit started, given back once the edit is left or its turn completes.
+let draft = ''
+
+function startEdit(message: ChatMessage) {
+  draft = input.value
+  editedQuestionId.value = message.id
+  input.value = userMessageText(message.parts)
+  textareaRef.value?.focus()
+}
+
+// The Cancel button leaves the DOM with the banner (RGAA 12.8).
+function cancelEdit() {
+  editedQuestionId.value = null
+  input.value = draft
+  draft = ''
+  textareaRef.value?.focus()
+}
+
+// Put back if the turn fails or stops: udata keeps the conversation as it was until the turn completes.
+let sentTurn: { text: string, before: ChatMessage[], editedId: string | null } | null = null
+
 // A double click or a repeated Enter finds the composer already emptied.
 function submit() {
   const text = input.value.trim()
   if (!text || composerDisabled.value || dailyLimitReached.value) return
-  lastSentText = text
-  sendMessage({ text })
+  const editedId = editedQuestion.value?.id ?? null
+  const metadata = { createdAt: new Date().toISOString() }
+  sentTurn = { text, before: [...messages.value], editedId }
+  editedQuestionId.value = null
+  sendMessage(editedId ? { text, messageId: editedId, metadata } : { text, metadata })
   input.value = ''
 }
 
-// Text of the in-flight request, restored in the composer if it fails so a
-// network error never loses the user's message.
-let lastSentText: string | null = null
-
 // udata does not keep a failed or stopped turn: the screen must not show it either.
-function dropLastTurn(text: string) {
-  const lastTurn = messages.value.findLastIndex(message => message.role === 'user')
-  if (lastTurn !== -1) messages.value = messages.value.slice(0, lastTurn)
+function restoreTurn({ text, before, editedId }: NonNullable<typeof sentTurn>) {
+  messages.value = before
+  editedQuestionId.value = editedId
   input.value = text
 }
 
 // The status cannot tell a stopped turn from a finished one: stopping drops it here.
 async function stopTurn() {
-  const text = lastSentText
-  lastSentText = null
+  const turn = sentTurn
+  sentTurn = null
   await stop()
-  if (text !== null) dropLastTurn(text)
+  if (turn !== null) restoreTurn(turn)
 }
 
 // The composer stays disabled for the whole request, so give the focus back
 // once the status settles (error included, to make retrying immediate).
 watch(status, async (value) => {
   if (value !== 'ready' && value !== 'error') return
-  if (value === 'error' && lastSentText !== null) dropLastTurn(lastSentText)
-  lastSentText = null
+  if (value === 'error' && sentTurn !== null) restoreTurn(sentTurn)
+  else if (sentTurn?.editedId) {
+    input.value = draft
+    draft = ''
+  }
+  sentTurn = null
   await nextTick()
   // The user may have moved to another control while waiting, such as the token usage.
   const active = document.activeElement
