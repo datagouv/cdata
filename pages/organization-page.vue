@@ -120,7 +120,6 @@
           </p>
           <ReportModal
             v-if="!isOrganizationCertified(organization)"
-            class="ml-auto"
             :subject="{ id: post.id, class: 'Post' }"
           />
         </div>
