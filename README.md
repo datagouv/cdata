@@ -95,6 +95,7 @@ This project uses [pnpm](https://pnpm.io/) instead of npm mostly for security re
 - `NUXT_PUBLIC_API_BASE`: Base URL for API calls
 - `NUXT_PUBLIC_DEV_API_KEY`: API key for development environment  
 - `NUXT_APP_COMMIT_ID`: Git commit ID (auto-generated in dev mode)
+- `NUXT_APP_CDN_URL`: URL the static assets are loaded from. Already set in the Docker image, to the S3 folder of its own commit: do not set it at deploy time, except to an empty string to serve the assets from Node.
 - `NUXT_PUBLIC_SENTRY_DSN`: Sentry DSN for error tracking
 - `NUXT_TEMPLATE_CACHE_DURATION`: Duration for template caching
 - `NUXT_SITE_URL`: Site URL (used for OG tags, sitemap, etc.)
