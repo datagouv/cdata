@@ -81,9 +81,10 @@ export function getPreviewErrorType(resource: Resource): PreviewErrorType {
 /**
  * The single source of every preview error text and CTA. Callers never build
  * their own sentences: they pass an error type (explicit when they know the cause
- * better than the metadata does) and receive message + CTAs.
+ * better than the metadata does) and receive message + CTAs. `api`: the error is
+ * shown in the API tab, whose CTA asks for the API instead of the preview.
  */
-export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?: Resource, fileType?: string): PreviewErrorInfo {
+export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?: Resource, fileType?: string, api?: boolean): PreviewErrorInfo {
   // Translated at call time so the strings track the detected locale: the keys
   // are the French texts, like everywhere else in the package (e.g.
   // `getResourceLabel`).
@@ -128,8 +129,8 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
               : t('Ce fichier est trop volumineux pour être prévisualisé.'),
         // Only tabular-pipeline files can be re-processed server-side with a
         // larger quota: asking for it on a client-side preview (PDF…) is noise.
-        userCta: isTabular ? t('Demander l\'aperçu de ce fichier') : '',
-        producerCta: isTabular ? t('Demander l\'aperçu de ce fichier') : '',
+        userCta: isTabular ? (api ? t('Demander l\'API de ce fichier') : t('Demander l\'aperçu de ce fichier')) : '',
+        producerCta: isTabular ? (api ? t('Demander l\'API de ce fichier') : t('Demander l\'aperçu de ce fichier')) : '',
         showTabularDoc: isTabular,
       }
 
@@ -218,8 +219,8 @@ export function getPreviewErrorInfoByType(errorType: PreviewErrorType, resource?
 /**
  * Get error information for preview failures
  */
-export function getPreviewErrorInfo(resource: Resource, fileType?: string): PreviewErrorInfo {
-  return getPreviewErrorInfoByType(getPreviewErrorType(resource), resource, fileType)
+export function getPreviewErrorInfo(resource: Resource, fileType?: string, api?: boolean): PreviewErrorInfo {
+  return getPreviewErrorInfoByType(getPreviewErrorType(resource), resource, fileType, api)
 }
 
 /**

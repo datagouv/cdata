@@ -4,7 +4,7 @@
     :resource
     :error-type="errorType"
     :title="t('API indisponible.')"
-    hide-cta
+    api
   />
   <div v-else>
     <div class="fr-mb-4w">
