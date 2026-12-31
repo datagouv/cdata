@@ -242,4 +242,52 @@ test.describe('Organization presentation tab', () => {
       await page.request.delete(`${API_BASE}/api/1/organizations/${org.id}/`)
     }
   })
+
+  test('the chosen visibility is kept across a preview', async ({ page }) => {
+    const createResp = await page.request.post(`${API_BASE}/api/1/organizations/`, {
+      data: {
+        name: `Presentation toggle test ${Date.now()}`,
+        description: 'Organization used to test the visibility toggle across a preview.',
+      },
+    })
+    const org = await createResp.json()
+
+    try {
+      await page.request.put(`${API_BASE}/api/1/organizations/${org.id}/`, {
+        data: {
+          ...org,
+          presentation_blocs: [
+            { class: 'SectionBloc', blocs: [{ class: 'MarkdownBloc', content: 'Contenu.' }] },
+          ],
+          presentation_blocs_published_at: new Date().toISOString(),
+        },
+      })
+
+      await page.goto(`/organizations/${org.slug}/presentation`)
+      await waitForSettled(page)
+      const modeSwitch = page.getByTestId('presentation-mode-switch')
+      const toggle = page.getByRole('switch', { name: 'Visible par le public' })
+
+      await modeSwitch.getByRole('button', { name: 'Modifier' }).click()
+      await expect(toggle).toBeChecked()
+      await toggle.click()
+      await expect(toggle).not.toBeChecked()
+
+      await modeSwitch.getByRole('button', { name: 'Prévisualiser' }).click()
+      await expect(toggle).toHaveCount(0)
+      await modeSwitch.getByRole('button', { name: 'Modifier' }).click()
+      await expect(toggle).not.toBeChecked()
+
+      await page.getByRole('button', { name: 'Sauvegarder' }).click()
+      await expect(page.getByText('Présentation sauvegardée')).toBeVisible()
+      const saved = await page.request.get(`${API_BASE}/api/1/organizations/${org.id}/`, {
+        headers: { 'X-Fields': '{presentation_blocs_published_at}' },
+      })
+      expect((await saved.json()).presentation_blocs_published_at).toBeNull()
+      await waitForSettled(page)
+    }
+    finally {
+      await page.request.delete(`${API_BASE}/api/1/organizations/${org.id}/`)
+    }
+  })
 })

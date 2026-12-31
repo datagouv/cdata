@@ -20,6 +20,7 @@
       for-organization
       :empty-cta-label="$t('Configurer la présentation')"
       :on-save="onSave"
+      @start-edit="wantPublished = isPublished"
     >
       <template #save-extra>
         <ToggleSwitch
@@ -84,12 +85,9 @@ if (!blocs.value.length && !isEditing.value) {
   }
 }
 
-// The "public" toggle reflects the current publication state each time the composer
-// is opened; saving applies it alongside the blocs in a single request.
+// The "public" toggle takes the current publication state when an edition starts (`@start-edit`),
+// and keeps the choice across a preview; saving applies it alongside the blocs in a single request.
 const wantPublished = ref(false)
-watch(isEditing, (editing) => {
-  if (editing) wantPublished.value = isPublished.value
-}, { immediate: true })
 
 const emit = defineEmits<{ organizationUpdated: [organization: Organization] }>()
 
