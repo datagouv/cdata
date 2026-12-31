@@ -28,10 +28,11 @@ describe('an API token actor', () => {
   it('shows its owner and the name of the key', async () => {
     const html = await render({ class: 'ApiToken', id: 't1', owner, name: 'CI prod' })
     expect(html).toContain('Jeanne Martin')
-    expect(html).toContain('via la clé d&#39;API « CI prod »')
+    // The quotes hold to the name with no-break spaces, as French typography wants.
+    expect(html).toContain('via la clé d&#39;API «\u00A0CI prod\u00A0»')
   })
 
-  it('shows its owner alone when the name is hidden or missing', async () => {
+  it('mentions the API key alongside its owner when its name is hidden or missing', async () => {
     const html = await render({ class: 'ApiToken', id: 't1', owner, name: null })
     expect(html).toContain('Jeanne Martin')
     expect(html).toContain('via une clé d&#39;API')

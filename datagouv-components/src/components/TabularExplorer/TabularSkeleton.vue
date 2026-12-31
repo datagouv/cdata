@@ -11,14 +11,17 @@
   <!-- Toolbar row — mirrors TabularToolbar: the search field and the mobile filter
        button (it only shows below md) on the left, the columns menu plus the rows info
        on the right. The active-filters line stays empty until the user filters, so
-       nothing stands in for it. -->
-  <div class="animate-pulse-placeholder flex shrink-0 items-center gap-2 border-b border-gray-default p-2">
-    <div
-      v-if="searchInput"
-      class="h-8 w-[clamp(160px,22vw,220px)] shrink-0 rounded bg-gray-200"
-    />
-    <div class="h-6 w-24 rounded bg-gray-200 md:hidden" />
-    <div class="flex flex-1 items-center justify-end gap-4">
+       nothing stands in for it. Wraps as the toolbar does, so the table does not move when
+       the real toolbar replaces it in a narrow panel. -->
+  <div class="animate-pulse-placeholder flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-default p-2">
+    <div class="flex min-w-0 grow basis-40 items-center gap-1.5">
+      <div
+        v-if="searchInput"
+        class="h-8 w-full max-w-[220px] min-w-0 rounded bg-gray-200"
+      />
+      <div class="h-6 w-24 shrink-0 rounded bg-gray-200 md:hidden" />
+    </div>
+    <div class="flex shrink-0 items-center gap-4">
       <div class="h-6 w-24 rounded bg-gray-200" />
       <div class="h-5 w-24 rounded bg-gray-200" />
     </div>

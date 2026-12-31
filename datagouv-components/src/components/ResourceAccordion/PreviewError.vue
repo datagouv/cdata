@@ -6,10 +6,21 @@
       alt=""
     >
     <p class="fr-text--bold mb-1">
-      {{ t("Aperçu indisponible.") }}
+      {{ title ?? errorInfo.title ?? t("Aperçu indisponible.") }}
     </p>
     <p class="text-sm text-gray-medium mb-4 text-center max-w-lg">
       {{ errorInfo.message }}
+    </p>
+    <p
+      v-if="errorInfo.showTabularDoc"
+      class="text-xs mb-4 text-center"
+    >
+      <AppLink
+        :to="TABULAR_API_DOC_URL"
+        class="link"
+      >
+        {{ t("Voir les formats et tailles supportés") }}
+      </AppLink>
     </p>
     <p
       v-if="detailText"
@@ -20,7 +31,7 @@
 
     <!-- User CTA -->
     <div
-      v-if="!showProducerCta && errorInfo.userCta"
+      v-if="!hideCta && !showProducerCta && errorInfo.userCta"
       class="mb-4"
     >
       <BrandedButton
@@ -42,7 +53,7 @@
       <slot name="too-large-action" />
     </div>
     <div
-      v-else-if="errorInfo.producerCta && showProducerCta"
+      v-else-if="!hideCta && errorInfo.producerCta && showProducerCta"
       class="mb-4"
     >
       <BrandedButton
@@ -78,19 +89,25 @@ import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { useTranslation } from '../../composables/useTranslation'
 import microscopeSrc from '../../../assets/illustrations/microscope.svg?url'
+import AppLink from '../AppLink.vue'
 import BrandedButton from '../BrandedButton.vue'
 import type { Resource } from '../../types/resources'
 import { getPreviewErrorInfo, getPreviewErrorInfoByType, type PreviewErrorType } from '../../functions/previewErrors'
 import { getParsingErrorMessage, detectOgcService } from '../../functions/resources'
 import { trackEvent } from '../../functions/matomo'
+import { TABULAR_API_DOC_URL } from '../../functions/tabularApi'
 import { useComponentsConfig } from '../../config'
+import { useResourceViewFrame } from '../../composables/useResourceViewFrame'
 import { RiDownloadLine } from '@remixicon/vue'
 
 const props = defineProps<{
   // Optional: some callers (e.g. the tabular explorer) only know the resource
   // id, so they get no diagnostics or download button.
   resource?: Resource
-  showProducerCta?: boolean
+  // The CTAs are about the preview: the API tab shows the same error without them.
+  hideCta?: boolean
+  // Replaces the default title (e.g. "API indisponible." in the API tab).
+  title?: string
   // Explicit error type: callers use it when they know the cause better than
   // the resource metadata does (a runtime failure in the wrapper, a failed
   // map build…). Without it, the error type (and thus the message and CTAs) is
@@ -106,6 +123,10 @@ const props = defineProps<{
 const { t } = useTranslation()
 
 const config = useComponentsConfig()
+
+// The producer gets their own actions (support, re-analysis) instead of the visitor's.
+const frame = useResourceViewFrame()
+const showProducerCta = computed(() => frame.value.canEdit)
 
 const supportHref = computed(() => config.supportUrl ?? '')
 
@@ -125,10 +146,8 @@ const isTooLarge = computed(() => errorInfo.value.type === 'too_large' || errorI
 
 const detailText = computed(() => {
   if (props.detail) return props.detail
-  if (props.errorType) return null
-  return errorInfo.value.type === 'malformed' && props.resource
-    ? `${t('Erreur :')} ${getParsingErrorMessage(props.resource)}`
-    : null
+  const parsingError = errorInfo.value.type === 'malformed' && props.resource ? getParsingErrorMessage(props.resource) : null
+  return parsingError ? `${t('Erreur :')} ${parsingError}` : null
 })
 
 // Today the click only emits Matomo events.

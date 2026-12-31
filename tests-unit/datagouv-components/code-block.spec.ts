@@ -17,3 +17,15 @@ it('highlights HTML as text and copies the original embed code', async () => {
   expect(block.find('code span').exists()).toBe(false)
   block.unmount()
 })
+
+it('shows a live preview in place of the text, and still copies the code', () => {
+  const code = '{"a": 1}'
+  const block = mount(CodeBlock, {
+    props: { code, language: 'JSON', label: 'Copy', copiedLabel: 'Copied' },
+    slots: { default: '<div class="tree">a: 1</div>' },
+  })
+  expect(block.find('pre').exists()).toBe(false)
+  expect(block.get('.tree').text()).toBe('a: 1')
+  expect(block.getComponent(CopyButton).props('text')).toBe(code)
+  block.unmount()
+})

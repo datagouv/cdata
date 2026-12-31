@@ -61,6 +61,9 @@
               <p>
                 {{ $t('Les séries n\'ont pas toutes le même type ou le même filtre : ce formulaire ne peut pas les publier sans leur donner à toutes le même.') }}
               </p>
+              <p class="mb-0 mt-1 text-xs">
+                {{ $t('L’aperçu montre la visualisation enregistrée : vos modifications n’y apparaissent pas.') }}
+              </p>
             </SimpleBanner>
             <BannerAction
               v-if="missingFieldsWarning"
@@ -112,7 +115,7 @@
                 <ClientOnly>
                   <VisualizationViewer
                     ref="viewer"
-                    :visualization="preview"
+                    :visualization="viewerVisualization"
                   />
                 </ClientOnly>
               </div>
@@ -218,10 +221,13 @@
                     data-testid="manual-form-fields"
                   >
                     <RequiredExplanation />
+                    <!-- Locked like the chart types: removing the series that differ would replace the filter edited meanwhile. -->
                     <VisualizationFilters
                       v-if="drafts.class === 'Chart'"
                       v-model="drafts.chart.filter"
                       :columns="columns"
+                      :disabled="mixedSeries"
+                      :aria-describedby="showPublish && mixedSeries ? mixedSeriesId : undefined"
                     />
                     <VisualizationFilters
                       v-else
@@ -298,7 +304,10 @@
                     <div class="min-w-0 border-t border-new-gray-light py-4">
                       <VisualizationTypeChooser
                         v-model="visualizationClass"
-                        v-model:chart-type="drafts.chart.chart_type"
+                        v-model:chart-type="chartType"
+                        :series="drafts.chart.series"
+                        :chart-type-locked="mixedSeries"
+                        :chart-type-described-by="showPublish && mixedSeries ? mixedSeriesId : undefined"
                       />
                     </div>
 
@@ -308,6 +317,7 @@
                       v-model="drafts.chart"
                       :columns-of="columnsOf"
                       :show-column-y-errors="!!getFirstError('series')"
+                      :resource-id="drafts.resourceId"
                     />
                     <IndicatorFields
                       v-else
@@ -350,7 +360,7 @@ import { required, ruleIf, useForm } from '~/composables/useForm'
 import { columnYMessage, serieRequiresColumnY } from '~/utils/charts'
 import type { DatasetSuggest } from '~/types/types'
 import { isMeAdmin } from '~/utils/auth'
-import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setProducer, switchClass } from '~/utils/visualizationDrafts'
+import { activeForm, applyAssistantResult, assistantVisualization, awaitsNewResourceColumns, chooseResource, draftForApi, fitDraftToColumns, isChartShowable, setChartType, setProducer, switchClass } from '~/utils/visualizationDrafts'
 import type { AssistantResultOutcome, VisualizationDrafts } from '~/utils/visualizationDrafts'
 import type { VisualizationToolResult } from '~/utils/assistant'
 
@@ -423,6 +433,10 @@ const chartLacksColumnY = computed(() => !!serieRequiringColumnY.value)
 const hasVisualization = computed(() => drafts.value.class === 'Indicator' || hasChart.value)
 // A chart created through the API may have them; the assistant gives every series one type and one filter.
 const mixedSeries = computed(() => drafts.value.class === 'Chart' && hasMixedSeries(drafts.value.chart))
+const chartType = computed({
+  get: () => drafts.value.chart.chart_type,
+  set: type => type && setChartType(drafts.value, type, columnsOf(drafts.value.resourceId)),
+})
 
 const isSaved = computed(() => !!savedVisualization.value)
 const assistantContext = computed(() => assistantVisualization(drafts.value, isSaved.value, columnsOf))
@@ -440,6 +454,8 @@ function chartDataFields(chart: ChartDraftForm) {
 }
 
 const preview = ref(draftForApi(drafts.value))
+// The form gives every series one type and filter: a mixed chart previews as stored.
+const viewerVisualization = computed(() => mixedSeries.value && savedVisualization.value ? savedVisualization.value : preview.value)
 // A new object reloads the chart, hence not on its title; the indicator viewer shows its title and reloads on its data only.
 watch(
   () => drafts.value.class === 'Chart' ? chartDataFields(drafts.value.chart) : drafts.value.indicator,
@@ -522,9 +538,10 @@ function applyResult(result: VisualizationToolResult) {
       ? t('Le résultat de l’assistant n’a pas été appliqué : il propose un indicateur, alors que la visualisation enregistrée est un graphique.')
       : t('Le résultat de l’assistant n’a pas été appliqué : il propose un graphique, alors que la visualisation enregistrée est un indicateur.'),
     'other-resource': t('Le résultat de l’assistant n’a pas été appliqué : la ressource a changé pendant sa réponse.'),
+    'type-refused': t('Le type de graphique proposé par l’assistant n’a pas été appliqué : les séries du graphique ne le permettent plus.'),
   }
   const shown = drafts.value.class
-  const outcome = applyAssistantResult(drafts.value, result, isSaved.value)
+  const outcome = applyAssistantResult(drafts.value, result, isSaved.value, columnsOf(drafts.value.resourceId))
   if (outcome !== 'applied') toast.warning(reasons[outcome])
   else if (drafts.value.class !== shown) forgetPublishAttempt()
 }

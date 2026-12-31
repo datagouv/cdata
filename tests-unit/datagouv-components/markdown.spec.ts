@@ -221,6 +221,16 @@ describe('formatMarkdown', () => {
   })
 })
 
+describe('formatMarkdown without controls', () => {
+  it('leaves out the code block headers and the heading links, keeping the content', () => {
+    const html = formatMarkdown('### Requête\n\n```sql\nSELECT 1\n```', { minDepth: 3, noHeadings: false, controls: false })
+    expect(html).toContain('SELECT')
+    expect(html).toContain('Requête')
+    expect(html).not.toContain('data-copy')
+    expect(html).not.toContain('Lien vers la section')
+  })
+})
+
 describe('removeMarkdown', () => {
   it('keeps indented paragraphs in plain text excerpts', async () => {
     const text = '    Une description'

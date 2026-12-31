@@ -41,7 +41,6 @@
           class="max-w-full p-0"
         >
           <Tag
-            class="text-left"
             wrap
             data-testid="assistant-suggestion"
             @click="applySuggestion(suggestion)"
@@ -115,16 +114,36 @@
               :running="message === liveMessage && messageDisplay(message).toolsRunning"
             />
           </div>
-          <MarkdownViewer
-            v-for="(text, index) in messageDisplay(message).texts"
-            :key="index"
-            :content="text"
-            :id-prefix="`${message.id}-${index}`"
-            :streaming="message === liveMessage"
-            generated
-            class="not-last:mb-2"
-            data-testid="assistant-text"
-          />
+          <div
+            v-if="messageDisplay(message).texts.length"
+            :id="answerId(message)"
+          >
+            <MarkdownViewer
+              v-for="(text, index) in messageDisplay(message).texts"
+              :key="index"
+              :content="text"
+              :id-prefix="`${message.id}-${index}`"
+              :streaming="message === liveMessage"
+              generated
+              class="not-last:mb-2"
+              data-testid="assistant-text"
+            />
+          </div>
+          <div
+            v-if="message !== liveMessage && messageDisplay(message).copied"
+            class="mt-2 flex pb-1 pl-1"
+            aria-live="off"
+          >
+            <CopyButton
+              :text="messageDisplay(message).copied!.text"
+              :html="messageDisplay(message).copied!.html"
+              :label="$t('Copier la réponse')"
+              :copied-label="$t('Réponse copiée')"
+              :aria-describedby="messageDisplay(message).texts.length ? answerId(message) : undefined"
+              variant="icon"
+              tooltip-placement="bottom-start"
+            />
+          </div>
         </template>
       </article>
       <!-- Before the SDK creates the assistant message (status submitted). -->
@@ -136,6 +155,7 @@
 
     <p
       v-if="errorMessage"
+      :id="errorId"
       role="alert"
       class="text-sm text-new-error m-0"
     >
@@ -253,8 +273,9 @@
               v-else
               type="submit"
               :aria-label="$t('Envoyer')"
+              :aria-describedby="dailyLimitReached ? errorId : undefined"
               class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-new-primary text-white hover:bg-new-primary-hover disabled:cursor-not-allowed disabled:bg-new-gray-medium-clic"
-              :disabled="composerDisabled || !input.trim()"
+              :disabled="composerDisabled || dailyLimitReached || !input.trim()"
             >
               <RiArrowUpLine
                 class="size-4"
@@ -304,7 +325,7 @@
 <script setup lang="ts">
 import { RiAddLine, RiArrowUpLine, RiFocus3Line, RiStopMiniLine, RiTableLine } from '@remixicon/vue'
 import { computed, nextTick, ref, toRef, useId, watch } from 'vue'
-import { BrandedButton, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
+import { BrandedButton, CopyButton, MarkdownViewer, Tag, useTranslation, type ColumnDefinition } from '@datagouv/components-next'
 import AssistantTimeline from './AssistantTimeline.vue'
 import ModelSelector from './ModelSelector.vue'
 import ReasoningBlock from './ReasoningBlock.vue'
@@ -339,7 +360,7 @@ const { models, reload: reloadModels } = useAssistantModels()
 const chosenModel = ref<string | null>(null)
 // null once udata no longer lists the chosen model: the server then answers with its default one.
 const offeredChoice = computed(() => models.value.some(model => model.id === chosenModel.value) ? chosenModel.value : null)
-const { error, messages, newConversation, sendMessage, status, stop, usage } = useAssistantChat(toRef(props, 'resourceId'), () => props.visualization, () => offeredChoice.value)
+const { dailyLimitReached, error, messages, newConversation, sendMessage, status, stop, usage } = useAssistantChat(toRef(props, 'resourceId'), () => props.visualization, () => offeredChoice.value)
 
 // Bound, not literal: the asset stays a plain public URL instead of being inlined by the build.
 const ASSISTANT_LOGO = '/nuxt_images/assistant/assistant-logo.svg'
@@ -350,6 +371,7 @@ const COUNTER_THRESHOLD = 3600
 
 const input = ref('')
 const counterId = useId()
+const errorId = useId()
 // 0 below the counter threshold, 1 past it, 2 at the limit.
 const lengthLevel = computed(() => input.value.length >= MAX_INPUT_LENGTH ? 2 : input.value.length >= COUNTER_THRESHOLD ? 1 : 0)
 // Changed only when a higher level is reached: editing at the limit would otherwise
@@ -386,12 +408,6 @@ async function scrollMessagesToBottom() {
   if (el) el.scrollTop = el.scrollHeight
 }
 
-// useChat publishes a new array on each chunk, with a new object for each
-// changed message only: no deep watch, and finished messages are skipped.
-watch(messages, () => {
-  if (nearBottom.value) scrollMessagesToBottom()
-})
-
 type ChatMessage = (typeof messages.value)[number]
 
 const buildMessageDisplay = useMessageDisplay()
@@ -404,6 +420,12 @@ function messageDisplay(message: ChatMessage): ChatMessageDisplay {
     messageDisplayCache.set(message, display)
   }
   return display
+}
+
+const answerIdPrefix = useId()
+
+function answerId(message: ChatMessage): string {
+  return `${answerIdPrefix}-answer-${message.id}`
 }
 
 const buildTimeline = useTurnTimeline()
@@ -434,6 +456,13 @@ const liveMessage = computed(() => {
   return busy.value && last?.role === 'assistant' ? last : null
 })
 const liveTimeline = computed(() => (busy.value ? buildTimeline(liveMessage.value?.parts ?? []) : null))
+
+// useChat publishes a new array on each chunk, with a new object for each
+// changed message only: no deep watch, and finished messages are skipped.
+// The end of a turn adds the copy button after the last chunk.
+watch([messages, busy], () => {
+  if (nearBottom.value) scrollMessagesToBottom()
+})
 
 function liveTimelineOf(message: ChatMessage): TurnTimeline | null {
   return message === liveMessage.value ? liveTimeline.value : null
@@ -503,7 +532,7 @@ function applySuggestion(suggestion: string) {
 // A double click or a repeated Enter finds the composer already emptied.
 function submit() {
   const text = input.value.trim()
-  if (!text || composerDisabled.value) return
+  if (!text || composerDisabled.value || dailyLimitReached.value) return
   lastSentText = text
   sendMessage({ text })
   input.value = ''

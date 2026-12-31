@@ -16,7 +16,7 @@ test.describe('Organization member invitations', () => {
       await page.locator('input[type="radio"][value="editor"] + label').click()
 
       await page.getByRole('button', { name: 'Envoyer l\'invitation' }).click()
-      await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible({ timeout: 10000 })
+      await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible()
 
       await expect(page.getByText('normal@example.com')).toBeVisible()
     }
@@ -37,14 +37,14 @@ test.describe('Organization member invitations', () => {
     await page.locator('input[type="radio"][value="editor"] + label').click()
 
     await page.getByRole('button', { name: 'Envoyer l\'invitation' }).click()
-    await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible()
 
-    await expect(page.getByText(uniqueEmail)).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText(uniqueEmail)).toBeVisible()
 
     const invitationRow = page.locator('.relative').filter({ hasText: uniqueEmail })
     await invitationRow.getByRole('button', { name: 'Annuler l\'invitation' }).click()
 
-    await expect(page.getByText(uniqueEmail)).not.toBeVisible({ timeout: 10000 })
+    await expect(page.getByText(uniqueEmail)).not.toBeVisible()
   })
 
   test('can search and select a user in invite modal', async ({ page }) => {

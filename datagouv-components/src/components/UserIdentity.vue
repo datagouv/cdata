@@ -1,7 +1,7 @@
 <template>
   <OwnerIdentity
     :name
-    :href="isDeleted ? undefined : user.page"
+    :to="isDeleted ? undefined : user.page"
   >
     <template #image>
       <!-- A person is shown in a circle, framed like the logo of an organization with badges
@@ -28,9 +28,13 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar, isDeletedUser, type User, type UserReference } from '@datagouv/components-next'
 import { RiUserLine } from '@remixicon/vue'
-import OwnerIdentity from '~/components/OwnerIdentity.vue'
+import { computed } from 'vue'
+import { useTranslation } from '../composables/useTranslation'
+import { isDeletedUser } from '../functions/users'
+import type { User, UserReference } from '../types/users'
+import Avatar from './Avatar.vue'
+import OwnerIdentity from './OwnerIdentity.vue'
 
 const props = defineProps<{
   user: User | UserReference

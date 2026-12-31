@@ -457,7 +457,7 @@
 </template>
 
 <script setup lang="ts">
-import { ContactPoint, CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, ExtraAccordion, LoadingBlock, Metadata, MetadataEmptyValue, TechnicalValue, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse, type UserReference } from '@datagouv/components-next'
+import { ContactPoint, CopyButton, DataserviceQuality, DatasetEmbedSection, DatasetInformationSection, DatasetQuality, DatasetSchemaSection, DatasetSpatialSection, DatasetTemporalitySection, DescriptionList, DescriptionListDetails, DescriptionListTerm, ExtraAccordion, LoadingBlock, Metadata, MetadataEmptyValue, OrganizationIdentity, TechnicalValue, UserIdentity, type ContactPoint as ContactPointType, type CopyButtonVariant, type Dataservice, type DatasetV2WithFullObject, type Organization, type Resource, type Reuse, type UserReference } from '@datagouv/components-next'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import DataserviceSidebar from '~/components/Dataservices/DataserviceSidebar.vue'
 import DataserviceTechnicalSection from '~/components/Dataservices/DataserviceTechnicalSection.vue'
@@ -465,9 +465,7 @@ import DatasetSidebar from '~/components/Datasets/DatasetSidebar.vue'
 import OrganizationEmbedSection from '~/components/Organization/OrganizationEmbedSection.vue'
 import OrganizationTechnicalSection from '~/components/Organization/OrganizationTechnicalSection.vue'
 import ReuseSidebar from '~/components/Reuses/ReuseSidebar.vue'
-import OrganizationIdentity from '~/components/Organization/OrganizationIdentity.vue'
 import OrganizationOwner from '~/components/OrganizationOwner.vue'
-import UserIdentity from '~/components/User/UserIdentity.vue'
 import DocSection from '~/design-system/DocSection.vue'
 
 const { t } = useTranslation()

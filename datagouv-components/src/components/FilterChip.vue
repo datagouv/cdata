@@ -6,7 +6,10 @@
       class="size-3.5 shrink-0"
       aria-hidden="true"
     />
-    <span class="font-medium shrink-0">{{ name }}</span>
+    <span
+      class="max-w-[60cqw] truncate font-medium shrink-0"
+      :title="name"
+    >{{ name }}</span>
     <span
       class="truncate"
       :title="value"

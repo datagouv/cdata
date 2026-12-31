@@ -3,7 +3,7 @@
     ref="row"
     v-bind="$attrs"
     :to
-    :replace
+    replace
     :class="[
       selected ? '[&&]:!bg-gray-200' : '[&&]:hover:!bg-gray-100',
       // Expanded, each row is its own grid: fixed tracks keep the extra columns
@@ -172,12 +172,10 @@ const props = withDefaults(defineProps<{
   dataset: Dataset | DatasetV2
   to: RouteLocationRaw
   selected?: boolean
-  replace?: boolean
   // Full-width list: the row also shows the update date, size and downloads.
   expanded?: boolean
 }>(), {
   selected: false,
-  replace: false,
   expanded: false,
 })
 

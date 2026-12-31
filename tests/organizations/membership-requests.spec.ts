@@ -36,13 +36,13 @@ test.describe('Membership requests', () => {
       await gotoHydrated(page, `/admin/organizations/${org.id}/members`)
 
       const acceptButton = page.getByRole('button', { name: 'Accepter la demande' })
-      await expect(acceptButton).toBeVisible({ timeout: 10000 })
+      await expect(acceptButton).toBeVisible()
 
       // A second accept while the first one is in flight makes the API answer 409
       // ("already a member"), which surfaces as an unexpected API error toast.
       await acceptButton.dblclick()
 
-      await expect(page.locator('tr').filter({ hasText: 'Normal User' })).toBeVisible({ timeout: 10000 })
+      await expect(page.locator('tr').filter({ hasText: 'Normal User' })).toBeVisible()
       await expect(page.getByText('L\'API a retourné une erreur inattendue')).not.toBeVisible()
       expect(acceptCalls).toBe(1)
     }
@@ -56,7 +56,7 @@ test.describe('Membership requests', () => {
 
     try {
       await gotoHydrated(page, `/admin/organizations/${org.id}/members`)
-      await expect(page.getByRole('button', { name: 'Accepter la demande' })).toBeVisible({ timeout: 10000 })
+      await expect(page.getByRole('button', { name: 'Accepter la demande' })).toBeVisible()
 
       await page.getByRole('button', { name: 'Inviter un membre' }).click()
       await expect(page.getByRole('heading', { name: 'Inviter un membre' })).toBeVisible()

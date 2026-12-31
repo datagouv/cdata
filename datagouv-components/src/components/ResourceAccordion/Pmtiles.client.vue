@@ -1,5 +1,8 @@
 <template>
-  <div class="flex h-full flex-col">
+  <div
+    class="flex flex-col"
+    :class="mapBoxClass(frame)"
+  >
     <PreviewError
       v-if="hasError"
       :resource="resource"
@@ -69,32 +72,31 @@ import BrandedButton from '../BrandedButton.vue'
 import styleVector from '../../../assets/json/vector.json'
 import PreviewError from './PreviewError.vue'
 import { useTranslation } from '../../composables/useTranslation'
+import { mapBoxClass, useResourceViewFrame } from '../../composables/useResourceViewFrame'
 import franceSvg from './france.svg?raw'
 import { getMapAttribution } from '../../functions/owned'
-import { getParsingFinishedAt } from '../../functions/resources'
 
-const props = defineProps<{ resource: Resource, dataset: Dataset | DatasetV2 }>()
+const props = defineProps<{
+  resource: Resource
+  dataset: Dataset | DatasetV2
+  // The pmtiles file to show.
+  url: string
+  // When the map was last built, shown on it.
+  updatedAt?: string
+}>()
 
 const { t } = useTranslation()
 const { formatDate } = useFormatDate()
 
 const config = useComponentsConfig()
+const frame = useResourceViewFrame()
 
 const hasError = ref(false)
-const pmtilesUrl = computed(() => {
-  if (props.resource.extras['analysis:parsing:pmtiles_url'])
-    return props.resource.extras['analysis:parsing:pmtiles_url'] as string
-  return props.resource.url as string
-})
 const pmtilesViewerUrl = computed(() => {
-  return config.pmtilesViewerBaseUrl ? `${config.pmtilesViewerBaseUrl}${encodeURIComponent(pmtilesUrl.value)}` : null
+  return config.pmtilesViewerBaseUrl ? `${config.pmtilesViewerBaseUrl}${encodeURIComponent(props.url)}` : null
 })
 
-const lastUpdate = computed(() => {
-  if (props.resource.extras['analysis:parsing:pmtiles_url'])
-    return formatDate(getParsingFinishedAt(props.resource))
-  return formatDate(props.resource.last_modified)
-})
+const lastUpdate = computed(() => formatDate(props.updatedAt))
 
 const container = useTemplateRef('containerRef')
 
@@ -109,7 +111,7 @@ async function displayMap() {
   const protocol = new Protocol()
   maplibregl.addProtocol('pmtiles', protocol.tile)
 
-  const p = new PMTiles(pmtilesUrl.value)
+  const p = new PMTiles(props.url)
   protocol.add(p)
 
   p.getHeader().then((h: { minLon: number, minLat: number, maxLon: number, maxLat: number, centerZoom: number, centerLon: number, centerLat: number }) => {
@@ -165,7 +167,7 @@ async function displayMap() {
         const metadata = _metadata as { tilestats: { layers: Array<{ geometry: string, layer: string }> } }
         map.addSource('pmtiles_source', {
           type: 'vector',
-          url: `pmtiles://${pmtilesUrl.value}`,
+          url: `pmtiles://${props.url}`,
           attribution: attributions.value,
         })
         metadata.tilestats.layers.forEach((layer) => {

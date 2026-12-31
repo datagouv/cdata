@@ -2,6 +2,7 @@
   <ObjectCard
     :url="topicUrl || topic.page || '#'"
     :icon="RiBookShelfLine"
+    :title-tag
   >
     <template
       v-if="showLogo"
@@ -76,6 +77,7 @@
       </ObjectCardMetrics>
     </ObjectCardMeta>
     <ObjectCardShortDescription
+      v-if="showDescription"
       :text="topic.description"
       class="max-md:hidden"
     />
@@ -88,6 +90,7 @@ import { computed } from 'vue'
 import { RiBookShelfLine, RiDatabase2Line, RiLineChartLine, RiTerminalLine } from '@remixicon/vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { TopicV2 } from '../types/topics'
+import type { TitleTag } from '../types/ui'
 import { useTranslation } from '../composables/useTranslation'
 import Avatar from './Avatar.vue'
 import FormattedDate from './FormattedDate.vue'
@@ -114,10 +117,13 @@ const props = withDefaults(
     organizationUrl?: RouteLocationRaw | null
     showLogo?: boolean
     showStats?: boolean
+    showDescription?: boolean
+    titleTag?: TitleTag
   }>(),
   {
     showLogo: true,
     showStats: true,
+    showDescription: true,
   },
 )
 const { t } = useTranslation()

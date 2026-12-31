@@ -52,6 +52,10 @@ describe('a plain date', () => {
 })
 
 describe('an instant', () => {
+  it('writes the first day of the local month in French', async () => {
+    expect(await render({ date: '2026-12-01T10:00:00Z' })).toContain('>1er décembre 2026</time>')
+  })
+
   it('is rendered in the reader timezone, and says so', async () => {
     // 00:30 UTC on the 25th is still the 24th at 21:30 here: the shift is the point.
     const html = await render({ date: '2026-04-25T00:30:00Z' })

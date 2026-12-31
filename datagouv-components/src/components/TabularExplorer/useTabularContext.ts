@@ -17,6 +17,8 @@ export type ActiveFilter = {
 export type ColumnDisplay = {
   icon: Component
   label: string
+  // A format of a public reference detected by csv-detective (commune, SIREN…).
+  reference?: boolean
 }
 
 // Data + cross-cutting state shared by the tabular explorer's parts (toolbar, header

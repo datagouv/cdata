@@ -110,7 +110,7 @@ export function visualizationToolResult(part: unknown): VisualizationToolResult 
   return { toolCallId: part.toolCallId, kind: 'create', visualization: { title, description, content } as unknown as ChartDraft | IndicatorDraft, value }
 }
 
-/** Tokens a turn consumed, named after the AI SDK's `LanguageModelUsage` as udata sends them. */
+/** Tokens the conversation consumed, named after the AI SDK's `LanguageModelUsage` as udata sends them. */
 export type AssistantTokenUsage = { inputTokens: number, outputTokens: number }
 
 /** 'pending' only exists after a finished turn: before it the counter is 'hidden'. */

@@ -1,9 +1,12 @@
 <template>
-  <ActivityList :id="dataservice.id" />
+  <ActivityList
+    :id="dataservice.id"
+    :keys="MODIFICATION_ACTIVITY_KEYS"
+  />
 </template>
 
 <script setup lang="ts">
-import { ActivityList } from '@datagouv/components-next'
+import { ActivityList, MODIFICATION_ACTIVITY_KEYS } from '@datagouv/components-next'
 import type { Dataservice } from '@datagouv/components-next'
 
 defineProps<{

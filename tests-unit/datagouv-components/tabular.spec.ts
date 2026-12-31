@@ -504,6 +504,26 @@ describe('formatCellDate', () => {
   })
 })
 
+describe('formatPercent', () => {
+  const { formatPercent } = useFormatTabular()
+  const read = (ratio: number) => formatPercent(ratio).replace(/\s/g, ' ')
+
+  it('rounds a share to the percent', () => {
+    expect(read(0)).toBe('0 %')
+    expect(read(0.6)).toBe('60 %')
+    expect(read(1)).toBe('100 %')
+  })
+
+  it('does not round a few values out of thousands to 0 %', () => {
+    expect(read(0.004)).toBe('< 1 %')
+  })
+
+  it('does not round a share just under 100 % up to it', () => {
+    expect(read(0.995)).toBe('99,5 %')
+    expect(read(0.9995)).toBe('> 99,9 %')
+  })
+})
+
 describe('buildTableQuery', () => {
   // The query goes through ufo (useFetch, ofetch) or URLSearchParams (CSV download),
   // which add the outer URL layer: only the inner one is built here.

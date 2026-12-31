@@ -10,7 +10,6 @@
     />
     <Toggletip
       v-if="showDetails && organizationUrl !== null"
-      :styled-button="false"
       button-class="relative z-2 flex items-center max-w-full min-h-6 p-0 rounded border-0 bg-transparent text-left text-gray-title cursor-pointer
         hover:bg-gray-some hover:underline underline-offset-3 aria-expanded:bg-gray-active aria-expanded:underline
         focus-visible:outline-2 focus-visible:outline-new-focus focus-visible:outline-offset-3"

@@ -115,6 +115,20 @@ export function createIndicatorStream(
   return toStream(toolCallChunks('create_indicator', { config: output.visualization }, output, 'Indicateur créé.', usage))
 }
 
+/** A Vercel AI UI message stream answering `text` without tools. */
+export function textAnswerStream(text: string): string {
+  const id = `text-${randomUUID()}`
+  return toStream([
+    { type: 'start', messageId: randomUUID() },
+    { type: 'start-step' },
+    { type: 'text-start', id },
+    { type: 'text-delta', id, delta: text },
+    { type: 'text-end', id },
+    { type: 'finish-step' },
+    { type: 'finish', finishReason: 'stop' },
+  ])
+}
+
 /** A Vercel AI UI message stream that fails, with the server's localized `errorText`. */
 export function errorStream(errorText: string): string {
   return toStream([{ type: 'start' }, { type: 'error', errorText }])
@@ -172,9 +186,9 @@ export async function routeAssistantStream(page: Page, stream: string | ((body: 
   }))
 }
 
-/** Refuses the chat request of `page` as udata does, with a `status` and its localized `message`. */
-export async function routeAssistantRefusal(page: Page, status: number, message: string) {
-  await routeAssistantPath(page, ASSISTANT_CHAT_PATH, 'POST, OPTIONS', (route, cors) => route.fulfill({ status, headers: cors, json: { message, status } }))
+/** Refuses the chat request of `page` as udata does, with a `status`, its localized `message` and the `extra` fields of its body. */
+export async function routeAssistantRefusal(page: Page, status: number, message: string, extra: Record<string, unknown> = {}) {
+  await routeAssistantPath(page, ASSISTANT_CHAT_PATH, 'POST, OPTIONS', (route, cors) => route.fulfill({ status, headers: cors, json: { ...extra, message } }))
 }
 
 /** Answers the models list of `page` with `models`. */

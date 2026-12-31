@@ -2,6 +2,7 @@
   <ObjectCard
     :url="organizationUrl || organization.page"
     :stacked="!horizontal"
+    :title-tag
   >
     <template
       v-if="!horizontal"
@@ -88,6 +89,7 @@ import { RiDatabase2Line, RiLineChartLine, RiStarLine, RiTerminalLine } from '@r
 import type { RouteLocationRaw } from 'vue-router'
 import { getOrganizationType, OTHER } from '../functions/organizations'
 import type { Organization, OrganizationReference } from '../types/organizations'
+import type { TitleTag } from '../types/ui'
 import { useTranslation } from '../composables/useTranslation'
 import ObjectCard from './ObjectCard.vue'
 import ObjectCardMeta from './ObjectCardMeta.vue'
@@ -106,6 +108,7 @@ const props = defineProps<{
    * The card falls back to the vertical layout when it gets too narrow.
    */
   horizontal?: boolean
+  titleTag?: TitleTag
 }>()
 
 const { t } = useTranslation()

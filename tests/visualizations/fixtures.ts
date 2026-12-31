@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import type { Chart, Indicator, TabularAggregateType } from '@datagouv/components-next'
+import type { Chart, DataSeriesType, Indicator, TabularAggregateType } from '@datagouv/components-next'
 import { expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -91,10 +91,18 @@ export async function waitForEditPage(page: Page, id: string) {
   await expect(page.getByLabel('Choix de la ressource')).not.toHaveValue('')
 }
 
+export const CHART_TYPE_LABELS: Record<DataSeriesType, string> = {
+  histogram: 'Histogramme',
+  line: 'Courbe',
+  area: 'Aire',
+  pie: 'Camembert',
+  donut: 'Donut',
+}
+
 export type SetupAndSaveChartOptions = {
   title?: string
   description?: string
-  type?: 'line' | 'histogram'
+  type?: DataSeriesType
 }
 
 /**
@@ -112,8 +120,7 @@ export async function setupAndSaveChart(page: Page, options: SetupAndSaveChartOp
   await page.getByLabel('Description').fill(description)
 
   if (options.type) {
-    const optionName = options.type === 'line' ? 'Courbe' : 'Histogramme'
-    await page.getByTestId('chart-type').getByText(optionName, { exact: true }).click()
+    await page.getByTestId('chart-type').getByText(CHART_TYPE_LABELS[options.type], { exact: true }).click()
   }
 
   // The chart preview must be rendered before saving, otherwise the capture is empty
@@ -140,7 +147,7 @@ export async function setupAndSaveChart(page: Page, options: SetupAndSaveChartOp
 export type CreateChartOptions = {
   title: string
   description?: string
-  type?: 'line' | 'histogram'
+  type?: DataSeriesType
   private?: boolean
   withImage?: boolean
   xColumn?: string

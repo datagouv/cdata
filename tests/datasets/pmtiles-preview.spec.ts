@@ -141,7 +141,7 @@ test.describe('broken archive', () => {
 
     await page.goto(`/datasets/${datasetId}/?resource_id=${resource.id}&tab=map`)
 
-    await expect(page.getByText('L\'aperçu cartographique de ce fichier n\'a pas pu être chargé.')).toBeVisible()
+    await expect(page.getByText('La carte n\'a pas pu être chargée.')).toBeVisible()
     await expect(page.locator('.maplibregl-canvas')).toHaveCount(0)
   })
 })

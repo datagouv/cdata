@@ -16,7 +16,7 @@
       v-bind="buttonProps"
       :class="[
         buttonClass ?? 'border-transparent -outline-offset-2 inline-flex items-center justify-center hover:bg-gray-some',
-        { 'w-8 h-8 rounded-full bg-transparent': styledButton && !buttonClass },
+        { 'w-8 h-8 rounded-full bg-transparent': styledButton && buttonClass === undefined },
       ]"
     >
       <slot>
@@ -57,8 +57,10 @@ import ValueWatcher from './ValueWatcher.vue'
 
 const props = withDefaults(defineProps<{
   buttonProps?: object
+  // Replaces the whole default button, even empty: the caller styles it (a Tag passed with `as`)
   buttonClass?: string
   noMargin?: boolean
+  // Without buttonClass, keeps the default classes but drops the round icon size
   styledButton?: boolean
   /** Kept unless it lacks room, instead of the side with the most room. */
   placement?: Placement

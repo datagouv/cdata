@@ -243,6 +243,8 @@ export type FormatMarkdownOptions = {
   followLinks?: boolean
   generated?: boolean
   streaming?: boolean
+  // false: without the controls added around the content (code block headers, heading links), as a copy of it.
+  controls?: boolean
   // Added to the ids of the content (`user-content-<idPrefix>-methodologie`), for a content shown on a
   // page next to another one with the same headings (a resource on its dataset's page).
   idPrefix?: string
@@ -252,6 +254,7 @@ export type FormatMarkdownOptions = {
 export function formatMarkdown(md: string, config: number | FormatMarkdownOptions = 3) {
   const options: FormatMarkdownOptions = typeof config === 'number' ? { minDepth: config, noHeadings: false } : config
   const { minDepth, noHeadings, followLinks = false, generated = false } = options
+  const withoutControls = options.streaming || options.controls === false
   const labels = { ...defaultLabels, ...options.labels }
   const idPrefix = ID_PREFIX + (options.idPrefix ? `${options.idPrefix}-` : '')
   const result = unified()
@@ -283,8 +286,8 @@ export function formatMarkdown(md: string, config: number | FormatMarkdownOption
     .use(generated ? [rehypeNoImages] : [])
     .use(rehypeFigures)
     // The elements below are ours, added after the sanitizer.
-    .use(options.streaming ? [] : [[rehypeCodeBlocks, { labels }]])
-    .use(noHeadings || options.streaming ? [] : [[rehypeHeadingAnchors, { labels }]])
+    .use(withoutControls ? [] : [[rehypeCodeBlocks, { labels }]])
+    .use(noHeadings || withoutControls ? [] : [[rehypeHeadingAnchors, { labels }]])
     .use(noHeadings ? [rehypeNoHeadings] : [])
     // Markdown mostly comes from users: links leaving the site must not pass on its search
     // ranking, or they become worth spamming for. `followLinks` is for content written by the team.

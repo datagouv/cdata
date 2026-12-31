@@ -1,6 +1,7 @@
 <template>
+  <!-- A gap and not `space-y`: the `mb-0` of the title would cancel the margin `space-y` gives it -->
   <div
-    class="space-y-2.5 max-w-4xl"
+    class="flex flex-col gap-2.5 max-w-4xl"
     :class="{ 'pb-6': isPageTitle && !sectionColor }"
   >
     <!-- A title is required: emptying it keeps the previous one, the bloc is deleted instead. -->
@@ -39,7 +40,7 @@
     <button
       v-else-if="edit"
       type="button"
-      class="text-sm hover:!bg-transparent"
+      class="self-start text-sm hover:!bg-transparent"
       :class="sectionColor ? 'text-white/70 hover:text-white' : 'text-gray-400 hover:text-gray-600'"
       data-edit-control
       @click="bloc.subtitle = $t('Sous-titre')"

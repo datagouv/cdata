@@ -4,16 +4,16 @@
          (a long name on several lines), they start at the top of the image. The text column
          stretches to the row and centres its content; the image stays at the top.
          The image repeats the link of the name for the pointer only: one stop for the keyboard. -->
-    <CdataLink
-      v-if="href"
-      :to="href"
+    <AppLink
+      v-if="to"
+      :to
       class="block flex-none self-start leading-0 bg-none"
       data-owner-image
       tabindex="-1"
       aria-hidden="true"
     >
       <slot name="image" />
-    </CdataLink>
+    </AppLink>
     <span
       v-else
       class="block flex-none self-start leading-0"
@@ -26,11 +26,11 @@
         :is="as"
         class="m-0 min-w-0 text-base font-normal font-marianne wrap-anywhere"
       >
-        <CdataLink
-          v-if="href"
-          :to="href"
+        <AppLink
+          v-if="to"
+          :to
           class="metadata-link group-has-[[data-owner-image]:hover]/owner:text-new-primary"
-        >{{ name }}</CdataLink>
+        >{{ name }}</AppLink>
         <!-- Without a page (a deleted account), the name is all that is left. -->
         <span
           v-else
@@ -51,16 +51,17 @@
 </template>
 
 <script setup lang="ts">
-import CdataLink from './CdataLink.vue'
+import type { RouteLocationRaw } from 'vue-router'
+import AppLink from './AppLink.vue'
 
 // Producer of the side metadata: framed image, name and badges. OrganizationIdentity and
 // UserIdentity fill it.
 withDefaults(defineProps<{
   name: string
-  href?: string
+  to?: RouteLocationRaw
   as?: string
 }>(), {
-  href: undefined,
+  to: undefined,
   as: 'span',
 })
 </script>

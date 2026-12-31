@@ -49,7 +49,7 @@ test.describe('Partial editor', () => {
 
       // Wait for the datasets table to load and check the created dataset
       const datasetRow = page.locator('tr').filter({ hasText: dataset.title })
-      await expect(datasetRow).toBeVisible({ timeout: 10000 })
+      await expect(datasetRow).toBeVisible()
       await datasetRow.locator('input[type="checkbox"]').click()
 
       await expect(page.getByRole('tab', { name: 'Assignés (1)' })).toBeVisible()
@@ -60,14 +60,14 @@ test.describe('Partial editor', () => {
       await expect(page.locator('tr').filter({ hasText: dataset.title }).locator('input[type="checkbox"]')).toBeChecked()
 
       await page.getByRole('button', { name: 'Envoyer l\'invitation' }).click()
-      await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible({ timeout: 10000 })
+      await expect(page.getByRole('heading', { name: 'Inviter un membre' })).not.toBeVisible()
 
       await expect(page.getByText(uniqueEmail)).toBeVisible()
 
       // Cleanup: cancel the invitation
       const invitationRow = page.locator('.relative').filter({ hasText: uniqueEmail })
       await invitationRow.getByRole('button', { name: 'Annuler l\'invitation' }).click()
-      await expect(page.getByText(uniqueEmail)).not.toBeVisible({ timeout: 10000 })
+      await expect(page.getByText(uniqueEmail)).not.toBeVisible()
     }
     finally {
       await page.request.delete(`${API_BASE}/api/1/datasets/${dataset.id}/`)
@@ -96,19 +96,19 @@ test.describe('Partial editor', () => {
 
       // Find the member row for "Normal User" and click edit
       const memberRow = page.locator('tr').filter({ hasText: 'Normal User' })
-      await expect(memberRow).toBeVisible({ timeout: 10000 })
+      await expect(memberRow).toBeVisible()
       await memberRow.getByTitle('Modifier').click()
 
       await expect(page.getByRole('heading', { name: 'Modifier le membre' })).toBeVisible()
 
       // The dataset selector should be visible for a partial editor
-      await expect(page.getByText('Choisir les jeux de données éditables par ce membre')).toBeVisible({ timeout: 10000 })
+      await expect(page.getByText('Choisir les jeux de données éditables par ce membre')).toBeVisible()
 
       // The member already has a dataset: the selector opens on the assigned tab, listing it
       const assignedTab = page.getByRole('tab', { name: 'Assignés (1)' })
       await expect(assignedTab).toHaveAttribute('aria-selected', 'true')
       const assignedRow = page.getByRole('tabpanel').locator('tr').filter({ hasText: dataset.title })
-      await expect(assignedRow.locator('input[type="checkbox"]')).toBeChecked({ timeout: 10000 })
+      await expect(assignedRow.locator('input[type="checkbox"]')).toBeChecked()
       await expect(page.getByRole('button', { name: 'Valider', exact: true })).toBeVisible()
 
       // Unchecking keeps the row on screen, so that a misclick can be undone in place
@@ -122,7 +122,7 @@ test.describe('Partial editor', () => {
       // The add tab shares the same selection
       await page.getByRole('tab', { name: 'Ajouter' }).click()
       const addRow = page.getByRole('tabpanel').locator('tr').filter({ hasText: dataset.title })
-      await expect(addRow.locator('input[type="checkbox"]')).not.toBeChecked({ timeout: 10000 })
+      await expect(addRow.locator('input[type="checkbox"]')).not.toBeChecked()
       await addRow.locator('input[type="checkbox"]').click()
       await expect(page.getByRole('tab', { name: 'Assignés (1)' })).toBeVisible()
 

@@ -27,7 +27,7 @@
     <div
       v-if="displayedColumns.length > 0"
       ref="scrollContainer"
-      class="hidden md:block overflow-auto transition-opacity"
+      class="scrollbar-visible hidden md:block overflow-auto transition-opacity"
       :class="[
         fill ? 'min-h-0 flex-1' : 'max-h-[70vh]',
         fullBleed ? 'relative left-1/2 w-[calc(100vw_-_4rem)] -translate-x-1/2' : '',

@@ -4,15 +4,17 @@
     v-slot="{ open }"
     class="relative"
   >
-    <PopoverButton class="flex items-center gap-1.5 text-xs text-gray-plain rounded px-2 py-1 hover:bg-gray-50 focus:outline-none">
+    <!-- Label and figure on the same baseline: Marianne and Geist Mono do not sit at the same
+         height in a box. The icons stay centered. -->
+    <PopoverButton class="flex items-baseline gap-1.5 text-xs text-gray-plain rounded px-2 py-1 hover:bg-gray-50 focus:outline-none">
       <RiLayoutColumnLine
-        class="size-3"
+        class="size-3 self-center"
         aria-hidden="true"
       />
       <span class="font-bold hidden md:inline">{{ t('Colonnes') }}</span>
       <span class="font-mono tabular-nums">{{ visibleColumns.size }} / {{ allColumns.length }}</span>
       <RiArrowDownSLine
-        class="size-3 opacity-50"
+        class="size-3 self-center opacity-50"
         aria-hidden="true"
       />
     </PopoverButton>

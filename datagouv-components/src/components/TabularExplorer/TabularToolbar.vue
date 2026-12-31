@@ -1,6 +1,8 @@
 <template>
-  <div class="flex items-center gap-2">
-    <div class="flex min-w-0 flex-1 items-center gap-1.5">
+  <!-- Wraps rather than overlaps: in a narrow panel the counters go to a second
+       line before the search gets narrower than its placeholder. -->
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div class="flex min-w-0 grow basis-40 items-center gap-1.5">
       <TabularSearchInput v-if="searchInput" />
       <TabularMobileFilterButton class="md:hidden" />
     </div>

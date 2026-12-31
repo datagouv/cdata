@@ -182,5 +182,5 @@ The standard chunk of Lorem Ipsum used since the 1500s is reproduced below for t
   await page.getByRole('button', { name: 'Qualité des métadonnées' }).click()
   await expect(page.getByText('Formats de fichiers non standards')).toBeVisible()
   // The new explorer opens on the first resource and shows its preview tab.
-  await expect(page.getByRole('tabpanel')).toContainText('La taille du fichier est inconnue. Il est possible que le fichier soit trop volumineux pour être prévisualisé.')
+  await expect(page.getByRole('tabpanel')).toContainText('La taille de ce fichier est inconnue : il est peut-être trop volumineux pour être prévisualisé.')
 })

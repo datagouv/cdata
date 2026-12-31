@@ -32,7 +32,7 @@ test.describe('Post kind filter', () => {
     const publishButton = page.getByRole('button', { name: 'Publier', exact: true })
     await publishButton.scrollIntoViewIfNeeded()
     await publishButton.click()
-    await expect(page.getByRole('button', { name: 'Dépublier' })).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('button', { name: 'Dépublier' })).toBeVisible()
 
     pagePostId = await createMarkdownPost(page, {
       title: `Test Page ${uniqueId}`,
@@ -45,7 +45,7 @@ test.describe('Post kind filter', () => {
     const publishButton2 = page.getByRole('button', { name: 'Publier', exact: true })
     await publishButton2.scrollIntoViewIfNeeded()
     await publishButton2.click()
-    await expect(page.getByRole('button', { name: 'Dépublier' })).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('button', { name: 'Dépublier' })).toBeVisible()
 
     // Go to homepage and verify the latest news appears in the news section (not the page)
     await page.goto('/')

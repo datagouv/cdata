@@ -154,12 +154,13 @@
       v-else-if="edit"
       class="flex justify-center"
     >
+      <!-- Without the grey background the DSFR gives a hovered button, as the subtitle one of
+           `TitleBloc`. Out of the slot: in development, Vue keeps the comments, and the menu button
+           rendered as its only child would get two. -->
       <AddBlocDropdown
         :level
         @new-blocs="blocs.push(...($event as Array<T>))"
       >
-        <!-- Without the grey background the DSFR gives a hovered button, as the subtitle one
-             of `TitleBloc` -->
         <button
           type="button"
           class="flex items-center gap-1 text-sm whitespace-nowrap hover:!bg-transparent"

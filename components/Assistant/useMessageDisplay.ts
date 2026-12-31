@@ -1,4 +1,6 @@
-import { humanJoin, indicatorValueParts, isIndicator, isRecord, UNIT_SEPARATOR, useTranslation } from '@datagouv/components-next'
+import { formatMarkdown, humanJoin, indicatorValueParts, isIndicator, isRecord, UNIT_SEPARATOR, useTranslation } from '@datagouv/components-next'
+import { fromHtml } from 'hast-util-from-html'
+import { toText } from 'hast-util-to-text'
 import type { TranslationFunction } from '@datagouv/components-next'
 import { capitalizeFirstLetter } from '~/utils/helpers'
 import { displayedToolCalls, nonBlankTexts, queryRowCount, toolCalls, type ToolCall } from './toolCalls'
@@ -14,8 +16,11 @@ export type ToolTrace = {
   output: string | null
 }
 
+export type CopiedAnswer = { text: string, html?: string }
+
 export type ChatMessageDisplay = {
   texts: string[]
+  readonly copied: CopiedAnswer | null
   traces: ToolTrace[]
   toolsRunning: boolean
   reasoning: string[]
@@ -145,6 +150,27 @@ export function useMessageDisplay() {
     summary: () => t('Je poursuis l’analyse'),
   }
 
+  function buildCopied(texts: string[], parts: unknown[]): CopiedAnswer | null {
+    if (texts.length) {
+      const html = texts.map(text => formatMarkdown(text, { minDepth: 3, noHeadings: false, generated: true, controls: false })).join('\n')
+      return { html, text: toText(fromHtml(html, { fragment: true })) }
+    }
+    const results = parts.flatMap(part => visualizationToolResult(part) ?? [])
+    const createdAt = results.findLastIndex(result => result.kind === 'create')
+    const created = results[createdAt]
+    if (created?.kind !== 'create') return null
+    let { title, description } = created.visualization
+    for (const result of results.slice(createdAt + 1)) {
+      if (result.kind !== 'update') continue
+      title = result.patch.title ?? title
+      description = result.patch.description ?? description
+    }
+    if (!isIndicator(created.visualization)) return { text: [t('Graphique : {title}', { title }), description].filter(Boolean).join('\n\n') }
+    const { unit, unit_position } = created.visualization.content
+    const value = created.value === null ? null : indicatorValueParts(created.value, locale, unit, unit_position).join(UNIT_SEPARATOR)
+    return { text: [t('Indicateur : {title}', { title }), value, description].filter(Boolean).join('\n\n') }
+  }
+
   function buildToolTrace({ type, part, status }: ToolCall): ToolTrace {
     const tool = tools[type] ?? otherTool
     // A tool refusal is a failure too, but its summary already carries the errors: only the SDK's own error has an errorText.
@@ -164,8 +190,14 @@ export function useMessageDisplay() {
 
   return function buildMessageDisplay(parts: unknown[]): ChatMessageDisplay {
     const calls = displayedToolCalls(toolCalls(parts))
+    const texts = nonBlankTexts(parts)
+    let copied: CopiedAnswer | null | undefined
     return {
-      texts: nonBlankTexts(parts),
+      texts,
+      get copied() {
+        if (copied === undefined) copied = buildCopied(texts, parts)
+        return copied
+      },
       // The AI SDK emits one part per tool call and updates it in place: no merging is needed.
       traces: calls.map(buildToolTrace),
       toolsRunning: calls.some(call => call.status === 'running'),

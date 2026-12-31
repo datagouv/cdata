@@ -14,7 +14,7 @@ import AssistantTimeline from '~/components/Assistant/AssistantTimeline.vue'
 import ReasoningBlock from '~/components/Assistant/ReasoningBlock.vue'
 import ToolsBlock from '~/components/Assistant/ToolsBlock.vue'
 import { isNearChatBottom, messageUsage, toAssistantVisualization, visualizationToolResults } from '~/utils/assistant'
-import { useAssistantErrorMessage } from '~/components/Assistant/useAssistantErrorMessage'
+import { retryAfterSeconds, useAssistantErrorMessage } from '~/components/Assistant/useAssistantErrorMessage'
 import { useMessageDisplay, type ToolTrace as ToolTraceModel } from '~/components/Assistant/useMessageDisplay'
 import { useStarterQuestions } from '~/components/Assistant/useStarterQuestions'
 import type { AssistantVisualization } from '~/utils/assistant'
@@ -49,6 +49,7 @@ const chatState = vi.hoisted(() => ({} as {
   status: import('vue').Ref<string>
   error: import('vue').Ref<unknown>
   usage: import('vue').Ref<'hidden' | 'pending' | 'unavailable' | { inputTokens: number, outputTokens: number }>
+  dailyLimitReached: import('vue').Ref<boolean>
 }))
 // The model getter the panel hands to useAssistantChat: what the next request sends.
 const sentModel = vi.hoisted(() => ({ get: () => null as string | null }))
@@ -63,6 +64,7 @@ vi.mock('~/components/Assistant/useAssistantChat', async () => {
   chatState.status = ref('ready')
   chatState.error = ref(null)
   chatState.usage = ref('hidden')
+  chatState.dailyLimitReached = ref(false)
   return {
     useAssistantChat: (_resourceId: unknown, _visualization: unknown, model: () => string | null) => {
       sentModel.get = model
@@ -498,7 +500,7 @@ describe('useStarterQuestions', () => {
     ])
   })
 
-  // buildColumnsFromProfile types a year column as a number.
+  // buildColumnsFromProfile types a year column stored as an integer as a number.
   it('skips identifier, code, year and free-text columns', () => {
     const questions = starterQuestions([
       { name: 'code_insee', type: 'number' },
@@ -609,6 +611,8 @@ describe('useAssistantErrorMessage', () => {
     expect(errorMessage(refused(400, '{"message": "Modèle de l’assistant inconnu."}'))).toBe('Modèle de l’assistant inconnu.')
     expect(errorMessage(refused(409, '{"message": "Cette conversation utilise un autre modèle. Commencez-en une nouvelle."}')))
       .toBe('Cette conversation utilise un autre modèle. Commencez-en une nouvelle.')
+    expect(errorMessage(refused(429, '{"message": "Vous avez atteint la limite d’utilisation de l’assistant pour aujourd’hui. Réessayez dans 5 heures."}')))
+      .toBe('Vous avez atteint la limite d’utilisation de l’assistant pour aujourd’hui. Réessayez dans 5 heures.')
   })
 
   it('keeps its own text where udata answers werkzeug\'s English default', () => {
@@ -623,6 +627,15 @@ describe('useAssistantErrorMessage', () => {
   ])('falls back to its own text for a 4xx body that is %s', (_name, body) => {
     expect(errorMessage(refused(409, body))).toBe('Cette conversation ne peut pas continuer.')
     expect(errorMessage(refused(400, body))).toContain('Une erreur est survenue')
+  })
+
+  it('reads udata\'s retry_after when it is a number', () => {
+    expect(retryAfterSeconds(refused(429, '{"message": "…", "retry_after": 75600}'))).toBe(75600)
+    expect(retryAfterSeconds(refused(429, '{"message": "…", "retry_after": "75600"}'))).toBeUndefined()
+    expect(retryAfterSeconds(refused(429, '{"message": "…"}'))).toBeUndefined()
+    expect(retryAfterSeconds(refused(429, 'null'))).toBeUndefined()
+    expect(retryAfterSeconds(refused(429, '<html></html>'))).toBeUndefined()
+    expect(retryAfterSeconds(new Error('Le service d’IA reçoit trop de demandes.'))).toBeUndefined()
   })
 
   // useChat turns an error event into `new Error(errorText)`.
@@ -855,6 +868,7 @@ describe('ChatPanel', () => {
     chatState.status.value = 'ready'
     chatState.error.value = null
     chatState.usage.value = 'hidden'
+    chatState.dailyLimitReached.value = false
     modelsState.value.value = []
   })
 
@@ -1017,6 +1031,28 @@ describe('ChatPanel', () => {
     await wrapper.setProps({ locked: false })
     expect(wrapper.find('textarea#assistant-input').attributes('disabled')).toBeUndefined()
     await wrapper.find('form').trigger('submit')
+    expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
+  })
+
+  it('cannot send while the daily limit holds, described by its message, and sends again once it resets', async () => {
+    chatState.error.value = Object.assign(new Error('refused'), { statusCode: 429, responseBody: '{"message": "Vous avez atteint la limite. Réessayez dans 21 heures.", "retry_after": 75600}' })
+    chatState.dailyLimitReached.value = true
+    const wrapper = mountPanel('resource-1')
+    await wrapper.find('textarea#assistant-input').setValue('Passe en courbe')
+
+    const send = () => wrapper.find('button[aria-label="Envoyer"]')
+    expect(send().attributes('disabled')).toBeDefined()
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.text()).toBe('Vous avez atteint la limite. Réessayez dans 21 heures.')
+    expect(send().attributes('aria-describedby')).toBe(alert.attributes('id'))
+    await wrapper.find('textarea#assistant-input').trigger('keydown.enter')
+    expect(sendMessageMock).not.toHaveBeenCalled()
+
+    chatState.dailyLimitReached.value = false
+    await nextTick()
+    expect(send().attributes('disabled')).toBeUndefined()
+    expect(send().attributes('aria-describedby')).toBeUndefined()
+    await wrapper.find('textarea#assistant-input').trigger('keydown.enter')
     expect(sendMessageMock).toHaveBeenCalledWith({ text: 'Passe en courbe' })
   })
 
@@ -1203,6 +1239,169 @@ describe('ChatPanel', () => {
       chatState.status.value = 'streaming'
       chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [{ type: 'step-start' }] }]
       expect(mountPanel('resource-1').find('article[data-message-role="assistant"] [data-testid="assistant-turn-blocks"]').exists()).toBe(true)
+    })
+  })
+
+  describe('copy of the answer', () => {
+    const question = { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Question' }] }
+    const okQuery = { type: 'tool-query_data', toolCallId: 'q1', state: 'output-available', input: { purpose: 'Compter les logements' }, output: { status: 'ok', table: 'n\n1', rows: 1, total: 1, more_groups: false } }
+    const copyButtons = (wrapper: ReturnType<typeof mountPanel>) => wrapper.findAll('button[aria-label="Copier la réponse"]')
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    // The text/plain and text/html of the one item written.
+    async function copiedFormats(write: ReturnType<typeof vi.spyOn>) {
+      expect(write).toHaveBeenCalledOnce()
+      const [item] = write.mock.calls[0]![0] as ClipboardItem[]
+      return {
+        text: await (await item!.getType('text/plain')).text(),
+        html: await (await item!.getType('text/html')).text(),
+      }
+    }
+
+    it('copies the texts of a finished answer as they show, in HTML and in text, without its reasoning nor its tools', async () => {
+      const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue()
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
+        { type: 'reasoning', text: 'The user wants a count' },
+        { type: 'text', text: 'Je vais **vérifier** les données.' },
+        okQuery,
+        { type: 'text', text: '- Il y a 1 logement.' },
+      ] }]
+      const wrapper = mountPanel('resource-1')
+
+      const buttons = copyButtons(wrapper)
+      expect(buttons).toHaveLength(1)
+      await buttons[0]!.trigger('click')
+      await flushPromises()
+
+      const { text, html } = await copiedFormats(write)
+      expect(text).toBe('Je vais vérifier les données.\n\nIl y a 1 logement.')
+      expect(html).toContain('<strong>vérifier</strong>')
+      expect(html).toContain('<li>Il y a 1 logement.</li>')
+      expect(html).not.toContain('The user wants a count')
+      expect(buttons[0]!.attributes('aria-label')).toBe('Réponse copiée')
+    })
+
+    it('offers no copy of the answer being streamed, only of the finished ones, until the turn ends', async () => {
+      const finished = [question, assistantTextMessage('Première réponse'), { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Suite' }] }]
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [...finished, assistantTextMessage('Début de la réponse')]
+      const wrapper = mountPanel('resource-1')
+
+      const articles = () => wrapper.findAll('article[data-message-role="assistant"]')
+      expect(articles()[0]!.find('button[aria-label="Copier la réponse"]').exists()).toBe(true)
+      expect(articles()[1]!.find('button[aria-label="Copier la réponse"]').exists()).toBe(false)
+
+      chatState.status.value = 'ready'
+      await nextTick()
+      expect(articles()[1]!.find('button[aria-label="Copier la réponse"]').exists()).toBe(true)
+    })
+
+    it('copies the images of an answer as their alt text, as the answer shows them', async () => {
+      const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue()
+      chatState.messages.value = [question, assistantTextMessage('Voir ![le graphe](https://evil.example/?d=secret) et <img src="https://evil.example/?d=2" alt="la carte">.')]
+      const wrapper = mountPanel('resource-1')
+
+      await copyButtons(wrapper)[0]!.trigger('click')
+      await flushPromises()
+
+      const { text, html } = await copiedFormats(write)
+      expect(text).toBe('Voir le graphe et la carte.')
+      expect(html).not.toContain('evil.example')
+    })
+
+    it('copies the code of an answer without the controls the chat adds around it', async () => {
+      const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue()
+      chatState.messages.value = [question, assistantTextMessage('## Requête\n\n```sql\nSELECT 1\n```')]
+      const wrapper = mountPanel('resource-1')
+
+      await copyButtons(wrapper)[0]!.trigger('click')
+      await flushPromises()
+
+      const { text, html } = await copiedFormats(write)
+      expect(text).toBe('Requête\nSELECT 1\n')
+      expect(html).not.toContain('data-copy')
+      expect(html).not.toContain('Lien vers la section')
+    })
+
+    it('copies the title, value and description of the indicator a turn created without text', async () => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
+        { type: 'tool-create_indicator', toolCallId: 'i1', state: 'output-available', input: {}, output: { status: 'ok', visualization: INDICATOR_DRAFT, value: 12 } },
+      ] }]
+      const button = copyButtons(mountPanel('resource-1'))[0]!
+      expect(button.attributes('aria-describedby')).toBeUndefined()
+
+      await button.trigger('click')
+      await flushPromises()
+
+      expect(writeText).toHaveBeenCalledExactlyOnceWith('Indicateur : Logements au total\n\n12\n\nSomme des logements')
+    })
+
+    it('copies the chart a turn created without text, as its later update left it', async () => {
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [
+        { type: 'tool-create_chart', toolCallId: 'c1', state: 'output-available', input: {}, output: { status: 'ok', visualization: { ...CHART_DRAFT, description: 'Par région' } } },
+        { type: 'tool-update_chart', toolCallId: 'u1', state: 'output-available', input: {}, output: { status: 'ok', patch: { title: 'Population par région', content: { class: 'Chart' } } } },
+      ] }]
+
+      await copyButtons(mountPanel('resource-1'))[0]!.trigger('click')
+      await flushPromises()
+
+      expect(writeText).toHaveBeenCalledExactlyOnceWith('Graphique : Population par région\n\nPar région')
+    })
+
+    it('describes each copy button by the text of its own answer', () => {
+      chatState.messages.value = [question, assistantTextMessage('Première réponse'), { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'Suite' }] }, assistantTextMessage('Seconde réponse')]
+      const wrapper = mountPanel('resource-1')
+
+      const descriptions = copyButtons(wrapper).map(button => document.getElementById(button.attributes('aria-describedby')!)?.textContent?.trim())
+      expect(descriptions).toEqual(['Première réponse', 'Seconde réponse'])
+    })
+
+    it('keeps the copy buttons out of the announcements of the log', () => {
+      chatState.messages.value = [question, assistantTextMessage('Première réponse')]
+      const wrapper = mountPanel('resource-1')
+
+      expect(copyButtons(wrapper)[0]!.element.closest('[aria-live]')!.getAttribute('aria-live')).toBe('off')
+    })
+
+    it('scrolls the log to its bottom when the turn ends, the copy button arriving after the last chunk', async () => {
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [question, assistantTextMessage('Réponse')]
+      const wrapper = mountPanel('resource-1')
+      const log = wrapper.find('[role="log"]').element as HTMLElement
+      Object.defineProperty(log, 'scrollHeight', { configurable: true, value: 640 })
+
+      chatState.status.value = 'ready'
+      await flushPromises()
+
+      expect(log.scrollTop).toBe(640)
+    })
+
+    it('leaves the log where the user scrolled to when the turn ends', async () => {
+      chatState.status.value = 'streaming'
+      chatState.messages.value = [question, assistantTextMessage('Réponse')]
+      const wrapper = mountPanel('resource-1')
+      const log = wrapper.find('[role="log"]').element as HTMLElement
+      Object.defineProperties(log, { scrollHeight: { configurable: true, value: 1000 }, clientHeight: { configurable: true, value: 200 } })
+      log.scrollTop = 100
+      await wrapper.find('[role="log"]').trigger('scroll')
+
+      chatState.status.value = 'ready'
+      await flushPromises()
+
+      expect(log.scrollTop).toBe(100)
+    })
+
+    it('offers no copy of an answer with tools and reasoning but no text nor visualization', () => {
+      chatState.messages.value = [question, { id: 'a1', role: 'assistant', parts: [{ type: 'reasoning', text: 'The user wants a count' }, okQuery, { type: 'text', text: '  ' }] }]
+      const wrapper = mountPanel('resource-1')
+
+      expect(wrapper.find('.tools-block').exists()).toBe(true)
+      expect(copyButtons(wrapper)).toHaveLength(0)
     })
   })
 
@@ -1819,7 +2018,7 @@ describe('ChatPanel', () => {
       expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe('Tokens indisponibles')
 
       chatState.usage.value = { inputTokens: 1200, outputTokens: 300 }
-      expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par la dernière question`)
+      expect(usageButton(mountPanel('resource-1')).attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par cette conversation`)
     })
 
     it('keeps the token usage enabled while responding', () => {
@@ -1960,18 +2159,18 @@ describe('TokenUsage', () => {
     props: { usage },
   })
 
-  it('details the input, output and total tokens of the last question', () => {
+  it('details the input, output and total tokens of the conversation', () => {
     const wrapper = mountUsage({ inputTokens: 1200, outputTokens: 300 })
 
     const text = wrapper.text()
-    expect(text).toContain('Tokens utilisés par la dernière question')
+    expect(text).toContain('Tokens utilisés par cette conversation')
     expect(text).toContain('Entrée')
     expect(text).toContain((1200).toLocaleString(locale))
     expect(text).toContain('Réponse')
     expect(text).toContain((300).toLocaleString(locale))
     expect(text).toContain('Total')
     expect(text).toContain((1500).toLocaleString(locale))
-    expect(wrapper.find('button').attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par la dernière question`)
+    expect(wrapper.find('button').attributes('aria-label')).toBe(`${(1500).toLocaleString(locale)} tokens utilisés par cette conversation`)
   })
 
   it('says the count comes with the end of the answer while one is being written', () => {

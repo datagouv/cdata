@@ -12,7 +12,7 @@
     />
     <div
       class="flex"
-      :class="fullscreen ? 'min-h-0 flex-1 overflow-hidden' : 'overflow-hidden rounded border border-gray-default'"
+      :class="fullscreen ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-[400px] overflow-hidden rounded border border-gray-default'"
     >
       <div
         class="hidden md:flex"
@@ -21,14 +21,11 @@
         <ResourceExplorerSidebar
           v-model:expanded="resourceListExpanded"
           :dataset
-          :groups
+          :pagination
           :selected-resource-id="selectedResource?.id ?? null"
           :collapsed="sidebarCollapsed"
           :search
-          :loading-type="loadingType"
           :resource-to="resourceTo"
-          replace
-          @load-more="loadMore"
           @update:collapsed="sidebarCollapsed = $event"
           @update:search="updateSearch($event)"
         />
@@ -51,23 +48,21 @@
             :key="selectedResource.id"
             :dataset="dataset"
             :resource="selectedResource"
-            :resources="flatResources"
+            :pagination
             :resource-to="resourceTo"
             :explore-to="exploreTo"
             :resource-external-url="resourceExternalUrl"
             :can-edit="canEdit"
-            replace
             :fullscreen
           />
           <template #fallback>
             <ResourceViewerSkeleton
               :resource="selectedResource"
               :dataset
-              :resources="flatResources"
+              :pagination
               :resource-to="resourceTo"
               :explore-to="exploreTo"
               :resource-external-url="resourceExternalUrl"
-              replace
               :fullscreen
             />
           </template>
@@ -108,14 +103,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { useTranslation } from '../../composables/useTranslation'
 import { useDatasetResources } from '../../composables/useDatasetResources'
 import { TABULAR_FILTERS_PARAM, TABULAR_SEARCH_PARAM, TABULAR_SORT_PARAM } from '../../functions/tabular'
 import type { DatasetV2 } from '../../types/datasets'
-import type { Resource } from '../../types/resources'
+import type { Resource, ResourcePagination } from '../../types/resources'
 import ResourceExplorerSidebar from './ResourceExplorerSidebar.vue'
 import ResourceExplorerViewer from './ResourceExplorerViewer.vue'
 import ResourceExplorerHeader from './ResourceExplorerHeader.vue'
@@ -150,7 +146,6 @@ const route = useRoute()
 
 const {
   groups,
-  flatResources,
   hasAnyResources,
   selectedResource,
   loadMore,
@@ -158,6 +153,17 @@ const {
   search,
   updateSearch,
 } = await useDatasetResources(() => props.dataset)
+
+// The selector shares the sidebar's results but has no search field to clear.
+watch(useBreakpoints(breakpointsTailwind).smaller('md'), (mobile) => {
+  if (mobile && search.value) updateSearch('')
+})
+
+const pagination = computed<ResourcePagination>(() => ({
+  groups: groups.value,
+  loadingType: loadingType.value,
+  loadMore,
+}))
 
 watch(selectedResource, resource => emit('select', resource), { immediate: true })
 

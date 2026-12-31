@@ -8,6 +8,7 @@ import {
   isFalsy,
   isTruthy,
   resolveColumnType,
+  useFormatTabular,
 } from '../../functions/tabular'
 import type { ColumnDisplay } from './useTabularContext'
 import type {
@@ -28,6 +29,7 @@ export function useColumnMetadata(
 ) {
   const typeConfig = buildTypeConfig(t)
   const formatConfig = buildFormatConfig(t)
+  const { formatPercent } = useFormatTabular()
 
   function getColumnProfile(col: string): TabularColumnProfile | null {
     return profileData.value?.profile?.profile?.[col] ?? null
@@ -56,8 +58,7 @@ export function useColumnMetadata(
   function getNullPercent(col: string): string {
     const colProfile = getColumnProfile(col)
     const total = profileData.value?.profile?.total_lines
-    if (!colProfile || !total) return '0%'
-    return `${((colProfile.nb_missing_values / total) * 100).toFixed(1)}%`
+    return formatPercent(colProfile && total ? colProfile.nb_missing_values / total : 0)
   }
 
   function getTypeConfig(col: string) {
@@ -88,6 +89,7 @@ export function useColumnMetadata(
   }
 
   return {
+    typeConfig,
     columnTypesMap,
     getColumnType,
     getColumnProfile,

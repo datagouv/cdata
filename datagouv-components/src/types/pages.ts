@@ -1,6 +1,7 @@
 import type { DatasetV2 } from './datasets'
 import type { Dataservice } from './dataservices'
 import type { Reuse } from './reuses'
+import type { Visualization } from './visualizations'
 
 export type BlocWidth = '1/4' | '1/3' | '1/2' | '2/3' | '3/4'
 
@@ -82,7 +83,14 @@ export type ReuseBloc = Sized & {
   reuse: Reuse
 }
 
-export type ObjectBloc = DatasetBloc | DataserviceBloc | ReuseBloc
+// A chart or a key figure, drawn in the page.
+export type VisualizationBloc = Sized & {
+  class: 'VisualizationBloc'
+  id: string
+  visualization: Visualization
+}
+
+export type ObjectBloc = DatasetBloc | DataserviceBloc | ReuseBloc | VisualizationBloc
 
 export type LeafBloc = TitleBloc | MarkdownBloc | LinksListBloc | ButtonBloc | ImageBloc | CardBloc | ExploreBloc | ObjectBloc
 

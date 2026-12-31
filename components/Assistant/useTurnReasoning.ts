@@ -29,6 +29,9 @@ export function useTurnReasoning() {
     const type = visualization.content.series[0]?.type
     if (type === 'line') return t('J’ai choisi un graphique en courbes pour rendre ces résultats plus faciles à comparer.')
     if (type === 'histogram') return t('J’ai choisi un histogramme pour rendre ces résultats plus faciles à comparer.')
+    if (type === 'area') return t('J’ai choisi un graphique en aires pour rendre ces résultats plus faciles à comparer.')
+    if (type === 'pie') return t('J’ai choisi un camembert pour montrer la part de chaque valeur dans le total.')
+    if (type === 'donut') return t('J’ai choisi un donut pour montrer la part de chaque valeur dans le total.')
     return t('J’ai choisi un graphique pour rendre ces résultats plus faciles à comparer.')
   }
 

@@ -1,7 +1,7 @@
 <template>
   <OwnerIdentity
     :name="organization.name"
-    :href="organization.page"
+    :to="organizationUrl || organization.page"
     :as
   >
     <template #image>
@@ -37,10 +37,10 @@
           :icon="RiCheckboxCircleLine"
           medium
         >
-          {{ $t('Certifié') }}
+          {{ t('Certifié') }}
         </Badge>
         <template #tooltip>
-          {{ $t(`L'identité de ce service public est certifiée par {certifier}`, { certifier: componentsConfig.name }) }}
+          {{ t(`L'identité de ce service public est certifiée par {certifier}`, { certifier: componentsConfig.name }) }}
         </template>
       </Tooltip>
     </template>
@@ -48,12 +48,22 @@
 </template>
 
 <script setup lang="ts">
-import { Badge, getOrganizationType, isOrganizationCertified, OrganizationLogo, OrganizationTypeBadge, Tooltip, useComponentsConfig, type Organization, type OrganizationReference } from '@datagouv/components-next'
 import { RiCheckboxCircleLine } from '@remixicon/vue'
-import OwnerIdentity from '~/components/OwnerIdentity.vue'
+import { computed } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
+import { useTranslation } from '../composables/useTranslation'
+import { useComponentsConfig } from '../config'
+import { getOrganizationType, isOrganizationCertified } from '../functions/organizations'
+import type { Organization, OrganizationReference } from '../types/organizations'
+import Badge from './Badge.vue'
+import OrganizationLogo from './OrganizationLogo.vue'
+import OrganizationTypeBadge from './OrganizationTypeBadge.vue'
+import OwnerIdentity from './OwnerIdentity.vue'
+import Tooltip from './Tooltip.vue'
 
 const props = defineProps<{
   organization: Organization | OrganizationReference
+  organizationUrl?: RouteLocationRaw
   as?: string
 }>()
 

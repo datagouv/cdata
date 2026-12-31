@@ -21,7 +21,7 @@ export function getGeneratedFormats(resource: Pick<Resource, 'extras' | 'id'>, t
       format,
     }]
   })
-  if ('analysis:parsing:parsing_table' in resource.extras) {
+  if (tabularApiUrl && resource.extras['analysis:parsing:parsing_table']) {
     formats.push({
       url: `${tabularApiUrl}/api/resources/${resource.id}/data/json/`,
       size: undefined,

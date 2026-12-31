@@ -13,7 +13,7 @@ import type { License } from './types/licenses'
 import type { Member, MemberRole, NewOrganization, Organization, OrganizationOrSuggest, OrganizationReference, OrganizationSuggest } from './types/organizations'
 import type { Owned, OwnedWithFullObject, OwnedWithId } from './types/owned'
 import type { Comment, Thread } from './types/discussions'
-import type { PageBloc, SectionBloc, SectionContentBloc, BlocWidth, LeafBloc, ObjectBloc, TitleBloc, DatasetBloc, DataserviceBloc, ReuseBloc, ExploreBloc, LinkInBloc, LinksListBloc, MarkdownBloc, AccordionContentBloc, AccordionItemBloc, AccordionListBloc, ButtonBloc, ImageBloc, CardBloc, ColumnBloc, ColumnContentBloc, SectionColor } from './types/pages'
+import type { PageBloc, SectionBloc, SectionContentBloc, BlocWidth, LeafBloc, ObjectBloc, TitleBloc, DatasetBloc, DataserviceBloc, ReuseBloc, VisualizationBloc, ExploreBloc, LinkInBloc, LinksListBloc, MarkdownBloc, AccordionContentBloc, AccordionItemBloc, AccordionListBloc, ButtonBloc, ImageBloc, CardBloc, ColumnBloc, ColumnContentBloc, SectionColor } from './types/pages'
 import type { Post, PostAncestor } from './types/posts'
 import type { ReuseReference, NewReuse, Reuse, ReuseV2, ReuseTopic, ReuseType } from './types/reuses'
 import type { RegisteredSchema, Schema, SchemaDetails, SchemaField, SchemaPath, SchemaPublicationMode, SchemaResponseData, SchemaVersion, ValidataError } from './types/schemas'
@@ -23,7 +23,7 @@ import type { Site } from './types/site'
 import type { BadgeTone, BannerTone, TitleTag, Weight, WellType } from './types/ui'
 import type { User, UserReference } from './types/users'
 import type { Report, ReportSubject, ReportReason } from './types/reports'
-import type { VisualizationBase, Visualization, VisualizationClass, VisualizationContent, UnsupportedVisualization, UnsupportedContent, VisualizationForApi, Chart, ChartContent, ChartForm, ChartDraftForm, ChartForApi, Indicator, IndicatorContent, IndicatorForm, IndicatorDraftForm, IndicatorForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition } from './types/visualizations'
+import type { VisualizationBase, Visualization, VisualizationClass, VisualizationContent, UnsupportedVisualization, UnsupportedContent, VisualizationForApi, Chart, ChartContent, ChartForm, ChartDraftForm, ChartForApi, Indicator, IndicatorContent, IndicatorForm, IndicatorDraftForm, IndicatorForApi, FilterCondition, Filter, AndFilters, OrFilters, GenericFilter, XAxisType, XAxisSortBy, SortDirection, XAxis, XAxisForm, UnitPosition, YAxis, DataSeriesType, DataSeries, DataSeriesForm, CombinedSort, ColumnDefinition, ColumnsDefinition, ChartSeriesData } from './types/visualizations'
 import type { ColumnFilters, ColumnType, TabularRow, TabularUrlAlias } from './components/TabularExplorer/types'
 import type { GlobalSearchConfig, SearchType, SearchTypeConfig, SortOption, HiddenFilter, BuiltInFilterKey, DatasetSearchConfig, DatasetSearchFilters, DataserviceSearchConfig, DataserviceSearchFilters, ReuseSearchConfig, ReuseSearchFilters, OrganizationSearchConfig, OrganizationSearchFilters, TopicSearchConfig, TopicSearchFilters } from './types/search'
 import { getDefaultDatasetConfig, getDefaultDataserviceConfig, getDefaultReuseConfig, getDefaultOrganizationConfig, getDefaultTopicConfig, getDefaultGlobalSearchConfig, defaultDatasetSortOptions, defaultDataserviceSortOptions, defaultReuseSortOptions, defaultOrganizationSortOptions } from './types/search'
@@ -32,7 +32,9 @@ import type { UseSearchFilterOptions } from './composables/useSearchFilter'
 
 import AccessTypeBadge from './components/AccessTypeBadge.vue'
 import ActivityActor from './components/ActivityList/ActivityActor.vue'
+import ActivityEntry from './components/ActivityList/ActivityEntry.vue'
 import ActivityList from './components/ActivityList/ActivityList.vue'
+import ActivityListSkeleton from './components/ActivityList/ActivityListSkeleton.vue'
 import UserActivityList from './components/ActivityList/UserActivityList.vue'
 import AnimatedLoader from './components/AnimatedLoader.vue'
 import AppLink from './components/AppLink.vue'
@@ -83,9 +85,11 @@ import ObjectCardShortDescription from './components/ObjectCardShortDescription.
 import ObjectStatusBadge from './components/ObjectStatusBadge.vue'
 import OrganizationBadge from './components/OrganizationBadge.vue'
 import OrganizationCard from './components/OrganizationCard.vue'
+import OrganizationIdentity from './components/OrganizationIdentity.vue'
 import OrganizationTypeBadge from './components/OrganizationTypeBadge.vue'
 import OrganizationLogo from './components/OrganizationLogo.vue'
 import OrganizationNameWithCertificate from './components/OrganizationNameWithCertificate.vue'
+import OwnerIdentity from './components/OwnerIdentity.vue'
 import OwnerType from './components/OwnerType.vue'
 import OwnerTypeIcon from './components/OwnerTypeIcon.vue'
 import PaddedContainer from './components/PaddedContainer.vue'
@@ -97,10 +101,7 @@ import PostCard from './components/PostCard.vue'
 import ReadMore from './components/ReadMore.vue'
 import ResourceAccordion from './components/ResourceAccordion/ResourceAccordion.vue'
 import ResourceIcon from './components/ResourceAccordion/ResourceIcon.vue'
-import ResourceSelector from './components/ResourceExplorer/ResourceSelector.vue'
 import ResourceExplorer from './components/ResourceExplorer/ResourceExplorer.vue'
-import ResourceExplorerSidebar from './components/ResourceExplorer/ResourceExplorerSidebar.vue'
-import ResourceExplorerViewer from './components/ResourceExplorer/ResourceExplorerViewer.vue'
 import OpenApiViewer from './components/OpenApiViewer/OpenApiViewer.vue'
 import ReuseBadge from './components/ReuseBadge.vue'
 import ReuseCard from './components/ReuseCard.vue'
@@ -125,6 +126,7 @@ import MetadataTitle from './components/MetadataTitle.vue'
 import MetadataSidebar from './components/MetadataSidebar.vue'
 import TopicCard from './components/TopicCard.vue'
 import TranslationT from './components/TranslationT.vue'
+import UserIdentity from './components/UserIdentity.vue'
 import VisualizationBadge from './components/VisualizationBadge.vue'
 import VisualizationCard from './components/VisualizationCard.vue'
 import SegmentedControl from './components/SegmentedControl.vue'
@@ -165,6 +167,7 @@ export * from './composables/useReuseType'
 export * from './composables/useTranslation'
 export * from './composables/useHasTabularData'
 export * from './composables/useResourceCapabilities'
+export * from './composables/useResourceTabs'
 export * from './composables/useTabularProfile'
 export * from './composables/useDatasetResources'
 export * from './composables/useResizable'
@@ -192,7 +195,7 @@ export * from './functions/tabularApi'
 export * from './functions/charts'
 export * from './functions/indicators'
 export * from './functions/visualizations'
-export { CHART_PAGE_SIZE } from './functions/chartData'
+export { CHART_PAGE_SIZE, firstDrawnSeriesIndex } from './functions/chartData'
 export { FILTER_CONDITIONS } from './types/visualizations'
 export * from './types/access_types'
 
@@ -265,6 +268,7 @@ export type {
   DatasetBloc,
   DataserviceBloc,
   ReuseBloc,
+  VisualizationBloc,
   ExploreBloc,
   LinkInBloc,
   LinksListBloc,
@@ -340,6 +344,7 @@ export type {
   ColumnFilters,
   ColumnType,
   ColumnsDefinition,
+  ChartSeriesData,
   TabularRow,
   TabularUrlAlias,
   FilterCondition,
@@ -420,7 +425,9 @@ export {
   useComponentsConfig,
   AccessTypeBadge,
   ActivityActor,
+  ActivityEntry,
   ActivityList,
+  ActivityListSkeleton,
   AnimatedLoader,
   AppLink,
   Avatar,
@@ -474,9 +481,11 @@ export {
   ObjectStatusBadge,
   OrganizationBadge,
   OrganizationCard,
+  OrganizationIdentity,
   OrganizationTypeBadge,
   OrganizationLogo,
   OrganizationNameWithCertificate,
+  OwnerIdentity,
   OwnerType,
   OwnerTypeIcon,
   PaddedContainer,
@@ -489,10 +498,7 @@ export {
   ReadMore,
   ResourceAccordion,
   ResourceExplorer,
-  ResourceExplorerSidebar,
-  ResourceExplorerViewer,
   ResourceIcon,
-  ResourceSelector,
   ReuseBadge,
   ReuseCard,
   ReuseDetails,
@@ -518,6 +524,7 @@ export {
   TopicCard,
   TranslationT,
   UserActivityList,
+  UserIdentity,
   VisualizationBadge,
   VisualizationCard,
   GlobalSearch,

@@ -31,7 +31,9 @@ export function useFormatDate() {
     }
     // An explicit `dateStyle: undefined` overrides the default, which is how callers ask
     // for `year`/`month` components — `dateStyle` and those cannot be combined.
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'long', ...options }).format(new Date(date))
+    const formatted = new Intl.DateTimeFormat(locale, { dateStyle: 'long', ...options }).format(new Date(date))
+    // Only a day followed by a month in words takes the French ordinal.
+    return locale.startsWith('fr') ? formatted.replace(/(^|\s)1 (?=\p{L})/u, '$11er ') : formatted
   }
 
   /**
@@ -103,7 +105,23 @@ export function useFormatDate() {
     return formatFromNow(date)
   }
 
+  function formatActivityDate(date: Date, precision: 'activity' | 'activity-day', options: Intl.DateTimeFormatOptions) {
+    const now = new Date()
+    const elapsedMs = now.getTime() - date.getTime()
+    // Round midnight differences so a clock change still counts as a single day.
+    const midnightMs = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime()
+    const days = Math.round((midnightMs(now) - midnightMs(date)) / (SECONDS_IN_A_DAY * 1000))
+    if (elapsedMs < 0 || days >= 7 || !('RelativeTimeFormat' in Intl)) return formatDate(date, options)
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+    if (precision === 'activity-day' || days > 0) return relative.format(-days, 'day')
+    const minutes = Math.floor(elapsedMs / 60_000)
+    if (minutes < 1) return t('à l\'instant')
+    if (minutes < 60) return relative.format(-minutes, 'minute')
+    return relative.format(-Math.floor(minutes / 60), 'hour')
+  }
+
   return {
+    formatActivityDate,
     formatDate,
     formatFromNow,
     formatRelativeIfRecentDate,

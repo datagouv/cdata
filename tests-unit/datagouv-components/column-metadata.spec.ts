@@ -33,7 +33,7 @@ describe('useColumnMetadata on a profile without csv-detective output', () => {
   it('falls back to the type display when no column profile is available', () => {
     expect(metadata.getColumnDisplay('code_insee').label).toBe('Texte')
     expect(metadata.getColumnProfile('code_insee')).toBeNull()
-    expect(metadata.getNullPercent('code_insee')).toBe('0%')
+    expect(metadata.getNullPercent('code_insee')).toMatch(/^0\s%$/)
     expect(metadata.getBooleanCounts('code_insee')).toEqual({ trueCount: 0, falseCount: 0 })
   })
 })
@@ -59,6 +59,7 @@ describe('useColumnMetadata on a full csv-detective profile', () => {
   })
 
   it('computes the null ratio from the column profile', () => {
-    expect(metadata.getNullPercent('code_insee')).toBe('10.0%')
+    // Written as in the data structure, where the same share is shown.
+    expect(metadata.getNullPercent('code_insee')).toMatch(/^10\s%$/)
   })
 })

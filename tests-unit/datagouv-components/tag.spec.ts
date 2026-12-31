@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { RiInformationLine } from '@remixicon/vue'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import Tag from '~/datagouv-components/src/components/Tag.vue'
@@ -49,6 +50,31 @@ describe('a wrapping Tag', () => {
     const text = render({ wrap: true }).get('[class*="overflow-wrap"]')
     expect(text.classes()).not.toContain('whitespace-nowrap')
     expect(text.classes()).not.toContain('text-ellipsis')
+  })
+
+  // A trimmed text box is one cap height tall: two lines would spill over the rounded border.
+  it('keeps the natural text box so its lines stay inside the border', () => {
+    const text = render({ wrap: true }).get('[class*="overflow-wrap"]')
+    expect(text.classes().join(' ')).not.toContain('text-box')
+  })
+
+  // A button centers its text by default: the second line would sit under the middle of the first.
+  it('aligns its lines on the left, even as a button', () => {
+    expect(render({ wrap: true, pressed: false }).classes()).toContain('text-left')
+  })
+
+  it('keeps its icon in front of the first line, not in the middle of the tag', () => {
+    const wrapper = render({ wrap: true, icon: RiInformationLine })
+    expect(wrapper.classes()).toContain('items-start')
+    expect(wrapper.get('svg').classes()).toContain('h-[18px]')
+  })
+})
+
+describe('a one-line Tag', () => {
+  it('centers its icon on its text', () => {
+    const wrapper = render({ icon: RiInformationLine })
+    expect(wrapper.classes()).toContain('items-center')
+    expect(wrapper.get('svg').classes()).toContain('size-3.5')
   })
 })
 

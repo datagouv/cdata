@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildColumnsFromProfile, chartDraftToForm, defaultXColumn, formatYAxisValue, hasMixedSeries, toChartApi } from '~/datagouv-components/src/functions/charts'
+import { buildColumnsFromProfile, chartDraftToForm, chartTypeDescription, defaultXColumn, formatYAxisValue, hasMixedSeries, isCircularType, toChartApi } from '~/datagouv-components/src/functions/charts'
 import type { ChartDraft } from '~/datagouv-components/src/functions/charts'
 import type { Chart, ChartForm, GenericFilter } from '~/datagouv-components/src/types/visualizations'
 import type { TabularProfile } from '~/datagouv-components/src/components/TabularExplorer/types'
+import type { TranslationFunction } from '~/datagouv-components/src/composables/useTranslation'
 
 const baseChart = {
   title: 'Mon graphique',
@@ -313,7 +314,7 @@ describe('buildColumnsFromProfile', () => {
     expect(buildColumnsFromProfile(uncounted).find(column => column.name === 'label')?.values).toBeUndefined()
   })
 
-  it('keeps a year column as a number, the only numeric type the chart stack knows', () => {
+  it('keeps a year column stored as an integer as a number', () => {
     const yearFormatProfile: { profile: TabularProfile } = {
       profile: {
         ...profile.profile,
@@ -325,6 +326,22 @@ describe('buildColumnsFromProfile', () => {
     }
     const columns = buildColumnsFromProfile(yearFormatProfile)
     expect(columns.find(c => c.name === 'year')).toMatchObject({ name: 'year', type: 'number', min: 2018, max: 2023 })
+  })
+
+  // api-tabular stores it as text: a sum or an average of it fails ("function sum(character varying) does not exist").
+  it('does not make a number of a year column stored as text', () => {
+    const textYearProfile: { profile: TabularProfile } = {
+      profile: {
+        ...profile.profile,
+        columns: {
+          ...profile.profile.columns,
+          year: { score: 1, format: 'year', python_type: 'string' },
+        },
+      },
+    }
+    expect(buildColumnsFromProfile(textYearProfile).find(c => c.name === 'year')?.type).toBe('text')
+    const categorical = { profile: { ...textYearProfile.profile, categorical: ['label', 'year'] } }
+    expect(buildColumnsFromProfile(categorical).find(c => c.name === 'year')?.type).toBe('categorical')
   })
 
   it('drops non-numeric min/max values', () => {
@@ -431,5 +448,19 @@ describe('defaultXColumn', () => {
       { name: 'id', type: 'categorical', values: 1806 },
       { name: 'label', type: 'categorical' },
     ])?.name).toBe('id')
+  })
+})
+
+describe('chart types', () => {
+  it('tells the circular chart types apart', () => {
+    expect(isCircularType('pie')).toBe(true)
+    expect(isCircularType('donut')).toBe(true)
+    for (const type of ['line', 'histogram', 'area', null, undefined] as const) expect(isCircularType(type)).toBe(false)
+  })
+
+  it('describes each chart type', () => {
+    const t: TranslationFunction = key => key
+    expect((['line', 'histogram', 'area', 'pie', 'donut'] as const).map(type => chartTypeDescription(type, t)))
+      .toEqual(['en courbes', 'en barres', 'en aires', 'en camembert', 'en donut'])
   })
 })
