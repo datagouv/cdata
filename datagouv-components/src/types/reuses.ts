@@ -1,4 +1,4 @@
-import type { Owned, OwnedWithId } from './owned'
+import type { ContentPermissions, Owned, OwnedWithId } from './owned'
 import type { Dataset, Rel } from './datasets'
 import type { Badges } from './badges'
 import type { DataserviceReference } from './dataservices'
@@ -48,7 +48,7 @@ export type Reuse = BaseReuse & {
   slug: string
   page: ReuseReference['page']
   uri: ReuseReference['uri']
-  permissions: { edit: boolean, delete: boolean }
+  permissions: ContentPermissions
 }
 
 /**

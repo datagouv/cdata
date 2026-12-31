@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Organization } from '@datagouv/components-next'
-import { deleteOrganizationBanner, updateOrganization, uploadOrganizationBanner } from '~/api/organizations'
+import { deleteOrganizationBanner, updateDatasetAssignments, updateOrganization, uploadOrganizationBanner } from '~/api/organizations'
 
 function stubNuxtApp() {
   const $api = vi.fn()
@@ -11,6 +11,16 @@ function stubNuxtApp() {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+it('replaces dataset assignments without removing other subjects', async () => {
+  const { $api } = stubNuxtApp()
+  const reuse = { class: 'Reuse', id: 'existing' }
+  await updateDatasetAssignments('org', 'user', [reuse, { class: 'Dataset', id: 'old' }], new Set(['new']))
+  expect($api).toHaveBeenCalledWith('/api/1/organizations/org/member/user/assignments/', {
+    method: 'PUT',
+    body: [reuse, { class: 'Dataset', id: 'new' }],
+  })
 })
 
 describe('banner API helpers', () => {

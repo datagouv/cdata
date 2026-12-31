@@ -30,7 +30,7 @@
             {{ harvester.name }}
           </h1>
           <BrandedButton
-            v-if="harvester.validation.state === 'accepted' && harvester.active && harvester.permissions.run && (config.public.harvestEnableManualRun || isMeAdmin())"
+            v-if="harvester.validation.state === 'accepted' && harvester.active && harvester.permissions.run"
             :icon="RiPlayLargeLine"
             size="xs"
             :loading

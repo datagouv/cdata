@@ -156,6 +156,10 @@ const save = async () => {
 
 const previewJob = ref<HarvesterJobPreview | null>(null)
 const preview = async () => {
+  if (harvester.value && !harvester.value.permissions.edit) {
+    previewJob.value = await $api<HarvesterJobPreview>(`${sourceUrl.value}/preview/`)
+    return
+  }
   if (!harvesterForm.value) throw new Error('No harvester form')
 
   previewJob.value = await $api<HarvesterJobPreview>('/api/1/harvest/source/preview/', {

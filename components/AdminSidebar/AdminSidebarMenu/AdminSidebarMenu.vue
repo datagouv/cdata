@@ -1,5 +1,5 @@
 <template>
-  <Disclosure>
+  <Disclosure v-if="user || organization || siteLinks.length">
     <li
       class="fr-sidemenu__item"
       :class="{ 'fr-sidemenu__item--active': isOpen(id) }"
@@ -142,64 +142,11 @@
           </template>
           <template v-else>
             <AdminSidebarLink
-              :icon="RiDatabase2Line"
-              :label="$t('Jeux de données')"
-              to="/admin/site/datasets"
-            />
-            <AdminSidebarLink
-              :icon="RiTerminalLine"
-              :label="$t('API')"
-              to="/admin/site/dataservices"
-            />
-            <AdminSidebarLink
-              :icon="RiLineChartLine"
-              :label="$t('Réutilisations')"
-              to="/admin/site/reuses"
-            />
-            <AdminSidebarLink
-              :icon="RiPieChartLine"
-              :label="$t('Visualisations')"
-              to="/admin/site/visualizations"
-            />
-            <AdminSidebarLink
-              :icon="RiBuilding2Line"
-              :label="$t('Organisations')"
-              to="/admin/site/organizations"
-            />
-            <AdminSidebarLink
-              :icon="RiGroup3Line"
-              :label="$t('Utilisateurs')"
-              to="/admin/site/users"
-            />
-            <AdminSidebarLink
-              :icon="RiServerLine"
-              :label="$t('Moissonneurs')"
-              to="/admin/site/harvesters"
-            />
-            <AdminSidebarLink
-              :icon="RiGitPullRequestLine"
-              :label="$t('Ressources communautaires')"
-              to="/admin/site/community-resources"
-            />
-            <AdminSidebarLink
-              :icon="RiBookShelfLine"
-              :label="$t('Thématiques')"
-              to="/admin/site/topics"
-            />
-            <AdminSidebarLink
-              :icon="RiArticleLine"
-              :label="$t('Articles')"
-              to="/admin/site/posts"
-            />
-            <AdminSidebarLink
-              :icon="RiAwardLine"
-              :label="$t('Édito')"
-              to="/admin/site/edito/datasets"
-            />
-            <AdminSidebarLink
-              :icon="RiAlarmWarningLine"
-              :label="$t('Modération')"
-              to="/admin/site/moderation"
+              v-for="link in siteLinks"
+              :key="link.path"
+              :icon="link.icon"
+              :label="link.label"
+              :to="`/admin/site/${link.path}`"
             />
           </template>
         </ul>
@@ -210,9 +157,9 @@
 
 <script setup lang="ts">
 import { Avatar, OrganizationLogo } from '@datagouv/components-next'
+import { RiKeyLine, RiAlarmWarningLine, RiArticleLine, RiAwardLine, RiBarChartBoxLine, RiBookShelfLine, RiBuilding2Line, RiChat3Line, RiDatabase2Line, RiGitPullRequestLine, RiGroup3Line, RiLineChartLine, RiNotification3Line, RiParentLine, RiPieChartLine, RiPlanetLine, RiTerminalLine, RiServerLine, RiUserLine } from '@remixicon/vue'
 import type { OrganizationReference, User } from '@datagouv/components-next'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
-import { RiAlarmWarningLine, RiArticleLine, RiAwardLine, RiBarChartBoxLine, RiBookShelfLine, RiBuilding2Line, RiChat3Line, RiDatabase2Line, RiGitPullRequestLine, RiGroup3Line, RiLineChartLine, RiNotification3Line, RiParentLine, RiPieChartLine, RiPlanetLine, RiTerminalLine, RiServerLine, RiUserLine } from '@remixicon/vue'
 import { key, type AccordionRegister } from '~/components/Accordion/injectionKey'
 import AdminSidebarLink from '~/components/AdminSidebar/AdminSidebarLink/AdminSidebarLink.vue'
 
@@ -232,6 +179,26 @@ defineEmits<{
 }>()
 
 const me = useMe()
+const { t } = useTranslation()
+const siteLinks = computed(() => {
+  const permissions = me.value.platform_permissions || []
+  const has = (prefix: string) => permissions.some(action => action.startsWith(prefix))
+  return [
+    { path: 'datasets', icon: RiDatabase2Line, label: t('Jeux de données'), show: has('dataset:') || has('resource:') },
+    { path: 'dataservices', icon: RiTerminalLine, label: t('API'), show: has('dataservice:') },
+    { path: 'reuses', icon: RiLineChartLine, label: t('Réutilisations'), show: has('reuse:') },
+    { path: 'visualizations', icon: RiPieChartLine, label: t('Visualisations'), show: has('visualization:') },
+    { path: 'organizations', icon: RiBuilding2Line, label: t('Organisations'), show: has('organization:') },
+    { path: 'users', icon: RiGroup3Line, label: t('Utilisateurs'), show: permissions.includes('user:list') },
+    { path: 'api-tokens', icon: RiKeyLine, label: t('Clés d’API') },
+    { path: 'harvesters', icon: RiServerLine, label: t('Moissonneurs'), show: has('harvestsource:') },
+    { path: 'community-resources', icon: RiGitPullRequestLine, label: t('Ressources communautaires'), show: has('communityresource:') },
+    { path: 'topics', icon: RiBookShelfLine, label: t('Thématiques'), show: has('topic:') },
+    { path: 'posts', icon: RiArticleLine, label: t('Articles'), show: has('article:') },
+    { path: 'edito/datasets', icon: RiAwardLine, label: t('Édito'), show: has('site:update') },
+    { path: 'moderation', icon: RiAlarmWarningLine, label: t('Modération'), show: permissions.includes('report:read') },
+  ].filter(link => isAdmin(me.value) || link.show)
+})
 
 const id = useId()
 const { isOpen, open, toggle, unregister } = inject(key) as AccordionRegister

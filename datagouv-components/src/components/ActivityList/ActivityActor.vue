@@ -8,7 +8,7 @@
   />
   <!-- What follows the owner is plain text rather than part of a flex box, so that a
        long key or application name wraps with the sentence it belongs to. -->
-  <span v-else-if="actor.class === 'ApiToken'">
+  <span v-else-if="actor.class === 'ApiToken' && actor.owner">
     <AvatarWithName
       :user="actor.owner"
       :size
@@ -67,7 +67,11 @@
       />
     </span>
     <span
-      v-if="actor.name"
+      v-if="actor.class === 'ApiToken'"
+      :class="inline ? 'font-medium' : 'truncate font-bold'"
+    >{{ actor.organization?.name || (actor.owner_type === 'platform' ? t('Plateforme') : t('Organisation')) }}</span>
+    <span
+      v-else-if="actor.name"
       :class="inline ? 'font-medium' : 'truncate font-bold'"
     >{{ actor.name }}</span>
     <!-- Gray, as a deleted account: an actor gone is a fact about the past. -->
@@ -77,12 +81,12 @@
     >
       {{ t('Moissonnage supprimé') }}
     </Badge>
-    <template v-if="actor.name && inline">
+    <template v-if="actor.class === 'ApiToken' || (actor.name && inline)">
       {{ ' ' }}<Badge
         size="xs"
         class="indent-0"
       >
-        {{ t('Moissonnage') }}
+        {{ actor.class === 'ApiToken' ? t('via API') : t('Moissonnage') }}
       </Badge>
     </template>
   </span>

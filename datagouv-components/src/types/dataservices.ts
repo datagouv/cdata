@@ -1,5 +1,5 @@
 import type { Harvest } from './harvest'
-import type { Owned, OwnedWithId } from './owned'
+import type { ContentPermissions, Owned, OwnedWithId } from './owned'
 import type { ContactPoint } from './contact_point'
 import type { WithAccessType } from './access_types'
 import type { DatasetReference } from './datasets'
@@ -76,7 +76,7 @@ export type Dataservice = Owned & WithAccessType & {
     reuses: number
     views: number
   }
-  permissions: { edit: boolean, delete: boolean }
+  permissions: ContentPermissions
   private: boolean
   rate_limiting: string
   rate_limiting_url: string | null

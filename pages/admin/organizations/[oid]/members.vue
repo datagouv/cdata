@@ -21,6 +21,7 @@
           :key="request.id"
           :oid="currentOrganization.id"
           :request="request"
+          :disable-accept="!organization?.permissions.roles && (request.role === 'admin' || request.user?.id === me.id)"
           :show-actions="true"
           @refresh="refreshAll"
         />
@@ -177,12 +178,12 @@
     </div>
 
     <LoadingBlock
-      v-slot="{ data: organization }"
+      v-slot="{ data: org }"
       :status
       :data="organization"
     >
       <AdminTable
-        v-if="organization && organization.members.length > 0"
+        v-if="org.members.length > 0"
       >
         <thead>
           <tr>
@@ -217,7 +218,7 @@
         </thead>
         <tbody>
           <tr
-            v-for="member in organization?.members || []"
+            v-for="member in org.members"
             :key="member.user.id"
           >
             <td>
@@ -262,8 +263,13 @@
                   icon-only
                   :title="$t('Voir la page publique')"
                 />
+                <GrantsModal
+                  v-if="org.permissions.roles"
+                  :organization-id="org.id"
+                  :user="member.user"
+                />
                 <ModalWithButton
-                  v-if="organization.permissions.members"
+                  v-if="org.permissions.roles || (org.permissions.members && member.role !== 'admin')"
                   :title="$t('Modifier le membre')"
                   size="xl"
                   @open="openEditModal(member)"
@@ -299,6 +305,7 @@
                       </p>
                     </div>
                     <form
+                      v-if="org.permissions.roles"
                       :id="editFormId"
                       @submit.prevent="updateRole(member, close)"
                     >
@@ -329,6 +336,7 @@
                           {{ t("Annuler") }}
                         </BrandedButton>
                         <BrandedButton
+                          v-if="org.permissions.roles"
                           color="primary"
                           size="xs"
                           type="submit"
@@ -339,6 +347,7 @@
                         </BrandedButton>
                       </div>
                       <BannerAction
+                        v-if="org.permissions.members"
                         type="danger"
                         :title="$t(`Retirer le membre de l'organisation`)"
                       >
@@ -369,6 +378,7 @@ import { Avatar, BannerAction, BrandedButton, FormattedDate, LoadingBlock, Searc
 import { computed, ref } from 'vue'
 import { RiEyeLine, RiPencilLine, RiUserAddLine } from '@remixicon/vue'
 import type { Assignment, PendingMembershipRequest, UserSuggest } from '~/types/types'
+import { updateDatasetAssignments } from '~/api/organizations'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
 import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'
 import ModalWithButton from '~/components/Modal/ModalWithButton.vue'
@@ -377,6 +387,7 @@ import AdminMembershipRequest from '~/components/AdminMembershipRequest/AdminMem
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import MemberRoleBadge from '~/components/Organization/MemberRoleBadge.vue'
+import GrantsModal from '~/components/Permissions/GrantsModal.vue'
 import { useNotifications } from '~/composables/useNotifications.client'
 import { email, required } from '~/composables/useForm'
 
@@ -386,6 +397,7 @@ const { $api } = useNuxtApp()
 const getUserAvatar = useGetUserAvatar()
 
 const { currentOrganization } = useCurrentOwned()
+const me = useMe()
 
 const url = computed(() => {
   if (!currentOrganization.value) {
@@ -422,7 +434,7 @@ const { data: roles } = await useOrganizationRoles()
 const rolesOptions = computed(() => {
   if (!roles.value) return []
 
-  return roles.value.map(role => ({
+  return roles.value.filter(role => role.id !== 'admin' || organization.value?.permissions.roles).map(role => ({
     label: role.label,
     description: role.description,
     value: role.id,
@@ -431,7 +443,10 @@ const rolesOptions = computed(() => {
 const loading = ref(false)
 
 const editSelectedDatasetIds = ref<Set<string>>(new Set())
-const editInitialDatasetIds = ref<Set<string>>(new Set())
+const initialSubjects = ref<Array<Assignment['subject']>>([])
+const editInitialDatasetIds = computed(() => new Set(initialSubjects.value
+  .filter(subject => subject.class === 'Dataset')
+  .map(subject => subject.id)))
 // The selector picks its opening tab from the selection it starts with: it must not be
 // mounted before the member's current assignments are known.
 const editAssignmentsLoaded = ref(false)
@@ -439,16 +454,13 @@ const editAssignmentsLoaded = ref(false)
 const openEditModal = async (member: Member) => {
   newRole.value = member.role
   editSelectedDatasetIds.value = new Set()
-  editInitialDatasetIds.value = new Set()
+  initialSubjects.value = []
   editAssignmentsLoaded.value = false
 
-  if (member.role === 'partial_editor' && currentOrganization.value) {
+  if (organization.value?.permissions.roles && member.role === 'partial_editor' && currentOrganization.value) {
     const assignments = await $api<Array<Assignment>>(`/api/1/organizations/${currentOrganization.value.id}/assignments/`)
-    const userDatasetIds = assignments
-      .filter(a => a.user.id === member.user.id && a.subject.class === 'Dataset')
-      .map(a => a.subject.id)
-    editSelectedDatasetIds.value = new Set(userDatasetIds)
-    editInitialDatasetIds.value = new Set(userDatasetIds)
+    initialSubjects.value = assignments.filter(a => a.user.id === member.user.id).map(a => a.subject)
+    editSelectedDatasetIds.value = new Set(editInitialDatasetIds.value)
   }
   editAssignmentsLoaded.value = true
 }
@@ -465,17 +477,7 @@ const removeMemberFromOrganization = async (member: Member, close: () => void) =
   }
 }
 
-const syncAssignments = async (member: Member) => {
-  const orgId = currentOrganization.value!.id
-  await $api(`/api/1/organizations/${orgId}/member/${member.user.id}/assignments/`, {
-    method: 'PUT',
-    body: JSON.stringify(
-      [...editSelectedDatasetIds.value].map(id => ({ class: 'Dataset', id })),
-    ),
-  })
-}
-
-// Assignments are only saved for a partial editor: switching to another role leaves them untouched.
+// The API clears assignments when a member stops being a partial editor.
 const assignmentChangesCount = computed(() => {
   if (newRole.value !== 'partial_editor') return 0
   const added = [...editSelectedDatasetIds.value].filter(id => !editInitialDatasetIds.value.has(id))
@@ -502,7 +504,7 @@ const updateRole = async (member: Member, close: () => void) => {
       })
     }
     if (isPartialEditor && assignmentsChanged) {
-      await syncAssignments(member)
+      await updateDatasetAssignments(currentOrganization.value!.id, member.user.id, initialSubjects.value, editSelectedDatasetIds.value)
     }
     await refresh()
     close()

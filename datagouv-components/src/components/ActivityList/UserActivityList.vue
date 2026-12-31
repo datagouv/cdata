@@ -2,7 +2,10 @@
   <ActivityList :user>
     <template #activity="{ activity, resource }">
       {{ getActivityTranslation(activity) }}{{ ' ' }}
-      <slot :activity>
+      <slot
+        v-if="!activity.extras.token_id"
+        :activity
+      >
         <template v-if="resource">
           <ActivityResourceName :resource />{{ ' ' }}{{ t('du jeu de données') }}{{ ' ' }}
         </template>

@@ -1,7 +1,13 @@
 <template>
   <div>
+    <p
+      v-if="error"
+      role="alert"
+    >
+      {{ $t('Impossible de charger les clés d’API.') }}
+    </p>
     <div
-      v-if="tokens.length === 0"
+      v-else-if="!tokens?.length"
       class="text-sm text-gray-500 mb-4"
     >
       {{ $t("Aucun token API. Créez-en un pour accéder à l'API.") }}
@@ -73,19 +79,38 @@
             </button>
           </template>
         </div>
+        <details
+          v-if="token.restricted"
+          class="mt-1 text-sm"
+          @toggle="toggleDetails(token.id, $event)"
+        >
+          <summary class="cursor-pointer">
+            {{ t('{n} droit | {n} droits', { n: token.grants.length }) }}
+          </summary>
+          <GrantList
+            v-if="expanded.has(token.id)"
+            :grants="token.grants"
+          />
+        </details>
       </div>
       <BrandedButton
         color="danger"
         size="xs"
         :icon="RiDeleteBin6Line"
         :disabled="revoking"
+        :title="t('Révoquer ce token')"
         icon-only
         @click="tokenToRevoke = token"
       />
     </div>
 
     <div class="mt-4">
-      <CreateApiTokenModal />
+      <CreateApiTokenModal
+        :endpoint
+        :owner
+        :organization-id
+        @created="refresh()"
+      />
     </div>
 
     <Modal
@@ -141,28 +166,37 @@ import { RiDeleteBin6Line } from '@remixicon/vue'
 import type { ApiToken } from '~/types/api-tokens'
 import CreateApiTokenModal from './CreateApiTokenModal.vue'
 import Modal from '~/components/Modal/Modal.vue'
+import GrantList from '~/components/Permissions/GrantList.vue'
+
+const props = defineProps<{ organizationId?: string, platform?: boolean }>()
+const owner = props.organizationId ? 'organization' : props.platform ? 'platform' : 'personal'
+const endpoint = props.organizationId
+  ? `/api/1/api_tokens/organizations/${props.organizationId}/`
+  : props.platform ? '/api/1/api_tokens/platform/' : '/api/1/me/api_tokens/'
 
 const { t } = useTranslation()
 const { $api } = useNuxtApp()
 
-const tokens = ref<ApiToken[]>([])
+const { data: tokens, error, refresh } = await useAPI<ApiToken[]>(endpoint)
+const expanded = ref(new Set<string>())
+
+function toggleDetails(id: string, event: Event) {
+  if ((event.target as HTMLDetailsElement).open) expanded.value.add(id)
+  else expanded.value.delete(id)
+}
 const revoking = ref(false)
 const tokenToRevoke = ref<ApiToken | null>(null)
 const userAgentsModalList = ref<string[] | null>(null)
 
-async function fetchTokens() {
-  tokens.value = await $api<ApiToken[]>('/api/1/me/api_tokens/')
-}
-
 async function revokeToken(token: ApiToken) {
   revoking.value = true
   try {
-    await $api(`/api/1/me/api_tokens/${token.id}/`, {
+    await $api(`${endpoint}${token.id}/`, {
       method: 'DELETE',
     })
     toast.success(t('Token révoqué.'))
     tokenToRevoke.value = null
-    await fetchTokens()
+    await refresh()
   }
   catch {
     toast.error(t('Impossible de révoquer le token.'))
@@ -171,6 +205,4 @@ async function revokeToken(token: ApiToken) {
     revoking.value = false
   }
 }
-
-await fetchTokens()
 </script>

@@ -1,6 +1,15 @@
 import type { Organization, OrganizationReference } from './organizations'
 import type { User, UserReference } from './users'
 
+export type ContentPermissions = {
+  edit: boolean
+  delete: boolean
+  change_visibility?: boolean
+  archive?: boolean
+  restore?: boolean
+  transfer?: boolean
+}
+
 /**
  * A resource, dataset, reuse or any other object owned by an organization or a user.
  */

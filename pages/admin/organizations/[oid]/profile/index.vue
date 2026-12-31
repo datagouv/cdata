@@ -41,7 +41,7 @@
           </template>
         </BannerAction>
         <BannerAction
-          v-if="isMeAdmin() && organization.deleted"
+          v-if="organization.permissions.restore && organization.deleted"
           class="mb-4"
           type="warning"
           :title="$t(`Restaurer l'organisation`)"
@@ -97,11 +97,20 @@
         </BannerAction>
       </template>
     </DescribeOrganizationFrom>
+    <template v-if="organization?.permissions.manage_tokens && !organization.deleted">
+      <h2 class="uppercase !text-sm !my-5">
+        {{ t("Clés d’API de l’organisation") }}
+      </h2>
+      <PaddedContainer class="!p-5">
+        <ApiTokensSection :organization-id="organization.id" />
+      </PaddedContainer>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AnimatedLoader, BannerAction, BrandedButton, toast } from '@datagouv/components-next'
+import { AnimatedLoader, BannerAction, BrandedButton, PaddedContainer, toast } from '@datagouv/components-next'
+import ApiTokensSection from '~/components/User/ApiTokensSection.vue'
 import type { Organization, Badge } from '@datagouv/components-next'
 import DescribeOrganizationFrom from '~/components/Organization/New/Step2DescribeOrganization.vue'
 import AdminDeleteModal from '~/components/Admin/AdminDeleteModal.vue'
@@ -117,6 +126,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useTranslation()
+const { $api } = useNuxtApp()
 const isLoading = ref(false)
 
 const form = ref<InstanceType<typeof DescribeOrganizationFrom> | null>(null)
@@ -142,9 +152,9 @@ function onOrganizationDeleted() {
 async function restoreOrganization() {
   isLoading.value = true
   try {
-    await updateOrganization({
-      ...organizationForm.value,
-      deleted: null,
+    await $api(`/api/1/organizations/${props.organization.id}/`, {
+      method: 'PUT',
+      body: { deleted: null },
     })
     toast.success(t('Organisation restaurée !'))
     emit('refresh')

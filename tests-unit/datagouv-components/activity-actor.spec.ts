@@ -25,6 +25,16 @@ async function render(actor: Actor) {
 }
 
 describe('an API token actor', () => {
+  it('identifies a service without requiring a personal owner', async () => {
+    const token = { class: 'ApiToken', id: 'key', owner: null, name: null } as const
+    const org = await render({ ...token, owner_type: 'organization', organization: { name: 'Métropole' } })
+    expect(org).toContain('Métropole')
+    expect(org).toContain('via API')
+    const platform = await render({ ...token, owner_type: 'platform', organization: null })
+    expect(platform).toContain('Plateforme')
+    expect(platform).not.toContain('Moissonnage')
+  })
+
   it('shows its owner and the name of the key', async () => {
     const html = await render({ class: 'ApiToken', id: 't1', owner, name: 'CI prod' })
     expect(html).toContain('Jeanne Martin')

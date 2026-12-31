@@ -1,7 +1,7 @@
 import type { GeoJsonObject } from 'geojson'
 import type { Badges } from './badges'
 import type { Harvest } from './harvest'
-import type { Owned, OwnedWithId } from './owned'
+import type { ContentPermissions, Owned, OwnedWithId } from './owned'
 import type { Resource } from './resources'
 import type { ContactPoint } from './contact_point'
 import type { License } from './licenses'
@@ -97,7 +97,7 @@ export type Dataset = BaseDataset & {
   }
   harvest: Harvest
   extras: Record<string, unknown>
-  permissions: { edit: boolean, edit_resources: boolean, delete: boolean }
+  permissions: ContentPermissions & { edit_resources: boolean }
 
 }
 

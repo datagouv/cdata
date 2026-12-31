@@ -41,6 +41,23 @@ async function profile(fetch: ReturnType<typeof vi.fn>) {
   return wrapper
 }
 
+it('distinguishes granted and withdrawn permissions on a profile', async () => {
+  const response = page(1, ['4'], 1)
+  const data = [{
+    ...response.data[0],
+    key: 'user:permissions',
+    related_to: 'Alice Martin',
+    extras: {
+      added: [{ permission: 'dataset:update', scope: 'organization:123' }],
+      removed: [{ role: 'moderator', scope: 'platform' }],
+    },
+  }]
+  const wrapper = await profile(vi.fn().mockResolvedValue({ ...response, data }))
+  expect(wrapper.text()).toMatch(/a modifié les droits de\s+Alice Martin/)
+  expect(wrapper.get('dl').text()).toContain('dataset:update · organization:123')
+  expect(wrapper.get('dl').text()).toContain('moderator · platform')
+})
+
 it('names both the resource and its dataset on a profile', async () => {
   const response = page(1, ['4', '3'], 2)
   const data = response.data.map(activity => ({
