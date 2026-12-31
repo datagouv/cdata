@@ -5,10 +5,16 @@ test.describe('Organization pages', () => {
   test('a page without an organization URL is gone at its post address', async ({ request }) => {
     const organization = await createOrganization(request, `Deleted organization ${Date.now()}`)
     const post = await createPost(request, { organization: organization.id, name: 'Budget', kind: 'page', body_type: 'blocs' })
-    await expect(await request.delete(`${API_BASE}/api/1/organizations/${organization.id}/`)).toBeOK()
-    for (const prefix of ['posts', 'pages']) {
-      const response = await request.get(`/${prefix}/${post.id}`, { maxRedirects: 0 })
-      expect(response.status()).toBe(410)
+    try {
+      await expect(await request.delete(`${API_BASE}/api/1/organizations/${organization.id}/`)).toBeOK()
+      for (const prefix of ['posts', 'pages']) {
+        const response = await request.get(`/${prefix}/${post.id}`, { maxRedirects: 0 })
+        expect(response.status()).toBe(410)
+      }
+    }
+    finally {
+      // Deleting the organization does not delete its pages
+      await deletePosts(request, [post.id])
     }
   })
 
