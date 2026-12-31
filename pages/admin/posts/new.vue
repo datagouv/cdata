@@ -51,7 +51,6 @@ import { goToStep } from '~/utils/scroll'
 const { t } = useTranslation()
 const route = useRoute()
 const { $api, $fileApi } = useNuxtApp()
-const me = useMe()
 const absoluteUrlToRelative = useAbsoluteUrlToRelative()
 
 const steps = computed(() => [
@@ -74,7 +73,7 @@ const postForm = useState<PostForm>(POST_FORM_STATE, () => ({
   parent: null,
   published: null,
   sidemenu: false,
-  owner: me.value,
+  owner: null,
   tags: [],
   image: null,
 } satisfies PostForm))

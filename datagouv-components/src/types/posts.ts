@@ -20,7 +20,7 @@ export type Post = {
   kind: 'news' | 'page'
   last_modified: string
   name: string
-  owner: User
+  owner: User | null
   page: string
   parent: PostAncestor | null
   published: string | null
