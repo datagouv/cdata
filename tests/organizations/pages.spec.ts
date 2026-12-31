@@ -85,6 +85,25 @@ test.describe('Organization pages', () => {
     }
   })
 
+  test('the pages admin opens under the slug of the organization', async ({ page, request }) => {
+    const organization = await createOrganization(request, `Slug admin ${Date.now()}`)
+    const posts: Array<string> = []
+    try {
+      const post = await createPost(request, { organization: organization.id, name: `Slug page ${Date.now()}`, kind: 'page', body_type: 'blocs' })
+      posts.push(post.id)
+
+      await gotoHydrated(page, `/admin/organizations/${organization.slug}/pages`)
+      await expect(page.getByRole('link', { name: post.name })).toBeVisible()
+
+      await gotoHydrated(page, `/admin/organizations/${organization.slug}/pages/${post.id}`)
+      await expect(page.getByRole('heading', { level: 1, name: post.name })).toBeVisible()
+    }
+    finally {
+      await deletePosts(request, posts)
+      await deleteOrganizations(request, [organization.id])
+    }
+  })
+
   test('a partial editor keeps access to their own page when dataset assignments change', async ({ page, browser }) => {
     const organization = await createOrganization(page.request, `Page assignments ${Date.now()}`)
     const member = await browser.newContext({ storageState: 'playwright/.auth/normal-user.json' })

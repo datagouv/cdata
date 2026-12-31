@@ -125,7 +125,7 @@
 </template>
 
 <script setup lang="ts">
-import { Badge, BrandedButton, FormattedDate, LoadingBlock, Pagination, type PaginatedArray } from '@datagouv/components-next'
+import { Badge, BrandedButton, FormattedDate, LoadingBlock, Pagination, type Organization, type PaginatedArray } from '@datagouv/components-next'
 import { RiAddLine, RiPencilLine, RiSettings3Line } from '@remixicon/vue'
 import { useRouteQuery } from '@vueuse/router'
 import AdminTable from '~/components/AdminTable/Table/AdminTable.vue'
@@ -133,6 +133,10 @@ import AdminTableTh from '~/components/AdminTable/Table/AdminTableTh.vue'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import type { Post } from '~/types/posts'
+
+const props = defineProps<{
+  organization: Organization
+}>()
 
 const route = useRoute()
 const absoluteUrlToRelative = useAbsoluteUrlToRelative()
@@ -145,7 +149,8 @@ const pageSize = 20
 const { data: pageData, status } = await useAPI<PaginatedArray<Post>>('/api/1/posts/', {
   lazy: true,
   query: computed(() => ({
-    organization: route.params.oid,
+    // The id, which the API expects: the URL may hold the slug of the organization
+    organization: props.organization.id,
     with_drafts: true,
     sort: '-created_at',
     page: page.value,

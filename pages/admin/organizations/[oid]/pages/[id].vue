@@ -180,13 +180,17 @@
 </template>
 
 <script setup lang="ts">
-import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast } from '@datagouv/components-next'
+import { Badge, BannerAction, BrandedButton, LoadingBlock, SimpleBanner, toast, type Organization } from '@datagouv/components-next'
 import { RiEyeLine, RiPencilLine } from '@remixicon/vue'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import DescribeOrganizationPage from '~/components/OrganizationPages/DescribeOrganizationPage.vue'
 import PendingReportsBanner from '~/components/Spam/PendingReportsBanner.vue'
 import type { OrganizationPageForm, Post } from '~/types/posts'
+
+const props = defineProps<{
+  organization: Organization
+}>()
 
 const { t } = useTranslation()
 const { $api } = useNuxtApp()
@@ -197,7 +201,7 @@ const listUrl = computed(() => `/admin/organizations/${route.params.oid}/pages`)
 
 const { data: post, status, refresh } = await useAPI<Post>(() => `/api/1/posts/${route.params.id}/`, { showErrorPage: true })
 // The post is found by its id alone: it must not show in the space of another organization
-if (post.value && post.value.organization?.id !== route.params.oid) {
+if (post.value && post.value.organization?.id !== props.organization.id) {
   showError({ statusCode: 404, statusMessage: 'Page Not Found' })
 }
 // Empty for the page of a deleted organization, which has no address

@@ -23,13 +23,17 @@
 </template>
 
 <script setup lang="ts">
-import { toast } from '@datagouv/components-next'
+import { toast, type Organization } from '@datagouv/components-next'
 import { v4 as uuidv4 } from 'uuid'
 import AdminBreadcrumb from '~/components/Breadcrumbs/AdminBreadcrumb.vue'
 import BreadcrumbItem from '~/components/Breadcrumbs/BreadcrumbItem.vue'
 import DescribeOrganizationPage from '~/components/OrganizationPages/DescribeOrganizationPage.vue'
 import type { PageBloc } from '~/types/pages'
 import type { OrganizationPageForm, Post } from '~/types/posts'
+
+const props = defineProps<{
+  organization: Organization
+}>()
 
 const route = useRoute()
 const { $api } = useNuxtApp()
@@ -53,7 +57,8 @@ async function create(values: OrganizationPageForm) {
     const page = await $api<Post>('/api/1/posts/', {
       method: 'POST',
       body: {
-        organization: route.params.oid,
+        // The id, which the API expects: the URL may hold the slug of the organization
+        organization: props.organization.id,
         kind: 'page',
         body_type: 'blocs',
         name: values.name,
