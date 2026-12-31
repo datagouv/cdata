@@ -56,6 +56,7 @@
         with-object-actions
         class="mt-4"
         @refresh="refresh"
+        @deleted="onDeleted"
       />
     </div>
 
@@ -208,6 +209,12 @@ async function onSave(blocs: Array<PageBloc>) {
     post.value = await $api<Post>(`${url}publish/`, { method: 'POST' })
   }
   toast.success(t('Page sauvegardée'))
+}
+
+// A deleted page is gone for good: there is nothing left to reload here
+async function onDeleted() {
+  toast.success(t('Page supprimée'))
+  await navigateTo(`/organizations/${organization.value?.slug}/pages`, { replace: true })
 }
 
 useSeoMeta({

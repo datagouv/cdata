@@ -44,6 +44,41 @@ test.describe('Organization pages', () => {
     }
   })
 
+  test('deleting a reported page from its public address leads back to the pages of the organization', async ({ page, request }) => {
+    const organization = await createOrganization(request, `Page deletion ${Date.now()}`)
+    const posts: Array<string> = []
+    try {
+      const post = await createPost(request, {
+        organization: organization.id,
+        name: `Reported page ${Date.now()}`,
+        headline: 'Reported content',
+        kind: 'page',
+        body_type: 'blocs',
+      })
+      posts.push(post.id)
+      const url = `${API_BASE}/api/1/posts/${post.id}/`
+      await expect(await request.post(`${url}publish/`)).toBeOK()
+      await expect(await request.post(`${API_BASE}/api/1/reports/`, {
+        data: { subject: { class: 'Post', id: post.id }, reason: 'spam', message: 'Page spam' },
+      })).toBeOK()
+      const published = await (await request.get(url)).json()
+
+      await gotoHydrated(page, new URL(published.page).pathname)
+      await page.getByRole('button', { name: 'Supprimer l\'objet' }).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByText('Envoyer un mail automatique (voies de recours)').click()
+      await dialog.getByRole('button', { name: 'Supprimer', exact: true }).click()
+
+      await expect(page).toHaveURL(new RegExp(`/organizations/${organization.slug}/pages$`))
+      await expect(page.getByText('Cette organisation n’a publié aucune page.')).toBeVisible()
+      expect((await request.get(url)).status()).toBe(404)
+    }
+    finally {
+      await deletePosts(request, posts)
+      await deleteOrganizations(request, [organization.id])
+    }
+  })
+
   test('a partial editor keeps access to their own page when dataset assignments change', async ({ page, browser }) => {
     const organization = await createOrganization(page.request, `Page assignments ${Date.now()}`)
     const member = await browser.newContext({ storageState: 'playwright/.auth/normal-user.json' })

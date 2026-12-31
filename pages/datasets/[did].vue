@@ -50,6 +50,7 @@
         with-object-actions
         class="mt-4"
         @refresh="refresh"
+        @deleted="refresh"
       />
     </div>
     <LoadingBlock

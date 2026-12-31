@@ -46,6 +46,7 @@
             with-object-actions
             class="mb-4"
             @refresh="refresh"
+            @deleted="refresh"
           />
           <div class="flex items-start justify-between gap-3">
             <div>
