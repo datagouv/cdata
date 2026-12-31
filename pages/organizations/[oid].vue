@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { isOrganizationCertified, LoadingBlock, MarkdownViewer, OrganizationNameWithCertificate, OwnerType, ReadMore, getOrganizationType, type Organization, type PaginatedArray, type Post, OrganizationBadge, OrganizationLogo, getDescriptionShort } from '@datagouv/components-next'
+import { isOrganizationCertified, LoadingBlock, MarkdownViewer, OrganizationNameWithCertificate, OwnerType, ReadMore, getOrganizationType, type Organization, OrganizationBadge, OrganizationLogo, getDescriptionShort } from '@datagouv/components-next'
 import { RiSearchLine } from '@remixicon/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import EditButton from '~/components/Buttons/EditButton.vue'
@@ -165,8 +165,10 @@ const showPresentationTab = computed(() => hasPresentation.value || canEditPrese
 const isPresentationTab = computed(() => route.path.endsWith('/presentation'))
 
 // The organization metrics do not count its pages: the tab only shows once one is published.
-const { data: publishedPages } = await useAPI<PaginatedArray<Post>>('/api/1/posts/', {
+// Only their number is read: without the mask, a whole page would travel in the payload of every tab.
+const { data: publishedPages } = await useAPI<{ total: number }>('/api/1/posts/', {
   query: computed(() => ({ organization: organization.value?.id, page_size: 1 })),
+  headers: { 'X-Fields': '{total}' },
   immediate: Boolean(organization.value),
   lazy: true,
 })
