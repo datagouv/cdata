@@ -154,6 +154,26 @@ test.describe('Organization pages', () => {
     }
   })
 
+  test('an organization without data stays out of search engines once it publishes a page', async ({ page, request }) => {
+    const uniqueId = Date.now()
+    const organization = await createOrganization(request, `Indexation ${uniqueId}`)
+    const posts: Array<string> = []
+    try {
+      const post = await createPost(request, { organization: organization.id, name: `Budget ${uniqueId}`, headline: 'Le budget de la commune', kind: 'page', body_type: 'blocs' })
+      posts.push(post.id)
+      await expect(await request.post(`${API_BASE}/api/1/posts/${post.id}/publish/`)).toBeOK()
+
+      for (const path of [`/pages/budget-${uniqueId}`, '/', '/pages']) {
+        await page.goto(`/organizations/${organization.slug}${path}`)
+        await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+      }
+    }
+    finally {
+      await deletePosts(request, posts)
+      await deleteOrganizations(request, [organization.id])
+    }
+  })
+
   test('a member publishes a page from the save bar', async ({ page, browser }) => {
     const uniqueId = Date.now()
     const organization = await createOrganization(page.request, `Save bar ${uniqueId}`)

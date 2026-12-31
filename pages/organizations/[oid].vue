@@ -192,7 +192,7 @@ const tabLinks = computed(() => {
 })
 
 const title = computed(() => `Organisation - ${organization.value?.name} | ${config.public.title}`)
-const robots = computed(() => organization.value && !organization.value.metrics.dataservices && !organization.value.metrics.datasets && !organization.value.metrics.reuses && !publishedPages.value?.total ? 'noindex, nofollow' : 'all')
+const robots = computed(() => organization.value && !isOrganizationIndexable(organization.value) ? 'noindex, nofollow' : 'all')
 const description = computed(() => normalizeSeoDescription(organization.value ? getDescriptionShort(organization.value) : undefined))
 
 useSeoMeta({

@@ -216,7 +216,7 @@ async function onDeleted() {
 useSeoMeta({
   title: () => post.value && organization.value ? `${post.value.name} - ${organization.value.name}` : undefined,
   description: () => normalizeSeoDescription(post.value?.headline),
-  robots: () => post.value?.published ? 'all' : 'noindex, nofollow',
+  robots: () => post.value?.published && organization.value && isOrganizationIndexable(organization.value) ? 'all' : 'noindex, nofollow',
 })
 defineOgImage('MainPage.takumi', {
   title: post.value?.name,
