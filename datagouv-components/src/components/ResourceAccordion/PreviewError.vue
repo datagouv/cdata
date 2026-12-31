@@ -39,7 +39,7 @@
         :disabled="userCtaClicked"
         @click="handleUserCta"
       >
-        {{ ctaLabel ?? errorInfo.userCta }}
+        {{ errorInfo.userCta }}
       </BrandedButton>
     </div>
 
@@ -62,7 +62,7 @@
         new-tab
         @click="handleProducerCta"
       >
-        {{ ctaLabel ?? errorInfo.producerCta }}
+        {{ errorInfo.producerCta }}
       </BrandedButton>
     </div>
 
@@ -136,16 +136,15 @@ const ogcService = computed(() => props.resource ? detectOgcService(props.resour
 
 const errorInfo = computed(() => {
   return props.errorType
-    ? getPreviewErrorInfoByType(props.errorType, props.resource, props.fileType)
+    ? getPreviewErrorInfoByType(props.errorType, props.resource, props.fileType, props.api)
     : props.resource
-      ? getPreviewErrorInfo(props.resource)
+      ? getPreviewErrorInfo(props.resource, undefined, props.api)
       : getPreviewErrorInfoByType('none')
 })
 
 const isTooLarge = computed(() => errorInfo.value.type === 'too_large' || errorInfo.value.type === 'too_large_unsized')
 
 const hideCta = computed(() => props.api && !isTooLarge.value)
-const ctaLabel = computed(() => props.api ? t('Demander l\'API de ce fichier') : null)
 const trackingAction = computed(() => props.api ? 'Demande d\'API' : 'Demande de prévisualisation')
 
 const detailText = computed(() => {
