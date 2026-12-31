@@ -172,10 +172,7 @@ const { data: post, status, refresh } = await useAPI<Post>(
 
 // The page of a deleted organization has no address, and stays as it is until the organization
 // is purged: only sysadmins still read it, and nothing on it can be changed.
-if (post.value && post.value.organization?.id !== organization.value?.id) {
-  showError({ statusCode: 404, statusMessage: 'Page Not Found' })
-}
-else if (post.value?.page) {
+if (post.value?.page) {
   await redirectToCanonicalPost(post.value, route)
 }
 const canEdit = computed(() => !!post.value?.permissions.edit && !!post.value.page)
