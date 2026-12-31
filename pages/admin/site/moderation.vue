@@ -162,6 +162,13 @@
                       size="xs"
                       :reuse="(subjects[report.id].value as Reuse)"
                     />
+                    <Badge
+                      v-else-if="subjects[report.id].type === 'Post'"
+                      size="xs"
+                      :tone="(subjects[report.id].value as Post).published ? 'primary' : 'neutral'"
+                    >
+                      {{ (subjects[report.id].value as Post).published ? $t('Publiée') : $t('Brouillon') }}
+                    </Badge>
                     <div v-else>
                       —
                     </div>
