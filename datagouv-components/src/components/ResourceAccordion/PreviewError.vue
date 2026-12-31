@@ -39,7 +39,7 @@
         :disabled="userCtaClicked"
         @click="handleUserCta"
       >
-        {{ errorInfo.userCta }}
+        {{ ctaLabel ?? errorInfo.userCta }}
       </BrandedButton>
     </div>
 
@@ -62,7 +62,7 @@
         new-tab
         @click="handleProducerCta"
       >
-        {{ errorInfo.producerCta }}
+        {{ ctaLabel ?? errorInfo.producerCta }}
       </BrandedButton>
     </div>
 
@@ -104,8 +104,8 @@ const props = defineProps<{
   // Optional: some callers (e.g. the tabular explorer) only know the resource
   // id, so they get no diagnostics or download button.
   resource?: Resource
-  // The CTAs are about the preview: the API tab shows the same error without them.
-  hideCta?: boolean
+  // Shown in the API tab: only a too large file keeps its CTA, which asks for the API.
+  api?: boolean
   // Replaces the default title (e.g. "API indisponible." in the API tab).
   title?: string
   // Explicit error type: callers use it when they know the cause better than
@@ -144,6 +144,10 @@ const errorInfo = computed(() => {
 
 const isTooLarge = computed(() => errorInfo.value.type === 'too_large' || errorInfo.value.type === 'too_large_unsized')
 
+const hideCta = computed(() => props.api && !isTooLarge.value)
+const ctaLabel = computed(() => props.api ? t('Demander l\'API de ce fichier') : null)
+const trackingAction = computed(() => props.api ? 'Demande d\'API' : 'Demande de prévisualisation')
+
 const detailText = computed(() => {
   if (props.detail) return props.detail
   const parsingError = errorInfo.value.type === 'malformed' && props.resource ? getParsingErrorMessage(props.resource) : null
@@ -156,12 +160,12 @@ const userCtaClicked = ref(false)
 const handleUserCta = () => {
   if (!props.resource || userCtaClicked.value) return
   userCtaClicked.value = true
-  trackEvent('Aperçu', `Demande de prévisualisation (${errorInfo.value.type})`, props.resource.id)
+  trackEvent('Aperçu', `${trackingAction.value} (${errorInfo.value.type})`, props.resource.id)
   toast.success(t('Merci, votre demande a bien été notée.'))
 }
 
 const handleProducerCta = () => {
   if (!props.resource) return
-  trackEvent('Aperçu', `Demande de prévisualisation producteur (${errorInfo.value.type})`, props.resource.id)
+  trackEvent('Aperçu', `${trackingAction.value} producteur (${errorInfo.value.type})`, props.resource.id)
 }
 </script>
