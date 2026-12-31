@@ -8,7 +8,7 @@
     <EditableText
       v-if="edit"
       :model-value="bloc.title"
-      :class="[style.title, { 'leading-tight': isPageTitle }]"
+      :class="style.title"
       :placeholder="$t('Titre')"
       @update:model-value="bloc.title = $event.trim() || bloc.title"
     />
