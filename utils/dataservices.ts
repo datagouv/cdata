@@ -20,12 +20,10 @@ export function dataserviceToForm(dataservice: Dataservice): DataserviceForm {
     rate_limiting: dataservice.rate_limiting,
     rate_limiting_url: dataservice.rate_limiting_url || '',
     availability: dataservice.availability?.toString() || '',
-    private: dataservice.private,
-    featured: dataservice.featured,
   }
 }
 
-export function dataserviceToApi(form: DataserviceForm, overrides: { archived_at?: string | null, datasets?: Array<Dataset | DatasetV2 | DatasetSuggest>, private?: boolean, deleted_at?: null } = {}): NewDataserviceForApi {
+export function dataserviceToApi(form: DataserviceForm, overrides: { datasets?: Array<Dataset | DatasetV2 | DatasetSuggest>, private?: boolean } = {}): NewDataserviceForApi {
   const contactPoints = form.contact_points?.filter(cp => cp !== null && 'id' in cp).map(cp => cp.id) ?? []
   return {
     organization: form.owned?.organization?.id,
@@ -34,8 +32,6 @@ export function dataserviceToApi(form: DataserviceForm, overrides: { archived_at
     description: form.description,
     acronym: form.acronym,
     private: overrides.private,
-    archived_at: overrides.archived_at,
-    deleted_at: overrides.deleted_at,
     datasets: overrides.datasets ? overrides.datasets.map(({ id }) => id) : undefined,
     contact_points: form.contact_points ? contactPoints : undefined,
     ...accessTypeToApi(form),

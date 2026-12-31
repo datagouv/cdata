@@ -15,21 +15,16 @@ export function reuseToForm(reuse: Reuse, types: Array<ReuseType>, topics: Array
     topic: { id: reuse.topic, label: topics.find(t => t.id === reuse.topic)?.label || reuse.topic },
     tags: reuse.tags?.map(text => ({ text })) || [],
     image: reuse.image,
-    private: reuse.private,
-    archived: reuse.archived,
-    featured: reuse.featured,
   }
 }
 
-export function reuseToApi(form: ReuseForm, overrides: { datasets?: Array<Dataset | DatasetV2 | DatasetSuggest>, dataservices?: Array<Dataservice>, private?: boolean, archived?: string | null, deleted?: null } = {}): NewReuseForApi {
+export function reuseToApi(form: ReuseForm, overrides: { datasets?: Array<Dataset | DatasetV2 | DatasetSuggest>, dataservices?: Array<Dataservice>, private?: boolean } = {}): NewReuseForApi {
   return {
     organization: form.owned?.organization?.id,
     owner: form.owned?.owner?.id,
     title: form.title,
     url: form.url,
     private: overrides.private,
-    archived: overrides.archived,
-    deleted: overrides.deleted,
     description: form.description,
     datasets: overrides.datasets ? overrides.datasets.map(({ id }) => id) : undefined,
     dataservices: overrides.dataservices ? overrides.dataservices.map(({ id }) => id) : undefined,

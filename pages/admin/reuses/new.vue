@@ -94,9 +94,6 @@ const reuseForm = useState(
       description: '',
       tags: [],
       image: null,
-      private: true,
-      featured: false,
-      archived: null,
     } as ReuseForm),
 )
 
@@ -197,10 +194,9 @@ async function updateReuse(asPrivate: boolean) {
   if (!asPrivate) {
     try {
       loading.value = true
-      newReuse.value.private = false
       await $api<Reuse>(`/api/1/reuses/${newReuse.value.id}/`, {
         method: 'PUT',
-        body: JSON.stringify(newReuse.value),
+        body: JSON.stringify({ private: false }),
       })
     }
     finally {

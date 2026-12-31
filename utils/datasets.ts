@@ -96,12 +96,10 @@ export function datasetToForm(dataset: DatasetV2WithFullObject): DatasetForm {
     temporal_coverage: dataset.temporal_coverage ? { start: dataset.temporal_coverage.start, end: dataset.temporal_coverage.end } : { start: null, end: null }, // TODO fix this type, the API returns an object not a string
     spatial_zones: dataset.spatial?.zones || [],
     spatial_granularity: dataset.spatial?.granularity || null,
-    private: dataset.private,
-    featured: dataset.featured,
   }
 }
 
-export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, private?: boolean, archived?: string | null, extras?: Record<string, unknown> } = {}): NewDatasetForApi {
+export function datasetToApi(form: DatasetForm, overrides: { private?: boolean, extras?: Record<string, unknown> } = {}): NewDatasetForApi {
   const contactPoints = form.contact_points?.filter(cp => cp !== null && 'id' in cp).map(cp => cp.id) ?? []
 
   return {
@@ -109,8 +107,6 @@ export function datasetToApi(form: DatasetForm, overrides: { deleted?: null, pri
     owner: form.owned?.owner?.id,
     title: form.title,
     private: overrides.private,
-    archived: overrides.archived,
-    deleted: overrides.deleted,
     description: form.description,
     description_short: form.description_short,
     acronym: form.acronym,

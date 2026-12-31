@@ -1,5 +1,5 @@
 import { test, expect } from '../base'
-import { API_BASE, createDataset, deleteDatasets } from '../helpers'
+import { API_BASE, clickOutside, createDataset, deleteDatasets, gotoHydrated } from '../helpers'
 
 const createdDatasets: Array<string> = []
 
@@ -42,7 +42,8 @@ test.describe('Dataset lifecycle', () => {
     const dataset = await createDataset(request, `Test lifecycle pending ${Date.now()}`, 'Dataset pour tester le cycle de vie')
     createdDatasets.push(dataset.id)
 
-    // Each action sends the whole form: two at once would overwrite each other
+    // Each action starts from the dataset as last loaded: one started before the
+    // reload would act on a state the server no longer has
     let release: () => void = () => {}
     const released = new Promise<void>(resolve => release = resolve)
     let puts = 0
@@ -112,6 +113,62 @@ test.describe('Dataset lifecycle', () => {
     await page.goto(`/datasets/${dataset.id}/`)
     await page.waitForLoadState('networkidle')
     await expect(page.getByText('Archivé', { exact: true })).not.toBeVisible()
+  })
+
+  test('the actions neither store the unsaved edits nor drop them from the form', async ({ page, request }) => {
+    const title = `Test lifecycle unsaved edits ${Date.now()}`
+    const dataset = await createDataset(request, title, 'Dataset pour tester le cycle de vie')
+    createdDatasets.push(dataset.id)
+    const update = await request.put(`${API_BASE}/api/1/datasets/${dataset.id}/`, {
+      data: { tags: ['e2e-archive'], temporal_coverage: { start: '2024-01-01', end: '2024-01-31' } },
+    })
+    expect(update.ok()).toBe(true)
+    const titleInput = page.getByLabel('Titre *', { exact: true })
+    const badgeSelect = page.getByTestId('badge-select')
+    const pickBadge = async () => {
+      await badgeSelect.click()
+      await page.getByRole('option', { name: 'Données de forte valeur' }).click()
+      await clickOutside(page)
+    }
+    const expectStored = async (state: { private: boolean, archived: boolean }) => {
+      const stored = await (await request.get(`${API_BASE}/api/1/datasets/${dataset.id}/`)).json()
+      expect({ private: stored.private, archived: Boolean(stored.archived) }).toEqual(state)
+      expect(stored.deleted).toBeNull()
+      expect(stored.title).toBe(title)
+      expect(stored.tags).toEqual(['e2e-archive'])
+      expect(stored.temporal_coverage).toEqual({ start: '2024-01-01', end: '2024-01-31' })
+      expect(stored.badges).toEqual([])
+      await expect(titleInput).toHaveValue('Titre jamais sauvegardé')
+      await expect(badgeSelect.getByRole('combobox')).toHaveValue('Données de forte valeur')
+    }
+
+    await gotoHydrated(page, `/admin/datasets/${dataset.id}/`)
+    await titleInput.fill('Titre jamais sauvegardé')
+    // Blur the title input first: its "test" warning disappears on blur and the
+    // layout shift would make the click miss the button (see clickOutside doc)
+    await clickOutside(page)
+    await pickBadge()
+
+    await page.getByRole('button', { name: 'Passer en brouillon' }).click()
+    await expect(page.getByText('Jeu de données passé en brouillon !')).toBeVisible()
+    await expectStored({ private: true, archived: false })
+
+    await page.getByRole('button', { name: 'Publier le jeu de données' }).click()
+    await expect(page.getByText('Jeu de données publié !')).toBeVisible()
+    await expectStored({ private: false, archived: false })
+
+    await page.getByRole('button', { name: 'Archiver', exact: true }).click()
+    await expect(page.getByText('Jeu de données archivé !')).toBeVisible()
+    await expectStored({ private: false, archived: true })
+
+    await request.delete(`${API_BASE}/api/1/datasets/${dataset.id}/`)
+    await gotoHydrated(page, `/admin/datasets/${dataset.id}/`)
+    await titleInput.fill('Titre jamais sauvegardé')
+    await clickOutside(page)
+    await pickBadge()
+    await page.getByRole('button', { name: 'Restaurer' }).click()
+    await expect(page.getByText('Jeu de données restauré !')).toBeVisible()
+    await expectStored({ private: false, archived: true })
   })
 
   test('can delete a dataset and restore it before the purge', async ({ page, request }) => {

@@ -154,15 +154,11 @@ export type DatasetForm = {
   frequency: Frequency | null
   spatial_zones: Array<SpatialZone>
   spatial_granularity: SpatialGranularity | null
-  private: boolean
-  featured: boolean
 } & AccessTypeForm
 
 export type NewDatasetForApi = {
   title: string
   private?: boolean
-  archived?: string | null
-  deleted?: null
   acronym?: string
   description: string
   description_short?: string
@@ -183,7 +179,6 @@ export type NewDatasetForApi = {
 export type ReuseSuggest = Pick<Reuse, 'acronym' | 'id' | 'slug' | 'title' | 'page'> & { image_url: string | null }
 
 export type ReuseForm = {
-  featured: boolean
   owned: Owned | null
   title: string
   url: string
@@ -192,8 +187,6 @@ export type ReuseForm = {
   description: string
   tags: Array<Tag>
   image: File | string | null
-  private: boolean
-  archived: string | null
 }
 
 export type NewReuseForApi = {
@@ -201,8 +194,6 @@ export type NewReuseForApi = {
   owner?: string
   title: string
   private?: boolean
-  archived?: string | null
-  deleted?: null
   description: string
   datasets: Array<string> | undefined
   dataservices: Array<string> | undefined
@@ -213,7 +204,6 @@ export type NewReuseForApi = {
 }
 
 export type DataserviceForm = {
-  featured: boolean
   owned: Owned | null
   title: string
   acronym: string
@@ -226,15 +216,12 @@ export type DataserviceForm = {
   rate_limiting: string
   rate_limiting_url: string | null
   availability: string
-  private: boolean
 } & AccessTypeForm
 
 export type NewDataserviceForApi = {
   organization?: string
   owner?: string
   title: string
-  archived_at?: string | null
-  deleted_at?: null
   private?: boolean
   acronym?: string
   description: string

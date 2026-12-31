@@ -102,7 +102,6 @@ const datasetForm = useState(DATASET_FORM_STATE, () => ({
   title: '',
   acronym: '',
   description: '',
-  featured: false,
   owned: null as Owned | null,
   tags: [] as Array<Tag>,
   license: null as EnrichedLicense | null,
@@ -111,7 +110,6 @@ const datasetForm = useState(DATASET_FORM_STATE, () => ({
   spatial_zones: [] as Array<SpatialZone>,
   spatial_granularity: null as SpatialGranularity | null,
   contact_points: [],
-  private: true,
   ...defaultAccessTypeForm(),
 } as DatasetForm))
 
@@ -280,10 +278,9 @@ async function updateDataset(asPrivate: boolean) {
   if (!asPrivate) {
     start()
     try {
-      newDataset.value.private = false
       await $api<Dataset>(`/api/1/datasets/${newDataset.value.id}`, {
         method: 'PUT',
-        body: JSON.stringify(newDataset.value),
+        body: JSON.stringify({ private: false }),
       })
     }
     finally {

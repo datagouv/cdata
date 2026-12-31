@@ -91,8 +91,6 @@ const datasetForm = useState(DATASET_FORM_STATE, () => ({
   spatial_zones: [] as Array<SpatialZone>,
   spatial_granularity: null as SpatialGranularity | null,
   contact_points: [],
-  private: true,
-  featured: false,
   ...defaultAccessTypeForm(),
 } as DatasetForm))
 const resources = useState<Array<ResourceForm>>(DATASET_FILES_STATE, () => [])
@@ -172,10 +170,9 @@ async function updateDataset(asPrivate: boolean) {
   if (!asPrivate) {
     loading.value = true
     try {
-      newDataset.value.private = false
       await $api<Dataset>(`/api/1/datasets/${newDataset.value.id}`, {
         method: 'PUT',
-        body: JSON.stringify(newDataset.value),
+        body: JSON.stringify({ private: false }),
       })
     }
     finally {

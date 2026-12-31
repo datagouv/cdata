@@ -194,7 +194,7 @@
             </h2>
           </legend>
           <ToggleSwitch
-            v-model="form.featured"
+            :model-value="featured ?? false"
             :label="$t('Mettre en avant')"
             @update:model-value="$emit('feature')"
           />
@@ -747,7 +747,7 @@
         </fieldset>
         <BadgeSelect
           v-if="type === 'update'"
-          v-model="newBadges"
+          v-model="badges"
           entity-type="datasets"
         />
         <div
@@ -797,13 +797,15 @@ import { humanJoin } from '~/utils/helpers'
 import type { DatasetForm, EnrichedLicense, SpatialGranularity, SpatialZone, Tag } from '~/types/types'
 
 const datasetForm = defineModel<DatasetForm>({ required: true })
+const badges = defineModel<Array<Badge>>('badges', { default: () => [] })
 
 const props = withDefaults(defineProps<{
   submitLabel: string
   type: 'create' | 'update'
-  badges?: Array<Badge>
   canEdit?: boolean
   readOnlyMessage?: string
+  // The stored state, `null` until the first change: the switch acts at once, without the form
+  featured?: boolean | null
   // An action of the page is running: the featured switch and the submit button wait for it,
   // the submit button spinning when it is the save
   busy?: boolean
@@ -812,10 +814,9 @@ const props = withDefaults(defineProps<{
   canEdit: true,
 })
 const emit = defineEmits<{
-  'badges-change': [badges: Array<Badge>]
-  'feature': []
-  'previous': []
-  'submit': []
+  feature: []
+  previous: []
+  submit: []
 }>()
 
 const { t } = useTranslation()
@@ -841,12 +842,6 @@ const addSpatialInformationAccordionId = useId()
 const isGeneratingDescriptionShort = ref(false)
 const descriptionShortGenerationError = ref(false)
 const hasReceivedAiShortDescriptionSuggestion = ref(false)
-
-const newBadges = ref(props.badges ?? [])
-watch(() => props.badges, (badges) => {
-  newBadges.value = badges ?? []
-})
-watch(newBadges, badges => emit('badges-change', badges))
 
 const { frequencies, groupFrequency } = await useFrequencies()
 
@@ -902,7 +897,6 @@ const { form, touch, getFirstError, getFirstWarning, validate } = useForm(datase
   description: [required()],
   description_short: [maxLength(DESCRIPTION_SHORT_MAX_LENGTH, t(`La {property} ne doit pas dépasser {max} caractères.`, { property: t('description courte'), max: DESCRIPTION_SHORT_MAX_LENGTH }))],
   frequency: [required()],
-  private: [],
 }, {
   title: [testNotAllowed(config.public.demoServer?.name)],
   description: [minLength(DESCRIPTION_MIN_LENGTH, t(`Il est recommandé d'avoir une {property} d'au moins {min} caractères.`, { property: t('description'), min: DESCRIPTION_MIN_LENGTH }))],

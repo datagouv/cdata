@@ -96,11 +96,9 @@ const dataserviceForm = useState(
       machine_documentation_url: '',
       business_documentation_url: '',
       license: null,
-      private: true,
       rate_limiting: '',
       rate_limiting_url: '',
       contact_points: [],
-      featured: false,
       ...defaultAccessTypeForm(),
     } as DataserviceForm),
 )
@@ -175,9 +173,7 @@ async function updateDataservice(asPrivate: boolean) {
       loading.value = true
       await $api<Dataservice>(`/api/1/dataservices/${newDataservice.value.id}/`, {
         method: 'PATCH',
-        body: JSON.stringify(dataserviceToApi(dataserviceToForm(newDataservice.value), {
-          private: false,
-        })),
+        body: JSON.stringify({ private: false }),
       })
     }
     finally {

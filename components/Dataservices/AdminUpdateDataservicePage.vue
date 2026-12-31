@@ -8,6 +8,7 @@
       v-if="dataserviceForm"
       v-model="dataserviceForm"
       type="update"
+      :featured="dataservice.featured"
       :can-edit="dataservice.permissions.edit"
       :busy="isBusy"
       @feature="feature"
@@ -171,11 +172,9 @@ const { pendingAction, isBusy, run } = usePendingAction<'save' | 'visibility' | 
 
 const url = computed(() => `/api/1/dataservices/${route.params.id}`)
 const { data: dataservice, status, refresh } = await useAPI<Dataservice>(url, { showErrorPage: true })
-const dataserviceForm = ref<DataserviceForm | null>(null)
-watchEffect(() => {
-  if (!dataservice.value) return
-  dataserviceForm.value = dataserviceToForm(dataservice.value)
-})
+// Built once, then rebuilt from the server after a save only: the other actions refresh
+// `dataservice` too, and must not wipe what is being typed.
+const dataserviceForm = ref<DataserviceForm | null>(dataservice.value ? dataserviceToForm(dataservice.value) : null)
 
 function save() {
   return run('save', async () => {
@@ -191,11 +190,11 @@ function save() {
         }
       }
     }
-    await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
+    dataservice.value = await $api<Dataservice>(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
       body: JSON.stringify(dataserviceToApi(dataserviceForm.value)),
     })
-
+    dataserviceForm.value = dataserviceToForm(dataservice.value)
     toast.success(t('Fiche API mise à jour !'))
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
   })
@@ -203,11 +202,11 @@ function save() {
 
 function archiveDataservice() {
   return run('archive', async () => {
-    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+    if (!dataservice.value) return
 
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { archived_at: dataservice.value.archived_at ? null : new Date().toISOString() })),
+      body: JSON.stringify({ archived_at: dataservice.value.archived_at ? null : new Date().toISOString() }),
     })
     await refresh()
     if (dataservice.value?.archived_at) {
@@ -222,11 +221,11 @@ function archiveDataservice() {
 
 function switchDataservicePrivate() {
   return run('visibility', async () => {
-    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+    if (!dataservice.value) return
 
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { private: !dataservice.value.private })),
+      body: JSON.stringify({ private: !dataservice.value.private }),
     })
     await refresh()
     if (dataservice.value?.private) {
@@ -240,10 +239,11 @@ function switchDataservicePrivate() {
 
 function restoreDataservice() {
   return run('restore', async () => {
-    if (!dataserviceForm.value || !dataservice.value) throw new Error('No dataservice form')
+    if (!dataservice.value) return
+
     await $api(`/api/1/dataservices/${dataservice.value.id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(dataserviceToApi(dataserviceForm.value, { deleted_at: null })),
+      body: JSON.stringify({ deleted_at: null }),
     })
     await refresh()
     toast.success(t('API restaurée !'))
