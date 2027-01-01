@@ -73,8 +73,6 @@ const postForm = useState<PostForm>(POST_FORM_STATE, () => ({
   parent: null,
   published: null,
   sidemenu: false,
-  // udata sets the current user as owner
-  owner: null,
   organization: null,
   tags: [],
   image: null,

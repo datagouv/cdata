@@ -138,6 +138,18 @@ describe('useAssistantChat wire contract', () => {
     expect(body).toMatchObject({ messages: [question] })
   })
 
+  it('sends an edited question under its original id, with its new text and without its sending time', async () => {
+    useAssistantChat(ref(null), () => null, () => null)
+    // useChat cuts its history after the edited question, which takes the new text.
+    const parts = [{ type: 'text', text: 'Au revoir' }]
+    const edited = { id: '1', role: 'user', parts, metadata: { createdAt: '2026-12-24T09:05:00.000Z' } }
+
+    const { body } = await capturedTransport().prepareSendMessagesRequest({ messages: [edited], id: 'chat-1', trigger: 'submit-message' as const, messageId: '1' })
+
+    expect(body).toMatchObject({ trigger: 'submit-message', messageId: '1', messages: [{ id: '1', role: 'user', parts }] })
+    expect((body as { messages: object[] }).messages[0]).not.toHaveProperty('metadata')
+  })
+
   it('keeps the conversation id across questions and renews it with a new conversation', async () => {
     const chat = useAssistantChat(ref(null), () => null, () => null)
     const transport = capturedTransport()

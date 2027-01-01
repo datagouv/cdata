@@ -137,6 +137,66 @@ test('the copy button under an answer copies it as shown, in text and in HTML', 
   expect(html).toContain('<strong>5 régions</strong>')
 })
 
+test('a question shows when it was sent and copies its text', async ({ page }) => {
+  await routeAssistantStream(page, textAnswerStream('Il y a 13 régions.'))
+  await setupChart(page)
+  await allowClipboard(page)
+  await page.getByRole('tab', { name: 'Assistant' }).click()
+  await sendAssistantMessage(page, 'Combien de régions ?')
+  await expect(lastReply(page)).toContainText('Il y a 13 régions.')
+
+  const question = page.getByTestId('assistant-panel').locator('article[data-message-role="user"]')
+  await question.hover()
+  await expect(question.locator('time')).toHaveText(/^\d{2}:\d{2}$/)
+  await question.getByRole('button', { name: 'Copier la question' }).click()
+
+  await expect(question.getByRole('button', { name: 'Question copiée' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Combien de régions ?')
+})
+
+test('the actions of a question show on hover or keyboard focus only', async ({ page }) => {
+  await routeAssistantStream(page, textAnswerStream('Il y a 13 régions.'))
+  await setupChart(page)
+  await page.getByRole('tab', { name: 'Assistant' }).click()
+  await sendAssistantMessage(page, 'Combien de régions ?')
+  await expect(lastReply(page)).toContainText('Il y a 13 régions.')
+
+  const question = page.getByTestId('assistant-panel').locator('article[data-message-role="user"]')
+  const actions = question.locator('time').locator('..')
+  await page.mouse.move(0, 0)
+  await expect(actions).toHaveCSS('opacity', '0')
+  await question.hover()
+  await expect(actions).toHaveCSS('opacity', '1')
+  await page.mouse.move(0, 0)
+  await expect(actions).toHaveCSS('opacity', '0')
+  await question.getByRole('button', { name: 'Copier la question' }).focus()
+  await expect(actions).toHaveCSS('opacity', '1')
+})
+
+test('editing the last question replaces its exchange', async ({ page }) => {
+  await routeAssistantStream(page, body => textAnswerStream(`Réponse à « ${body.messages?.at(-1)?.parts?.[0]?.text} »`))
+  await setupChart(page)
+  await page.getByRole('tab', { name: 'Assistant' }).click()
+  const first = await sendAssistantMessage(page, 'Logements par région')
+  await expect(lastReply(page)).toContainText('Réponse à « Logements par région »')
+  const originalId = (first.postDataJSON() as AssistantChatBody).messages?.at(-1)?.id
+
+  const question = page.getByTestId('assistant-panel').locator('article[data-message-role="user"]')
+  await question.hover()
+  await question.getByRole('button', { name: 'Modifier la question' }).click()
+  await expect(page.getByTestId('assistant-edit-banner')).toContainText('Modification de la question')
+  await expect(page.getByTestId('assistant-edit-banner')).toContainText('La visualisation actuelle est conservée.')
+  await expect(page.getByLabel('Votre demande')).toHaveValue('Logements par région')
+  const edited = await sendAssistantMessage(page, 'Logements par département')
+
+  expect(edited.postDataJSON()).toMatchObject({ trigger: 'submit-message', messageId: originalId, messages: [{ id: originalId, parts: [{ text: 'Logements par département' }] }] })
+  await expect(lastReply(page)).toContainText('Réponse à « Logements par département »')
+  await expect(question).toHaveCount(1)
+  await expect(question).toContainText('Logements par département')
+  await expect(page.getByTestId('assistant-panel')).not.toContainText('Logements par région')
+  await expect(page.getByTestId('assistant-edit-banner')).toBeHidden()
+})
+
 test('the assistant answers with the chosen model, in a new conversation', async ({ page }) => {
   await routeAssistantModels(page)
   await routeAssistantStream(page, body => assistantChatStream(body, scriptedCreateStream))
