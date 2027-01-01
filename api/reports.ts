@@ -11,6 +11,6 @@ export async function switchSubjectToPrivate(subject: ReportSubject) {
 
   await useNuxtApp().$api(methodAndUrl.url, {
     method: methodAndUrl.method,
-    body: { private: true },
+    body: methodAndUrl.body,
   })
 }

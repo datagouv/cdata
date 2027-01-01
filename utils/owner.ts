@@ -25,7 +25,7 @@ export async function getOwnerEmails($api: $Fetch, obj: DeletableObject): Promis
     return user.email ? [user.email] : []
   }
 
-  // Owned objects (Dataset, Reuse, Dataservice)
+  // Owned objects (Dataset, Reuse, Dataservice, Post)
   if ('owner' in obj && 'organization' in obj) {
     if (obj.owner) {
       const user = await $api<User>(`/api/1/users/${obj.owner.id}/`)

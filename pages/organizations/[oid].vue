@@ -46,6 +46,7 @@
             with-object-actions
             class="mb-4"
             @refresh="refresh"
+            @deleted="refresh"
           />
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -163,6 +164,15 @@ const canEditPresentation = computed(() => isUserOrgAdmin(me.value, organization
 const showPresentationTab = computed(() => hasPresentation.value || canEditPresentation.value)
 const isPresentationTab = computed(() => route.path.endsWith('/presentation'))
 
+// The organization metrics do not count its pages: the tab only shows once one is published.
+// Only their number is read: without the mask, a whole page would travel in the payload of every tab.
+const { data: publishedPages } = await useAPI<{ total: number }>('/api/1/posts/', {
+  query: computed(() => ({ organization: organization.value?.id, page_size: 1 })),
+  headers: { 'X-Fields': '{total}' },
+  immediate: Boolean(organization.value),
+  lazy: true,
+})
+
 // The presentation page saves the org on its own fetch and hands back the saved
 // version; swap it in so the header CTA, tabs… update without a reload.
 function onOrganizationUpdated(updated: Organization) {
@@ -176,12 +186,13 @@ const tabLinks = computed(() => {
     { label: t('Jeux de données'), href: `/organizations/${oid}/datasets`, count: organization.value?.metrics.datasets },
     { label: t('API'), href: `/organizations/${oid}/dataservices`, count: organization.value?.metrics.dataservices },
     { label: t('Réutilisations'), href: `/organizations/${oid}/reuses`, count: organization.value?.metrics.reuses },
+    ...(publishedPages.value?.total ? [{ label: t('Pages'), href: `/organizations/${oid}/pages`, count: publishedPages.value.total }] : []),
     { label: t('Informations'), href: `/organizations/${oid}/information` },
   ]
 })
 
 const title = computed(() => `Organisation - ${organization.value?.name} | ${config.public.title}`)
-const robots = computed(() => organization.value && !organization.value.metrics.dataservices && !organization.value.metrics.datasets && !organization.value.metrics.reuses ? 'noindex, nofollow' : 'all')
+const robots = computed(() => organization.value && !isOrganizationIndexable(organization.value) ? 'noindex, nofollow' : 'all')
 const description = computed(() => normalizeSeoDescription(organization.value ? getDescriptionShort(organization.value) : undefined))
 
 useSeoMeta({

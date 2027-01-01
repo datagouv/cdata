@@ -16,8 +16,10 @@ const post: Post = {
   datasets: [],
   headline: '',
   image: null,
+  is_site: true,
   kind: 'news',
   last_modified: '2026-01-01T00:00:00Z',
+  organization: null,
   owner: {
     id: '5a5b5c5d5e5f5a5b5c5d5e5f',
     first_name: 'Ada',
@@ -41,6 +43,7 @@ const post: Post = {
   },
   page: 'https://www.data.gouv.fr/posts/bilan',
   parent: null,
+  permissions: { edit: true, delete: true },
   published: null,
   reuses: [],
   sidemenu: false,

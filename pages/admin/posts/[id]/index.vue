@@ -75,7 +75,7 @@ import DescribePost from '~/components/Posts/DescribePost.vue'
 import type { Post, PostForm } from '~/types/posts'
 
 const { t } = useTranslation()
-const { $api, $fileApi } = useNuxtApp()
+const { $api } = useNuxtApp()
 
 const route = useRoute()
 const url = computed(() => `/api/1/posts/${route.params.id}/`)
@@ -98,12 +98,7 @@ const save = async (form: PostForm) => {
     })
 
     if (form.image && typeof form.image !== 'string') {
-      const formData = new FormData()
-      formData.set('file', form.image)
-      await $fileApi(`/api/1/posts/${post.value.id}/image/`, {
-        method: 'POST',
-        body: formData,
-      })
+      await uploadPostImage(post.value.id, form.image)
     }
 
     toast.success(t('Article mis à jour !'))

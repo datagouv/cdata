@@ -10,6 +10,8 @@ export function useDeleteMailto() {
       reuse: t('réutilisation'),
       dataservice: t('API'),
       organization: t('organisation'),
+      // Only the pages of organizations have a report button: the site posts are written by the team.
+      post: t('page'),
       user: t('compte'),
       discussion: t('discussion'),
       comment: t('commentaire'),

@@ -1,5 +1,8 @@
 <template>
-  <div :class="{ relative: editable }">
+  <div
+    :class="{ relative: editable }"
+    :inert="saving"
+  >
     <!-- Admin edit button. Hidden when empty: the empty state carries its own CTA. -->
     <div
       v-if="editable && !hideEditButton && isMeAdmin() && !isEditing && workingBlocs.length > 0"
@@ -97,8 +100,8 @@
         @drag-start="startBlocsDrag($event, { list: listRef!, index, kind: 'band', label: labels[bloc.class] ?? bloc.class })"
         @keyboard-move="moveWithKeyboard(workingBlocs, $event, index)"
       >
-        <!-- The background of the section; an organization page sits under the banner of
-             the organization, its sections keep neutral ones -->
+        <!-- The background of the section; udata keeps the sections of an organization
+             neutral -->
         <template
           v-if="!forOrganization"
           #actions
@@ -220,7 +223,7 @@
     <!-- The add menus keep clear of it (see `AddBlocDropdown`) -->
     <div
       v-if="isEditing"
-      class="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg p-4 flex items-center justify-end gap-8 z-50"
+      class="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg p-4 flex flex-wrap items-center justify-end gap-x-8 gap-y-3 z-50"
       data-blocs-save-bar
     >
       <!-- Hosts can add controls applied on save (e.g. a publish toggle), grouped on
@@ -235,7 +238,7 @@
           {{ $t('Annuler') }}
         </BrandedButton>
         <BrandedButton
-          :loading="uploads > 0"
+          :loading="saving || uploads > 0"
           @click="save"
         >
           {{ $t('Sauvegarder') }}
@@ -268,7 +271,7 @@ const props = withDefaults(defineProps<{
   striped?: boolean
   sidemenu?: boolean
   hideEditButton?: boolean
-  // Organization presentation pages have no colored section (udata's
+  // The presentation and the pages of an organization have no colored section (udata's
   // `check_no_colored_sections`).
   forOrganization?: boolean
   // The page shows no title of its own: the first title bloc is the title of the page (`h1`).
@@ -304,6 +307,7 @@ provide(UPLOADS_IN_PROGRESS, uploads)
 const savedBlocs = computed(() => toRaw(props.blocs))
 
 const emit = defineEmits<{
+  startEdit: []
   cancel: []
 }>()
 
@@ -318,6 +322,7 @@ const localBlocs = ref<Array<PageBloc> | null>(null)
 watchEffect(() => {
   if (isEditing.value && !localBlocs.value) {
     localBlocs.value = structuredClone(savedBlocs.value)
+    emit('startEdit')
   }
 })
 
@@ -427,15 +432,20 @@ function exitEditMode() {
 }
 
 // Save and cancel
+const saving = ref(false)
 async function save() {
-  if (!localBlocs.value) return
+  if (!localBlocs.value || saving.value) return
 
+  saving.value = true
   try {
     await props.onSave(withoutEmptyBlocs(localBlocs.value))
   }
   catch {
     // The host reported the error: the changes stay, to be fixed and saved again.
     return
+  }
+  finally {
+    saving.value = false
   }
   localBlocs.value = null
   if (props.editable) {

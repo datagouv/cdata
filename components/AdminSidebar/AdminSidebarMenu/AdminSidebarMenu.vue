@@ -104,6 +104,12 @@
               @click="$emit('click')"
             />
             <AdminSidebarLink
+              :icon="RiArticleLine"
+              :label="$t('Pages')"
+              :to="`/admin/organizations/${organization.id}/pages`"
+              @click="$emit('click')"
+            />
+            <AdminSidebarLink
               :icon="RiChat3Line"
               :label="$t('Discussions')"
               :to="`/admin/organizations/${organization.id}/discussions`"

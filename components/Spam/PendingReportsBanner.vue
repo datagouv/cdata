@@ -69,7 +69,7 @@
         :deletable-object="subject.value"
         :object-type="getObjectType(subject.class)"
         :object-title="getReportSubjectTitle(subject.value)"
-        @deleted="emit('refresh')"
+        @deleted="emit('deleted')"
       >
         <template #button="{ attrs, listeners }">
           <button
@@ -116,8 +116,10 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  // The page owns the object: it reloads it once hidden or deleted
+  // The page owns the object: it reloads it once hidden
   refresh: []
+  // Apart from the hiding: a deleted object may be gone for good, with nothing left to reload
+  deleted: []
 }>()
 
 const { t } = useTranslation()

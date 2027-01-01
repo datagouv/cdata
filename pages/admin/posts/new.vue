@@ -50,7 +50,7 @@ import { goToStep } from '~/utils/scroll'
 
 const { t } = useTranslation()
 const route = useRoute()
-const { $api, $fileApi } = useNuxtApp()
+const { $api } = useNuxtApp()
 const absoluteUrlToRelative = useAbsoluteUrlToRelative()
 
 const steps = computed(() => [
@@ -73,6 +73,7 @@ const postForm = useState<PostForm>(POST_FORM_STATE, () => ({
   parent: null,
   published: null,
   sidemenu: false,
+  organization: null,
   tags: [],
   image: null,
 } satisfies PostForm))
@@ -119,13 +120,8 @@ async function save(form: { content: string }) {
     })
 
     if (postForm.value.image && typeof postForm.value.image !== 'string') {
-      const formData = new FormData()
-      formData.set('file', postForm.value.image)
       try {
-        await $fileApi(`/api/1/posts/${newPost.value.id}/image/`, {
-          method: 'POST',
-          body: formData,
-        })
+        await uploadPostImage(newPost.value.id, postForm.value.image)
       }
       catch {
         // The error is already toasted by $fileApi. The post exists anyway: staying on the

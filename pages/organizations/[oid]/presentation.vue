@@ -20,6 +20,7 @@
       for-organization
       :empty-cta-label="$t('Configurer la présentation')"
       :on-save="onSave"
+      @start-edit="wantPublished = isPublished"
     >
       <template #save-extra>
         <ToggleSwitch
@@ -67,15 +68,7 @@ const canEdit = computed(() => isUserOrgAdmin(me.value, props.organization))
 // swaps the object on banner changes — a snapshot would send stale values.
 const { blocs, isPublished, saveBlocs } = await useOrganizationBlocs(() => props.organization)
 
-const isEditing = computed(() => route.query.edit === 'true')
-
-const router = useRouter()
-const mode = computed({
-  get: () => (isEditing.value ? 'edit' : 'preview'),
-  set: (value: string) => {
-    router.push({ query: { ...route.query, edit: value === 'edit' ? 'true' : undefined } })
-  },
-})
+const { isEditing, mode } = useBlocEditorMode()
 
 // On an unconfigured presentation: non-admins have nothing to read, so they are
 // sent back to the datasets tab (the tab is hidden from them anyway); admins are
@@ -92,12 +85,9 @@ if (!blocs.value.length && !isEditing.value) {
   }
 }
 
-// The "public" toggle reflects the current publication state each time the composer
-// is opened; saving applies it alongside the blocs in a single request.
+// The "public" toggle takes the current publication state when an edition starts (`@start-edit`),
+// and keeps the choice across a preview; saving applies it alongside the blocs in a single request.
 const wantPublished = ref(false)
-watch(isEditing, (editing) => {
-  if (editing) wantPublished.value = isPublished.value
-}, { immediate: true })
 
 const emit = defineEmits<{ organizationUpdated: [organization: Organization] }>()
 

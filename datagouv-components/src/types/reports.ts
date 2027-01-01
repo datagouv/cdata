@@ -1,7 +1,7 @@
 import type { User } from './users'
 
 export type ReportSubject = {
-  class: 'Discussion' | 'Dataservice' | 'Dataset' | 'Organization' | 'Reuse' | 'User'
+  class: 'Discussion' | 'Dataservice' | 'Dataset' | 'Organization' | 'Post' | 'Reuse' | 'User'
   id: string
 }
 
